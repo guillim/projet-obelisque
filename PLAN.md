@@ -24,12 +24,14 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1231 | **Têtes des passants proches à la même qualité** | review | builder-visual | PR 479, en jeu. Restes : iPhone, défauts à 1 m, carte de couleur. `docs/domaines/personnages/tete.md` |
+| T1233 | Cheveux et barbe des 8 passants proches en brins | review | builder-visual | Fait, + 5 % tenu. Reste : iPhone, moins de relief que le héros. `personnages/tete.md` |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | review | builder-visual | v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
 | T1291 | Saleté des façades : `garnier` et `fayette` | review | builder-visual | `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |
-| T1300 | Courses de lévriers | review | | `docs/domaines/jeu/levriers.md` |
+| T1320 | Courses de lévriers | review | | `docs/domaines/jeu/levriers.md` |
+| T1301–T1305 | Intérieurs automatiques, suite : `maubeuge1`, `batignolles`, `elysees`, `malesherbes`, `villiers` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. T1302 (PR 494) : 23 posées sur 42, `batignolles` v3, `clichy` v15. T1301 : 34 sur 53, `maubeuge1` v16. Suite : « Rues à poser », `devantures-hd.md` |
+| T1296 | Saleté des façades : `capucines`, `montmartre`, `peletier`, `maubeuge1` | review | builder-visual | v14, v11, v17, v15 ; `garnier` v13, `fayette` v22, `maubeuge2` v14. 0 triangle, 0 appel ; image − 1,4 à + 2,0 %. Reste : avis du propriétaire |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
@@ -47,17 +49,12 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
-| T1243 | Butte Montmartre : relevé et brouillon du lieu `butte` | review | builder-simple | `docs/details-butte.md`, `tools/lieux/butte/`, commerces. Volumes et relief repris par T1244. Teintes et commerces non vérifiés sur photo. |
-| T1242 | Basilique du Sacré-Cœur (PR 453, OrqueStoique21) | review | builder-gameplay | `commun/sacre_coeur.py`, posée dans `butte` par T1244 (`docs/details-sacre-coeur.md`, §14). Reste : l'image par seconde, le relevé (B1649), les sculptures (B1650). |
-| T1244 | Butte Montmartre : sol, relief, murs, marches de `butte`, basilique posée | review | builder-visual | Hors jeu. On monte de la place Saint-Pierre au porche (49 m) et on redescend, par chaque volée et chaque allée : `client/test/t1244-butte.test.mjs`. 32 978 triangles de près sans la basilique, 22 appels, textures 19,9 Mio. Reste : funiculaire, halle, carrousel (T1245), ski ; `proto` et serveur avant d'ouvrir. Image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
-| T1246 | Butte Montmartre : Paris vu du parvis, façade sud de la basilique | review | builder-visual | Hors jeu. Nappe de toits (1 788 triangles, 1 appel), repères à leur vraie direction (témoin `butte-loin`), horizon inchangé ailleurs. Façade sud lisible (la cuisson ignorait la carte d'environnement). Reste : B1657 ; image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`. |
-| T1245 | Butte Montmartre : funiculaire, halle Saint-Pierre, carrousel, prêts à poser | review | builder-visual | `docs/lieux/monuments-butte.md`. 3 916 triangles, 5 appels, aucune texture ; cabines (fermées) et manège sur l'heure commune. Reste : pose et `animerButte` dans `butte` (T1244), altitudes à recaler, hauteurs estimées. Jamais vu en jeu. |
 | T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | Funiculaire, halle et carrousel posés de plain-pied, cabines et manège à l'heure commune, vie sur le relief, ouverte par la carte (niveau 25). 48 551 triangles au pire, 25 appels, 1,21 Mo compressés. **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : ski et police (PR suivante), B1663, B1664 ; image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare basse, fondu de 3 s, jour gris, piste, filets, passants écartés, retour de l'été à l'identique. Aucun programme de plus ; au pire 30 appels et 56 521 triangles sur 60 000. À pied, la piste est fermée. Interface pour T1252 et T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : image par seconde et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | review | builder-visual | Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
+| T1286 | `multi` : cinq échecs du câlin | review | builder-gameplay | Essai périmé, jeu sain : 91 sur 91. Reste : fusion, puis serveur |
 
 ## Rues en cours
 
@@ -299,7 +296,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1669 | Butte : un officier à l'écran quand la police démarre reste en civil jusqu'à sortir du champ (vu au portillon, T1253). |
 | B1670 | Butte : les autres joueurs, restés en été, voient le skieur glisser debout sur le sol, sans skis ni pose (T1253). |
 | B1630 | (T1230b) Retirées, à reposer : `amcadets`, `ampharma2`, `ampassepied` (étoile de soleil), `amvizir`, `ambrochecoin`, `ampixelou`, `amquille`, `amcourrier` (essais) |
-| B1646 | (T1240) Ombre du soleil, ombre et caméra des voitures, contact au pied des murs et corps couchés ignorent le relief d'un lieu (liste : `PROGRESS.md`, T1240). |
 | B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
 | B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |
 | B1672 | (essais) `t1231-reaction` compare `run` sur une seule fenêtre, témoin échauffé 900 fois : même faiblesse que t1230 (corrigé, `reguliers` de `jauge-alloc.ts`) ; l'y passer, fenêtre d'un cycle entier. |
@@ -310,6 +306,14 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
-| B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (et `havre` et `augustin` l'atlas `magasins` sali) : à juger alors (`haussmann.md`). `capucines` et `peletier`, propres, changent de teinte à leur porte avec `garnier` et `fayette` (T1291) : à salir à leur tour. |
+| B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
+| B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (`havre`, `augustin` : et l'atlas `magasins`) : à juger. Encore propres : `maubeuge2`, `poissonniere` |
+| B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
+| B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
-| B1683 | (T1291) Des bouts de pied de mur entre deux boutiques restent sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, un peu dans `garnier` |
+| B1685 | (T1300) `lieu.py augustin` tombe (`atlas_serre`, « lit les rangs ») : pas de pose possible là. |
+| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte (clé `<rue>`, `<rue>-<porte>/voisin`) : 8 boutiques écartées. Propriétaire, 31 déc. : plus tard, dans une PR dédiée aux boutiques problématiques de toutes les rues ; vitrine peinte gardée, essai inchangé. |
+| B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. « Aucun mur caché » (`t995`) s'allonge à chaque rue : 75 s seul pour 180. |
+| B1712 | (T1302, T1301) Pièces brillantes (`rapide`, `telephones`) à l'ombre : l'essai de clarté compte autrement que le moteur, 7 boutiques écartées. Avec B1686 (B1711 : même sujet). |
+| B1713 | (T1302) 3 boutiques écartées pour « mur », sans doute la terrasse devant la vitre : à confirmer. Avec B1686. |
+| B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

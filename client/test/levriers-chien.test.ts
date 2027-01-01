@@ -16,8 +16,15 @@ describe('le chien sculpté', () => {
     expect(peau).toBeGreaterThan(1500); expect(loin / peau).toBeLessThan(0.01);
   });
   it('dix chiens en un appel : 55 000 triangles au plus, rien qui ne soit un nombre', () => {
-    const m = creerMeute(), g = m.maille.geometry; expect(g.index!.count / 3).toBeLessThan(55000); m.habiller(L.ECURIE.slice(0, 10).map(c => c.robe)); m.poser(Array.from({ length: 10 }, (_, i) => pose({ galop: 1, phase: i, x: i })), 0); m.leurre(0, 0, 0, 1, 2); m.finir();
+    const m = creerMeute(), g = m.maille.geometry; expect(g.drawRange.count / 3).toBeLessThan(55000); m.habiller(L.ECURIE.slice(0, 10).map(c => c.robe)); m.poser(Array.from({ length: 10 }, (_, i) => pose({ galop: 1, phase: i, x: i })), 0); m.leurre(0, 0, 0, 1, 2); m.finir();
     for (const a of ['position', 'normal', 'color', 'aPart']) expect((g.attributes[a].array as Float32Array).every(Number.isFinite), a).toBe(true); expect(numeros).toHaveLength(10);
+  });
+});
+describe('le chien vu de loin', () => {
+  it('la même silhouette, moitié moins de triangles, et le leurre dans les deux vues', () => {
+    const { loin } = sculpture(), borne = (s: typeof corps): number[] => [0, 1, 2].flatMap(a => { const l = s.p.filter((_, i) => i % 3 === a); return [Math.min(...l), Math.max(...l)]; }), A = borne(corps), B = borne(loin);
+    A.forEach((v, i) => expect(Math.abs(v - B[i])).toBeLessThan(0.02)); const m = creerMeute(), g = m.maille.geometry, pres = g.drawRange.count; m.deLoin(true); const la = { ...g.drawRange };
+    expect(la.count / pres).toBeLessThan(0.55); expect(la.start + la.count).toBe(g.index!.count); expect(la.start).toBeLessThan(pres); m.deLoin(false); expect(g.drawRange).toMatchObject({ start: 0, count: pres });
   });
 });
 describe('le mouvement', () => {

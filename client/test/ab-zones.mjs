@@ -45,8 +45,13 @@ const VUES = {
     'facades-porte': [297.5, 1067, -75.8], 'facades-soleil': [458, 960, 80], 'facades-ombre': [318, 960, 130] },
   // T1291 : la porte d'`opera`, et le front sud au soleil longé de près
   fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227], 'facades-porte': [410, 1128, 75], 'facades-soleil': [560, 1287, 20] },
-  // T1300 : le cynodrome de la pelouse ouest : du guichet, du bout de la piste, de l'allée
+  // T1320 : le cynodrome de la pelouse ouest : du guichet, du bout de la piste, de l'allée
   esplanade: { guichet: [-222.9, -868.8, 21], pelouse: [-215.9, -822, -69], allee: [-241.5, -821.3, -49] },
+  // T1296 : les façades salies, au soleil et à l'ombre, et la porte du lieu d'avant
+  capucines: { 'facades-porte': [494.8, 882.7, 40.2], 'facades-soleil': [659.4, 1016.4, 11.9], 'facades-ombre': [533.7, 923.4, 69.2] },
+  montmartre: { 'facades-porte': [770.8, 1115.6, 40.5], 'facades-soleil': [804.1, 1141.4, 2.7], 'facades-ombre': [781.5, 1124.7, 80.9] },
+  peletier: { 'facades-porte': [611.8, 1343.8, 47.4], 'facades-soleil': [619.5, 1361.2, 8.2], 'facades-ombre': [706.1, 1439.2, 83.5] },
+  maubeuge1: { 'facades-porte': [733.7, 1584.4, 61.6], 'facades-soleil': [838.7, 1843.7, 35.0], 'facades-ombre': [862.8, 1869.3, 92.2] },
   // T930 : la foire des Tuileries, boucle arrêtée et horloge fixée (`jouer`). `manege` : 0 la roue après `pas` pas, 1 les autos (la mienne
   // posée en `auto` = [x, y, cap en rad]), 2 le grand huit à `s` m de voie. Sans `manege` : à pied dans l'allée.
   tuileries: {

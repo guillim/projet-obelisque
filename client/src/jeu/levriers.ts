@@ -11,7 +11,7 @@ import { CASAQUES, foulee, poseNeuve, type PoseChien } from '../decor/levrier';
 import { GRAINS, monterCynodrome, poserBoites, SOL, type Cynodrome } from '../decor/levriers';
 import { completerZone } from '../zones/zones';
 import { heureCommune } from './horloge';
-import { walker } from './monde';
+import { camera, walker } from './monde';
 
 let cyno: Cynodrome | null = null, montree = false; const quitteurs: (() => void)[] = [];
 completerZone('esplanade', { solides: () => solidesLevriers() as SolidShape[], *mailles() { cyno = yield* monterCynodrome(); habille = -1; ecrit = ''; return cyno; }, montrer(on) { montree = on; if (cyno) for (const o of cyno.mobiles) o.visible = on; if (!on) { clameurPublic(0); for (const f of quitteurs) f(); } } });
@@ -83,7 +83,7 @@ function poser(c: number, e: Etat, p: PoseChien, t: number, dt: number): void {
   // la foulée avance avec le sol parcouru : le pied posé ne glisse pas
   phases[c] += dt * (vus[c] / foulee(p.galop) * 2 * Math.PI * (1 - p.mou) + 13 * p.mou); if (phases[c] > 1e4) phases[c] -= Math.floor(1e4 / (2 * Math.PI)) * 2 * Math.PI; p.phase = phases[c];
 }
-const cotes = new Float64Array(N_CHIENS);
+const cotes = new Float64Array(N_CHIENS), PRES = 28;
 
 /** Chaque image, l'esplanade ouverte : écrit la course, pose les chiens, fait le bruit. */
 export function imageLevriers(dt: number): void {
@@ -97,6 +97,8 @@ export function imageLevriers(dt: number): void {
   if (t > T_LIGNE + 2) for (let i = 0; i < N_CHIENS; i++) piste.rang[i] = k.arrivee[i];
   else for (let i = 1; i < N_CHIENS; i++) { const x = piste.rang[i]; let j = i - 1; while (j >= 0 && devant(x, piste.rang[j], k, t)) { piste.rang[j + 1] = piste.rang[j]; j--; } piste.rang[j + 1] = x; }
   c.meute.poser(piste.poses, SOL);
+  // l'œil à plus de PRES m de tous les chiens, hors de l'écran des paris : les corps allégés
+  let pres = presse > 0; for (let i = 0; i < N_CHIENS && !pres; i++) { const p = piste.poses[i]; pres = p.visible && hypot(p.x - camera.position.x, p.z - camera.position.z) < PRES; } c.meute.deLoin(!pres);
   // le leurre : posé devant les boîtes, il part avant les chiens et garde une dizaine de mètres sur le premier
   const d = t < -1.5 ? 0 : t < 0 ? (t + 1.5) * 5 : 0, tete = piste.etats[piste.rang[0]].s, s = t < 0 ? BOITES + 6 + d : Math.min(TOUR * 0.18, Math.max(BOITES + 13.5, tete + 11)); surPiste(s, LICE_DEDANS, P); c.meute.leurre(P.x, SOL + 0.36, -P.y, P.h, h); c.meute.finir();
   poserBoites(c, rangees(cy), t < 0 ? Math.max(0, 1 - Math.max(0, cy - 1) / 3) : Math.min(1, t / 0.16));

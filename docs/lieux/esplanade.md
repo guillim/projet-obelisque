@@ -29,6 +29,6 @@ Esplanade des Invalides : relevé (T784), dessiné en cinq étapes (T785, 29 dé
 - **Non vérifié** : iPhone, temps d'image, suites de rendu.
 - **Essai** : `t1060-bateaux`, rouge sur les paquets d'avant.
 
-## Le cynodrome (T1300, 31 déc.)
+## Le cynodrome (T1320, 31 déc.)
 
 Sur la pelouse ouest, posé par `completerZone('esplanade')` : piste ovale, guichet, tableau des cotes, chenil. Le paquet du lieu n'a pas changé. Règles, fichiers et essais : `docs/domaines/jeu/levriers.md`.

@@ -92,15 +92,16 @@ function surFlanc(s: Sculpture, x: number, y: number, c: number, haut: number, q
   let a = 0, b = 0.3; for (let k = 0; k < 22; k++) { const m = (a + b) / 2; if (surface(x, y, m, true) < haut) a = m; else b = m; }
   pente(x, y, a, true); const [o, w] = parts(x, y, a * c, true); return point(s, x, y, a * c, G[0], G[1], G[2] * c, o, w, quoi);
 }
-function sculpter(): Sculpture {
-  const s = vide(), D = (l: V3, k: number): number[] => [l[0], l[1], l[2] * k];
-  tube(s, TORSE.map(t => [t[0], t[1], 0, t[2], t[3]]), 27, 18);
-  tube(s, [[0.29, 0.6, 0, 0.05, 0.06], [0.35, 0.68, 0, 0.065, 0.088], [0.43, 0.79, 0, 0.046, 0.06], [0.495, 0.878, 0, 0.04, 0.05], [0.55, 0.905, 0, 0.044, 0.046], [0.61, 0.892, 0, 0.034, 0.038], [0.69, 0.879, 0, 0.024, 0.027], [0.75, 0.871, 0, 0.018, 0.02], [0.785, 0.873, 0, 0.007, 0.008]], 25, 14);
+/** `fin` faux : le chien vu de loin, deux fois moins d'anneaux et de côtés. */
+function sculpter(fin: boolean): Sculpture {
+  const s = vide(), e2 = (n: number): number => fin ? n : Math.ceil(n * 0.55), D = (l: V3, k: number): number[] => [l[0], l[1], l[2] * k];
+  tube(s, TORSE.map(t => [t[0], t[1], 0, t[2], t[3]]), e2(27), e2(18));
+  tube(s, [[0.29, 0.6, 0, 0.05, 0.06], [0.35, 0.68, 0, 0.065, 0.088], [0.43, 0.79, 0, 0.046, 0.06], [0.495, 0.878, 0, 0.04, 0.05], [0.55, 0.905, 0, 0.044, 0.046], [0.61, 0.892, 0, 0.034, 0.038], [0.69, 0.879, 0, 0.024, 0.027], [0.75, 0.871, 0, 0.018, 0.02], [0.785, 0.873, 0, 0.007, 0.008]], e2(25), e2(14));
   for (const c of [-1, 1]) {
-    tube(s, [[0.215, 0.63, 0.05 * c, 0.03, 0.05], [...D(EPAULE, c), 0.045, 0.06], [0.235, 0.45, 0.077 * c, 0.035, 0.05], [...D(COUDE, c), 0.03, 0.036], [0.212, 0.27, 0.075 * c, 0.021, 0.022], [...D(POIGNET, c), 0.018, 0.019], [0.231, 0.08, 0.071 * c, 0.016, 0.016], [0.243, 0.03, 0.07 * c, 0.02, 0.02], [0.272, 0.02, 0.071 * c, 0.022, 0.018], [0.297, 0.016, 0.071 * c, 0.008, 0.007]], 22, 10);
-    tube(s, [[-0.36, 0.62, 0.05 * c, 0.03, 0.06], [-0.33, 0.52, 0.085 * c, 0.05, 0.095], [-0.27, 0.42, 0.09 * c, 0.038, 0.06], [-0.268, 0.365, 0.091 * c, 0.032, 0.042], [-0.34, 0.29, 0.087 * c, 0.027, 0.03], [...D(JARRET, c), 0.017, 0.02], [-0.418, 0.12, 0.08 * c, 0.016, 0.017], [-0.396, 0.034, 0.08 * c, 0.019, 0.02], [-0.365, 0.02, 0.081 * c, 0.022, 0.018], [-0.338, 0.016, 0.081 * c, 0.008, 0.007]], 23, 10);
+    tube(s, [[0.215, 0.63, 0.05 * c, 0.03, 0.05], [...D(EPAULE, c), 0.045, 0.06], [0.235, 0.45, 0.077 * c, 0.035, 0.05], [...D(COUDE, c), 0.03, 0.036], [0.212, 0.27, 0.075 * c, 0.021, 0.022], [...D(POIGNET, c), 0.018, 0.019], [0.231, 0.08, 0.071 * c, 0.016, 0.016], [0.243, 0.03, 0.07 * c, 0.02, 0.02], [0.272, 0.02, 0.071 * c, 0.022, 0.018], [0.297, 0.016, 0.071 * c, 0.008, 0.007]], e2(22), e2(10));
+    tube(s, [[-0.36, 0.62, 0.05 * c, 0.03, 0.06], [-0.33, 0.52, 0.085 * c, 0.05, 0.095], [-0.27, 0.42, 0.09 * c, 0.038, 0.06], [-0.268, 0.365, 0.091 * c, 0.032, 0.042], [-0.34, 0.29, 0.087 * c, 0.027, 0.03], [...D(JARRET, c), 0.017, 0.02], [-0.418, 0.12, 0.08 * c, 0.016, 0.017], [-0.396, 0.034, 0.08 * c, 0.019, 0.02], [-0.365, 0.02, 0.081 * c, 0.022, 0.018], [-0.338, 0.016, 0.081 * c, 0.008, 0.007]], e2(23), e2(10));
     const e = c > 0 ? 1 : 0, o: [number[], number[]] = [[OREILLES + e], [1]];
-    tube(s, [[0.512, 0.93, 0.03 * c, 0.013, 0.022], [0.508, 0.955, 0.037 * c, 0.009, 0.025], [0.503, 0.985, 0.044 * c, 0.006, 0.019], [0.497, 1.018, 0.05 * c, 0.003, 0.004]], 6, 7, OREILLE_P, o);
+    tube(s, [[0.512, 0.93, 0.03 * c, 0.013, 0.022], [0.508, 0.955, 0.037 * c, 0.009, 0.025], [0.503, 0.985, 0.044 * c, 0.006, 0.019], [0.497, 1.018, 0.05 * c, 0.003, 0.004]], e2(6), e2(7), OREILLE_P, o);
     // l'œil, sombre et bombé, et son éclat
     const ex = 0.593, ey = 0.9135, n = 7; let a = 0.02, b = 0.08; for (let k = 0; k < 20; k++) { const m = (a + b) / 2; if (surface(ex, ey, m) < 0) a = m; else b = m; }
     const centre = point(s, ex + 0.002, ey, (a + 0.0058) * c, 0.3, 0.2, 0.93 * c, [TETE], [1], OEIL); for (let j = 0; j < n; j++) { const t = j / n * 2 * Math.PI, u = Math.cos(t), v = Math.sin(t); point(s, ex + u * 0.0135, ey + v * 0.0105, (a - 0.002) * c, u * 0.7, v * 0.7, 0.6 * c, [TETE], [1], OEIL); }
@@ -108,13 +109,13 @@ function sculpter(): Sculpture {
     const r = s.quoi.length; for (const [u, v] of [[-1, 0], [0, -1], [1, 0], [0, 1]]) point(s, ex + 0.0045 + u * 0.0028, ey + 0.004 + v * 0.0028, (a + 0.0068) * c, 0.2, 0.7, 0.7 * c, [TETE], [1], REFLET); if (c > 0) s.idx.push(r, r + 1, r + 2, r, r + 2, r + 3); else s.idx.push(r, r + 2, r + 1, r, r + 3, r + 2);
   }
   // mâchoire du bas et langue
-  tube(s, [[0.575, 0.874, 0, 0.022, 0.016], [0.64, 0.862, 0, 0.018, 0.012], [0.71, 0.852, 0, 0.013, 0.009], [0.752, 0.85, 0, 0.005, 0.004]], 7, 7, MACHOIRE_P, [[MACHOIRE], [1]]);
+  tube(s, [[0.575, 0.874, 0, 0.022, 0.016], [0.64, 0.862, 0, 0.018, 0.012], [0.71, 0.852, 0, 0.013, 0.009], [0.752, 0.85, 0, 0.005, 0.004]], e2(7), e2(7), MACHOIRE_P, [[MACHOIRE], [1]]);
   { const d = s.quoi.length, l = [[0.62, 0.873, 0.01], [0.67, 0.868, 0.0125], [0.71, 0.8635, 0.0125], [0.738, 0.861, 0.01], [0.75, 0.86, 0.005]]; for (const f of [1, -1]) for (const [x, y, r] of l) for (const c of [-1, 1]) point(s, x, y + f * 0.0015, c * r, 0.2, f, 0, [MACHOIRE], [1], LANGUE); for (let f = 0; f < 2; f++) for (let i = 0; i < 4; i++) { const p = d + f * 10 + i * 2; if (f) s.idx.push(p, p + 2, p + 1, p + 1, p + 2, p + 3); else s.idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); } }
   // queue : longue et fine, sur trois os
-  { const d = s.quoi.length, l = 0.54, n = 13; const ligne = [0, 1, 2, 3, 4].map(i => { const u = i / 4, r = 0.021 * (1 - 0.72 * u); return [CROUPE[0] + 0.02 + DIR_QUEUE[0] * l * u, CROUPE[1] + 0.012 + DIR_QUEUE[1] * l * u, 0, r, r]; }); tube(s, ligne, n, 7, QUEUE_P, [[QUEUE], [1]]);
+  { const d = s.quoi.length, l = 0.54, n = e2(13); const ligne = [0, 1, 2, 3, 4].map(i => { const u = i / 4, r = 0.021 * (1 - 0.72 * u); return [CROUPE[0] + 0.02 + DIR_QUEUE[0] * l * u, CROUPE[1] + 0.012 + DIR_QUEUE[1] * l * u, 0, r, r]; }); tube(s, ligne, n, e2(7), QUEUE_P, [[QUEUE], [1]]);
     for (let i = d; i < s.quoi.length; i++) { const u = s.plus[i] * l / L_QUEUE, k = Math.max(0, Math.min(2, u - 0.5)), a = Math.min(1, Math.floor(k)), f = k - a; s.os.splice(i * 4, 4, QUEUE + a, QUEUE + a + 1, 0, 0); s.part.splice(i * 4, 4, 1 - f, f, 0, 0); } }
   // casaque : un étui sur la même surface, un peu au large, bordé d'un liseré
-  { const d = s.quoi.length, X: [number, number][] = [[VESTE[0], LISERE], [VESTE[0] + 0.013, LISERE], [VESTE[0] + 0.0131, TISSU]]; for (let i = 1; i < 11; i++) X.push([VESTE[0] + 0.013 + (VESTE[1] - VESTE[0] - 0.026) * i / 11, TISSU]); X.push([VESTE[1] - 0.0131, TISSU], [VESTE[1] - 0.013, LISERE], [VESTE[1], LISERE]); const n = 24;
+  { const d = s.quoi.length, X: [number, number][] = [[VESTE[0], LISERE], [VESTE[0] + 0.013, LISERE], [VESTE[0] + 0.0131, TISSU]]; const pas = fin ? 11 : 4; for (let i = 1; i < pas; i++) X.push([VESTE[0] + 0.013 + (VESTE[1] - VESTE[0] - 0.026) * i / pas, TISSU]); X.push([VESTE[1] - 0.0131, TISSU], [VESTE[1] - 0.013, LISERE], [VESTE[1], LISERE]); const n = e2(24);
     for (const [x, quoi] of X) for (let j = 0; j < n; j++) {
       const t = j / n * 2 * Math.PI, c = Math.cos(t), v = Math.sin(t), yc = station(TORSE, x, 1), bord = x === VESTE[0] || x === VESTE[1] ? 0.001 : 0.0075; let a = 0.02, b = 0.3; for (let k = 0; k < 22; k++) { const m = (a + b) / 2; if (surface(x, yc + v * m, c * m, true) < bord) a = m; else b = m; }
       const y = yc + v * a, z = c * a; pente(x, y, z, true); const [o, w] = parts(x, y, z, true); point(s, x, y, z, G[0], G[1], G[2], o, w, quoi);
@@ -253,10 +254,11 @@ function teindre(k: number, r: Robe, q: number, x: number, y: number, z: number,
   if (patteB && Math.abs(z) < 0.075) teinte.multiplyScalar(1 - 0.22 * lisse(0, -0.7, nz * Math.sign(z))); if (y < 0.035) teinte.multiplyScalar(0.8); else if (!patteB) teinte.multiplyScalar(1 - 0.18 * lisse(0, -1, ny));
 }
 
-export interface Meute { maille: THREE.Mesh; /** Les robes des partants. */ habiller(l: readonly Robe[]): void; /** Pose tous les os ; `sol` : hauteur du sable. */ poser(l: readonly PoseChien[], sol: number): void; /** Le leurre, sur la lice. */ leurre(x: number, y: number, z: number, h: number, t: number): void; /** À appeler après l'image écrite. */ finir(): void }
+export interface Meute { maille: THREE.Mesh; /** Les corps allégés, quand aucun chien n'est près de l'œil. */ deLoin(oui: boolean): void; /** Les robes des partants. */ habiller(l: readonly Robe[]): void; /** Pose tous les os ; `sol` : hauteur du sable. */ poser(l: readonly PoseChien[], sol: number): void; /** Le leurre, sur la lice. */ leurre(x: number, y: number, z: number, h: number, t: number): void; /** À appeler après l'image écrite. */ finir(): void }
 /** Le chien sculpté et les dix numéros, gardés d'une ouverture de l'esplanade à la suivante. */
-let sculpte: { corps: Sculpture; numeros: Sculpture[] } | null = null;
-export const sculpture = (): { corps: Sculpture; numeros: Sculpture[] } => sculpte ??= { corps: sculpter(), numeros: Array.from({ length: N }, (_, i) => broder(i + 1)) };
+interface Sculptures { corps: Sculpture; /** Le même, vu de loin. */ loin: Sculpture; numeros: Sculpture[] }
+let sculpte: Sculptures | null = null;
+export const sculpture = (): Sculptures => sculpte ??= { corps: sculpter(true), loin: sculpter(false), numeros: Array.from({ length: N }, (_, i) => broder(i + 1)) };
 /** Le leurre : un saucisson et son étiquette, sur les deux derniers os. */
 function saucisson(): Sculpture {
   const s = vide(), l = [-1, -0.92, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 0.92, 1].map(u => { const r = 0.115 * Math.sqrt(Math.max(0.04, 1 - u * u * u * u)); return [u * 0.42, 0.3 + 0.06 * u * u, 0, r, r]; }); tube(s, l, 15, 12, MACHOIRE_P, [[N * OS], [1]]);
@@ -274,17 +276,21 @@ mat4 unOs( float k ) { int i = int( k + 0.5 ), x = ( i % ${OS} ) * 4, y = i / ${
   m.customProgramCacheKey = () => 'levriers'; return m;
 }
 export function creerMeute(): Meute {
-  const { corps, numeros } = sculpture(), lure = saucisson(), blocs: { s: Sculpture; chien: number }[] = []; for (let k = 0; k < N; k++) blocs.push({ s: corps, chien: k }, { s: numeros[k], chien: k }); blocs.push({ s: lure, chien: -1 });
+  // dans l'ordre : les corps de près, les numéros et le leurre, les corps de loin ; de près on dessine les deux premières parts, de loin les deux dernières
+  const { corps, loin, numeros } = sculpture(), lure = saucisson(), blocs: { s: Sculpture; chien: number }[] = [], chiens = (f: (k: number) => Sculpture): void => { for (let k = 0; k < N; k++) blocs.push({ s: f(k), chien: k }); };
+  chiens(() => corps); chiens(k => numeros[k]); blocs.push({ s: lure, chien: -1 }); chiens(() => loin);
+  const debutLoin = N * corps.idx.length, finPres = debutLoin + numeros.reduce((a, s) => a + s.idx.length, lure.idx.length);
   const n = blocs.reduce((a, b) => a + b.s.quoi.length, 0), pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), cou = new Float32Array(4 * n), os = new Uint16Array(4 * n), part = new Float32Array(4 * n), idx: number[] = []; let d = 0;
   for (const { s, chien } of blocs) { pos.set(s.p, 3 * d); nor.set(s.n, 3 * d); part.set(s.part, 4 * d); const b = Math.max(0, chien) * OS; for (let i = 0; i < s.os.length; i++) os[4 * d + i] = s.os[i] + b; for (const i of s.idx) idx.push(i + d); d += s.quoi.length; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const couleur = new THREE.BufferAttribute(cou, 4); g.setAttribute('color', couleur); g.setAttribute('aOs', new THREE.BufferAttribute(os, 4)); g.setAttribute('aPart', new THREE.BufferAttribute(part, 4)); g.setIndex(idx);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); const couleur = new THREE.BufferAttribute(cou, 4); g.setAttribute('color', couleur); g.setAttribute('aOs', new THREE.BufferAttribute(os, 4)); g.setAttribute('aPart', new THREE.BufferAttribute(part, 4)); g.setIndex(idx); g.setDrawRange(0, finPres);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 0.1, 1));
   // les matrices des os, écrites ici directement : une ligne de la texture par chien, une de plus pour le leurre
   const B = new Float32Array(OS * 16 * (N + 1)), tex = new THREE.DataTexture(B, OS * 4, N + 1, THREE.RGBAFormat, THREE.FloatType); g.addEventListener('dispose', () => tex.dispose());
   const matiere = squelette(tex), maille = new THREE.Mesh(g, matiere); maille.name = 'zone-esplanade-levriers-meute'; maille.matrixAutoUpdate = false; maille.castShadow = false; maille.receiveShadow = false; maille.frustumCulled = false; maille.visible = false;
-  { const i0 = n - lure.quoi.length; for (let i = i0; i < n; i++) { const e = lure.quoi[i - i0] === REFLET, u = Math.floor((i - i0) / 12) % 4; teinte.setHex(e ? 0xf3f0e8 : u === 1 ? 0x7c2a22 : 0xa63f2f); couleur.setXYZW(i, teinte.r, teinte.g, teinte.b, 1); } }
+  { const i0 = n - N * loin.quoi.length - lure.quoi.length; for (let i = i0; i < i0 + lure.quoi.length; i++) { const e = lure.quoi[i - i0] === REFLET, u = Math.floor((i - i0) / 12) % 4; teinte.setHex(e ? 0xf3f0e8 : u === 1 ? 0x7c2a22 : 0xa63f2f); couleur.setXYZW(i, teinte.r, teinte.g, teinte.b, 1); } }
   return {
     maille,
+    deLoin(oui) { if (oui) g.setDrawRange(debutLoin, idx.length - debutLoin); else g.setDrawRange(0, finPres); },
     habiller(l) { let o = 0; for (const { s, chien } of blocs) { if (chien >= 0) for (let i = 0; i < s.quoi.length; i++) { teindre(chien, l[chien], s.quoi[i], s.p[3 * i], s.p[3 * i + 1], s.p[3 * i + 2], s.n[3 * i + 1], s.n[3 * i + 2], s.plus[i]); couleur.setXYZW(o + i, teinte.r, teinte.g, teinte.b, s.quoi[i] === OMBRE_P ? 1 - s.plus[i] : 1); } o += s.quoi.length; } couleur.needsUpdate = true; },
     poser(l, sol) {
       for (let k = 0; k < N; k++) {

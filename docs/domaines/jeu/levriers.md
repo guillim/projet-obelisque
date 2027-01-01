@@ -1,4 +1,4 @@
-# Game: greyhound races on the Invalides esplanade (T1300)
+# Game: greyhound races on the Invalides esplanade (T1320)
 
 Owner, 31 Dec: greyhound races on the Invalides, everything invented; players bet on dogs with funny names, with odds; a tiercé among ten dogs; the result is drawn first, with chances faithful to the odds, and the picture makes the suspense (overtakings, falls, "whatever is fun"). **Play money only** ("croquettes"), kept in the device: nothing is bought, sold or exchanged, and no race copies a real dog, track or bookmaker.
 
@@ -35,7 +35,7 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 
 ## Cost
 
-Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −23.5 % at the counter (it hides the lawn), +1.3 % on the lawn, −1.3 % in the alley; 4 to 11 draw calls and about 31,000 triangles more, dogs included. In a race: 48 draw calls, 171,000 triangles at most (the dogs: one call, 49,000).
+Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −24 % at the counter (it hides the lawn), +1.7 % on the lawn, −3.6 % in the alley; 4 to 11 draw calls and about 39,000 triangles more, dogs included. In a race: 48 draw calls, 171,000 triangles at most (the dogs: one call, 49,000 triangles, 18,000 when the eye is more than `PRES` = 28 m from every dog, `deLoin`).
 
 ## Known limits
 

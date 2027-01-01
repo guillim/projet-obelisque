@@ -2,6 +2,10 @@
 
 Quatrième des six lieux (`maubeuge.md`), de la porte de `maubeuge1` (884,3 ; 1919,6) à celle de `maubeuge3` (1095,3 ; 2220,7). Relevé : `../details-maubeuge-sud.md`.
 
+## T1296, copies de `maubeuge1` salie (31 déc., v14)
+
+Le lieu reste propre. Seules ses copies de `maubeuge1` changent (`repli-volumes`, couleurs des saillies ; `repli-mur-dos`, trois points d'atlas), pour que les deux paquets dessinent la même teinte à la porte. 1 546 556 → 1 547 540 octets, mêmes 33 maillages, 40 130 triangles et 22 textures. À salir à son tour (B1675).
+
 ## T654, fiche et premier paquet (27 déc.)
 
 **Hors jeu** (`horsJeu`) jusqu'au raccord avec `maubeuge1`, étape à part.
