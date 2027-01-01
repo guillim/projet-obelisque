@@ -23,6 +23,7 @@ The shapes of the two car models and which one is drawn at each distance. Paint,
 - **Wheels at the 16–20 m switch are left as they are (T1080):** a flatter, darker disc was tried and dropped. Side glass more opaque at a grazing angle (B285): tried in T244, not kept.
 - **Budget, triangles per car**, from the geometry: lightened near 3,460 (SUV) / 2,980 (citadine) against 8,776 / 8,060 for the full near; mid 2,334 / 2,002; far 880 / 824; hull 162; near wheel 556, detailed 1,224, mid 100. A detailed car costs +3,494 / +3,414 over the pre-T47 near car.
 - **Budget, T1080 frame time**, limit +5 %: `f-balustrade` +3.9 %, `t1080-garees` +4.9 %, `n-t1080-nord` +3.3 %; **rue Royale `garees` +12.9 %, over the limit, accepted by the owner on 30 Dec 2026, to be lightened if his iPhone stutters there** (+5 % would need about 13,000 fewer triangles).
+- **Baked front wheels steer (T1322):** in the mid and far models the front wheel's vertices carry their centre in `aPiece.y` (`placeRoue`) and turn in the shader by the same drawn angle as the separate wheel, so nothing jumps at the switch and no draw call is added. The hull's flat wheels stay straight (parked cars only). The law holds for every car: an ordinary one draws 35.5° at full stick when stopped, as before, and 11.7° instead of 9.5° at 30 m/s (`docs/domaines/voitures/bolides.md`). The cast shadow of the baked wheels stays straight.
 
 ## Limits
 

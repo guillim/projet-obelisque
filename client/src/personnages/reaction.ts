@@ -26,10 +26,13 @@ export const prendCorps = (q: Pose): boolean => (q.reac === G.REAC_SURSAUT || q.
 const TANGAGE = 0, ROULIS = 1, LACET = 2, NUQUE = 3, REGARD = 4, EPAULES = 5, BAS = 6, RECUL = 7, COTE = 8, CALME = 9, BRAS = 10, DIR = 12, NV = 36;
 const OS = [[B.clavicle_l, B.upperarm_l, B.lowerarm_l, B.hand_l], [B.clavicle_r, B.upperarm_r, B.lowerarm_r, B.hand_r]] as const;
 // Gestes de bras tabulés par modèle (directions, z vers l'extérieur du bras)
-const DEVANT = 0, BARRE = 1, ECART = 2, PAUME = 3, SERRE = 4, TETE_A = 5, TETE_B = 6, OUVERT = 7, CROISE_A = 8, CROISE_B = 9, CHASSE_A = 10, CHASSE_B = 11, POINTE = 12, SAISIT = 13;
+const DEVANT = 0, BARRE = 1, ECART = 2, PAUME = 3, SERRE = 4, TETE_A = 5, TETE_B = 6, OUVERT = 7, CROISE_A = 8, CROISE_B = 9, CHASSE_A = 10, CHASSE_B = 11, POINTE = 12, SAISIT = 13, PASSE = 14, ECARTE = 15, GARDE = 16;
 /** Parts de la torsion de la main que prennent le bras et l'avant-bras ; au-delà de TORD (rad) elles s'effacent, nulles au demi-tour, où le signe change. */
 const TORSION_BRAS = 0.25, TORSION = 0.62, TORD = 2.5;
 const borne = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+
+/** T1319 : temps (s) où la main écarte, dans une brasse. */
+const FRAYE_SORT = 0.46;
 
 type V3 = readonly [number, number, number];
 /** Par modèle : les quatre directions de chaque geste, l'avant de la poitrine mesuré sur son maillage pour que rien n'y entre. */
@@ -80,6 +83,10 @@ function gabarit(R: THREE.Vector3[], geo: { pos: ArrayLike<number>; bi: ArrayLik
   t[CHASSE_B] = vers([0.4, ys - 0.12, large + 0.12], [-0.2, -0.7, 0.6], [0.9, 0.3, 0.3], [0.2, -1, 0]);
   t[POINTE] = dir([0.99, -0.12, 0.02], [0.99, 0.02, 0], [1, 0.02, 0], [0, -0.6, -0.8]);
   t[SAISIT] = vers([0.42, ys + 0.13, 0.17], [-0.1, -0.8, 0.6], [0.95, 0.12, -0.1], [0.1, -0.85, -0.5]);
+  // T1319 : les mains passent entre les gens, les écartent paume vers le bas, puis reviennent devant ; coudes toujours décollés, pour se voir de dos
+  t[PASSE] = vers([xc + 0.13, ys - 0.1, 0.15], [-0.5, 0.05, 1], [0.7, 0.3, -0.6], [0.3, -0.9, 0.3]);
+  t[ECARTE] = vers([0.18, ys - 0.03, large + 0.42], [-0.5, -0.7, 0.4], [0.45, 0.35, 0.8], [0.7, -0.7, 0]);
+  t[GARDE] = vers([xc + 0.18, ys - 0.17, large * 1.15], [-0.35, -0.4, 1], [0.7, 0.3, -0.6], [0.4, -0.9, 0.2]);
   const base = (m: number) => new THREE.Matrix4().makeBasis(main[m].h, main[m].N, new THREE.Vector3().crossVectors(main[m].h, main[m].N));
   return { s, t, u: [v(B.upperarm_l, B.lowerarm_l), v(B.upperarm_r, B.lowerarm_r)], f: [v(B.lowerarm_l, B.hand_l), v(B.lowerarm_r, B.hand_r)], h: [0, 1].map(m => new THREE.Quaternion().setFromRotationMatrix(base(m)).invert()) };
 }
@@ -89,7 +96,7 @@ export const reaction: FabriqueCouche = k => {
   // z : valeur et vitesse de chaque voie ; poids : part laissée par les autres gestes ; vif : quelque chose à montrer ou à rendre ;
   // sens : côté de la cause, choisi au début (1 gauche, -1 droite) ; joue, age : genre et âge de l'image précédente ; fige : côté de l'appui
   const z = new Float32Array(n * NV * 2), poids = new Float32Array(n), vif = new Uint8Array(n), sens = new Int8Array(n), joue = new Uint8Array(n), age = new Float32Array(n);
-  const but = new Float32Array(NV), dur = new Float32Array(NV), q1 = new THREE.Quaternion(), qu = new THREE.Quaternion(), qf = new THREE.Quaternion(), qh = new THREE.Quaternion(), m4 = new THREE.Matrix4();
+  const but = new Float32Array(NV), dur = new Float32Array(NV), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qu = new THREE.Quaternion(), qf = new THREE.Quaternion(), qh = new THREE.Quaternion(), m4 = new THREE.Matrix4();
   const vA = new THREE.Vector3(), vu = new THREE.Vector3(), vf = new THREE.Vector3(), vh = new THREE.Vector3(), vn = new THREE.Vector3(), vb = new THREE.Vector3(), cib = [new THREE.Vector3(), new THREE.Vector3()], AY = new THREE.Vector3(0, 1, 0);
   const gab = parProfil(rest, R => gabarit(R, k.geo(rest.indexOf(R))));
   // place et poids de la personne en cours, lus par Z : une fonction créée dans run serait un objet par image
@@ -112,7 +119,7 @@ export const reaction: FabriqueCouche = k => {
       // T1228 : assis pour de bon, la tête, le buste et les bras réagissent ; pendant qu'on s'assoit ou se lève, rien
       const assis = q.assise === 1;
       const pris = c.duo || q.grimpe !== undefined || (q.batteT ?? FIN_COUP) < FIN_COUP || q.act !== undefined || c.tilt > 0 || c.tombe > 0 || (q.hang ?? 0) > 0 || q.selfie === 2 || !!q.hug || !!q.lull || (q.elan ?? 0) > 0
-        || !!q.trott || !!q.glisse || (!!q.assise && !assis) || !!q.huddle || q.wagon !== undefined || (q.loop ?? -1) >= 0;
+        || !!q.trott || !!q.glisse || (!!q.assise && !assis) || !!q.huddle || q.wagon !== undefined || (q.loop ?? -1) >= 0 || (reac === G.REAC_FRAYE && q.emo !== undefined);
       if (pris) poids[i] = Math.max(0, poids[i] - dt / RENDU);
       else poids[i] = vif[i] ? Math.min(1, poids[i] + dt / REPRISE) : 1;
       if (pris && poids[i] === 0) { z.fill(0, o, o + NV * 2); vif[i] = joue[i] = 0; return; }
@@ -175,6 +182,24 @@ export const reaction: FabriqueCouche = k => {
           // l'épaule du côté de la cause s'efface, la tête reste dans l'axe de la marche
           but[LACET] = g * 0.58; but[REGARD] = -g * 0.42; but[ROULIS] = g * 0.05;
           break;
+        case G.REAC_HEURT:
+          // l'épaule heurtée part en arrière, le buste plonge un peu, l'autre bras s'ouvre pour l'équilibre
+          dur.fill(24); but[LACET] = g * 0.7; but[REGARD] = -g * 0.4; but[ROULIS] = g * 0.26; but[TANGAGE] = T < 0.1 ? 0.06 : -0.24; but[EPAULES] = 0.12; but[BAS] = 0.03;
+          bras(t, s, m, DEVANT, 0.7); bras(t, s, 1 - m, ECART, 1);
+          break;
+        case G.REAC_TREBUCHE:
+          // arrêté net par l'épaule, puis le buste passe devant les pieds et se balance, bras écartés, le temps de rattraper ses appuis
+          dur.fill(20); but[LACET] = T < 0.14 ? g * 0.6 : g * 0.3 * Math.cos(T * 7); but[REGARD] = -but[LACET] * 0.6; but[TANGAGE] = T < 0.1 ? 0.1 : -0.5; but[ROULIS] = g * 0.36 * Math.cos(T * 7);
+          but[EPAULES] = 0.16; but[BAS] = 0.07; but[NUQUE] = 0.06; bras(t, s, m, T < 0.14 ? DEVANT : ECART, 1); bras(t, s, 1 - m, ECART, 1);
+          break;
+        case G.REAC_FRAYE: {
+          // une brasse lente : la main passe devant, l'épaule avec elle, puis écarte vers le contact réel ; l'autre garde le buste. Seul à peine
+          // frôlé (force faible), le bras du bon côté joue presque seul. La force règle ici l'ampleur, jamais le rythme.
+          const d = m ? -1 : 1, seul = sstep(0.5, 0.75, W), sort = T > 0.2 && T < 0.2 + FRAYE_SORT;
+          dur.fill(12); dur.fill(18, BRAS, DIR); but[LACET] = d * (T < 0.2 ? -0.3 : sort ? -0.12 : 0) * (0.5 + 0.5 * W); but[REGARD] = -but[LACET] * 0.8; but[TANGAGE] = -0.1 * W; but[ROULIS] = sort ? d * -0.05 * W : 0; but[EPAULES] = 0.07;
+          bras(t, s, m, T < 0.2 ? PASSE : sort ? ECARTE : GARDE, 0.7 + 0.3 * seul, sort && g === d ? borne(Math.abs(a) - 0.9, -0.3, 0.35) : 0); bras(t, s, 1 - m, GARDE, seul);
+          break;
+        }
         case G.REAC_BRAS_CROISES:
           dur.fill(12); but[TANGAGE] = 0.05; but[NUQUE] = 0.04; but[COTE] = g * 0.055; but[ROULIS] = -g * 0.04; but[BAS] = 0.012; but[REGARD] = borne(a, -0.6, 0.6); bras(t, s, m, CROISE_A, 1); bras(t, s, 1 - m, CROISE_B, 1);
           break;
@@ -197,10 +222,11 @@ export const reaction: FabriqueCouche = k => {
           but[BAS] = 0.1; but[RECUL] = T < 0.16 ? -0.03 : 0.06 + 0.4 * c.serre; but[CALME] = 0.6; bras(t, s, m, DEVANT, 1); bras(t, s, 1 - m, ECART, 0.5);
           break;
       }
+      const force = reac === G.REAC_FRAYE ? 1 : W;
       if (tient) but[BRAS + 1] = 0;
       // le bassin et les jambes d'un assis ne bougent pas ; son buste ne penche qu'à moitié
       if (assis) { but[BAS] = but[RECUL] = but[COTE] = but[CALME] = 0; but[TANGAGE] *= 0.5; but[ROULIS] *= 0.5; }
-      for (let j = 0; j < DIR; j++) but[j] *= W;
+      for (let j = 0; j < DIR; j++) but[j] *= force;
       let fort = 0;
       for (let j = 0; j < NV; j++) {
         const y = o + j * 2;
@@ -241,7 +267,11 @@ export const reaction: FabriqueCouche = k => {
         q1.copy(qf).invert().premultiply(qh); let ang = 2 * Math.atan2(q1.x * vf.x + q1.y * vf.y + q1.z * vf.z, q1.w); if (ang > Math.PI) ang -= 2 * Math.PI; else if (ang < -Math.PI) ang += 2 * Math.PI;
         ang *= 1 - sstep(TORD, Math.PI, Math.abs(ang));
         qf.premultiply(q1.setFromAxisAngle(vf, ang * TORSION)); qu.premultiply(q1.setFromAxisAngle(vu, ang * TORSION_BRAS));
-        Q[up].slerp(qu.premultiply(T3), w); Q[fo].slerp(qf.premultiply(T3), w); Q[ha].slerp(qh.premultiply(T3), w);
+        // chaque os se mêle dans le repère de celui qui le porte : mêlé dans celui du monde, un avant-bras ramené devant le buste passe le demi-tour
+        // et le mélange change de côté d'un coup (T1319, main à 30 m/s)
+        q1.copy(Q[fo]).invert().multiply(Q[ha]).slerp(q2.copy(qf).invert().multiply(qh), w); qh.copy(q1);
+        q1.copy(Q[up]).invert().multiply(Q[fo]).slerp(q2.copy(qu).invert().multiply(qf), w); qf.copy(q1);
+        Q[up].slerp(qu.premultiply(T3), w); Q[fo].copy(Q[up]).multiply(qf); Q[ha].copy(Q[fo]).multiply(qh);
       }
       for (let j = 1; j < NB; j++) { const pa = META.parent[j]; P[j].copy(vA.copy(R[j]).sub(R[pa]).applyQuaternion(Q[pa])).add(P[pa]); }
       if (!assis) for (let l = 0; l < 2; l++) chevilleVers(R, P, Q, JAMBES[l], cib[l]);

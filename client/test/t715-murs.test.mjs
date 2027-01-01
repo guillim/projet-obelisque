@@ -12,7 +12,8 @@ const ENTRE = l => `dessinés ensemble au seul carrefour ${l}, qui ôte alors le
 const CONNUS = {
   // voisins directs, gardés
   'haussmann > havre': [24, 'loin-augustin-mur, vu du boulevard à 611 pixels au plus : gardé'],
-  'havre > augustin': [206, 'fond de la rue vu de havre à environ 1 000 pixels : gardé'],
+  // T1312 : 206 → 209, mêmes murs ; deux bornes d'`augustin` déplacées de 0,4 m au rebâti ne les cachent plus au sondage
+  'havre > augustin': [209, 'fond de la rue vu de havre à environ 1 000 pixels : gardé'],
   // `paix` est fermé (`horsJeu`) : la façade qui ferme la rue derrière sa porte doit rester debout jusqu'au raccord (B1085), qui l'ôtera
   'vendome > paix': [93, 'à ôter au raccord (B1085) : la façade qui ferme la rue de la Paix'], 'rivoli > paix': [197, 'à ôter au raccord (B1085) : la copie lointaine de cette façade, 93, et son sol, 104'],
   // jamais à l'image là où l'on marche

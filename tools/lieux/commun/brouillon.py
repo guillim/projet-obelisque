@@ -138,7 +138,7 @@ class Brouillon:
         long = sum(math.dist(r[:2], r[2:4]) for r in self.rangs if p.lire(route, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2)); x0, x1, y0, y1 = p.cadre; rives = 2 * ((x1 - x0) if c['nx'] else (y1 - y0))
         self.jeu = 'pierre' if self.genre == 'rue' or (self.genre == 'boulevard' and long > 0.2 * rives) else 'parc'
         if self.jeu == 'pierre' and self.genre != 'rue': self.p = p = PLN.Plan(d, p.cadre, self.s, 'rue'); self.rangs = p.rangees()   # bâti dense : l'aire d'une rue, pas une grande boîte
-        if self.jeu == 'pierre': self.F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, rebond); self.F.rv = FC.RENVOI; self.FA = MA.Maisons(self.O, self.F, rebond); self.FA.verre = bool(st.get('verre_gare')); self.FA.salete = bool(st.get('salete')); self.FA.leger = MR.LEGER = bool(st.get('leger')); self.FA.rdc_haut = self.st.get('rdc')
+        if self.jeu == 'pierre': self.F = ReliefRenvoi(self.O, (1, 1, 1), FC.RENVOI, rebond); self.F.rv = FC.RENVOI; self.FA = MA.Maisons(self.O, self.F, rebond); self.FA.verre = bool(st.get('verre_gare')); self.FA.salete = bool(st.get('salete')); self.FA.pied_nu = self.FA.salete and bool(st.get('pied_nu')); self.FA.leger = MR.LEGER = bool(st.get('leger')); self.FA.rdc_haut = self.st.get('rdc')
         else: self.T, self.F, self.G = Volumes(), Volumes(rv=(1.75, 1.6, 1.35)), FE.Feuillage()
         self.R = rue(self.F, self.solide, self.mobilier); self.CO = Commerces(self.F, self.solide, self.mobilier)
         self.H = PL.Houppiers(self.O); self.moules = Moules(); self.poses = {}
@@ -827,15 +827,18 @@ class Brouillon:
             if q is None and quoi: print('  %s sans place : (%.1f ; %.1f)' % (quoi, *(self.rl.jeu(x, y) if self.rl else (x, y))))
             return q
         libre = lambda x, y: not any(math.hypot(x - a, y - b) < r for a, b, r in self.st.get('sans_potelets', []))      # T668b : `sans_potelets` [[x, y, rayon]] du lieu : pas de potelet là (deux potelets et un feu à 0,8 m l'un de l'autre, on s'y coinçait)
+        tenus = self.st.get('passages_tenus')      # T1312 : un poteau de passage trop près d'un arbre ou d'un réverbère se décale (potelet : 1 m au plus le long du trottoir ; feu : aussi en retrait, 1,25 m), au lieu d'être ôté
         for a, b, _, raye in self.traits:
             if not raye: continue
             u = np.array(b) - np.array(a); l = np.hypot(*u); u = u / l; v = np.array([-u[1], u[0]])
             for bout, s in ((np.array(a), -1), (np.array(b), 1)):
-                q = bout + u * s * 1.0 + v * 2.9 * s; q = au_large(*q, math.atan2(v[1], v[0]), 0.3, 0.1, quoi='feu')
+                q = bout + u * s * 1.0 + v * 2.9 * s; w = q; q = au_large(*w, math.atan2(v[1], v[0]), 0.3, 0.1, quoi='' if tenus else 'feu')
+                for k in (0.25, 0.5, 0.75, 1.0, 1.25) if tenus and ici(*w) and self.ok(*w, 0.3) else (): q = q or au_large(*(w + u * s * k), math.atan2(v[1], v[0]), 0.3, 0.1, long=(0, 0.25, -0.25), quoi='feu' if k > 1 else '')
                 if q and all(math.dist(q, z[:2]) > z[2] for z in self.st.get('sans_feux', [])): poser(*q, math.atan2(v[1], v[0]), 0.3, 'feu', 1); self.ombre(*q, 0.08, 0.08, 3.4, 0.6)
                 for k in (-1.2, 1.2):
                     q = bout + u * s * 0.75 + v * k
                     if ici(*q) and self.ok(*q, 0.1, bord=1) and libre(*q) and self.degage(*q, 0.07, plus): poser(*q, 0.0, 0.12, 'potelet')
+                    elif tenus and (q := au_large(*q, math.atan2(v[1], v[0]), 0.1, 0.07, lambda x, y: self.ok(x, y, 0.1, bord=1) and libre(x, y), (0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1.0, -1.0), 'potelet')): poser(*q, 0.0, 0.12, 'potelet')
         for x, y in self.st.get('mats', []):
             poser(x, y, 0.0, 0.3, 'mat', self.s['x'] - x); self.ombre(x, y, 0.08, 0.08, 7.0, 0.6)
         for x, y in self.st.get('bancs', []):
@@ -1291,7 +1294,7 @@ class Brouillon:
         for q in self.st.get('monuments_loin', []): MO.poser(q, mailles)      # T826
         for v in self.st.get('arbres_voisin', []): copies.append(VL.arbres_loin(v['nom'], 'arbres-pres', v['pre'] + '-arbres', v['boite']))      # T824
         if 'sol_tenu' in self.st: mailles, a = STN.tenir(self.nom, self.st['sol_tenu'], self.st['fleuve']['rives'], mailles); mats += a      # T822 : le sol qui reste quand le parapet s'ouvre
-        if self.st.get('salete') and not getattr(self, 'atlas_sali', False): SA.facades(textures, MA)      # T1270 : après `raccorder`, qui peut poser l'atlas du voisin
+        if self.st.get('salete') and not getattr(self, 'atlas_sali', False): SA.facades(textures, MA, getattr(getattr(self, 'FA', None), 'cases', ()))      # T1270 : après `raccorder`, qui peut poser l'atlas du voisin
         if 'parent' in self.fiche['catalogue']: VS.elaguer(nom, mailles); mailles = [e for e in mailles if e['m'].tri()]
         for e in mailles:
             e['plans'] = 1; f = e['mat'] in ('z-ajoure', 'z-feuilles'); pas = {'position': 64 if f else 512, 'normal': 128, 'uv': 2048 if f else 8192, 'color': 64 if f else 256}

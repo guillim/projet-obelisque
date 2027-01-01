@@ -30,7 +30,7 @@ export interface Tetes3D {
   /** Points de brins d'un visage (version 2 : ses cheveux s'ils sont refaits, et ses cils), et quatre entiers de 32 bits par point : position (3 × 16 bits, 2 m), place le long du brin (douzièmes, 4 bits),
    *  part de ciel (4), aléa (8), fibre (3 × 8), famille (0 cheveux, 1 barbe, 2 sourcils, 3 cils, 4 rien : la place d'un brin que ce visage n'a pas), rang d'apparition (16), ligne d'expression (16 ; 65535 : aucune). */
   points: number; brin: Uint32Array; brins: Brins[];
-  /** Expressions (clin, sourire, surprise, peur, colère), pour les `bouge` premiers sommets puis les cils : `morphe` 5 × 3 entiers par ligne (× `ech` = m), `morphn` 5 normales sur 3 × 5 bits. */
+  /** Expressions (clin, sourire, surprise, peur, colère, douleur, tristesse), pour les `bouge` premiers sommets puis les cils : `morphe` 7 × 3 entiers par ligne (× `ech` = m), `morphn` 7 normales sur 3 × 5 bits. */
   bouge: number; lignes: number; ech: number; morphe: Int16Array; morphn: Uint16Array;
   atlas: { iris: number[]; blanc: number[] };
   visages: Visage[];
@@ -62,12 +62,12 @@ export function lireTete(buf: ArrayBuffer): Tetes3D {
     for (let x = 0; x < 4; x++) { f8[s * 16 + 8 + x] = om[r * 4 + x]; f8[s * 16 + 12 + x] = aux[r * 4 + x]; }
   }
   // ---- brins
-  const morphe = Int16Array.from(lu('morphe')), lignes = morphe.length / 15, brins: Brins[] = []; let points = 0;
+  const morphe = Int16Array.from(lu('morphe')), lignes = morphe.length / 21, brins: Brins[] = []; let points = 0;
   for (const [j, f] of ['c', 'b'].entries()) { const q = Float32Array.from(lu(f + 'q'), v => v / 65535); brins.push({ n: q.length, k: e.pts[j], q }); points += q.length * e.pts[j]; }
   const brin = new Uint32Array(Math.ceil(points * F / LARGE_FORME) * LARGE_FORME * 4), b16 = new Uint16Array(brin.buffer), b8 = new Int8Array(brin.buffer), G = F > 1 ? null : lu('bg'), M = lu('bm');
   // position, part de ciel et aléa d'un point, selon le format
   const P = new Int32Array(points * F * 3), O = new Uint8Array(points * F), A = new Uint8Array(points * F);
-  // famille des brins de chaque chevelure refaite : 0, ou 1 pour ses cheveux fins (et une barbe)
+  // famille des brins de chaque chevelure refaite : 0, 1 pour ses cheveux fins, 2 pour une barbe et des cheveux gris (h4)
   const Fr = visages.filter(v => v.coupe! >= 0).length, fin = F > 1 ? lu('cg') : [];
   // une famille rangée en racines et écarts seconds : `c`, colonne du visage parmi les `C` du tableau ; `o` : son premier point
   const derouler = (j: number, c: number, C: number, o: number): void => { const f = 'cb'[j], r = lu(f + 'r'), d = lu(f + 'e'), oc = lu(f + 'o'), al = lu(f + 'a'), { n: nb, k } = brins[j], w = (k - 1) * 3; if (r.length !== nb * C * 3) throw new Error('tête : brins');

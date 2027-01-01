@@ -21,9 +21,12 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'map')]
 import numpy as np
 
+import atlas_serre as AS
 import bande as BA
 import fiches
+import maisons as MA
 import raccord as RA
+import salete as SA
 import voisin as VS
 import zones as Z
 from repere import Repere, RepereLieu
@@ -115,6 +118,11 @@ def serrer(brut, bouts):
             c = zlib.compressobj(9, zlib.DEFLATED, -15, memoire, strategie, brut[max(0, a - 32768):a]); return c.compress(brut[a:b]) + c.flush(zlib.Z_FINISH if b == len(brut) else zlib.Z_SYNC_FLUSH)
         out += min((essai(m, s) for m, s in ((7, 0), (9, 0), (8, 0), (6, 0), (5, 0), (4, 0), (8, 1), (6, 1))), key=len)
     out += struct.pack('>I', zlib.adler32(brut)); assert zlib.decompress(out) == brut; return bytes(out)
+
+
+def serree(regle):
+    """Ce lieu passe par `serrer` : ses vitrines sont refaites avec leurs bords (T931), ou sa coupe le demande (`pres_coupe.serre`, T1312 : sans lui le lieu dépasse son plafond)."""
+    return regle.get('bords') == 'glace' or bool(regle.get('serre'))
 
 
 def ecrire(doc, ancien, neufs, chemin, poses={}, serre=False):
@@ -285,6 +293,28 @@ class _Lieu:
 def empreinte_tex(doc, binaire, t): o, n = t['o']; return (t['l'], t['h'], t['c'], t.get('plans', 0), bytes(binaire[o:o + n]))
 
 
+def _atlas_d_ici(doc, binaire, t):
+    """T1312 : le lieu d'ici est sali, pas le voisin : son atlas des façades n'est plus le même octet pour octet et l'annexe le portait en entier (11 Mio pour `havre`).
+    Rend le nom de celui d'ici quand il est bien le même dessin une fois sali (2 sur 255 en moyenne, 1 % des points à plus de 40), sinon rien. L'atlas coupé (`atlas_serre`) n'a pas la même taille."""
+    ici = next((e for e in doc['tex'] if e['nom'] == 'facade'), None); masque = next((e for e in doc['tex'] if e['nom'] == 'facade-m'), None)
+    if not ici or not masque or (t['l'], t['h'], t['c']) != (ici['l'], ici['h'], ici['c']): return None
+    lu = lambda e: bytes(binaire[e['o'][0]:e['o'][0] + e['o'][1]]); m = np.frombuffer(lu(masque), np.uint8)
+    if masque.get('plans'): m = m.reshape(masque['c'], -1).T.reshape(-1)
+    s = dict(t, data=bytes(t['data'])); SA.facades([s, dict(masque, data=m.tobytes())], MA); e = np.abs(VS._image(s, s['data']) - VS._image(ici, lu(ici))).mean(2)
+    print('atlas du voisin, sali : écart %.2f en moyenne, %.2f %% des points à plus de 40' % (e.mean(), 100 * (e > 40).mean())); return ici['nom'] if e.mean() < 2 and (e > 40).mean() < 0.01 else None
+
+
+def _atlas_coupe(doc, binaire, t, vide):
+    """T1340 : le voisin est sali comme le lieu d'ici, mais son atlas est coupé (`atlas_serre`) et souvent réduit (`demi`). Rend le nom de celui d'ici quand, coupé aux mêmes rangs
+    et mis à la même taille, c'est le même dessin : ses murs relus (`rendre`) y tombent juste, plus nets, et l'annexe n'en porte pas. Sinon rien : `serrer` recoupe alors leurs coordonnées."""
+    ici = next((e for e in doc['tex'] if e['nom'] == 'facade'), None)
+    if not ici or ici['h'] != AS.H: return None
+    o, n = ici['o']; m = VS._image(ici, bytes(binaire[o:o + n])); m = np.concatenate([m[:vide[0]], m[vide[1]:]]); k = m.shape[0] // t['h']
+    if m.shape[:2] != (t['h'] * k, t['l'] * k): return None
+    e = np.abs(m.reshape(t['h'], k, t['l'], k, -1).mean((1, 3)) - VS._image(t, bytes(t['data']))).mean(2)
+    print('atlas coupé du voisin : écart %.2f en moyenne, %.2f %% des points à plus de 40' % (e.mean(), 100 * (e > 40).mean())); return ici['nom'] if e.mean() < 4 and (e > 40).mean() < 0.01 else None
+
+
 def annexe(nom, fiche, F, a, principal):
     doc, binaire = principal; k = cle(a); q = _Porte(*passage(nom, a, F)); pre = 'loin-' + k
     enfant = F[a['voisin']]['catalogue'].get('parent') == nom or any(l['avec'] == nom for l in F[a['voisin']]['catalogue'].get('liens', []))
@@ -312,14 +342,21 @@ def annexe(nom, fiche, F, a, principal):
             if n in pas and not e['nom'].endswith('-sol'): e['m'].a[n] = (np.round(np.asarray(v) * pas[n]) / pas[n]).tolist()
     # textures partagées par leur contenu avec le paquet principal : l'annexe les nomme comme lui et ne les porte pas
     la = {empreinte_tex(doc, binaire, t): t['nom'] for t in doc['tex']}; nom_de, gardees = {}, []
+    vide, tex = VS.Paquet(a['voisin']).vide, {t['nom']: t for t in textures}
+    if vide and 'facade' in tex:                                                  # T1340 : les murs relus visent l'atlas entier, celui du voisin est coupé : ils lisaient un autre étage
+        ici = _atlas_coupe(doc, binaire, tex['facade'], vide)
+        if ici: nom_de |= {n: n for n in ('facade', 'facade-m') if n in tex}; textures = [t for t in textures if t['nom'] not in nom_de]
+        else: AS.serrer(mailles, [], vide)
     for t in textures:
         data = b''.join(t['data'][i::t['c']] for i in range(t['c'])) if t.get('plans') else bytes(t['data'])
         deja = la.get((t['l'], t['h'], t['c'], t.get('plans', 0), data))
+        if not deja and t['nom'] == 'facade' and VS.Paquet.sale_ici and not VS.Paquet(a['voisin']).sale: deja = _atlas_d_ici(doc, binaire, t)
         if deja: nom_de[t['nom']] = deja
         else: gardees.append(t)
     mats = [{**m, 'tex': {u: nom_de.get(v, v) for u, v in m['tex'].items()}} for m in mats if any(e['mat'] == m['nom'] for e in mailles)]
     utiles = {v for m in mats for v in m['tex'].values()}; gardees = [t for t in gardees if t['nom'] in utiles]
-    mats = [m for m in mats if m not in doc['mats']]
+    portees = {t['nom'] for t in gardees}                                         # T1312 : un matériau pareil à celui du lieu, mais dont l'annexe porte l'atlas, n'est pas le même : sans lui ses murs lisaient l'atlas d'ici, coupé (B1733)
+    mats = [m for m in mats if m not in doc['mats'] or portees & set(m['tex'].values())]
     zone = '%s-%s' % (nom, k)
     b64, _ = Z.paquet(zone, a['version'], {'aire': [], 'solides': [], 'trottoirs': []}, {'gens': [], 'garees': [], 'mobilier': []}, mailles, gardees, mats)
     dest = os.path.join(fiches.SORTIE, '%s-v%d.txt' % (zone, a['version'])); fiches.ecrire(dest, b64)

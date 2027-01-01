@@ -6,7 +6,7 @@ import { JAMBES } from '@shared/comportements/caracteres/influenceur';
 import { hypot } from '@shared/maths';
 import { CAR_OFF, CAR_R, carVsCircle, ecartV, enHauteur, rayonV } from '@shared/car';
 import { makeWalker, WALKER_R } from '@shared/walker';
-import { BODY_R, knockPed, makeBody, type PedGo } from '@shared/peds';
+import { BODY_R, knockPed, makeBody, type Ped, type PedGo } from '@shared/peds';
 import { M_IDLE, makeMind, vise, type Vu } from '@shared/npc';
 import { flying } from '@shared/balloon';
 import { AIRES, bornerCorps } from '@shared/zones';
@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { driving, mode } from './voiture';
 import { impacts, pedAct } from './coups';
 import { PEDK, posing } from './calins';
+import { DEVANT, jeBouscule, toucher } from './bousculade';
 import { nowMs, setShake, shake } from './etat';
 import { remotes } from './reseau';
 
@@ -153,7 +154,9 @@ export function promoGo(ou: (k: number) => Vu | null): void {
 /** Gros corps qui ne dévient pas (éléphants de la nuit, elephants.ts) : ils écartent la foule comme les voitures, et les marcheurs les voient venir. */
 export const gros: Pusher[] = [];
 const pushPool: Pusher[] = Array.from({ length: 192 }, () => ({ x: 0, y: 0, r: 0 })), pushList: Pusher[] = [];
-const pushAt = (x: number, y: number, r: number) => { if (pushList.length >= pushPool.length || !nearCrowd(crowd, x, y, r)) return; const q = pushPool[pushList.length]; q.x = x; q.y = y; q.r = r; pushList.push(q); };
+const pushAt = (x: number, y: number, r: number) => { if (pushList.length >= pushPool.length || !nearCrowd(crowd, x, y, r)) return; const q = pushPool[pushList.length]; q.x = x; q.y = y; q.r = r; q.coureur = null; pushList.push(q); };
+/** T1318 : le corps d'un promeneur ou d'un policier ; s'il court, la foule lui coûte son allure. */
+function pushPed(p: Ped): void { const n = pushList.length; pushAt(p.st.x, p.st.y, BODY_R); if (pushList.length > n && (p.cvx || p.cvy)) pushList[n].coureur = p; }
 const pushCar = (x: number, y: number, h: number, v: { fin?: boolean } = {}) => { if (!nearCrowd(crowd, x, y, CAR_OFF + CAR_R)) return; for (const o of [-ecartV(v), 0, ecartV(v)]) pushAt(x + Math.cos(h) * o, y + Math.sin(h) * o, rayonV(v)); };
 // Décor fixe et mobilier autour de la foule (retenus une fois) : un spectateur poussé n'y entre pas
 const CB = crowd.box, nearBox = (x: number, y: number, m: number) => x > CB[0] - m && x < CB[1] + m && y > CB[2] - m && y < CB[3] + m;
@@ -200,10 +203,12 @@ function bagarres(): { x: number; y: number }[] {
   for (const r of remotes) if (r.m !== 1 && r.tilt > 0.3) voit(r.x, r.y);
   return bag;
 }
+/** m : ma distance à quelqu'un de la foule que je touche (celle où pushOut l'écarte). */
+const CONTACT = WALKER_R + SPEC_R, SENTI = CONTACT + DEVANT;
 export function stepConcert(place = true): void {
   pushList.length = 0;
   if (mode === 'foot' && meBody.z + meBody.fly.alt < 1) pushAt(walker.x, walker.y, WALKER_R);
-  for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].z + peds[i].fly.alt < 1) pushAt(pedSt[i].x, pedSt[i].y, BODY_R);
+  for (let i = 0; i < PED_N; i++) if (shown(i) && peds[i].z + peds[i].fly.alt < 1) pushPed(peds[i]);
   for (const r of remotes) { if (r.m === 1) pushCar(r.x, r.y, r.h); else if (r.fy + r.z < 1) pushAt(r.x, r.y, WALKER_R); }
   for (const c of cars) if (!enHauteur(c.s)) pushCar(c.s.x, c.s.y, c.s.h, c.s);
   for (const a of ai) pushCar(a.st.x, a.st.y, a.st.h);
@@ -229,6 +234,11 @@ export function stepConcert(place = true): void {
   }
   // T280 : toucher quelqu'un d'assis le fait se lever (sans place de réserve libre, il reste assis)
   for (const i of touches(crowd, pushList, assisTouches)) { const s = crowd.assis![i]!; if (sortie(s)) promote(i); }
+  // T1316 : la foule cède, mais me coûte mon allure ; lue avant qu'elle s'écarte, et seulement quand j'y suis
+  if (mode === 'foot' && meBody.sur <= 0 && meBody.z + meBody.fly.alt < 1 && jeBouscule() && nearCrowd(crowd, walker.x, walker.y, SENTI)) for (let i = 0; i < crowd.n; i++) {
+    const dx = specPos[i].x - walker.x, dy = specPos[i].y - walker.y;
+    if (Math.abs(dx) < SENTI && Math.abs(dy) < SENTI && !specSkip(i) && dx * dx + dy * dy < SENTI * SENTI) toucher(dx, dy, 0, 0, dx * dx + dy * dy < CONTACT * CONTACT);
+  }
   stepAmbient(crowd, DT, pushList, place);   // les marcheurs voient les mêmes corps que ceux qui les poussent
   stepCrowd(crowd, pushList, DT, specCollide);
   stepHumeur(crowd, pushList, bagarres(), DT);

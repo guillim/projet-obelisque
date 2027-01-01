@@ -14,6 +14,7 @@ import { stepWalker } from '@shared/walker';
 import type { Ped } from '@shared/peds';
 import type { Seg } from '@shared/duo';
 import { net, sendGrimpe } from '../net';
+import { arcTient } from './arc';
 import { nowMs } from './etat';
 
 export const maGrimpe = makeGrimpe();
@@ -40,8 +41,13 @@ export function majEntour(aPied: boolean): void {
   for (let i = 0; i < pedSt.length; i++) if (shown(i)) gens.push(pedSt[i]);
   for (const r of remotes) if (r.m === 0) gens.push(r);
 }
+/** Aucun geste, aucune poussée, aucune sortie en attente. */
+function oublier(g: Grimpe): void { g.mv = AUCUN; g.pousse = g.t = g.seuil = g.faux = 0; g.voit = -1; g.sortie = false; }
 /** Un pas ; true : l'escalade conduit mon corps (geste en cours, ou debout sur un obstacle). */
 export function escalader(mx: number, my: number, gene: boolean, fige: boolean): boolean {
+  // T1293 : tant que l'Arc me tient, le franchissement n'existe pas. La hauteur qu'il me donne n'est pas un toit d'ici : lue
+  // comme tel, elle armait un retour au sol vers le départ de la montée, joué une fois libre.
+  if (arcTient()) { oublier(maGrimpe); return false; }
   // T594 : sur une pente, ni geste ni dessus : on y marche
   if (maPente() > 0 && maGrimpe.mv === AUCUN) return false;
   entour.moi = walker;

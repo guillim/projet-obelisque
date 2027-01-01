@@ -43,9 +43,10 @@ def ranger(v, R=None):
 
 # ---------------------------------------------------------------- les outils d'une garniture, pièces à leur vraie taille
 class Plan:
-    """La place à garnir : `L`, `baies`, `porte` (ou None), `v` la variante, `Z` le dessus des estrades. `mis` : [(pièce, s, d, z, angle)]. `reste` : triangles encore libres."""
+    """La place à garnir : `L`, `baies`, `porte` (ou None), `v` la variante, `Z` le dessus des estrades, `fond` la largeur du mur du fond. `mis` : [(pièce, s, d, z, angle)]. `reste` : triangles encore libres."""
     def __init__(self, v, variante, genre, tri, reste):
         self.L, self.baies, self.porte, self.v, self.genre, self.tri, self.reste, self.mis = math.dist(v['a'], v['b']), v['baies'], v['porte'], variante, genre, tri, reste, []
+        self.fond = self.L - sum(max(0.0, x - BORDS) for x in v.get('retrait', (BORDS, BORDS)))      # le mur du fond, cloisons poussées comprises (`salle`, T1303)
         self.sens = -1 if variante % 2 else 1; self.Z = max(SOL + 0.06, v['zs'] - 0.004); self.axe = sum(self.porte) / 2 if self.porte else self.L / 2
     def met(self, *q):
         n = self.tri[q[0]]

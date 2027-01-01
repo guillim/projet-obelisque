@@ -13,9 +13,11 @@ import { GENRE_JOUEUR, type Pose } from '../src/people';
 // @ts-expect-error process : module Node, absent des types du client
 const MESURE = !!process.env.T1231_MESURE;
 const GENRES = { sursaut: [G.REAC_SURSAUT, 0.6], recul: [G.REAC_RECUL, 0.8], paumes: [G.REAC_PAUMES, 1.5], fige: [G.REAC_FIGE, 1.2], protege: [G.REAC_PROTEGE, 1.2], proteste: [G.REAC_PROTESTE, 1.4], coupOeil: [G.REAC_COUP_OEIL, 0.7],
-  salutTete: [G.REAC_SALUT_TETE, 0.6], epaule: [G.REAC_EPAULE, 0.7], brasCroises: [G.REAC_BRAS_CROISES, 3], chasse: [G.REAC_CHASSE, 0.9], montre: [G.REAC_MONTRE, 1.5], empoigne: [G.REAC_EMPOIGNE, 1.2] } as const;
+  salutTete: [G.REAC_SALUT_TETE, 0.6], epaule: [G.REAC_EPAULE, 0.7], brasCroises: [G.REAC_BRAS_CROISES, 3], chasse: [G.REAC_CHASSE, 0.9], montre: [G.REAC_MONTRE, 1.5], empoigne: [G.REAC_EMPOIGNE, 1.2],
+  heurt: [G.REAC_HEURT, 0.55], trebuche: [G.REAC_TREBUCHE, 0.95] } as const;
 type Nom = keyof typeof GENRES;
-const NOMS = Object.keys(GENRES) as Nom[];
+// T1316 à part, après les autres : l'instant où chaque genre est joué (l'attente du corps en dépend) ne change pas pour eux
+const MIENS: Nom[] = ['heurt', 'trebuche'], NOMS = (Object.keys(GENRES) as Nom[]).filter(n => !MIENS.includes(n));
 /** Une image : positions (repère du corps) et rotations de chaque os. */
 interface Vue { p: THREE.Vector3[]; q: THREE.Quaternion[] }
 let b: Banc, t = 100, corps: [string, () => void][];
@@ -71,6 +73,9 @@ const SILHOUETTE: Record<Nom, [number, (R: Vue, W: Vue) => Record<string, boolea
   chasse: [0.3, (R, W) => ({ main: main(R, 0) > main(W, 0) + 0.25, devant: R.p[B.hand_l].x > R.p[B.spine_03].x + 0.25 })],
   montre: [0.8, R => ({ tendu: R.p[B.hand_l].distanceTo(R.p[B.upperarm_l]) > 0.96 * (R.p[B.lowerarm_l].distanceTo(R.p[B.upperarm_l]) + R.p[B.hand_l].distanceTo(R.p[B.lowerarm_l])), cause: Math.abs(Math.atan2(-(R.p[B.hand_l].z - R.p[B.upperarm_l].z), R.p[B.hand_l].x - R.p[B.upperarm_l].x) - 0.5) < 0.16 })],
   empoigne: [0.6, (R, W) => ({ mains: R.p[B.hand_l].x > R.p[B.spine_03].x + 0.35 && R.p[B.hand_r].x > R.p[B.spine_03].x + 0.35, hautes: Math.abs(main(R, 0)) < 0.2 && Math.abs(main(R, 1)) < 0.2, genoux: R.p[B.pelvis].y < W.p[B.pelvis].y - 0.07, buste: tangage(R.q[B.spine_03]) < tangage(W.q[B.spine_03]) - 0.15 })],
+  // T1316 : l'épaule heurtée (à gauche) recule ; au faux pas, le buste plonge et les deux mains s'écartent du corps
+  heurt: [0.3, (R, W) => ({ buste: lacet(R.q[B.spine_03]) - lacet(W.q[B.spine_03]) > 0.35, penche: tangage(R.q[B.spine_03]) < tangage(W.q[B.spine_03]) - 0.08 })],
+  trebuche: [0.45, (R, W) => ({ plonge: tangage(R.q[B.spine_03]) < tangage(W.q[B.spine_03]) - 0.35, mains: R.p[B.hand_l].distanceTo(R.p[B.hand_r]) > 0.62 })],
 };
 /** Hauteur du poignet (0 gauche, 1 droit) au-dessus de son épaule. */
 const main = (v: Vue, m: number) => v.p[m ? B.hand_r : B.hand_l].y - v.p[m ? B.upperarm_r : B.upperarm_l].y;
@@ -79,7 +84,7 @@ const paume = (v: Vue, m: number) => new THREE.Vector3(-0.3, -0.35, m ? -0.88 : 
 
 describe('réactions du corps (T1231)', () => {
   it('chaque genre atteint sa silhouette, puis le corps revient exactement au témoin', () => {
-    for (const [c, qui] of corps) for (const nom of NOMS) {
+    for (const noms of [NOMS, MIENS]) for (const [c, qui] of corps) for (const nom of noms) {
       const D = GENRES[nom][1], im = joue(qui, 60, D + 0.7, 0, s => s < D ? reac(nom, s) : {}), [u, f] = SILHOUETTE[nom], { r, w } = milieu(im, u);
       for (const [quoi, ok] of Object.entries(f(r, w))) expect.soft(ok, `${c} ${nom} : ${quoi}`).toBe(true);
       const fin = hautDuCorps(im[im.length - 1]), pieds = ecart(im[im.length - 1]), auBout = ecart(milieu(im, D + 0.05));
@@ -113,9 +118,9 @@ describe('réactions du corps (T1231)', () => {
   });
 
   it('aucun saut : montée, retombée, coupure, enchaînement de genres, à 60 et 120 Hz', () => {
-    let pire = 0; const suite: Nom[] = [...NOMS].reverse();
-    for (const [c, qui] of [corps[0], corps[3]]) for (const hz of [60, 120]) for (const [k, nom] of NOMS.entries()) for (const v of [0, 1.4]) {
-      const autre = suite[k], im = joue(qui, hz, 1.6, v, s => s < 0.35 ? reac(nom, s) : s < 0.75 ? reac(autre, s - 0.35, -0.8) : {});
+    let pire = 0;
+    for (const noms of [NOMS, MIENS]) for (const [c, qui] of [corps[0], corps[3]]) for (const hz of [60, 120]) for (const [k, nom] of noms.entries()) for (const v of [0, 1.4]) {
+      const autre = noms[noms.length - 1 - k], im = joue(qui, hz, 1.6, v, s => s < 0.35 ? reac(nom, s) : s < 0.75 ? reac(autre, s - 0.35, -0.8) : {});
       for (let j = 1; j < im.length; j++) for (const os of [B.hand_l, B.hand_r, B.foot_l, B.foot_r, B.head]) {
         const d = (x: 'r' | 'w') => im[j][x].p[os].clone().sub(im[j][x].p[0]).distanceTo(im[j - 1][x].p[os].clone().sub(im[j - 1][x].p[0])), vit = (d('r') - d('w')) * hz;
         pire = Math.max(pire, vit); expect.soft(vit, `${c} ${nom} puis ${autre}, ${hz} Hz, ${v} m/s, os ${os}, t ${im[j].s.toFixed(3)}`).toBeLessThan(os === B.head ? 4 : os === B.hand_l || os === B.hand_r ? 10 : 2.5);
@@ -125,7 +130,7 @@ describe('réactions du corps (T1231)', () => {
   });
 
   it('en marche et en course : les bras et la tête jouent, les pieds gardent leur foulée', () => {
-    for (const [c, qui] of [corps[1], corps[3]]) for (const v of [1.4, 5]) for (const nom of ['coupOeil', 'protege', 'epaule', 'paumes', 'montre'] as Nom[]) {
+    for (const [c, qui] of [corps[1], corps[3]]) for (const v of [1.4, 5]) for (const nom of ['coupOeil', 'protege', 'epaule', 'paumes', 'montre', 'heurt', 'trebuche'] as Nom[]) {
       const [u, f] = SILHOUETTE[nom], im = joue(qui, 60, u + 0.05, v, s => reac(nom, s)), { r, w } = milieu(im, u), pieds = Math.max(...im.map(i => Math.max(i.r.p[B.foot_l].distanceTo(i.w.p[B.foot_l]), i.r.p[B.foot_r].distanceTo(i.w.p[B.foot_r]))));
       if (MESURE) console.log(c, nom, v, 'm/s, pieds', pieds.toFixed(3));
       for (const [quoi, ok] of Object.entries(f(r, w))) expect.soft(ok, `${c} ${nom} à ${v} m/s : ${quoi}`).toBe(true);

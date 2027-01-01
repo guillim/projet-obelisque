@@ -56,3 +56,7 @@ Text moved as it was from `docs/domaines/jeu.md` by `tools/docs/domaine.py`. Nev
 - `teleport.test.ts` in vitest (T721: long press against slide, pinch and lift; snap onto free ground; grey city and closed place; both doors within ENTRER's reach; failed or broken load; refused states and their reason; cancelled lap), `teleport-panne.test.mjs` (each failure and its words), `teleport-zones.test.mjs` (T753: real zone engine, jump at minimum sharpness, retry at once, server without the place; T754: slow, stalled, trickling and left-app downloads on a simulated clock; red without the change; T755: cut connection retried, dead network, offline and refusals asked once, left app with a failing `fetch`, slow cached pack) and in `relais.test.mjs` the persisting jump. Never in a browser suite.
 - `zones-chaine.test.mjs`, block « reprise au dernier lieu » (T481: `preparerLieu` and `reprendreLieu` on the test chain, order child then parent, next door nearby, parent out of sight, damaged pack, walking afterwards)
 - `souvenir.test.ts` in vitest (T481: damaged values, obstacles, car, map edge, closed zone, Tuileries basins with the real pack, spaced writes, other worlds, fallback)
+
+## Entrances replaced by « ? » (T1289, owner, 31 Dec)
+
+The map showed the three cabin entrances under their own sign and name from the start (T721, 28 Dec). Each activity, the climb of the Arc added, is now a nameless « ? » until entered once. T1292: the deductions for earlier players looked for a queue key `gp` that never existed and missed a speed-skating time still waiting to be sent.

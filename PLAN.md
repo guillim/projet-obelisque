@@ -17,18 +17,17 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 ## Waiting on the owner
 
 | ID | What | Since |
-|---|---|---|
+|-|-|-|
 | T1100 | Mesurer la charge sur l'iPhone : demander d'abord la mise à jour de l'artefact « Test de charge » (`livraison.md`), l'ouvrir dans Safari (adresse : `performance.md`, « Load limits on a real iPhone »), renvoyer le texte copié. Ses chiffres passent avant la fluidité (B370, B424, B775) | 30 déc. |
 
 ## Next (ordered)
 
 | ID | Task | Status | Owner | Notes |
-|---|---|---|---|---|
-| T1233 | Cheveux et barbe des 8 passants proches en brins | review | builder-visual | Fait, + 5 % tenu. Reste : iPhone, moins de relief que le héros. `personnages/tete.md` |
-| T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
+|-|-|-|-|-|
+| T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
+| T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1310 | Saleté des façades : `maubeuge2`, `maubeuge3`, `maubeuge4` | review | builder-visual | v15, v17, v14 ; `maubeuge1` v17. 0 triangle, 0 appel ; image − 0,8 à + 0,3 % (24 paires). Reste : avis du propriétaire |
-| T1301–T1305 | Intérieurs automatiques, suite : `maubeuge1`, `batignolles`, `elysees`, `malesherbes`, `villiers` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. T1302 (PR 494) : 23 posées sur 42, `batignolles` v3, `clichy` v15. T1301 : 34 sur 53, `maubeuge1` v16. Suite : « Rues à poser », `devantures-hd.md` |
+| T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
@@ -36,7 +35,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T970 | Compteur de joueurs `/stats` | review | builder | `STATS_CLE` |
 | T823 | `colonnade`: Colonnade, place du Louvre | review | builder | v11, en jeu, relue, corrigée ; reste porte sud ; image et iPhone non mesurés : `docs/lieux/colonnade.md` |
 | T800–T806 | **Grands Boulevards, Opéra to République** (owner, 29 Dec): seven chained places; state, order and backlog (B1200–B1218): `docs/lieux/grands-boulevards.md` | blocked | | `capucines` et `montmartre` en jeu ; les cinq autres, brouillons, en pause (propriétaire, 30 déc.) |
-| B1160 | Grand Prix, review of PR #349 | review | builder | Merged; not seen on iPhone; detail: `PLAN-archive.md`, `PROGRESS.md` |
 | T740 | `paix`: the other façades | todo | builder-visual | Textures full (`docs/lieux/paix.md`) |
 | B912 | (T594) Basin rims block three faces | todo | | Owner's choice |
 | B1005 | Place Vendôme, what is left: `docs/lieux/vendome.md`; on the map its name flips twice at scale 0.09 | todo | | Owner decides |
@@ -48,22 +46,22 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare basse, fondu de 3 s, jour gris, piste, filets, passants écartés, retour de l'été à l'identique. Aucun programme de plus ; au pire 30 appels et 56 521 triangles sur 60 000. À pied, la piste est fermée. Interface pour T1252 et T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : image par seconde et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
-| T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1287 | Arc : plus de REMONTER sur la fiche, il faut ré-escalader pour ressauter (propriétaire, 31 déc.) | review | builder-gameplay | PR 492. Fiche vue au navigateur, trois sauts rejoués. Reste : fusion |
-| T1288 | Arc : le voile sable qui efface l'écran pendant le saut (propriétaire, 1er janv.) | review | builder-gameplay | PR 492. Classe `vol` de l'écran de chargement posée sur body. Reproduit puis corrigé au navigateur. Reste : fusion |
-| T1289 | Carte : repère « Base jump » à l'Arc ; « ? » sans nom sur chaque activité tant qu'on n'y est pas entré (propriétaire, 1er janv.) | review | builder-gameplay | PR 492. Vue au navigateur. Skis de la Butte : toujours secrets, pas même un « ? ». Reste : fusion |
+| T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | review | builder-gameplay | Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
+| T1293 | Arc : rester où l'on atterrit, ranger son parachute | review | builder-gameplay | Même place, même vue après le saut ; toile ramassée ; fiche non bloquante |
+| T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | doing | builder-visual | Bloc central et sa coupole basse, garde-corps à pointes, sol ocre, visiteurs ; toits, avenues plantées, Bois et Défense vus de 50 m. |
+| T1293 | Arc : rester où l'on atterrit, ranger son parachute | doing | builder-gameplay | Même place, même cap, même vue après le saut ; toile ramassée ; fiche de score qui ne bloque plus, sans QUITTER ni REMONTER |
 
 ## Rues en cours
 
 One row per street being built, kept by its own branch (owner, 28 Dec). Read every branch's rows before starting: `git fetch -q origin; git grep -h '^| rue:' $(git branch -r | grep -v '>') -- PLAN.md | sort -u` (the row of the branch it names is the right one). To agree with a neighbour, edit your row and comment on its PR.
 
 | Rue | Branche | Fait | Portes (x ; y) et raccord | Touche aussi |
-|---|---|---|---|---|
-| rue:poissonniere | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `montmartre` → `poissonniere` (1109 ; 1291), n (0,977 ; 0,211) |  |
-| rue:bonnenouvelle | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `poissonniere` → `bonnenouvelle` (1466 ; 1366), n (0,979 ; 0,203) |  |
-| rue:saintdenis | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `bonnenouvelle` → `saintdenis` (1797 ; 1416,5), n (0,996 ; 0,091) |  |
-| rue:saintmartin | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) |  |
-| rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) |  |
+|-|-|-|-|-|
+| rue:poissonniere | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `montmartre` → `poissonniere` (1109 ; 1291), n (0,977 ; 0,211) ||
+| rue:bonnenouvelle | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `poissonniere` → `bonnenouvelle` (1466 ; 1366), n (0,979 ; 0,203) ||
+| rue:saintdenis | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `bonnenouvelle` → `saintdenis` (1797 ; 1416,5), n (0,996 ; 0,091) ||
+| rue:saintmartin | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) ||
+| rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) ||
 | rue:batignolles | `claude/lieu-batignolles` | à relire | `clichy` → `batignolles` (-507 ; 1962) | `clichy` |
 | rue:courcelles | `claude/courcelles-etoile` | à relire | `monceau` → `courcelles` (-1542 ; 1091), n (-0,720 ; -0,694) | `monceau`, `shared/proto.ts` |
 | rue:ternes | `claude/courcelles-etoile` | à relire | `courcelles` → `ternes` (-1886 ; 759), n (-0,720 ; -0,694) | `courcelles`, `shared/proto.ts` |
@@ -74,7 +72,7 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 Sujets tenus par une autre branche ou une autre session. Avant d'en prendre un, ou de toucher ces fichiers : `gh api repos/guillim/projet-obelisque/pulls`. Une ligne s'ôte quand sa PR est fusionnée ou fermée.
 
 | Qui | Sujet | À ne pas toucher en parallèle |
-|---|---|---|
+|-|-|-|
 | PR 424 | T1100, page de mesure de charge sur iPhone | `client/charge/` ; ses chiffres d'abord, puis la fluidité (B370, B424, B775) |
 | PR 425 | T1070, corrections du mobilier commun | `zones/mobilier.ts`, `haussmann`, `garnier` ; B748, B1112 |
 | Session « intérieurs magasin » | T1061 à T1063, intérieurs des boutiques | `tools/lieux/commun/metier_*`, `mathurins`, `tronchet`, `vignon` ; B740, B1057 à B1059, B1320, B1324, B1381, B1382, B1385, B1444, B1488, B1493 |
@@ -88,7 +86,7 @@ Sujets tenus par une autre branche ou une autre session. Avant d'en prendre un, 
 Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 
 | ID | Idea |
-|---|---|
+|-|-|
 | B1550 | (T1120, d'après le code) Manèges, traîneau, train : le pouce ne tourne plus la vue à l'horizontale, `rendu.ts` remet `look.dx` à zéro avant que leur caméra le lise ; la verticale marche | todo |
 | B1551 | (T1120) Trous étroits du sol au pied d'une façade : `tronchet` (-14,3 ; 934,1), `orfevres` vers (2116 ; -414) et (2117 ; -411) ; trouvés par les essais, non vus en jeu | todo |
 | B1594 | (T1161) À plusieurs, quand le vrai tissu passe d'un joueur à un autre (0,5 s), les manches de l'autre paraissent déchirées en vue agrandie | todo |
@@ -221,7 +219,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 Owner, 23 Dec: everything about multiplayer and the server deployment is for later. Nobody starts a row of this section until he says so. Actions already relayed must not be broken by other work, but nothing new is built or tested for them.
 
 | ID | What | Status |
-|---|---|---|
+|-|-|-|
 | T10 | Real-phone multiplayer test: hug, hit relay, shared props, tag between two iPhones. Needs T156 | later |
 | B205 | Server trusts too much (PR #11): `obst` (a driver at rest can wreck a distant free car), `coup` does not tie the hit point to the player's side, `batte` relays its gesture with no range check. | later |
 | B372 | Wake-up time of the Render server seen from an iPhone (asleep after 15 min; about a minute announced). The rest of this row was checked on 24 Dec (`reseau.md`). | later |
@@ -251,7 +249,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1496 | `gp-salon.test.mjs` (T764, classement attendu) est instable : rouge une fois sur `main` (30 déc., run 52733574721), 23/23 trois fois de suite en local ; cause non cherchée | todo |
 | B544 | Left of B365/B364 (T246): a relayed player's climb gets no kept speed, no hands along an oblique edge, no reach, no sloped top; needs the message and the server (see B248) |
 | B249 | Climbing (T56c), online: relay path length, edge normal, post centre and radius, share of a jump down. Detail: `PLAN-archive.md` |
-| B492 | Server (T221, B247): gestures between two people on top. `server/index.ts`: feet within 0.35 m of each other (`memeNiveau`) instead of `low`, height carried in `take`, `npc`, `guard`; then lift the online limits (`niveauDistant`, `findTake`, `npcTarget`) and send the friend message from a top. Detail: `PLAN-archive.md` |
+| B492 | Server (T221, B247): gestures between two people on top: same-level test, height in the messages, online limits lifted, friend message from a top. Whole text: `PLAN-archive.md` |
 | B28 | Pedestrians' answers to emotes are decided on each phone and not relayed, so two players can see the same pedestrian answer differently (the gestures themselves were done in T119) |
 | B576 | T270, narrowed by T300: a zone parked car still in its place cannot be dented or climbed (once taken it can); needs the server to know their ranks |
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
@@ -265,8 +263,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1541 | (T1063) Boutiques automatiques au soleil : cadre clair presque blanc et soubassement plus clair que la devanture simple (`dehors`, `pres_auto.py` : ×2,3, quand la feuille au soleil est à ×0,62) ; vaut pour la rue Tronchet, donc paquets livrés à refaire |
 | B1542 | (T1063, T1064) Passer de `mathurins` à `vignon`, à deux pas, par la carte : dans l'essai `t743`, `vignon` ne s'ouvre pas tant que `mathurins` reste ouvert ; l'écran de chargement pourrait attendre. Non vérifié en jeu |
 | B1543 | (T1064) `pres_auto.py --retirer` : le mur qu'une rue voisine cachait pour la boutique ôtée n'est rendu qu'au prochain bâti de cette voisine (invisible, derrière la vitrine peinte) |
-| B1511 | (T1043) `amsterdam` rebâti sans rien changer diffère de sa v18 (sources communes modifiées depuis) : regarder cet écart à l'assemblage de T972 |
-| B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire |
 | B1600 | (T1170) Barrières d'un autre dessin, encore simples : barrières mobiles grises (`fermetures.py`), barrières de l'`esplanade` (environ 1 470 m), grille de `mathurins`, une rangée de `montmartre` croisée par une autre |
 | B1525 | (T1090) Façades des palais creusées en géométrie ou en couleurs de sommets (sous-face des corniches, appuis, bandeau) : repeintes sur leurs toiles seulement, elles ne se voyaient pas à la caméra du jeu |
 | B1526 | (T1090) Faire suivre le soleil doré à ce qui garde le soleil de T91 (`JOUR`, `OMBRE_JOUR`) : ombres cuites des murs, paquets de lieux à recuire (ville lointaine et chaussée de la rue Royale faites par T1160) |
@@ -274,7 +270,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1552 | (T1122) Fichiers de `docs/domaines/` trop gros pour « lire en entier » : 1 500 197 octets ; `decor` 310 899, `personnages` 266 176, `comportements` 209 918, `jeu` 165 564 |
 | B1554 | (T1123) `.claude/agents/builder-devanture.md` et la compétence `ajouter-un-lieu` disent encore « `decor.md` par section (grep) » : depuis T1123 c'est `decor.md` en entier (10 ko) puis les sujets touchés ; non modifiés par le builder (réglages des agents) | todo |
 | B1556 | (T1062) `Atelier.face` (`devanture_pres.py`) perd sans le dire les points d'un contour au-delà du quatrième. Un seul appel en dépend : les joues de l'abat-jour de `lampe` (`metier_librairie.py`), contours de 5 points, un triangle manque à chacune. Découper cette joue en deux (`poly` de `metier_couture.py`), `lieu.py --metier librairie`, puis lever une erreur dans `face`, avec un essai |
-| B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review |
 | B1562 | (T1131) La compétence `ajouter-un-lieu` dit encore « `decor.md`, `lumiere.md` par section (grep) » alors que ces deux documents sont courts avec des sujets : le corriger demande de raccourcir ailleurs, la compétence est à 7 167 octets pour 7 168 permis (`docs.mjs`). Les deux agents `builder-devanture` et `builder-interieur` sont corrigés pour `lumiere.md`. |
 | B1624 | (T1202) `lieu-*.test` : le temps est dans le banc `client/test/lieu/` (`poser` 18 % sur `lieu-1`, puis `camera`, `arrets`, `tri` au profil) : calculs répétés à retirer. |
 | B1646 | (T1240) Corps couchés et étreintes (posés à plat, `personnages/calin.ts`), contact au pied des murs, ombre et caméra des voitures ignorent le relief d'un lieu ; l'ombre du soleil le suit depuis T1249 (liste : `PROGRESS.md`, T1240). |
@@ -304,15 +299,28 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
-| B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (`havre`, `augustin` : et l'atlas `magasins`) : à juger. Encore propre : `poissonniere` |
+| B1675 | (T1270) Propres près d'un sali : `poissonniere`, `clichy`, `madeleine`, `malesherbes` (`PROGRESS.md`, T1340), `elysees`, `esplanade` | todo |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
-| B1685 | (T1300) `lieu.py augustin` tombe (`atlas_serre`, « lit les rangs ») : pas de pose possible là. |
-| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte (clé `<rue>`, `<rue>-<porte>/voisin`) : 8 boutiques écartées. Propriétaire, 31 déc. : plus tard, dans une PR dédiée aux boutiques problématiques de toutes les rues ; vitrine peinte gardée, essai inchangé. |
-| B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. « Aucun mur caché » (`t995`) s'allonge à chaque rue : 75 s seul pour 180. |
-| B1712 | (T1302, T1301) Pièces brillantes (`rapide`, `telephones`) à l'ombre : l'essai de clarté compte autrement que le moteur, 7 boutiques écartées. Avec B1686 (B1711 : même sujet). |
-| B1713 | (T1302) 3 boutiques écartées pour « mur », sans doute la terrasse devant la vitre : à confirmer. Avec B1686. |
-| B1714 | (T1310) `havre` v30 ne se rebâtit pas à l'octet près : 2 072 508 octets contre 2 070 872 publiés (v29 déjà, avant T1296). À comprendre avant d'y toucher. |
+| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte, ou une terrasse (B1713). Aussi : B1716, B1717 (`PROGRESS.md`, T1304). Propriétaire, 31 déc. : plus tard, une PR dédiée aux boutiques problématiques de toutes les rues ; essai inchangé. |
+| B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. |
+| B1712 | (T1302, T1307) Pièces brillantes (`rapide`, `telephones`, `couture`) à l'ombre : l'essai de clarté compte autrement que le moteur. Avec B1686. |
+| B1715 | (T1303, T1307) `elysees` : `traineau`, `montboisseau` sans fond ; `pabloruban` en double, comme Saint Laurier de `georgev`. |
+| B1716 | (T1231) Couleur du visage des passants lue dans l'atlas de leur corps au lieu d'une carte à part : environ 1,2 Mo de moins à charger (estimation). |
+| B1730 | (T1310) `peletier` v17, `vignon` v20, `mathurins` v11 : rebâtis, pas identiques à l'octet. `PROGRESS.md`, T1310 et T1311 |
+| B1731 | (T1312) Saillies encore claires dans les vues lointaines de `havre`, `augustin` chez `haussmann`, et dans `mathurins-augustin-v3` : au prochain bâti | todo |
+| B1732 | (T1312) `havre` : 2,5 Ko libres ; le serrer sans perte (`annexe.serrer`) en rend 54 |
+| B1733 | (T1312) Murs lisant l'image du lieu et non celle de l'annexe : rebâtir `madeleine-malesherbes-v6`, `mathurins-augustin-v3`, `vignon-madeleine-v3` | todo |
+| B1735 | (T1340) `augustin` : 132 triangles de pied de mur entre vitrines encore nets, au prochain bâti | todo |
+| B1736 | (T1340) Vues d'`amsterdam` chez `havre` et `clichy` : pied de mur encore clair, au prochain bâti | todo |
+| B1737 | (T1340) Rue d'Amsterdam, `havre` pas chargé : sa vue lointaine a des façades trouées (déjà en ligne) | todo |
+| B1738 | (T1340) Saleté de `malesherbes` : bornes que le rebâti ôte, premiers rangs de 2,1 et 3,1 m ; prendre v18 ou plus | todo |
+| B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
+| B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
+| B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
+| B1742 | (T1313, T1330) `madeleine`, `royale` bloquées par `t556`, `t282`, `t758` : `PROGRESS.md` de leurs branches `claude/t13*`. Avec B1686. |
+| B1749 | (T1342) Saleté de `vendome` : code à lui | todo |
+| B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

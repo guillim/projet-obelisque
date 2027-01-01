@@ -399,6 +399,7 @@ def _atlas_ici(m, P, T, textures, ecart=10.0, pas=4, bord=6):
     lire = lambda im, n, l: im[np.clip((pts[..., 1] * n).astype(int), 0, n - 1), np.clip((pts[..., 0] * l).astype(int), 0, l - 1)]
     autre = np.flatnonzero(np.abs(lire(ici, H, W) - lire(la, H, W)).mean((1, 2)) > ecart)
     if not len(autre): return 0
+    if P.sale_ici and not P.sale: t_ = dict(tex['facade']); SA.facades([t_, tex['facade-m']], MA); ici = _image(t_, t_['data'])                # T1312 : le pan se choisit dans l'atlas tel qu'il sera posé, sali : un pan uni du ton 2 tombait ensuite sur un joint ou sur la bande éclaboussée
     # pans unis de l'atlas d'ici : un texel tous les `pas`, dont le voisinage (2 * `bord` + 1) ne varie presque pas, niveaux de détail compris
     S = np.pad(np.concatenate([ici, ici ** 2], 2).cumsum(0).cumsum(1), ((1, 0), (1, 0), (0, 0))); y, x = np.mgrid[bord:H - bord:pas, bord:W - bord:pas]; n = (2 * bord + 1) ** 2
     som = S[y + bord + 1, x + bord + 1] - S[y - bord, x + bord + 1] - S[y + bord + 1, x - bord] + S[y - bord, x - bord]; moy = som[..., :3] / n; var = np.maximum(som[..., 3:] / n - moy ** 2, 0).sum(2)
@@ -472,10 +473,12 @@ def raccorder(B, mailles, textures, mats, nom, porte, pre, sens, r):
     if r.get('sol_ici'): mailles.append(dict(nom=pre + '-volumes', mat='vcFlat', m=F))
     else: sol, tex, mat = _feuille(P, q, r['sol'], [r['zone'][0], r.get('fond', 0.0), *r['zone'][2:]], pre + '-', bool(r.get('fond_reel'))); textures += tex; mats.append(mat); mailles += [dict(nom=pre + '-sol', mat=mat['nom'], m=sol, ombre=1), dict(nom=pre + '-volumes', mat='vcFlat', m=F)]
     if r.get('facades'):                                                          # l'atlas du voisin, quand il contient les pièces de celui d'ici
-        if P.sale and not P.sale_ici: raise SystemExit('`facades` : %s est sali (`style.salete`), pas ce lieu, qui prendrait son atlas' % nom)
+        # T1340 : un lieu propre derrière un parent sali (`clichy`, `amsterdam`) repeint l'atlas propre de ce parent (celui de `brouillon`, avec ses vitrages) ; les murs du parent sont déjà relus au propre (`Paquet.maille`)
+        if P.sale and not P.sale_ici: FA = MA.Maisons(B.O, B.F, 0.4); FA.fronts = 1; FA.verre = bool(fiches.fiches()[nom]['paquet']['style'].get('verre_gare')); repeint = {t['nom']: t for t in FA.textures()}
+        else: repeint = {n: dict({k: v for k, v in T[n].items() if k != 'o'}, data=P.octets(T[n])) for n in ('facade', 'facade-m')}
         B.atlas_sali = bool(P.sale)                                               # T1270 : `rendre` ne le salit pas deux fois
         for t in textures:
-            if t['nom'] in ('facade', 'facade-m'): t.update({k: v for k, v in T[t['nom']].items() if k != 'o'}, data=P.octets(T[t['nom']]))
+            if t['nom'] in ('facade', 'facade-m'): t.update(repeint[t['nom']])
     la = {t['nom'] for t in textures}
     if Fp.tri(): mailles.append(dict(nom=pre + '-fin', mat='vcFlat', m=Fp, portee=po))
     for n, m in lots.items():

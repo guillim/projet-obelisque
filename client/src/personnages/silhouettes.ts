@@ -18,7 +18,8 @@ import { OMBRE_U } from '../decor/sol-texture';
 import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
 import { ombrePlateau, SH } from '../soleil';
 import { FEUX, FEUX_GLSL } from './feux';
-import { ENV_FOULE, GAINS, LUM, partSoleil, REFLET_FOULE, suivreLumiere } from './materiaux';
+import { teinteLoin } from './foule';
+import { ENV_FOULE, GAINS, LUM, partSoleil, REFLET_FOULE, suivreLumiere, TETE_LOIN } from './materiaux';
 
 // Battement des jambes d'un marcheur (rad) : un pas de 0,65 m pour une jambe de 0,9 m.
 const BATTEMENT = 0.36;
@@ -138,15 +139,16 @@ export function formeSilhouette(pr: ArrayLike<number>): THREE.BufferGeometry {
   const pos: number[] = [], nrm: number[] = [], cls: number[] = [], jmb: number[] = [], ann: number[] = [], coin: number[] = [], idx: number[] = [];
   const sommet = (a: number, c: number[], n: number[], k: number, j: number) => { pos.push(...sommetSilhouette(pr, 0, a, c[0], c[1], j)); nrm.push(...n); cls.push(k); jmb.push(j); ann.push(a); coin.push(...c); return pos.length / 3 - 1; };
   // tronçon de l'anneau a à l'anneau b, sans fond ; kf : classe des sommets de devant, ka : des autres (le visage devant, les
-  // cheveux derrière) ; rend les sommets de l'anneau du haut
-  const troncon = (coins: number[][], a: number, b: number, kf: number, ka: number, j: number) => {
+  // cheveux derrière) ; kh : classe de devant sur l'anneau du haut (T1232 : le front passe de la peau aux cheveux, sinon une
+  // personne vue de face devient chauve au relais)
+  const troncon = (coins: number[][], a: number, b: number, kf: number, ka: number, j: number, kh = kf) => {
     const m = coins.length, bas: number[] = [], haut: number[] = [];
-    for (const [r, l] of [[a, bas], [b, haut]] as [number, number[]][]) for (const c of coins) { const q = Math.hypot(c[0], c[1]); l.push(sommet(r, c, [c[0] / q, 0, c[1] / q], c[0] > 0 ? kf : ka, j)); }
+    for (const [r, l, kd] of [[a, bas, kf], [b, haut, kh]] as [number, number[], number][]) for (const c of coins) { const q = Math.hypot(c[0], c[1]); l.push(sommet(r, c, [c[0] / q, 0, c[1] / q], c[0] > 0 ? kd : ka, j)); }
     for (let f = 0; f < m; f++) { const g = (f + 1) % m; idx.push(bas[f], bas[g], haut[g], bas[f], haut[g], haut[f]); }
   };
   for (const s of [-1, 1]) troncon(CARRE, 0, 1, K_BAS, K_BAS, s);
   troncon(HEXA, 2, 3, K_HAUT, K_HAUT, 0); troncon(HEXA, 3, 4, K_HAUT, K_HAUT, 0);
-  troncon(CARRE, 5, 6, K_PEAU, K_CHEV, 0);
+  troncon(CARRE, 5, 6, K_PEAU, K_CHEV, 0, K_CHEV);
   // dessus de la tête : ses propres sommets, tournés vers le ciel
   { const d = CARRE.map(c => sommet(6, c, [0, 1, 0], K_CHEV, 0)); idx.push(d[0], d[1], d[2], d[0], d[2], d[3]); }
   const g = new THREE.BufferGeometry(), f = (a: number[], n: number) => new THREE.BufferAttribute(new Float32Array(a), n);
@@ -191,7 +193,8 @@ function materiau(scene: THREE.Scene, profil: Float32Array): THREE.MeshBasicMate
     Object.assign(sh.uniforms, { uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, ...NUAGE_U, ...FEUX, uProfil: { value: profil },
       uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) } });
     // mêmes termes de lumière que crowdMat (materiaux.ts) : ENV_FOULE, GAINS et REFLET_FOULE sont ses constantes
-    sh.vertexShader = sh.vertexShader.replace('void main() {', `${NUAGE_PARS}${ENV_FOULE} ${GAINS} ${FEUX_GLSL}
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `${NUAGE_PARS}${ENV_FOULE} ${GAINS}
+${TETE_LOIN}${FEUX_GLSL}
 attribute float aClasse; attribute float aJambe; attribute float aAnneau; attribute vec2 aCoin; attribute vec3 aShirt; attribute vec3 aBas; attribute vec3 aChev; attribute vec3 aPeau; attribute vec3 aPas;
 uniform vec4 uProfil[ ${profil.length / 4} ]; uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv; varying vec3 vLit; varying vec3 vAlb; varying float vH;
 void main() {`)
@@ -212,7 +215,7 @@ void main() {`)
 	vec3 alb = aClasse > 3.5 ? aPeau : aClasse > 2.5 ? aChev : aClasse > 1.5 ? aBas : aShirt;
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb;
-	vLit = ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) + uSun * max( dot( wn, uSunDir ), 0.0 ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI;`);
+	float nS = dot( wn, uSunDir ); vLit = ( mix( uGensSol, uGensCiel, 0.5 + 0.5 * wn.y ) + uSun * ( aClasse > 2.5 && aClasse < 3.5 ? POIL_SOLEIL : max( nS, 0.0 ) ) * soleil ) * RECIPROCAL_PI + ENV_AMB * uEnv; vLit += ( feuRecu( wp, wn ) + lampeRecue( wp, wn ) ) * RECIPROCAL_PI; if ( aClasse > 3.5 ) vLit *= PEAU_TETE;`);
     sh.fragmentShader = `uniform float uEnv; ${REFLET_FOULE}
 varying vec3 vLit; varying vec3 vAlb; varying float vH;
 ` + sh.fragmentShader.replace('#include <map_fragment>', `diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.03 ), vAlb, step( ${CHAUSSURE.toFixed(2)}, vH ) ) * vLit + ENV_REFLET * uEnv;`);
@@ -252,7 +255,7 @@ export function silhouettes(cap: number, scene: THREE.Scene, geos: THREE.BufferG
       const q = k * 3, haut = att.aShirt.array, bas = att.aBas.array, chev = att.aChev.array, peau = att.aPeau.array, hale = ten[o + 9];
       for (let i = 0; i < 3; i++) {
         haut[q + i] = MONDE.on ? MONDE.hauts[fh + i] : ten[o] < 0 ? c[K_HAUT * 3 + i] : ten[o + i]; bas[q + i] = MONDE.on ? MONDE.bas[fb + i] : ten[o + 3] < 0 ? c[K_BAS * 3 + i] : ten[o + 3 + i];
-        chev[q + i] = ten[o + 6] < 0 ? c[K_CHEV * 3 + i] : ten[o + 6 + i]; peau[q + i] = c[K_PEAU * 3 + i] * hale;
+        chev[q + i] = ten[o + 6] < 0 ? c[K_CHEV * 3 + i] : teinteLoin(s, ten[o + 6 + i]); peau[q + i] = c[K_PEAU * 3 + i] * hale;
       }
       if (HIVER_U.uHiver.value) { const code = motifDe(gt); if (enBonnet(code)) { LAINE.setHex(laineDe(code)); chev[q] = LAINE.r; chev[q + 1] = LAINE.g; chev[q + 2] = LAINE.b; } }   // T393 : même bonnet que le corps de foule
       att.aPas.array[k * 3] = cycle < 0 ? 0 : cycle - PHASE_GAUCHE + 0.25; att.aPas.array[k * 3 + 1] = cycle < 0 ? 0 : BATTEMENT; att.aPas.array[k * 3 + 2] = s;

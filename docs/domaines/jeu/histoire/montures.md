@@ -43,3 +43,10 @@ Text moved as it was from `docs/domaines/jeu.md` by `tools/docs/domaine.py`. Nev
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
 - street and square bikes, zone scooters (T563): `makeVelos`, `makeScooters` in `trottinette.ts`, test `velos.test.mjs`
 - park rides: `montures.ts` in `shared/` (kinds and places), `jeu/montures-geo.ts` (their meshes), `personnages/selle.ts` (seated pose)
+
+## The front steers (T1315, owner, 1 Jan: « quand on tourne la/les roues avant tournent aussi »)
+
+- Before: one baked mesh a kind, no steering argument; the square's two-wheelers rewritten whole by `decor/deux-roues.ts`. Nothing steered.
+- Hands at full lock, worst of ten bodies: 6.8 cm off the grip on the kick scooter, 0.5 on the motocross, 9.1 on scooter and motorbike, 0 elsewhere. The arms were already short riding straight (23 cm on the scooter, 18.4 on the motorbike): the trunk now leans by what they lack, which moves the head (figures in `PROGRESS.md`, T1315).
+- Locks were lowered (0.36 rad on scooter and motorbike) and a few shapes trimmed (rosalie chassis and posts, quad footrests, motocross shrouds, scooter mudguard, motorbike tubes) so the wheel clears them.
+- Review fix: another player whose ride was unknown here (rank -1) got a borrowed rank when getting off, taken for another ride: the bar snapped from 0.325 to 0 rad in one image on a bicycle, 0.238 on a kick scooter. Now 0.014 to 0.019 rad an image at most, by kind.

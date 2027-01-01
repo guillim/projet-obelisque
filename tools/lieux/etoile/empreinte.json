@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 14,
+  "version": 16,
   "constructeur": "etoile",
   "releve": {
    "bbox": [
@@ -18,6 +18,7 @@
   },
   "style": {
    "sel": 2,
+   "salete": true,
    "caches": {
     "voisins": [
      "georgev"
@@ -931,8 +932,8 @@
    }
   ]
  },
- "sha256": "f65efea711e7d30336b9ea6c93bf82cd80d58d75c402a616da85d3fd6dfda325",
+ "sha256": "fc3a8b0de03962ed4f9d83e5768cab79d0e493ac916fbeb4164f65727b2e9a1d",
  "annexes": {
-  "etoile-wagram-v1.txt": "b8adf773b2210423bf7bdab0ba352f7a1a6494a86551199451086f2ccea13038"
+  "etoile-wagram-v1.txt": "b6e3af092443d3676b71e5a788cbe2e1457c7ee7359aa42b66424fd10da77c4c"
  }
 }

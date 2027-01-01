@@ -34,7 +34,6 @@ import { hdBase } from '../hd';
 import { rives } from './rives';
 import { monterMobilier, reserveNeuve, servir, type Mobilier, type Reserve } from './mobilier';
 import { relever } from './travees';
-import { paver } from './trottoirs';
 import { derrierePlein, MONUMENTS, plageDuTour, parSecteurs, TOUR_MIN, type Monument, type Tour } from './tour';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
@@ -321,8 +320,6 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   const mats = a.mats = new Map(), tex = a.tex = new Map<string, THREE.Texture>();
   // le masque des matières du sol, gardé d'ici au mobilier : la texture envoyée, ses octets sont lâchés
   let attendu = 0, platane = 0; const masque = p.tex.find(t => t.nom === 'sol-m')?.data;
-  // T1250 : après `masque`, qui garde les octets du paquet
-  paver(p); yield;
   for (const t of p.tex) {
     // B549 : une texture ne s'envoie pas dans l'image où un autre paquet envoie les siennes, sauf à attendre trop longtemps
     while (envoiEnCours && attendu < ATTENTE_MAX) { attendu++; yield; }
@@ -536,9 +533,13 @@ const METIERS: Metier[] = [...new Set(ZONES.flatMap(z => (z.pres ?? []).flatMap(
 const DEVANTURES: Devanture[] = zones.flatMap(a => (a.cat.pres ?? []).map((cat): Devanture => ({ a, cat, metier: METIERS.find(m => m.nom === cat.metier) ?? null, octets: 0, d: Infinity, etat: 'repos', montree: false, ordre: '', voulue: false, coupe: null, raison: '', duree: 0, arrivee: false, echecs: 0, attente: 0, absente: false, recue: null, chantier: null, mailles: [], textures: [], materiaux: [] })));
 const menage = menageNeuf();
 /** `presPeine` : la finesse est au minimum ; `presDt` : secondes de jeu depuis la dernière image. */
-let presOn = true, presPermis = false, presPeine = false, aPied = false, presDt = 0;
+let presOn = true, presGel = false, presPermis = false, presPeine = false, aPied = false, presDt = 0;
 /** Coupe ou remet les devantures en haute définition (photos avant et après, à la même pose) : elles restent en mémoire. Rend si elles sont permises. */
 export function presZones(on?: boolean): boolean { if (on !== undefined) presOn = on; return presOn; }
+/** T1303 : un monde change la lumière sans fermer les lieux (le Grand Prix) : celle d'une salle, cuite à son arrivée, serait fausse. À l'appel, tout
+ *  est rendu, où que ce soit (montré, chargé, en route ou en chantier), et rien n'est redemandé avant `false`. À appeler avant le changement de
+ *  lumière, et après son retour. */
+export function gelerPres(on: boolean): void { presGel = on; if (on) for (const p of DEVANTURES) if (p.etat !== 'repos' && p.etat !== 'echec') rendrePres(p); }
 /** L'échange, en un appel donc en une image : ses maillages d'un côté, les triangles de la devanture simple de l'autre. */
 function montrerPres(p: Devanture, on: boolean): void {
   p.montree = on; for (const o of p.mailles) { o.userData.eteint = o.userData.tue = !on; o.visible = on; }
@@ -650,7 +651,7 @@ function imagePres(envoi: boolean, tranche: number, libre: boolean): void {
   }
   if (presPermis || presPeine) menager(menage, dt, presPeine, tenu);
   // T744 : à pied, on court à 6 m/s et plus devant les vitrines : la limite de vitesse n'est que pour ce qui roule ou emporte
-  reglerPres(DEVANTURES, aPied ? 0 : hypot(E.vx, E.vy), presPermis, !presOn, METIERS, menage.cede);
+  reglerPres(DEVANTURES, aPied ? 0 : hypot(E.vx, E.vy), presPermis && !presGel, !presOn, METIERS, menage.cede);
   for (const m of METIERS) if (m.ordre) rendreMetier(m);
   for (const p of DEVANTURES) {
     if (p.montree !== p.voulue) montrerPres(p, p.voulue);

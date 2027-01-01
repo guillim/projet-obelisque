@@ -243,11 +243,12 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background
 @keyframes q-par{0%,to{opacity:0}40%,70%{opacity:1}}
 @keyframes q-tre{to{transform:translateY(-.8px)}}
 .bas{position:relative;padding:6px calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}
-/* T760 : la fenêtre garde la place de --l lignes, de quoi loger la plus longue phrase de toute langue (essai : ecran-charge.test.mjs) ; une
-   phrase courte y est centrée, ce qui l'espace de la rue et du temps restant */
-.dits{--l:2;line-height:1.25;height:calc(var(--l)*1.25em + .3em);overflow:hidden}
-.dits p{margin:0;will-change:transform,opacity}
-.dits span{height:calc(var(--l)*1.25em + .3em);display:flex;align-items:center;justify-content:center;text-wrap:balance}
+/* T1321 : les phrases sont empilées à la même place et ne bougent jamais, rien ne les découpe : chacune ne fait que s'allumer et s'éteindre
+   (script « place »). Au repos, la première seule se voit. --l lignes gardées, de quoi loger la plus longue de toute langue (essai :
+   ecran-charge.test.mjs) ; une courte y est centrée ; une trop longue pousserait le dessin, elle ne serait ni coupée ni recouverte */
+.dits{--l:2;line-height:1.25;min-height:calc(var(--l)*1.25em + .3em);display:grid;place-items:center}
+.dits span{grid-area:1/1;text-wrap:balance;will-change:opacity}
+.dits span+span{opacity:0}
 #charge .panne,#charge .lent{margin-top:10px}
 /* T760 : la rue du dessin est la barre. --p, de 0 à 1 : le bitume (i) et la voiture (s) avancent ensemble, le nez de la voiture au bout du
    parcours ; départ et drapeau se comptent depuis les bords de l'écran, jamais en unités du dessin, qui déborde */
@@ -320,7 +321,7 @@ html.loupe,html.loupe *{touch-action:pinch-zoom!important}
 <div id="charge" role="status" data-ta="chargementAria" aria-label="Chargement de la place">
 <div id="tab" aria-hidden="true"><div class="soleil"></div></div>
 <div class="bas">
-<div class="dits" aria-hidden="true"><p><span data-t="chargement">Chargement de la place…</span></p></div>
+<div class="dits" aria-hidden="true"><span data-t="chargement">Chargement de la place…</span></div>
 <div class="panne" data-t="panne">Le jeu n'a pas pu démarrer sur cet appareil.</div>
 <div class="lent" data-t="lent">C'est long : le réseau est peut-être coupé.</div>
 <div class="reste" aria-hidden="true"></div>
@@ -496,7 +497,7 @@ coe 26 50:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z~2a2233 .7 M13 25v24`.spli
 
   // Phrases, par étape. Elles racontent, sans dire l'état exact du travail ; la barre et le temps, eux, disent vrai. Les astuces sont
   // vérifiées dans le code (FRIEND_T, escalade.ts, drift.ts, BAL_TOP, COINS, looping.ts, siege.ts) ; jamais un mot du passage secret.
-  var P = [], A = [], L = [], N = 12, debuts = [0], vu = 0, bande = c.querySelector('.dits p');
+  var P = [], A = [], L = [], N = 12, debuts = [0], vu = 0, dits = c.querySelector('.dits');
   (window.tx ? tx.phrases : `page:déplie le plan de la place|réveille les pavés|cherche où se garer|demande son chemin|fait chauffer le soleil|accorde les klaxons|cherche le mode d'emploi
 sol:pose les pavés un par un|cherche la plage sous les pavés|efface les traces de pneus|balaie avant ton arrivée
 monuments:redresse l'obélisque|dore la pointe de l'obélisque|remplit les fontaines|brosse les chevaux de marbre
@@ -516,15 +517,16 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
   });
   function melange(l) { for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; } }
   melange(P); melange(A);
-  // Une seule bande de douze lignes, menée par une seule animation (Web Animations : le compositeur la joue même fil principal bloqué, et
-  // « animations réduites » ne l'arrête pas). T760 : la phrase s'éteint, la bande change de ligne pendant qu'on ne voit rien, la suivante
-  // s'allume à la même place : jamais deux phrases ni une lettre tranchée. Deux lignes d'astuces, 3,2 s ; les autres 2 s. On ne réécrit que
-  // des lignes passées, ou à plus de 3 s de paraître : ce qui est changé juste avant un blocage ne s'affiche qu'après lui.
+  // T1321 : douze phrases empilées à la même place, chacune avec sa propre animation d'opacité sur le tour entier (Web Animations : le
+  // compositeur les joue même fil principal bloqué, et « animations réduites » ne les arrête pas), toutes parties du même instant. Rien ne
+  // se déplace : ni une rotation ni un retard ne peut montrer deux moitiés de phrases, comme la bande qui glissait derrière une fenêtre.
+  // Deux lignes d'astuces, 3,2 s ; les autres 2 s. On ne réécrit que des lignes passées, ou à plus de 3 s de paraître : ce qui est changé
+  // juste avant un blocage ne s'affiche qu'après lui.
   function astuce(k) { return k % N % 5 == 3; }
   function ecrire(k, x) { k %= N; L[k] = x; e[k].textContent = x[1]; }
   // la prochaine de la réserve, de cette étape si elle est nommée (jamais une déjà vue) ; une phrase vue retourne au bout de la file
   function prendre(l, etape) { for (var i = 0; i < l.length; i++) if (!etape || l[i][0] == etape && !l[i][2]) return l.splice(i, 1)[0]; }
-  function depuis() { return anim.startTime == null ? 0 : performance.now() - anim.startTime; }
+  function depuis() { return performance.now() - depart; }
   // rang de la ligne affichée depuis le début, et instant où la ligne k paraît
   function paraitre(k) { return Math.floor(k / N) * debuts[N] + debuts[k % N]; }
   function ligne() { for (var t = depuis(), k = Math.floor(t / debuts[N]) * N; paraitre(k + 1) <= t; k++); return k; }
@@ -542,14 +544,14 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
       if (L[k % N][0] != etape && (x = prendre(P, etape))) { P.unshift(L[k % N]); ecrire(k, x); }
     }
   };
-  bande.innerHTML = Array(N + 1).join('<span></span>');
-  var e = bande.children, poses = [];
+  dits.innerHTML = Array(N + 1).join('<span></span>');
+  var e = dits.children, depart = performance.now();
   for (var i = 0; i < N; i++) { ecrire(i, prendre(astuce(i) ? A : P, i ? '' : 'page')); debuts.push(debuts[i] + (astuce(i) ? 3200 : 2000)); }
-  // chaque phrase : allumée en 180 ms, éteinte 180 ms avant les 40 ms où la bande change de ligne ; la dernière pose revient à la première
-  for (i = 0; i <= N; i++) [[0, 0], [180, 1], [-220, 1], [-40, 0]].slice(0, i < N ? 4 : 1).forEach(function (q) {
-    poses.push({ transform: 'translateY(' + -100 * (i % N) / N + '%)', opacity: q[1], offset: ((q[0] < 0 ? debuts[i + 1] : debuts[i]) + q[0]) / debuts[N] });
-  });
-  var anim = bande.animate(poses, { duration: debuts[N], iterations: Infinity });
+  // chaque phrase : allumée en 180 ms, éteinte en 180 ms, 40 ms avant que la suivante commence ; éteinte tout le reste du tour
+  for (i = 0; i < N; i++) {
+    var poses = [[0, 0], [debuts[i], 0], [debuts[i] + 180, 1], [debuts[i + 1] - 220, 1], [debuts[i + 1] - 40, 0], [debuts[N], 0]].map(function (q) { return { opacity: q[1], offset: q[0] / debuts[N] }; });
+    e[i].animate(poses, { duration: debuts[N], iterations: Infinity, fill: 'backwards' }).startTime = depart;
+  }
   c.batir(0);
   // pendant l'arrivée de la page, le dessin commence seul. Pas d'écouteur « animationiteration » : un seul, et Chrome fait une image du fil
   // principal à chaque rafraîchissement pour toutes les animations de la page, au lieu d'aucune. Une fois l'écran retiré, plus rien ne tourne
@@ -615,11 +617,9 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
 body.foot #lap{display:none}
 #lap b{font-size:13px;font-weight:700;letter-spacing:0}
 #lap small{font-size:13px;opacity:.8;font-weight:500;margin-left:6px}
-#lap.flash{background:var(--gold);color:var(--ink);text-shadow:none}
 #speed{bottom:calc(4px + var(--sb) * .6);left:50%;transform:translateX(-50%);font-size:20px}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
 #coins{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:3px 9px}
-#coins.done{color:var(--gold)}
 #tag{top:calc(80px + var(--st));right:calc(10px + var(--sr));font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
 #tag.on{display:block}
 #tag.me{background:var(--gold);color:var(--ink);text-shadow:none}
@@ -648,11 +648,8 @@ body.gp #gp{display:block}body.passage #gp{display:none}body.gp #enter,body.gp #
 #gpCarte{position:absolute;top:calc(var(--st) + 6px);right:calc(var(--sr) + 8px);width:clamp(140px,25vw,230px);border-radius:12px;background:#0b0c0f59}
 #gp.fini #gpCarte{display:none}
 #gpAspi{position:absolute;right:calc(var(--sr) + 148px);bottom:calc(var(--sb) + 122px);transform:translateX(50%);padding:3px 9px;border-radius:999px;font-size:12px;letter-spacing:.04em;white-space:nowrap;color:#0b0c0f;background:#7fd8ff;text-shadow:none}
-#gpFin{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;background:#000c;border-radius:16px;padding:12px 22px;text-align:center;max-height:80vh;overflow:auto;touch-action:pan-y}
-#gp.fini #gpFin{display:block}#gp.fini #gpQuitter{display:none}
-#gpListe{margin:8px 0;padding-left:22px;text-align:left;font-size:clamp(11px,2.4vw,15px);line-height:1.35}#gpListe .moi{color:#ffd34d}
+#gp.fini #gpQuitter{display:none}
 #gpRecord{position:absolute;top:36%;left:0;right:0;text-align:center;font-size:clamp(18px,4.5vw,34px);color:#ffd34d}
-#gpAbsolu{font-size:clamp(11px,2.2vw,14px);line-height:1.35;margin:4px 0}#gpAbsolu:empty{display:none}#gpAbsolu b{display:block;color:#ffd34d}
 /* T764 : la salle d'attente, au-dessus de la grille ; des boutons au pouce, tout tient en 568 × 320 */
 #gpSalon{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(540px,calc(100vw - 2*var(--sl) - 16px));max-height:calc(100vh - 16px);overflow:auto;touch-action:pan-y;pointer-events:auto;background:#000d;border-radius:16px;padding:12px 16px;text-align:center}
 #gp.salon #gpSalon{display:block}#gp.salon>:not(#gpSalon){display:none}
@@ -660,7 +657,6 @@ body.gp #gp{display:block}body.passage #gp{display:none}body.gp #enter,body.gp #
 #gpSalon li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:26px;border-radius:8px;background:#fff2}#gpSalon .moi{color:#ffd34d}
 #gpSalon p{margin:0 0 10px;min-height:2.6em;font-size:13px;font-weight:600;line-height:1.3}
 #gpSalon div{display:flex;gap:8px;justify-content:center}#gpSalon button{min-height:46px;padding:4px 14px;font-size:14px}#gpSalon .or{background:#e9b548;color:#15171b;text-shadow:none}#gpSalon button:disabled{opacity:.45}
-#gpFin button{margin:0 4px}#gpEncore{text-transform:uppercase}
 #carte{position:fixed;inset:0;z-index:4;display:none;overflow:hidden;background:#a59fa3;touch-action:none}
 #carte.on{display:block;animation:carte .18s}
 @keyframes carte{from{opacity:0}}
@@ -824,7 +820,7 @@ body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size
 <div id="fade"></div>
 <div id="tele" role="dialog" aria-labelledby="teleNom"><div><b id="teleNom"></b><span data-t="teleQuestion">S'y téléporter ?</span><button id="teleNon" data-t="annuler">ANNULER</button><button id="teleOui" data-t="aller">ALLER</button></div></div>
 <div id="tele-mot" role="status"></div><div id="saut" aria-hidden="true"><span data-t="chargementLieu">Chargement du lieu…</span></div>
-<div id="gp"><div id="gpHaut"><span id="gpTour"></span><span id="gpPlace"></span><span id="gpTemps"></span></div><span id="gpAspi" role="status" hidden></span><div id="gpRampe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="gpRecord" aria-live="polite"></div><canvas id="gpCarte" aria-hidden="true"></canvas><div id="gpFeux"></div><div id="gpNote"></div><button id="gpQuitter" data-t="quitter">QUITTER</button><div id="gpFin"><span data-t="arrivee">ARRIVÉE</span><div id="gpAbsolu"></div><ol id="gpListe"></ol><button id="gpEncore" data-t="recommencer">Recommencer</button><button id="gpRentrer" data-t="quitter">QUITTER</button></div></div>
+<div id="gp"><div id="gpHaut"><span id="gpTour"></span><span id="gpPlace"></span><span id="gpTemps"></span></div><span id="gpAspi" role="status" hidden></span><div id="gpRampe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="gpRecord" aria-live="polite"></div><canvas id="gpCarte" aria-hidden="true"></canvas><div id="gpFeux"></div><div id="gpNote"></div><button id="gpQuitter" data-t="quitter">QUITTER</button></div>
 <div id="passage" aria-hidden="true"><b></b><span></span><svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#ffd58a" opacity=".55" d="M150 104a50 50 0 0 1 100 0z"/><path fill="#3b2b45" d="M0 66h116v4h-116zM2 70h112v4h-112zM6 74h4v22h-4zM17 74h4v22h-4zM28 74h4v22h-4zM39 74h4v22h-4zM50 74h4v22h-4zM61 74h4v22h-4zM72 74h4v22h-4zM83 74h4v22h-4zM94 74h4v22h-4zM105 74h4v22h-4zM0 96h116v14h-116zM284 66h116v4h-116zM286 70h112v4h-112zM290 74h4v22h-4zM301 74h4v22h-4zM312 74h4v22h-4zM323 74h4v22h-4zM334 74h4v22h-4zM345 74h4v22h-4zM356 74h4v22h-4zM367 74h4v22h-4zM378 74h4v22h-4zM389 74h4v22h-4zM284 96h116v14h-116z"/><path fill="none" stroke="#f4e7cc" stroke-width="1.4" stroke-linecap="round" opacity=".8" d="M146 76V66M138 77q-8-4-11 8M154 77q8-4 11 8M132 87q-7 1-8 10M160 87q7 1 8 10M254 76V66M246 77q-8-4-11 8M262 77q8-4 11 8M240 87q-7 1-8 10M268 87q7 1 8 10"/><path fill="#2a2233" d="M124 98h44l-4 6h-36zM143 80h6v18h-6zM132 86h28q-4 6-14 6t-14-6zM138 76h16q-3 5-8 5t-8-5zM232 98h44l-4 6h-36zM251 80h6v18h-6zM240 86h28q-4 6-14 6t-14-6zM246 76h16q-3 5-8 5t-8-5zM192 34h16l3 62h-22zM185 96h30v6h-30zM180 102h40v8h-40zM0 104h400v6h-400z"/><path fill="#e9b548" d="M192 34l8-13 8 13z"/></svg></div>
 <div id="murmure" aria-live="polite"></div>
 

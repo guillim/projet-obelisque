@@ -2,6 +2,17 @@
 
 Relevé et commerces : `docs/details-georgev.md`. Fiche : `tools/lieux/georgev/fiche.json` (rang 22, proto 11, `horsJeu`, x -1465 à -1890, `repere` [-1465, -3, 180] : y local vers l'Étoile, x local vers le nord ; style `rue`).
 
+## T1341 (1er janv., v19) : la saleté des façades
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`.
+- **Paquet** : 1 655 780 → 1 696 636 octets, dont 43 Ko de saleté ; 1 272 082 téléchargés (gzip).
+- **Sale contre propre, même outil** : 50 027 triangles, 31 maillages, 32 textures, 27 matériaux et même mémoire de textures des deux côtés. Contre la v18 : − 101 triangles, dans les vues des voisins.
+- **Mobilier** : aucune pièce ôtée ni ajoutée ; solides et passants identiques.
+- **Portes**, luminance de la copie sur le vrai mur : `etoile` vu d'ici 1,016 → 1,018 ; `elysees`, laissé propre, 0,976 → 0,979.
+- **En marche** : variation d'une image à l'autre, après sur avant, 0,94 au soleil et 0,92 à l'ombre.
+- **Où regarder** : avenue des Champs-Élysées, au soleil, les bandeaux d'étage et la façade grise au-dessus d'« Appel Store » ; à l'ombre, autour de « Sandra ». Les platanes cachent une bonne part des étages : l'effet est discret.
+- **Limites** : environ 20 m de pied de mur entre deux vitrines restent sans éclaboussure, comme à `opera` (B1683). Temps d'image non mesuré, décision du propriétaire (1er janv.). Rien vérifié sur iPhone.
+
 ## Mesuré au 27 déc. (`node test/lieu.mjs georgev`, paquet v1)
 - 1 490 796 octets sur 2 097 152 (71 %) ; 1 111 266 téléchargés sur 1 600 000.
 - 43 890 triangles au pire sur 60 000 (73 %) ; 22 appels sur 40 ; textures 16,8 Mio sur 24. Reste pour la vue lointaine de l'Étoile : 16 110 triangles et 18 appels (demandé : 3 000 et 11).
@@ -100,3 +111,7 @@ Paquet v12 (T702, 29 déc.) : la vue de l'Étoile gagne candélabres et voitures
 - **B1481** : `lansquenet` montrait un mur nu au fond de sa porte ; le noyau de l'immeuble passait 2 à 5 cm devant. `style.dos_porte` -0,6. L'exception `PORTE_NUE` de `t553-commerces` est retirée.
 - **Mesures** : `georgev` 1 641 984 → 1 645 336 octets, `elysees` 1 655 564 → 1 656 056 ; triangles du paquet, instances comprises : 86 170 → 86 383, et `elysees` 54 351 → 54 451.
 - Essais : `client/test/t1033-passage.test.mjs` (deux cas, rouges sur v15 et v17), `t553-commerces.test.mjs`, `t686-raccord.test.mjs` (rien d'`elysees` dans ces 1,4 m).
+
+## T1307 (1er janvier 2027, v18) : 19 intérieurs posés par l'outil
+
+Détail, raisons des façades laissées et défauts : T1307, `PROGRESS.md`. 1 655 780 octets, 50 818 triangles, textures inchangées ; photos des pièces à 11,2 texels/m vues de loin. `elysees` v20 et `etoile` v14 ne changent que pour ranger des murs cachés.

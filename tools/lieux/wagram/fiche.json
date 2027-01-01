@@ -1424,7 +1424,8 @@
     },
     "parent": "ternes",
     "remplace": [
-      "arc-loin", "zone-ternes-loin-wagram-sol",
+      "arc-loin",
+      "zone-ternes-loin-wagram-sol",
       "zone-ternes-loin-wagram-volumes",
       "zone-ternes-loin-wagram-mur",
       "zone-ternes-loin-wagram-mur-dos",

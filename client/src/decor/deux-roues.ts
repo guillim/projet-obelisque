@@ -13,6 +13,8 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DEUX_ROUES, DR_COFFRE, DR_MOTO, DR_SCOOTER } from '@shared/deux-roues';
 import { groundAt, PK, type Prop } from '@shared/world';
 import { mparts, vcMetal, type MP } from '../ornements';
+import { angleRue, DIRECTIONS } from '../guidon';
+import { G_MOTO, G_SCOOTER } from '@shared/montures';
 import { CHROME, PEINT, tige, tour, VERRE } from './camion-caisse';
 import { box } from './outils';
 import type { Decor } from './contexte';
@@ -71,20 +73,25 @@ const retro = (x: number, y: number, z: number): MP[] => { const s = Math.sign(z
 const phare = (x: number, y: number, r: number, fond: number, m: number, seg: number): MP => [tourX([[0, -r * 1.2, fond, m], [r * 0.95, -r * 0.4, fond, m], [r, 0.004, ALU, CHROME], [r * 0.84, 0.012, PHARE, PEINT], [0, r * 0.22, PHARE, PEINT]], seg, 1, x, y), -1, 0];
 const envers = (g: THREE.BufferGeometry) => { const h = g.clone(), i = h.index!.array, n = h.attributes.normal.array; for (let k = 0; k < i.length; k += 3) { const t = i[k + 1]; i[k + 1] = i[k + 2]; i[k + 2] = t; } for (let k = 0; k < n.length; k++) n[k] = -n[k]; return h; };
 
-function scooter(coffre: boolean, loin: boolean): MP[] {
-  if (loin) return [roueLoin(0.66, 0.24, 0.1), roueLoin(-0.62, 0.24, 0.11),
+/** T1315 : [ce qui tourne avec le guidon, le reste]. */
+type Modele = [MP[], MP[]];
+function scooter(coffre: boolean, loin: boolean): Modele {
+  if (loin) return [[roueLoin(0.66, 0.24, 0.1), [incl(0.14, 0.12, 0.42, 0.23, 0.33, 1.03), TEINTE, PEINT],
+    ...(coffre ? [[incl(0.02, 0.27, 0.32, 0.3, 0.4, 1.2), BULLE, VERRE] as MP] : [])], [roueLoin(-0.62, 0.24, 0.11),
     [box(0.6, 0.05, 0.28, 0.18, 0.3, 0), TEINTE, PEINT], [incl(0.08, 0.64, 0.3, 0.23, 0.45, 0.63), TEINTE, PEINT], [box(0.76, 0.3, 0.26, -0.5, 0.55, 0), TEINTE, PEINT],
-    [box(0.74, 0.07, 0.26, -0.46, 0.76, 0), SELLE, MAT], [incl(0.14, 0.12, 0.42, 0.23, 0.33, 1.03), TEINTE, PEINT],
-    ...(coffre ? [[box(0.34, 0.27, 0.34, -0.9, 0.98, 0), NOIR, SATIN] as MP, [incl(0.02, 0.27, 0.32, 0.3, 0.4, 1.2), BULLE, VERRE] as MP] : [])];
+    [box(0.74, 0.07, 0.26, -0.46, 0.76, 0), SELLE, MAT],
+    ...(coffre ? [[box(0.34, 0.27, 0.34, -0.9, 0.98, 0), NOIR, SATIN] as MP] : [])]];
   const bulle = peau([[0.44, 1.07, 0.065, 0.2], [0.365, 1.33, 0.055, 0.15]], 5, 0.28, 1, -1.25, 1.25);
-  return [roue(0.66, 0.24, 0.1, 14, JANTE, 0.68), roue(-0.62, 0.24, 0.11, 12, JANTE, 0.68),
-    // garde-boue et fourche avant, tablier galbé, plancher et son tapis
-    [garde(0.66, 0.24, 0.235, 0.085, 0.085, 2.75, 0.3, 4), TEINTE, PEINT], ...paire(z => tube(0.66, 0.24, z, 0.5, 0.6, z, 0.016, 5), 0.07, ALU, BROSSE),
-    [peau([[0.36, 0.97, 0.045, 0.13], [0.39, 0.85, 0.06, 0.2], [0.43, 0.66, 0.068, 0.22], [0.48, 0.46, 0.062, 0.21], [0.52, 0.3, 0.05, 0.17]], 10, 0.23, 0.8), TEINTE, PEINT],
-    [peau([[-0.14, 0.3, 0.034, 0.16], [0.52, 0.3, 0.034, 0.17]], 8, PI / 2, 0.45), TEINTE, PEINT], [box(0.4, 0.012, 0.22, 0.16, 0.336, 0), NOIR, MAT],
-    // tête de guidon, phare rond, poignées, rétroviseurs
+  return [[roue(0.66, 0.24, 0.1, 14, JANTE, 0.68),
+    // garde-boue (court derrière : braqué, il ne mord pas le tablier) et fourche avant
+    [garde(0.66, 0.24, 0.235, 0.085, 0.085, 2.3, 0.3, 4), TEINTE, PEINT], ...paire(z => tube(0.66, 0.24, z, 0.5, 0.6, z, 0.016, 5), 0.07, ALU, BROSSE),
+    // tête de guidon, phare rond, poignées, rétroviseurs, bulle
     [new THREE.SphereGeometry(1, 8, 4).scale(0.11, 0.075, 0.27).translate(0.33, 1.03, 0), TEINTE, PEINT], phare(0.425, 1.02, 0.07, TEINTE, PEINT, 12),
     ...paire(z => tube(0.31, 1.04, z, 0.31, 1.04, z + Math.sign(z) * 0.11, 0.019, 4), 0.24, NOIR, MAT), ...retro(0.33, 1.07, 0.2), ...retro(0.33, 1.07, -0.2),
+    ...(coffre ? [[bulle, BULLE, VERRE] as MP, [envers(bulle), BULLE, VERRE] as MP] : [])], [roue(-0.62, 0.24, 0.11, 12, JANTE, 0.68),
+    // tablier galbé, plancher et son tapis
+    [peau([[0.36, 0.97, 0.045, 0.13], [0.39, 0.85, 0.06, 0.2], [0.43, 0.66, 0.068, 0.22], [0.48, 0.46, 0.062, 0.21], [0.52, 0.3, 0.05, 0.17]], 10, 0.23, 0.8), TEINTE, PEINT],
+    [peau([[-0.14, 0.3, 0.034, 0.16], [0.52, 0.3, 0.034, 0.17]], 8, PI / 2, 0.45), TEINTE, PEINT], [box(0.4, 0.012, 0.22, 0.16, 0.336, 0), NOIR, MAT],
     // coque arrière fuselée, feu, selle
     [peau([[-0.08, 0.5, 0.19, 0.12], [-0.24, 0.52, 0.22, 0.17], [-0.5, 0.55, 0.19, 0.18], [-0.76, 0.6, 0.13, 0.15], [-0.91, 0.64, 0.07, 0.09]], 10, PI / 2, 0.78), TEINTE, PEINT],
     [new THREE.SphereGeometry(1, 6, 3).scale(0.03, 0.04, 0.075).translate(-0.925, 0.64, 0), FEU, PEINT],
@@ -92,20 +99,19 @@ function scooter(coffre: boolean, loin: boolean): MP[] {
     // carter de transmission, échappement, garde-boue arrière, plaque vierge, béquille
     [box(0.44, 0.16, 0.09, -0.42, 0.28, -0.11), FONTE, SATIN], [peau([[-0.26, 0.29, 0.03, 0.03], [-0.38, 0.3, 0.055, 0.055], [-0.78, 0.33, 0.06, 0.06], [-0.85, 0.335, 0.035, 0.035]], 6).translate(0, 0, 0.15), POT, BROSSE],
     [garde(-0.62, 0.24, 0.25, 0.04, 0.07, 3.3, 2.2, 2), NOIR, SATIN], [incl(0.012, 0.1, 0.15, -0.3, -0.93, 0.43), PLAQUE, SATIN], [box(0.03, 0.2, 0.2, -0.25, 0.1, 0), FONTE, SATIN],
-    ...(coffre ? [[peau([[-0.72, 0.98, 0.1, 0.14], [-0.8, 0.98, 0.15, 0.19], [-1.0, 0.98, 0.15, 0.19], [-1.08, 0.98, 0.1, 0.14]], 6, PI / 2, 0.6), NOIR, SATIN] as MP,
-      [bulle, BULLE, VERRE] as MP, [envers(bulle), BULLE, VERRE] as MP] : [])];
+    ...(coffre ? [[peau([[-0.72, 0.98, 0.1, 0.14], [-0.8, 0.98, 0.15, 0.19], [-1.0, 0.98, 0.15, 0.19], [-1.08, 0.98, 0.1, 0.14]], 6, PI / 2, 0.6), NOIR, SATIN] as MP] : [])]];
 }
 
-function moto(loin: boolean): MP[] {
-  if (loin) return [roueLoin(0.72, 0.3, 0.1), roueLoin(-0.7, 0.31, 0.14),
-    [incl(0.045, 0.72, 0.22, 0.36, 0.6, 0.63), ALU, BROSSE], [box(0.5, 0.26, 0.3, 0.12, 0.85, 0), TEINTE, PEINT], [box(0.78, 0.09, 0.24, -0.48, 0.83, 0), SELLE, MAT],
-    [box(0.5, 0.4, 0.3, 0.02, 0.47, 0), FONTE, SATIN], [box(0.1, 0.1, 0.72, 0.42, 1.02, 0), NOIR, SATIN]];
-  return [roue(0.72, 0.3, 0.1, 18, JANTE, 0.74), roue(-0.7, 0.31, 0.14, 14, JANTE, 0.74),
+function moto(loin: boolean): Modele {
+  if (loin) return [[roueLoin(0.72, 0.3, 0.1), [incl(0.045, 0.72, 0.22, 0.36, 0.6, 0.63), ALU, BROSSE], [box(0.1, 0.1, 0.72, 0.42, 1.02, 0), NOIR, SATIN]], [roueLoin(-0.7, 0.31, 0.14),
+    [box(0.5, 0.26, 0.3, 0.12, 0.85, 0), TEINTE, PEINT], [box(0.78, 0.09, 0.24, -0.48, 0.83, 0), SELLE, MAT],
+    [box(0.5, 0.4, 0.3, 0.02, 0.47, 0), FONTE, SATIN]]];
+  return [[roue(0.72, 0.3, 0.1, 18, JANTE, 0.74),
     // fourche, garde-boue avant, phare rond, compteur, guidon, poignées, rétroviseurs
     ...paire(z => tube(0.72, 0.3, z, 0.47, 0.98, z, 0.02, 5), 0.09, ALU, CHROME), [garde(0.72, 0.3, 0.3, 0.07, 0.08, 2.5, 0.7, 4), TEINTE, PEINT],
     phare(0.56, 0.9, 0.085, NOIR, SATIN, 12), [tube(0.43, 0.97, 0, 0.46, 1.03, 0, 0.045, 6), NOIR, SATIN],
     [tube(0.4, 1.05, -0.3, 0.4, 1.05, 0.3, 0.014, 5), ALU, CHROME], ...paire(z => tube(0.4, 1.05, z, 0.4, 1.05, z + Math.sign(z) * 0.11, 0.019, 4), 0.26, NOIR, MAT),
-    ...retro(0.4, 1.05, 0.22), ...retro(0.4, 1.05, -0.22),
+    ...retro(0.4, 1.05, 0.22), ...retro(0.4, 1.05, -0.22)], [roue(-0.7, 0.31, 0.14, 14, JANTE, 0.74),
     // réservoir en goutte, selle, coque arrière relevée, feu
     [peau([[0.37, 0.85, 0.09, 0.09], [0.27, 0.875, 0.14, 0.17], [0.08, 0.865, 0.14, 0.17], [-0.08, 0.835, 0.1, 0.12], [-0.17, 0.815, 0.06, 0.08]], 10, PI / 2, 0.85), TEINTE, PEINT],
     [peau([[-0.12, 0.8, 0.04, 0.09], [-0.3, 0.815, 0.045, 0.14], [-0.55, 0.835, 0.04, 0.13], [-0.68, 0.865, 0.03, 0.1]], 8, PI / 2, 0.8), SELLE, MAT],
@@ -114,17 +120,22 @@ function moto(loin: boolean): MP[] {
     // moteur, culasse, carters, cadre, bras oscillant
     [tour([[0, -0.16, ALU, BROSSE], [0.1, -0.155, ALU, BROSSE], [0.15, -0.11, FONTE, SATIN], [0.15, 0.11, FONTE, SATIN], [0.1, 0.155, ALU, BROSSE], [0, 0.16, ALU, BROSSE]], 8).rotateX(PI / 2).translate(0.04, 0.42, 0), -1, 0],
     [incl(0.17, 0.24, 0.24, -0.3, 0.15, 0.64), ALU, ALLIAGE], [box(0.26, 0.2, 0.22, -0.14, 0.45, 0), FONTE, SATIN],
-    ...paire(z => tube(0.44, 0.92, z * 0.6, -0.2, 0.5, z, 0.018), 0.13, NOIR, SATIN), ...paire(z => tube(-0.14, 0.4, z, -0.7, 0.31, z, 0.026), 0.115, FONTE, SATIN),
+    ...paire(z => tube(0.385, 0.9, z * 0.6, -0.2, 0.5, z, 0.018), 0.13, NOIR, SATIN), ...paire(z => tube(-0.14, 0.4, z, -0.7, 0.31, z, 0.026), 0.115, FONTE, SATIN),
     // échappement, garde-boue arrière et plaque vierge, béquille latérale
     [tube(0.2, 0.52, 0.11, 0.12, 0.25, 0.15, 0.022), POT, CHROME], [tube(0.12, 0.25, 0.15, -0.22, 0.31, 0.19, 0.022), POT, CHROME],
     [peau([[-0.2, 0.32, 0.035, 0.035], [-0.32, 0.34, 0.062, 0.062], [-0.82, 0.44, 0.068, 0.068], [-0.89, 0.455, 0.04, 0.04]], 6).translate(0, 0, 0.2), POT, BROSSE],
     [garde(-0.7, 0.31, 0.33, 0.04, 0.085, 2.9, 1.9, 2), NOIR, SATIN], [incl(0.012, 0.1, 0.15, -0.3, -0.99, 0.52), PLAQUE, SATIN],
-    [tube(-0.05, 0.33, -0.12, -0.05, 0.03, -0.27, 0.014), FONTE, SATIN]];
+    [tube(-0.05, 0.33, -0.12, -0.05, 0.03, -0.27, 0.014), FONTE, SATIN]]];
 }
 
-interface Gabarit { pos: Float32Array; nor: Float32Array; col: Float32Array; idx: Uint16Array; n: number; /** triangles */ t: number }
+interface Gabarit { pos: Float32Array; nor: Float32Array; col: Float32Array; idx: Uint16Array; n: number; /** T1315 : ses premiers sommets, ceux qui tournent avec le guidon. */ nAv: number; /** triangles */ t: number }
 // Sommets soudés (deux fois moins qu'à plat), triangles sans surface retirés (ceux d'une pièce tournée sur son axe).
-function gabarit(parts: MP[]): Gabarit {
+function gabarit([devant, reste]: Modele): Gabarit {
+  const a = souder(devant), b = souder(reste), bout = (p: Float32Array, q: Float32Array) => { const r = new Float32Array(p.length + q.length); r.set(p); r.set(q, p.length); return r; };
+  const idx = new Uint16Array(a.idx.length + b.idx.length); idx.set(a.idx); b.idx.forEach((v, k) => { idx[a.idx.length + k] = v + a.n; });
+  return { pos: bout(a.pos, b.pos), nor: bout(a.nor, b.nor), col: bout(a.col, b.col), idx, n: a.n + b.n, nAv: a.n, t: a.t + b.t };
+}
+function souder(parts: MP[]): Omit<Gabarit, 'nAv'> {
   const g = mergeVertices(mparts(parts)), pos = g.attributes.position.array as Float32Array, i = g.index!.array, idx: number[] = [];
   const meme = (a: number, b: number) => Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]) < 1e-6;
   for (let k = 0; k < i.length; k += 3) if (!meme(i[k], i[k + 1]) && !meme(i[k + 1], i[k + 2]) && !meme(i[k], i[k + 2])) idx.push(i[k], i[k + 1], i[k + 2]);
@@ -186,22 +197,25 @@ export function batirDeuxRoues(props: readonly Prop[], sol: (x: number, y: numbe
     // penché sur sa béquille, il est remonté du peu dont le bord du pneu passerait sous le sol
     const p0 = drPenche(i), roulis = p0 + (-cote * DR_COUCHE - p0) * e;
     M.makeRotationY(d.h).multiply(R.makeRotationX(roulis)).setPosition(d.x + q.dx * DR_GLISSE * e, gy[i] + monte[d.modele][cote > 0 ? 0 : 1] * e + 0.07 * Math.abs(Math.sin(p0)) * (1 - e), -(d.y + q.dy * DR_GLISSE * e));
-    verser(i); pose[i] = a;
+    braq[i] = 0; verser(i); pose[i] = a;
   };
   // Une plage déjà demandée ne l'est pas deux fois : le niveau qui n'est pas à l'image n'envoie rien, et sa liste grandirait sans fin.
   const demander = (a: THREE.BufferAttribute, o: number, n: number) => { a.needsUpdate = true; for (let k = 0; k < a.updateRanges.length; k++) if (a.updateRanges[k].start === o) return; a.addUpdateRange(o, n); };
   // Les sommets du deux-roues i, posés par la matrice M, dans les deux niveaux.
   function verser(i: number): void {
-    const m = M.elements, d = DEUX_ROUES[i];
+    const d = DEUX_ROUES[i], D = DIRECTIONS[d.modele === DR_MOTO ? G_MOTO : G_SCOOTER];
+    if (braq[i]) { MA.copy(M).multiply(T.makeTranslation(D.x, 0, 0)).multiply(R.makeRotationAxis(axe.set(-Math.sin(D.pente), Math.cos(D.pente), 0), braq[i])).multiply(T.makeTranslation(-D.x, 0, 0)); } else MA.copy(M);
     for (let k = 0; k < 2; k++) { const l = L[k], g = G[d.modele][k], o0 = l.v0[i] * 3;
-      for (let j = 0; j < g.n * 3; j += 3) { const x = g.pos[j], y = g.pos[j + 1], z = g.pos[j + 2], nx = g.nor[j], ny = g.nor[j + 1], nz = g.nor[j + 2], o = o0 + j;
+      for (let j = 0; j < g.n * 3; j += 3) { const m = j < g.nAv * 3 ? MA.elements : M.elements, x = g.pos[j], y = g.pos[j + 1], z = g.pos[j + 2], nx = g.nor[j], ny = g.nor[j + 1], nz = g.nor[j + 2], o = o0 + j;
         l.pos[o] = m[0] * x + m[4] * y + m[8] * z + m[12]; l.pos[o + 1] = m[1] * x + m[5] * y + m[9] * z + m[13]; l.pos[o + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
         l.nor[o] = m[0] * nx + m[4] * ny + m[8] * nz; l.nor[o + 1] = m[1] * nx + m[5] * ny + m[9] * nz; l.nor[o + 2] = m[2] * nx + m[6] * ny + m[10] * nz; }
       demander(l.aPos, o0, g.n * 3); demander(l.aNor, o0, g.n * 3); }
   }
+  // l'angle du guidon écrit en dernier (0 : droit), et la matrice de ce qui tourne avec lui
+  const braq = new Float32Array(N), MA = new THREE.Matrix4(), axe = new THREE.Vector3();
   const placer = (i: number, x: number, y: number, h: number, roulis: number, haut?: number, tangage = 0): void => {
-    const p = ou[i], y0 = haut ?? sol(x, y); if (p.x === x && p.y === y && p.h === h && p.r === roulis && p.sol === y0 && p.t === tangage) return;
-    p.x = x; p.y = y; p.h = h; p.r = roulis; p.sol = y0; p.t = tangage;
+    const p = ou[i], y0 = haut ?? sol(x, y), a = Math.fround(angleRue(i)); if (a === braq[i] && p.x === x && p.y === y && p.h === h && p.r === roulis && p.sol === y0 && p.t === tangage) return;
+    p.x = x; p.y = y; p.h = h; p.r = roulis; p.sol = y0; p.t = tangage; braq[i] = a;
     M.makeRotationY(h).multiply(R.makeRotationZ(tangage)).multiply(T.makeRotationX(roulis)).setPosition(x, y0 + 0.07 * Math.abs(Math.sin(roulis)), -y); verser(i);
     // à plus de 8 m de sa place il change de maillage, et n'y revient qu'à moins de 6 m
     const d = DEUX_ROUES[i], e = Math.hypot(x - d.x, y - d.y) > (emmenes[i] ? DR_RENDU : DR_EMMENE);
