@@ -73,7 +73,7 @@ brancherGp(() => { ici = PORTES_[2]; commencer(); });
 // T1323 : « Quitter » touché sur la branche ; mon corps n'a pas bougé de la cabine, l'écran s'éteint tout de suite
 brancherPigeon(() => { if (t >= 0) return; ici = PORTES_[3]; commencer(); t = AVANT_NOIR; figerPigeon(); });
 // T1435 : « Quitter » touché dans l'Assaut, ou son chargement manqué ; le retour sort de la même cabine
-brancherAssaut(() => { if (t >= 0) return; ici = PORTES_[4]; commencer(); t = AVANT_NOIR; });
+brancherAssaut(() => { if (t >= 0) return; ici = PORTES_[4]; commencer(); t = AVANT_NOIR + ETAPES[rang('noir')][1]; });
 function finir(): void {
   // T1331 : arrivé sur la branche, mon corps reste à l'abri dans la cabine et les commandes tenues, sans un pas de trou
   const tenu = monde === 'pigeon' || monde === 'assaut';
@@ -179,6 +179,9 @@ export function changerMonde(m: Monde): void {
   inscrire(scene);
 }
 function lerpCap(a: number, b: number, k: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; }
+
+/** Pour les tests : dans l'Assaut sans traverser la porte (le retour, lui, sort de la cabine). */
+export function allerAssaut(): void { if (t >= 0 || monde !== 'jour') return; ici = PORTES_[4]; changerMonde('assaut'); }
 
 /** Pour les tests : état du passage. */
 export function etatPassage(): { t: number; e: Etape | null; monde: Monde; pret: boolean } {

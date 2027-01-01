@@ -33,7 +33,7 @@ const GRENADES_ID: readonly GrenadeId[] = ['explosive', 'fumigene', 'aveuglante'
 interface Session {
   racine: HTMLElement; scene: THREE.Scene; camera: THREE.PerspectiveCamera; decor: Decor; acteurs: Acteurs; sons: Sons | null;
   hud: Hud; ecrans: Ecrans; manettes: Manettes; vue: Vue; source: SourcePartie; reglages: Reglages;
-  boutons: Record<Touche, HTMLButtonElement>; achats: HTMLButtonElement; tact: HTMLElement;
+  boutons: Record<Touche, HTMLButtonElement>; achats: HTMLButtonElement; pause: HTMLButtonElement; tact: HTMLElement;
   /** Panneau d'avant-partie montré ; partie lancée ; carte de fin. */
   montre: boolean; joue: boolean; carte: Carte | null; finDans: number;
   acc: number; temps: number; dernierTir: boolean;
@@ -101,7 +101,7 @@ async function preparer(n: number): Promise<void> {
     reglages: () => session!.reglages,
     regler: r => { Object.assign(session!.reglages, r); garderReglages(session!.reglages); },
   });
-  bouton(boutonsE, 'II', () => suites.pause()).id = 'as-pause';
+  const pause = bouton(boutonsE, 'II', () => suites.pause()); pause.id = 'as-pause';
   bouton(boutonsE, '', () => { const q = session!; if (q.ecrans.ouvert === 'scores') q.ecrans.ouvrir(null); else suites.tableau(true); }).id = 'as-score';
   const achats = bouton(boutonsE, t('asBoutique'), () => suites.boutique()); achats.id = 'as-achats';
   // un toucher sur le tableau des scores le referme
@@ -113,7 +113,7 @@ async function preparer(n: number): Promise<void> {
   const ac = sonCommun();
   session = {
     racine, scene, camera, decor, acteurs, sons: ac ? creerSons(ac.ctx, ac.ctx.destination) : null,
-    hud: creerHud(racine), ecrans, manettes, vue: creerVue(camera), source, reglages, boutons, achats, tact,
+    hud: creerHud(racine), ecrans, manettes, vue: creerVue(camera), source, reglages, boutons, achats, pause, tact,
     montre: false, joue: false, carte: null, finDans: 0, acc: 0, temps: 0, dernierTir: false,
   };
   session.vue.noter(source.etat.soldats[source.moi], true);
@@ -202,6 +202,7 @@ function unPas(q: Session): void {
 
 function boutonsVisibles(q: Session): void {
   const etat = q.source.etat, s = etat.soldats[q.source.moi], b = q.boutons, libre = q.joue && !q.carte && s.vivant;
+  q.pause.hidden = !q.joue || !!q.carte;
   for (const k of ['feu', 'viser', 'saut', 'bas', 'recharger', 'arme'] as const) b[k].hidden = !libre;
   b.feug.hidden = !libre || !q.reglages.feuGauche;
   for (const g of GRENADES_ID) b[g].hidden = !libre || s.grenades[g] < 1;
@@ -254,9 +255,11 @@ export function imageAssaut(now: number, dt: number): void {
   else orbite(q, q.temps);
   if (Math.abs(q.camera.aspect - innerWidth / innerHeight) > 1e-3) { q.camera.aspect = innerWidth / innerHeight; q.camera.updateProjectionMatrix(); }
   q.acteurs.enMain.visible = q.joue && s.vivant && !lunette;
-  q.acteurs.pas(dt, etat, lot, moi, q.camera);
+  // après la mort, les acteurs et les sons sont ceux de l'équipier suivi
+  const voit = !s.vivant && q.vue.suivi() >= 0 ? q.vue.suivi() : moi;
+  q.acteurs.pas(dt, etat, lot, voit, q.camera);
   q.decor.pas(dt, q.camera);
-  q.sons?.jouer(lot, etat, moi, q.camera);
+  q.sons?.jouer(lot, etat, voit, q.camera);
   for (const e of lot) q.hud.evenement(e, etat, moi, r.yaw);
   q.racine.querySelector<HTMLElement>('#as-hud')!.style.display = q.joue && !q.carte ? '' : 'none';
   if (q.joue) {

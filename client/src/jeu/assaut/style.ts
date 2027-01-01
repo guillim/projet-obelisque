@@ -42,7 +42,7 @@ ${AS} .plein{position:absolute;inset:0;pointer-events:none}
 #as-manche.on{opacity:1}#as-manche::before{content:'';position:absolute;left:-56px;top:-56px;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(20,16,26,.25)}
 #as-manche i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.7)}#as-manche.lent i{background:rgba(159,192,255,.75)}
 #as-tact button,.as-ecran button{position:absolute;margin:0;padding:0;color:#fff;font:inherit;text-shadow:inherit;background:var(--verre);border:1.5px solid var(--fil);border-radius:50%;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;line-height:1.1;letter-spacing:.03em}
-#as-tact button.tenu,#as-tact button.actif{background:rgba(233,181,72,.6);border-color:var(--gold)}
+#as-tact button.tenu:not([data-b=utiliser]),#as-tact button.actif{background:rgba(233,181,72,.6);border-color:var(--gold)}
 #as-tact [data-b=feu]{right:calc(var(--sr,0px) + 92px);bottom:calc(var(--sb,0px) + 60px);width:86px;height:86px;font-size:15px;background:rgba(160,40,30,.55)}
 #as-tact [data-b=feug]{left:calc(var(--sl,0px) + 14px);top:calc(var(--st,0px) + 150px);width:64px;height:64px}
 #as-tact [data-b=viser]{right:calc(var(--sr,0px) + 14px);bottom:calc(var(--sb,0px) + 112px);width:60px;height:60px}
