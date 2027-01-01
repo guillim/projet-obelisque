@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 14,
+  "version": 15,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -17,6 +17,7 @@
    ]
   },
   "style": {
+   "salete": true,
    "genre": "rue",
    "repere": [
     884.3,
@@ -1821,5 +1822,5 @@
    ]
   }
  },
- "sha256": "6ddbe53679fe920aedca6a2a6214a379b2ab21d2704515026e25dd4aefc306c6"
+ "sha256": "22b1a7e63dd89130a9891f296047c1b21becdfce34dfc876f6c853a4984a1ab4"
 }

@@ -9,7 +9,7 @@ Owner, 31 Dec: on foot at the foot of the Arc, climb it as in a climbing video g
 3. **Top.** Free walk on the terrace. The parachute stand is always there: S'ÉQUIPER (1 s). Stairs (as in the real one) bring back to the foot: DESCENDRE, a short fade. Never trapped up there.
 4. **Jump.** Parachute on, within 3 m of an edge: SAUTER, three steps of run-up and the leap.
 5. **Fall**, about 4 s. OUVRIR: a big button, and any tap outside the stick opens too (a reaction game). The score is the height at that instant: the lower the better.
-6. **Canopy**, steered with the stick, soft landing. **Card**: height in metres to 0.1, medal, record, climb time; REMONTER (fade, back beside the stand; offered once the climb was done in this session) and QUITTER.
+6. **Canopy**, steered with the stick, soft landing. **Card**: height in metres to 0.1, medal, record, climb time; QUITTER only (owner, 31 Dec): no way back up from the card, a new jump needs a new climb.
 
 ## Climb rule
 
@@ -86,8 +86,8 @@ Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`main
 ## Limits
 
 - If the groups of the Arc are redrawn, `arc-relief.ts` must be redone: the mesh check fails first.
-- Played by a script through the real buttons, in a browser, at 844 × 390 (T1284): nobody has held it in the hand, no phone.
-- Sounds not heard, no phone. In the landing roll the seated frame floats slightly above the ground.
+- Played by a script through the real buttons, at 844 × 390 (T1284), never by hand or on a phone.
+- Sounds not heard. In the landing roll the seated frame floats slightly above the ground.
 - The lines vanish when the jumper rolls or is under the cloth; the canopy does not collide with trees or walls.
 - **Tag game kept as is (owner, 31 Dec):** a « chat » up there cannot touch the ground players; no rule passes the role after a delay.
 
@@ -104,3 +104,4 @@ Metres, radians, seconds. **Two height references:** in `VueArc`, heights (`main
 - `client/test/arc-serveur.test.ts`: the real server, height and step, every gesture between the ground and the wall.
 - `test/arc-dessin.test.ts` (no browser): hands within 3 cm of reachable holds, out-of-reach targets, a gesture cut by another at 120 Hz, remote steps, lines at the shoulders, calls, no allocation.
 - `test/arc-sons.test.ts` (no browser): wind, heartbeat, loops made once and stopped.
+- `classes-body.test.ts` (T1288): no `<body>` class is bare in `index.html` (`.vol` faded the jump).

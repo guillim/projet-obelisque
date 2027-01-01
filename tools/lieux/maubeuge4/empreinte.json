@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 13,
+  "version": 14,
   "constructeur": "chapelle",
   "releve": {
    "bbox": [
@@ -17,6 +17,7 @@
    ]
   },
   "style": {
+   "salete": true,
    "genre": "rue",
    "repere": [
     1355.4,
@@ -762,5 +763,5 @@
    ]
   }
  },
- "sha256": "abe69f45a5d139172cbf31c19c19199207acc055339fbf1d3de8d408cfa3a13a"
+ "sha256": "12f0e33f7da192c9db37beb327277a7e71d4801f2fcd06bea58c5714ff269738"
 }
