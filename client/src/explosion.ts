@@ -4,7 +4,7 @@
 // ajoutée : en changer le nombre ferait recompiler tous les programmes. Pas d'instances : quatre sommets par particule et un
 // index qui ne porte que les particules en vie (le rendu logiciel des tests paie chaque instance, même éteinte).
 import * as THREE from 'three';
-import { PENTE_GLSL } from './decor/pente';
+import { PENTE_GLSL, PENTE_U } from './decor/pente';
 import { groundAt, groundSmooth, KERB_H } from '@shared/world';
 import { VENT_XZ } from './effects';
 import { SH } from './soleil';
@@ -156,7 +156,7 @@ export function buildExplosions(scene: THREE.Scene): Explosions {
   const uT = { value: 0 };
   const mat = new THREE.ShaderMaterial({
     // uSun, uSky, uGround : les lumières de la scène, relues à chaque image (jour, nuit du passage, monde de Noël)
-    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, uSoleil: { value: SOLEIL }, vol: { value: vol }, bruit: { value: bru }, uSun: LUM.uSun, uSky: LUM.uSky, uGround: LUM.uGround },
+    uniforms: { ...PENTE_U, uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, uSoleil: { value: SOLEIL }, vol: { value: vol }, bruit: { value: bru }, uSun: LUM.uSun, uSky: LUM.uSky, uGround: LUM.uGround },
     // couleur prémultipliée : feu, étincelles et lueur s'ajoutent à l'image, la fumée la couvre, dans le même appel de dessin
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: `${PENTE_GLSL}uniform float toneMappingExposure; uniform float uT; uniform vec2 uVent; uniform vec3 uSoleil;

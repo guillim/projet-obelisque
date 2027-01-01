@@ -2,7 +2,7 @@
 // dans des bulles qui font face à la caméra. Un seul appel de dessin pour toutes les bulles (géométrie instanciée + petit shader).
 // Le choix se fait dans une roue qui s'ouvre depuis le bouton 🙂 en haut à gauche ; jamais de texte libre.
 import * as THREE from 'three';
-import { PENTE_GLSL } from './decor/pente';
+import { PENTE_GLSL, PENTE_U } from './decor/pente';
 import { EMOTE_MS, EMOTE_N } from '@shared/emote';
 import { t, type Cle } from './jeu/langue';
 
@@ -174,7 +174,7 @@ export function buildEmotes(scene: THREE.Scene): EmoteFx {
   const pos = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3), info = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
   pos.setUsage(THREE.DynamicDrawUsage); info.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('iPos', pos); geo.setAttribute('iInfo', info); geo.instanceCount = 0;
-  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false });
+  const mat = new THREE.ShaderMaterial({ uniforms: { ...PENTE_U, map: { value: tex } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.visible = false; scene.add(mesh);
   const on = new Map<number, [number, number]>();          // clé → [rang, début ms]
   const v = new THREE.Vector3(); let placed: Slot[] = [];

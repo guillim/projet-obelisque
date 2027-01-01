@@ -33,6 +33,10 @@ export function voitPente(x: number, y: number): boolean {
   const dx = x - LAZARE_O.x, dy = y - LAZARE_O.y, v = -dx * GS + dy * GC; return Math.abs(dx * GC + dy * GS) > GARE.demi || v < GARE.y[0] || v > GARE.y[1];
 }
 
+/** Hauteur du sol sous l'œil du tracé en cours, et 1 s'il voit la pente. Un objet simple : Three.js recopie les Vector2 pour chaque matière, pas lui. */
+const OEIL = { x: 0, y: 0 };
+/** À mettre dans les `uniforms` d'un nuanceur écrit à la main qui se sert de PENTE_VUE. */
+export const PENTE_U = { uPente: { value: OEIL } };
 const f = (v: number) => v.toFixed(5);
 /** Le même calcul pour les nuanceurs (z du rendu = -y du jeu), et ce qu'on ajoute à une position de vue ; sans effet sans perspective (ombres). */
 export const PENTE_GLSL = `
@@ -42,11 +46,9 @@ float denivele( vec2 p ) {
 	float a = min( s, ${f(S1)} ) - ${f(S0)}, b = clamp( s - ${f(S1)}, 0.0, ${f(S2 - S1)} ), c = clamp( s - ${f(S2)}, 0.0, ${f(S3 - S2)} );
 	return ${f(P)} * ( a * a * ${(1 / (2 * (S1 - S0))).toFixed(8)} + b + c - c * c * ${(1 / (2 * (S3 - S2))).toFixed(8)} ) * ( 1.0 - smoothstep( ${f(T0)}, ${f(T1)}, dot( d, vec2( ${f(PENTE.ay)}, ${f(-PENTE.ax)} ) ) ) );
 }
-bool voitPente( vec2 c ) {
-	vec2 d = vec2( c.x - ${f(LAZARE_O.x)}, - c.y - ${f(LAZARE_O.y)} ); float v = dot( d, vec2( ${f(-GS)}, ${f(GC)} ) );
-	return abs( dot( d, vec2( ${f(GC)}, ${f(GS)} ) ) ) > ${f(GARE.demi)} || v < ${f(GARE.y[0])} || v > ${f(GARE.y[1])};
-}
-#define PENTE_VUE( p ) ( viewMatrix[ 1 ].xyz * ( projectionMatrix[ 2 ][ 3 ] < - 0.5 && voitPente( cameraPosition.xz ) ? denivele( p ) - denivele( cameraPosition.xz ) : 0.0 ) )
+uniform vec2 uPente;
+vec3 penteVue( vec2 p ) { return uPente.y > 0.0 && projectionMatrix[ 2 ][ 3 ] < - 0.5 ? viewMatrix[ 1 ].xyz * ( denivele( p ) - uPente.x ) : vec3( 0.0 ); }
+#define PENTE_VUE( p ) penteVue( p )
 `;
 
 // Les matières de Three.js : la position de vue sort de `project_vertex`, celle d'une image tournée vers la caméra de son propre nuanceur. Three.js
@@ -60,18 +62,18 @@ ${fin}
 #ifdef PENTE_VUE
 	mvPosition.xyz += PENTE_VUE( penteXZ );
 #endif`);
-for (const l of Object.values(THREE.ShaderLib)) if (l.vertexShader.includes('#include <project_vertex>')) l.vertexShader = PENTE_GLSL + l.vertexShader;
+for (const l of Object.values(THREE.ShaderLib)) if (l.vertexShader.includes('#include <project_vertex>')) { l.vertexShader = PENTE_GLSL + l.vertexShader; l.uniforms = { ...l.uniforms, ...PENTE_U }; }
 const image = 'vec4 mvPosition = modelViewMatrix[ 3 ];', sp = THREE.ShaderLib.sprite;
 if (!sp.vertexShader.includes(image)) throw new Error('pente : le nuanceur des images a changé');
-sp.vertexShader = PENTE_GLSL + sp.vertexShader.replace(image, `${image}\n\tmvPosition.xyz += PENTE_VUE( modelMatrix[ 3 ].xz );`);
+sp.uniforms = { ...sp.uniforms, ...PENTE_U }; sp.vertexShader = PENTE_GLSL + sp.vertexShader.replace(image, `${image}\n\tmvPosition.xyz += PENTE_VUE( modelMatrix[ 3 ].xz );`);
 
 // Le tri du champ de vision, pendant le tracé seulement : une boule est cherchée là où elle est dessinée. Un champ sans perspective (ses deux
 // côtés sont parallèles) est celui des ombres, à plat.
-let enCours = false, sousCamera = 0;
+let enCours = false;
 const boule = new THREE.Sphere(), dedans = THREE.Frustum.prototype.intersectsSphere;
 THREE.Frustum.prototype.intersectsSphere = function (q: THREE.Sphere): boolean {
   if (!enCours) return dedans.call(this, q);
-  const d = denivele(q.center.x, -q.center.z) - sousCamera;
+  const d = denivele(q.center.x, -q.center.z) - OEIL.x;
   if (d === 0 || this.planes[0].normal.dot(this.planes[1].normal) < -0.9999) return dedans.call(this, q);
   boule.copy(q); boule.center.y += d; boule.radius *= 1 + P; return dedans.call(this, boule);
 };
@@ -79,8 +81,8 @@ THREE.Frustum.prototype.intersectsSphere = function (q: THREE.Sphere): boolean {
 export function suivrePente(renderer: THREE.WebGLRenderer): void {
   const tracer = renderer.render.bind(renderer);
   renderer.render = (scene, camera) => {
-    const p = camera.position, avant = enCours, sous = sousCamera; sousCamera = denivele(p.x, -p.z); enCours = voitPente(p.x, -p.z);
-    try { tracer(scene, camera); } finally { enCours = avant; sousCamera = sous; }
+    const p = camera.position, avant = enCours, { x, y } = OEIL; OEIL.x = denivele(p.x, -p.z); enCours = voitPente(p.x, -p.z); OEIL.y = enCours ? 1 : 0;
+    try { tracer(scene, camera); } finally { enCours = avant; OEIL.x = x; OEIL.y = y; }
   };
 }
 /** Hauteur d'un point du monde telle qu'on la voit de cette caméra (m, à ajouter à sa hauteur) : pour ce qui se place à l'écran sans nuanceur. */
@@ -169,4 +171,11 @@ export function redresserMaisons(pos: Float32Array, idx: Uint16Array | Uint32Arr
       if (n === n) pos[o + 1] = h + Math.min(ECART, Math.max(-ECART, n - denivele(x, -z))) * Math.min(1, (h - debut) / (DROIT - debut));
     }
   }
+}
+const faites = new WeakSet<Maille>();
+/** Un maillage d'un lieu, juste avant sa géométrie : sol coupé, maisons de niveau. Après tout ce qui reconnaît une pièce à ses cotes (devantures
+ *  détaillées, `travees.ts`). Le mobilier garde ses pièces entières et droites : `mobilier.ts` les reconnaît encore plus tard. */
+export function pencher(m: Maille & { nom: string; modele?: unknown }): void {
+  if (m.modele || faites.has(m)) return; faites.add(m);
+  const meuble = m.nom.includes('mobilier'); affinerSol(m, meuble ? 12 : 0); redresserMaisons(m.att.position.a, m.idx, meuble ? 1.6 : 0);
 }

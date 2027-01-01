@@ -34,6 +34,7 @@ import { hdBase } from '../hd';
 import { rives } from './rives';
 import { monterMobilier, reserveNeuve, servir, type Mobilier, type Reserve } from './mobilier';
 import { relever } from './travees';
+import { pencher } from '../decor/pente';
 import { grainesDeVie } from '../decor/vie-fenetres';
 import { derrierePlein, MONUMENTS, plageDuTour, parSecteurs, TOUR_MIN, type Monument, type Tour } from './tour';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
@@ -343,7 +344,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     if (!m.modele && !mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
     if (m.modele && m.nom === 'platane' && m.att.position.a.length === 3 * SOMMETS_PLATANE) { const { index, ...att } = platanePres(m.att.position.a); platane = (index.length - m.idx.length) / 3; m.idx = index; for (const k in att) m.att[k] = { a: att[k as keyof typeof att], t: 3 }; }
-    const g = geometrieDe(m), traiter = traiteur(a, m, p.mats);
+    pencher(m); const g = geometrieDe(m), traiter = traiteur(a, m, p.mats);
     if (m.mat === 'z-seine' || m.mat === 't38-seine') rives(g, m.mat === 'z-seine');
     // T783 : l'appareil de la pierre des quais se lit dans `aLocal` (T390), que le paquet n'a pas : ses positions, le même tampon
     if ((mat as THREE.Material | null | undefined)?.userData.local) g.setAttribute('aLocal', g.attributes.position);
@@ -639,7 +640,7 @@ function* chantierPres(p: Devanture): Generator<true | void, void, void> {
     const plan = q.mats.find(d => d.nom === m.mat), masque = plan?.base === 't38-vitres' && !plan.uni?.uVoileFige && masques.get(plan.tex.roughnessMap);
     if (masque && CIEL_BAS.px.length && m.att.aFen) { const voile = yield* figerDedans(m, masque, p.cat, CIEL_BAS, jour(), METAL); if (voile) plan.uni = { ...plan.uni, uVoileFige: voile }; }
     const mat = (yield* dedansPlat(p, m)) ?? mats.get(m.mat) ?? materiau(h.scene, m.mat); if (!mat) throw new Error(`matériau inconnu : ${m.mat}`);
-    const g = geometrieDe(m); g.setIndex(new THREE.BufferAttribute(traiteur(a, m, [...q.mats, ...a.paquet!.mats])(m.idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox();
+    pencher(m); const g = geometrieDe(m); g.setIndex(new THREE.BufferAttribute(traiteur(a, m, [...q.mats, ...a.paquet!.mats])(m.idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox();
     const o = mailleDe(m, `zone-${a.cat.nom}-pres-${p.cat.cle}-${m.nom}`, g, mat); o.userData.eteint = o.userData.tue = true; inscrire(o); p.mailles.push(o);
   }
   yield* chauffer(p.mailles, hote!.scene, () => images);

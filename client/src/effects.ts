@@ -3,7 +3,7 @@
 // instance, dans une réserve fixe de TRACES ; elles s'effacent avec l'âge, et les plus vieilles plus tôt quand la réserve se remplit).
 // Les particules vivent dans le vertex shader : le processeur n'écrit qu'à la naissance (tampon circulaire, un seul envoi).
 import * as THREE from 'three';
-import { PENTE_GLSL } from './decor/pente';
+import { PENTE_GLSL, PENTE_U } from './decor/pente';
 import { groundAt, surfaceAt } from '@shared/world';
 import { hypot } from '@shared/maths';
 import { LUM } from './personnages/materiaux';
@@ -64,7 +64,7 @@ export function buildEffects(scene: THREE.Scene): Effects {
   geo.instanceCount = PART_MAX;
   const uT = { value: 0 };
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: tex }, uSun: LUM.uSun, uSky: LUM.uSky, ...NUAGE_U },
+    uniforms: { ...PENTE_U, uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, map: { value: tex }, uSun: LUM.uSun, uSky: LUM.uSky, ...NUAGE_U },
     transparent: true, depthWrite: false,
     vertexShader: `${PENTE_GLSL}${NUAGE_PARS}uniform float uT; uniform vec2 uVent; uniform vec3 uSun; uniform vec3 uSky;
 attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec4 aCol;

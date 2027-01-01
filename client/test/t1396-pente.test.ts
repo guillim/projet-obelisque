@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
 import { ZONES } from '@shared/zones';
-import { affinerSol, denivele, niveauMaison, PENTE, redresserMaisons, voitPente } from '../src/decor/pente';
+import { affinerSol, denivele, niveauMaison, PENTE, PENTE_U, pencher, redresserMaisons, voitPente } from '../src/decor/pente';
 import { MAISONS_PENTE } from '../src/decor/pente-maisons';
 import { COULOIR, lazareMonde, RAME_V2 } from '@shared/train';
 import { nomPaquet } from '@shared/zones';
@@ -50,6 +50,9 @@ describe('T1396 : ce qui se dessine', () => {
     const b = THREE.ShaderChunk.project_vertex, dehors = b.replace(/#ifdef PENTE_VUE[\s\S]*?#endif/g, '');
     expect(b).toContain('PENTE_VUE('); expect(dehors).not.toMatch(/PENTE_VUE|penteXZ/);
     for (const l of Object.values(THREE.ShaderLib)) if (l.vertexShader.includes('#include <project_vertex>')) expect(l.vertexShader).toContain('#define PENTE_VUE');
+    // la hauteur sous l'œil est la même pour toutes les matières, même recopiées
+    for (const l of [THREE.ShaderLib.standard, THREE.ShaderLib.sprite, THREE.ShaderLib.basic]) expect(THREE.UniformsUtils.clone(l.uniforms).uPente.value).toBe(PENTE_U.uPente.value);
+    for (const [f, t] of Object.entries(SOURCES)) if (/\$\{PENTE_GLSL\}/.test(t)) expect(t, f).toContain('...PENTE_U');
   });
 });
 
@@ -76,7 +79,7 @@ describe('T1396 : les lieux', () => {
   });
   test('dans les vrais paquets, aucun sol ne passe au-dessus de la rue, et le tout reste léger', async () => {
     for (const nom of ['havre', 'amsterdam', 'clichy', 'batignolles', 'villiers', 'ternes', 'wagram']) { const p = await paquetLu(nom); let pire = 0;
-      for (const m of p.mailles) { if (m.modele) continue; const q = m.att.position.a; expect(m.idx.length).toBe(m.tri * 3);
+      for (const m of p.mailles) { if (m.modele) continue; pencher(m); const q = m.att.position.a; expect(m.idx.length).toBe(m.tri * 3);
         for (let k = 0; k < m.idx.length; k++) { const a = m.idx[k] * 3, b = m.idx[k - k % 3 + (k + 1) % 3] * 3; if (q[a + 1] > 0.5 || q[b + 1] > 0.5) continue;
           const s = (q[a] - PENTE.x) * PENTE.ay + (q[a + 2] + PENTE.y) * PENTE.ax; if (s > PENTE.t[0]) continue;   // le côté qui s'éteint n'est qu'un lointain
           pire = Math.max(pire, Math.abs(denivele((q[a] + q[b]) / 2, -(q[a + 2] + q[b + 2]) / 2) - (denivele(q[a], -q[a + 2]) + denivele(q[b], -q[b + 2])) / 2)); } }
