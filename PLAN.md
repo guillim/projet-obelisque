@@ -26,7 +26,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 |---|---|---|---|---|
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
+| T1323 | Saleté des façades : `amsterdam`, `pepiniere`, `malesherbes` | doing | builder-visual | en cours |
 | T1301–T1314 | Intérieurs automatiques, suite : `rondpoint`, `madeleine`, `fayette` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
@@ -263,7 +263,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1541 | (T1063) Boutiques automatiques au soleil : cadre clair presque blanc et soubassement plus clair que la devanture simple (`dehors`, `pres_auto.py` : ×2,3, quand la feuille au soleil est à ×0,62) ; vaut pour la rue Tronchet, donc paquets livrés à refaire |
 | B1542 | (T1063, T1064) Passer de `mathurins` à `vignon`, à deux pas, par la carte : dans l'essai `t743`, `vignon` ne s'ouvre pas tant que `mathurins` reste ouvert ; l'écran de chargement pourrait attendre. Non vérifié en jeu |
 | B1543 | (T1064) `pres_auto.py --retirer` : le mur qu'une rue voisine cachait pour la boutique ôtée n'est rendu qu'au prochain bâti de cette voisine (invisible, derrière la vitrine peinte) |
-| B1511 | (T1043) `amsterdam` rebâti sans rien changer diffère de sa v18 (sources communes modifiées depuis) : regarder cet écart à l'assemblage de T972 |
 | B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire |
 | B1600 | (T1170) Barrières d'un autre dessin, encore simples : barrières mobiles grises (`fermetures.py`), barrières de l'`esplanade` (environ 1 470 m), grille de `mathurins`, une rangée de `montmartre` croisée par une autre |
 | B1525 | (T1090) Façades des palais creusées en géométrie ou en couleurs de sommets (sous-face des corniches, appuis, bandeau) : repeintes sur leurs toiles seulement, elles ne se voyaient pas à la caméra du jeu |

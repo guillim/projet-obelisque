@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1312 (PR 509, fusion `ce3dab440`), saleté des façades de `havre` (v31) et `augustin` (v23), passages piétons d'`augustin` gardés (`style.passages_tenus`). Non vu : un vrai téléphone.
 - 1er janv. : T1311 (PR 502, fusion `74d6987fc`), saleté des façades de `tronchet` (v38), `vignon` (v21) et `mathurins` (v12), pied compris (`style.pied_nu`). Non vu : un vrai téléphone.
 - 1er janv. : T1322 et T1315 (PR 511 ; T1322 : commits nommés T1314 puis T1316), les roues avant tournent quand on braque : F1, rivaux du Grand Prix, voitures, moto de course (`client/src/braquage.ts`), puis vélo, trottinette, rosalie, moto-cross, quad, scooter et moto de la place avec leur guidon (`client/src/guidon.ts`). À vérifier : iPhone, angle de la F1 et posture du conducteur (avis du propriétaire), partie en ligne à deux téléphones.
 - 1er janv. : T1232 (PR 506), passants de loin ressemblant à leur tête sculptée : corps de foule, public et silhouettes. À vérifier : iPhone, relais en mouvement, coût en hiver.
@@ -2354,3 +2355,13 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |
+
+## Tâches archivées : T1312 (1er janv., PR 509)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
+
+## Points réglés par T1323 (1er janv.)
+
+- B1511 : `amsterdam` rebâti sans rien changer ne différait de sa v22 que par un triangle de `repli-volumes`, la vue de retour de `havre`, prise dans `havre` v31 et non plus v30. Tout le reste est identique.

@@ -31,9 +31,9 @@ const entiere = (P, B) => { const h = P.tex.find(t => t.nom === 'facade').h; if 
   return { ...P, tex: P.tex.map(t => (t.nom === 'facade' ? { ...t, h: 2048 } : t)), mailles: P.mailles.map(m => (m.modele || !/^z-mur(-dos)?$/.test(m.mat) ? m
     : { ...m, att: { ...m.att, uv: { ...m.att.uv, a: m.att.uv.a.map((v, i) => (i % 2 ? rangee(v, h, B) / 2048 : v)) } } })) }; };
 /** Pour chaque triangle de mur posé au sol (assise basse) : lit-il la bande éclaboussée ? */
-const auSol = (P, noms, B = null) => { if (B) P = entiere(P, B); const h = P.tex.find(t => t.nom === 'facade').h, b = Z_PIED / ATLAS * 2048 - (h < 2048 ? 32 : 0), c = b + HAUT / ATLAS * 2048, r = [];
+const auSol = (P, noms, B = null, plus = 1.35) => { if (B) P = entiere(P, B); const h = P.tex.find(t => t.nom === 'facade').h, b = Z_PIED / ATLAS * 2048 - (h < 2048 ? 32 : 0), c = b + HAUT / ATLAS * 2048, r = [];
   for (const m of P.mailles) { if (m.modele || !noms.test(m.nom) || !/^z-mur(-dos)?$/.test(m.mat)) continue; const A = m.att.position.a, U = m.att.uv.a, I = m.idx;
-    for (let i = 0; i < I.length; i += 3) { const s = [I[i], I[i + 1], I[i + 2]], hs = s.map(v => A[v * 3 + 1]), haut = Math.max(...hs); if (Math.min(...hs) > 0.05 || haut < 1.15 || haut > 1.35) continue;
+    for (let i = 0; i < I.length; i += 3) { const s = [I[i], I[i + 1], I[i + 2]], hs = s.map(v => A[v * 3 + 1]), haut = Math.max(...hs); if (Math.min(...hs) > 0.05 || haut < 1.15 || haut > plus) continue;
       r.push(s.every(v => U[v * 2 + 1] * h > b - 1 && U[v * 2 + 1] * h < c + 1)); } }
   return r; };
 /** Les rangs de l'atlas de façades qu'`augustin` ôte de son paquet. */
@@ -108,6 +108,22 @@ describe('T1270 : saleté des façades', () => {
     const [a, b] = VIDE(); expect(b <= Z_PIED / ATLAS * 2048 || a >= (Z_PIED + HAUT) / ATLAS * 2048, `${a} à ${b}`).toBe(true);
     for (const [n, B, au, part] of [['havre', [], 120, 0.25], ['augustin', [[a, b]], 15, 0.05]]) { const l = auSol(suite[n], new RegExp(`^${n}-murs`), B), d = degrades(suite[n]);
       expect(l.length, n).toBeGreaterThan(au); expect(l.every(Boolean), n).toBe(true); expect(d.n, n).toBeGreaterThan(1000); expect(d.part, n).toBeGreaterThan(part); }
+  });
+  it('T1323 : `amsterdam`, `pepiniere` et `malesherbes` aussi, pied du mur entre les vitrines compris', () => {
+    // mesuré : 226, 396 et 186 triangles au sol ; sous-faces 64, 58 et 1,5 % (à `malesherbes`, presque toutes sont des moulures simples). Là, le premier rang entre deux vitrines fait 2,1 ou 3,1 m
+    for (const [n, au, part, plus] of [['amsterdam', 200, 0.55, 1.35], ['pepiniere', 350, 0.5, 1.35], ['malesherbes', 170, 0.01, 3.2]]) { const l = auSol(suite[n], new RegExp(`^${n}-murs`), null, plus), d = degrades(suite[n]);
+      expect(l.length, n).toBeGreaterThan(au); expect(l.every(Boolean), n).toBe(true); expect(d.n, n).toBeGreaterThan(1000); expect(d.part, n).toBeGreaterThan(part); }
+  });
+  // l'annexe portait l'atlas d'`augustin`, coupé (`atlas_vide`), avec des murs qui visaient l'atlas entier : chacun montrait un autre étage. Elle lit maintenant celui d'ici, le même dessin
+  it('T1323 : les murs d’`augustin` vus de la rue de la Pépinière sont les siens, au même rang de l’atlas ; l’annexe n’en porte pas un second', async () => {
+    const d = path.resolve(__dirname, '../public/zones'), t = fs.readFileSync(path.join(d, fs.readdirSync(d).find(f => /^pepiniere-augustin-v\d+\.txt$/.test(f))), 'utf8');
+    const b = Buffer.from(await decompresser(deBase64(t))), doc = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString('utf8')); expect(doc.tex.map(q => q.nom)).not.toContain('facade');
+    const u = ecartTeinte(points(suite.pepiniere, /^loin-augustin-/), points(entiere(suite.augustin, [VIDE()]), /^(?!loin|repli|voisin|porte)/), 0.001); expect(u.n).toBeGreaterThan(200); expect(u.part).toBeLessThan(0.01);
+  });
+  // le rebâti ôtait 4 des 127 bornes, trop près d'un autre objet : `bornes_tenues` les glisse le long du trottoir
+  it('T1323 : `malesherbes` garde ses bornes, ses potelets et ses feux', () => {
+    const n = tag => suite.malesherbes.sim.solides.filter(s => s.tag === tag).length;
+    expect(n('zone-borne')).toBeGreaterThanOrEqual(127); expect(n('zone-potelet')).toBe(211); expect(n('zone-feu')).toBe(20);
   });
   // avant : 15 % des saillies du boulevard copiées dans les deux lieux avaient une autre couleur, et 1 à 2 % de leurs murs lisaient un pied propre
   it('T1312 : le boulevard copié dans `havre` et `augustin` a les murs et les saillies du vrai', () => {
