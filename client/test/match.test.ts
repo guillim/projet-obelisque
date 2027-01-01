@@ -174,13 +174,13 @@ describe('la lecture des traits', () => {
 
 describe('le joueur dirigé', () => {
   it('passe au receveur dès que le ballon part, sans à-coup', () => {
-    const m = plateau(6, { 6: [0, 0], 9: [20, 2] }), pouce = { x: -1, y: 0 }; jouerTrait(m, vers(m, 20, 2)); expect(m.actif).toBe(6);
+    const m = plateau(6, { 6: [0, 0], 9: [20, 2] }), pouce = { x: 0, y: 1 }; jouerTrait(m, vers(m, 20, 2)); expect(m.actif).toBe(6);
     let change = -1, saut = 0;
     for (let n = 0; n < 120 && m.balle.porteur !== 9; n++) {
       const vx = m.vx[9], vy = m.vy[9]; pasMatch(m, pouce); saut = Math.max(saut, Math.sqrt((m.vx[9] - vx) ** 2 + (m.vy[9] - vy) ** 2));
       if (change < 0 && m.vise === 9) change = n; if (change >= 0 && n > change) expect(m.actif).toBe(9);
     }
-    expect(change).toBeGreaterThan(0); expect(m.balle.porteur, 'le pouce à contresens ne fait pas manquer la réception').toBe(9);
+    expect(change).toBeGreaterThan(0); expect(m.balle.porteur, 'le pouce de travers ne fait pas manquer la réception').toBe(9);
     // 12 m/s² au plus : un cinquième de mètre par seconde et par pas
     expect(saut).toBeLessThan(0.21);
   });
