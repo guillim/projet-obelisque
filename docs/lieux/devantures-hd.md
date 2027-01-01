@@ -85,7 +85,7 @@ python3 tools/lieux/commun/pres_auto.py <lieu> --retirer <clé> …       # au b
 
 - **La 2 écrit un fichier**, `tools/lieux/<lieu>/devantures.json` (le relevé), et rien d'autre : à valider avec la pose, à effacer si l'on ne pose rien.
 - **Jamais `lieu.py <lieu> --releve` pour cela** : il retélécharge la carte et rebâtit le lieu publié, parfois sans changer sa version.
-- `madeleine` et `opera` se servent du relevé d'un autre lieu (`releve_de`) : télécharger `royale` et `haussmann`. `royale` a sa propre commande : `cd tools/map && python3 zones.py royale --fetch` (non essayée ici). Sans relevé, l'outil s'arrête et dit lequel manque.
+- `madeleine` et `opera` se servent du relevé d'un autre lieu (`releve_de`) : télécharger `royale` et `haussmann`. `royale` a sa propre commande : `cd tools/map && python3 zones.py royale --fetch` (essayée, T1313). Sans relevé, l'outil s'arrête et dit lequel manque.
 - `lieu.py --metier <clé>` refait la pièce partagée : inutile pour poser.
 
 **Ce que l'outil refuse, et quoi faire**
@@ -1519,7 +1519,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `peletier` | 17 / 22 | `fayette`, `opera` |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | `villiers` |
-| `madeleine` | 14 / 40 | `malesherbes`, `royale` |
+| `madeleine` | 14 / 40 | bâtie, **pas livrable** (T1313, 11 façades ; trois essais refusent, B1733 et B1734) : `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
 | `royale` | 10 / 13 | `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
