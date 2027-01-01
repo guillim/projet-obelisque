@@ -16,7 +16,7 @@ const TOUR_MAX = 0.5;
 /** Un pas d'avant à plus de tant de mètres : le ballon a été posé ailleurs (remise en jeu), il n'y a pas roulé. */
 const AILLEURS = 2.5;
 // traînée : points gardés, longueur (m), vitesses (m/s) où elle naît et où elle est pleine, éclat
-const N = 20, LONG = 2.6, V0 = 15, V1 = 23, ECLAT = 0.42, N_NAIT = 8;
+const N = 20, LONG = 2.6, V0 = 15, V1 = 23, ECLAT = 0.12, N_NAIT = 8;
 /** Écart de l'ombre au sol, en mètres par mètre de hauteur ; celui du soleil l'enverrait hors de l'image sur une balle haute. */
 const ECART = 0.6;
 

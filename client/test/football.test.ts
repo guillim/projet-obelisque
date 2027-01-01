@@ -12,9 +12,9 @@ import type { Pose } from '../src/people';
 import process from 'node:process';
 const MESURE = !!process.env.MESURE;
 
-const CAP = 66, MAINS = [9, 13], PIEDS = [16, 20], ORTEILS = [17, 21];
-/** Gestes tels que les joue la simulation : durée, allure, coefficients (côté, portée, hauteur). */
-type Cas = { g: number; D: number; v: number; K: number[]; suite?: { g: number; D: number }; glisse?: number };
+const SAUT_PASSAGE = 0.2, CAP = 66, MAINS = [9, 13], PIEDS = [16, 20], ORTEILS = [17, 21];
+/** Gestes tels que les joue la simulation : durée, allure, coefficients (côté, portée, hauteur) ; `plein` : durée prévue d'un geste que sa suite coupe à D. */
+type Cas = { g: number; D: number; v: number; K: number[]; suite?: { g: number; D: number }; glisse?: number; plein?: number };
 const CAS: Record<string, Cas> = {
   'passe arrêtée': { g: GESTE.passe, D: 0.45, v: 0, K: [0.3] }, 'passe en course': { g: GESTE.passe, D: 0.45, v: 5, K: [0.3, 1] }, 'passe en marche': { g: GESTE.passe, D: 0.45, v: 2, K: [0.5] },
   'frappe arrêtée': { g: GESTE.frappe, D: 0.55, v: 0, K: [0.6] }, 'frappe en course': { g: GESTE.frappe, D: 0.5, v: 6, K: [0, 1] },
@@ -46,7 +46,7 @@ function jouer(c: Cas, k: number, pf: number, i: number, hz: number, coupe = Inf
     if (sol && a >= 0) { v = a < c.D ? c.v * (1 - 0.6 * a / c.D) : a < fin ? 0 : Math.min(c.v, (a - fin) * 6); if (c.glisse && a < 0.45 && a < coupe) lat = k * c.glisse / 0.45; }
     if (c.g === GESTE.tacle && !c.suite && a >= c.D) v = Math.min(c.v, 2.6 + (a - c.D) * 8);
     x += (v * Math.cos(h) - lat * Math.sin(h)) / hz; y += (v * Math.sin(h) + lat * Math.cos(h)) / hz;
-    P.pose(i, { x, y, h, phase: 0, speed: v, loin: true, foot: g, footT: t, footD: dans ? deux ? c.suite!.D : c.D : 0, footK: dans ? k : 0, ...plus }, T + f / hz);
+    P.pose(i, { x, y, h, phase: 0, speed: v, loin: true, foot: g, footT: t, footD: dans ? deux ? c.suite!.D : c.plein ?? c.D : 0, footK: dans ? k : 0, ...plus }, T + f / hz);
     const ch = Math.cos(J[CAP]), sh = Math.sin(J[CAP]), os: number[][] = [], monde: number[][] = [];
     for (let q = 0; q < NB; q++) { const X = J[q * 3], Y = J[q * 3 + 1], Z = J[q * 3 + 2]; os.push([X, Y, Z]); monde.push([x + X * ch + Z * sh, Y, -y - X * sh + Z * ch]); }
     out.push({ u: t / (deux ? c.suite?.D ?? 1 : c.D), g, s: a, os, monde, x, y });
@@ -84,6 +84,16 @@ describe('chaque geste, image par image', () => {
       expect.soft(der.os[0][1], `${nom} k${k} coupé à ${u} : debout`).toBeGreaterThan(0.8);
     });
     if (MESURE) console.log('MAX coupe', cm(Math.max(...L.map(r => r[0]))), 'bas', cm(Math.min(...L.map(r => r[1]))), 'bassin', cm(Math.min(...L.map(r => r[2]))));
+  });
+  it('un geste coupé par un autre : le corps passe de l\'un à l\'autre sans saut', () => {
+    const paires = [[GESTE.controle, 0.35, GESTE.frappe, 0.5], [GESTE.controle, 0.35, GESTE.passe, 0.45], [GESTE.passe, 0.45, GESTE.controle, 0.35], [GESTE.frappe, 0.5, GESTE.joie, 2], [GESTE.frappe, 0.5, GESTE.auSol, 0.9], [GESTE.capte, 0.5, GESTE.degage, 0.6], [GESTE.tete, 0.6, GESTE.controle, 0.35], [GESTE.joie, 2, GESTE.depit, 1.8]];
+    let max = 0;
+    for (const [g, plein, g2, D2] of paires) for (const u of [0.25, 0.4, 0.6, 0.85]) for (const v of [0, 4]) for (const [i, pf] of PROFILS.entries()) {
+      if (i % 2) continue;
+      const D = u * plein, l = jouer({ g, D, v, K: [0.5], suite: { g: g2, D: D2 }, plein }, 0.5, pf, i, 60), a = pasPres(l, [...MAINS, ...PIEDS], [D], 0.04); max = Math.max(max, a);
+      if (!MESURE) expect.soft(a, `geste ${g} coupé à ${u} par ${g2}, allure ${v}, corps ${pf}`).toBeLessThan(SAUT_PASSAGE);
+    }
+    if (MESURE) console.log('MAX passage', cm(max));
   });
   it('tacle et plongeon : le corps va à terre, s\'étire, puis tout le monde est debout', () => {
     const L: number[][] = [];

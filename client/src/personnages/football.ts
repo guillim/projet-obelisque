@@ -181,6 +181,11 @@ export const football: FabriqueCouche = k => {
       } else {
         const t = q.footT ?? 0, D = Math.max(0.05, q.footD ?? 1), kk = q.footK ?? 0, neuf = geste[i] !== g || t < temps[i] - 0.05, seul = c.fresh || poids[i] === 0;
         if (neuf) {
+          // le pied d'appui du geste quitté était tenu dans le monde : sa place passe dans les canaux, et s'efface avec eux
+          if (!seul && part[i] > 0) {
+            const a = envers[i] ? K.Rx : K.Lx, e = sstep(0, 1, part[i]), s = repos(c.pf).s * c.ex, ch = Math.cos(c.rh), sh = Math.sin(c.rh), dx = tenu[i * 2] - q.x, dz = tenu[i * 2 + 1] + q.y;
+            can[o + a] += ((dx * ch - dz * sh) / s - can[o + a]) * e; can[o + a + 2] += ((dx * sh + dz * ch) / s - can[o + a + 2]) * e;
+          }
           piste[i] = choisir(i, g, D, kk, seul ? -1 : piste[i]); geste[i] = g; temps[i] = t; part[i] = -1; if (seul) lache[i] = 0;
           // côté : la chute suit `footK` ; un coup de pied part de la jambe restée derrière, à l'arrêt du pied fort (une personne sur quatre est gauchère)
           const derriere = v.copy(R[B.calf_r]).sub(R[B.thigh_r]).applyQuaternion(Q[B.thigh_r]).x - c0.copy(R[B.calf_l]).sub(R[B.thigh_l]).applyQuaternion(Q[B.thigh_l]).x;
