@@ -35,7 +35,7 @@ The square's single room, who owns which state, the message of each action, when
 ## Files
 
 - `server/` — `index.ts` (the square, relay and game checks).
-- `shared/proto.ts` (constants, spawns, coins, message limits) and `jeu/reseau.ts` (remote players sampled, remote-held cars).
+- `shared/proto.ts` (constants, spawns, message limits) and `jeu/reseau.ts` (remote players sampled, remote-held cars).
 
 ## Checks
 

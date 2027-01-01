@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { A_WALK, addAmbient, AMB_LANE, AMB_N, AMB_V, stepAmbient, type AmbCrowd } from '@shared/ambiance';
 import { makeCrowd, nearCrowd, SPEC_N, SPEC_R, specX, specY, stepCrowd } from '@shared/concert';
-import { AI_CARS, CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SPAWNS, spawnPoint } from '@shared/proto';
 import { makeTraffic, stepTraffic } from '@shared/traffic';
 import { staticGap, inWorld, laneDist, LANES, makeProps, PARKED, PARKED_OFF, PARKED_R, RACKS, SCOOTERS, STATICS, surfaceAt } from '@shared/world';
 import { ARRETS, MOUCHETIS, tirerMouchetis } from '../src/densite';
@@ -33,7 +33,6 @@ describe('voitures garées (T39)', () => {
       expect(lane(x, y), `file à (${x}, ${y})`).toBeGreaterThan(2.6);
       for (const c of CAR_SPAWNS) expect(Math.hypot(c[0] - x, c[1] - y)).toBeGreaterThan(4);
       for (const c of spawns) expect(Math.hypot(c[0] - x, c[1] - y)).toBeGreaterThan(2);
-      for (const c of COINS) expect(Math.hypot(c[0] - x, c[1] - y)).toBeGreaterThan(2);
     }
     // loin des ouvertures de rue : à 12 m du bord du monde, ou (chaussée sans file) à 2,5 m avec 24 m de marge dans l'axe de la voiture
     for (const c of PARKED) { const far = (d: number) => inWorld(c.x + Math.cos(c.h) * d, c.y + Math.sin(c.h) * d);

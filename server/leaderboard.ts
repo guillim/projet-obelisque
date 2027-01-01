@@ -4,7 +4,7 @@ import { randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanName } from '../shared/names';
 import { PAGE_HOTE } from '../shared/proto';
-import { cleNom, IDS, lignes, rang, ranger, tableau, type EpreuveRec, type Ligne, type Tableau, EPREUVE_PIGEON, EPREUVE_SAUT } from '../shared/records';
+import { cleNom, IDS, lignes, rang, ranger, RETIREES, tableau, type EpreuveRec, type Ligne, type Tableau, EPREUVE_PIGEON, EPREUVE_SAUT } from '../shared/records';
 import { lirePigeon, lireSaut } from '../shared/trace/jeux';
 import { verifier } from '../shared/trace/verif';
 import { empreinte, telephones, type Base, type Pseudo } from './base';
@@ -84,6 +84,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
   }
 
   function deposer(m: Record<string, unknown>, qui?: string): Promise<Reponse> {
+    if (RETIREES.includes(m.e as string)) return aSonTour(async () => { await charger(); return lu ? [200, { l: lignes(T), ev: IDS }] : [503, { why: 'base' }]; });
     // tout est contrôlé avant la première écriture ; `v` sans caractère de contrôle : Postgres refuse le NUL
     const e = m.e as EpreuveRec, n = cleanName(m.n), s = typeof m.s === 'number' ? Math.round(m.s * 100) / 100 : NaN, k = m.k, tr = m.tr, v = m.v ?? '';
     if (!n || !ranger(tableau(), e, n, s) || typeof k !== 'string' || !SECRET.test(k) || typeof tr !== 'string' || typeof v !== 'string' || /[\u0000-\u001f\u007f]/.test(v)) return Promise.resolve([422, { why: 'refuse' }]);

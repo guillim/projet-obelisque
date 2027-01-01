@@ -54,7 +54,7 @@ La liste exacte est dans `shared/lieux/`, l'histoire de chaque lieu dans `docs/l
 - **Gestes entre personnes**, avec les mêmes règles pour tout le monde (joueur, autre joueur, promeneur) : câlin (la personne devient un ami qui te suit et te défend 2 min), coup de poing, coup de pied, plaquage. Personne n'est blessé, tout le monde se relève.
 - **Franchir les obstacles** à pied, sans bouton : bornes, barrières, voitures, scène. On peut aussi s'asseoir sur les bancs.
 - **S'amuser.** Grande roue, autos tamponneuses et montagnes russes aux Tuileries ; ballon cœur qui t'emporte à 10 m ; neuf émoticônes, dont le selfie.
-- **Se mesurer.** Tour chronométré, 14 pièces d'or, courses de ski et de patinage, avec un classement des meilleurs temps ; jeu du chat à plusieurs.
+- **Se mesurer.** Tour chronométré, courses de ski et de patinage, avec un classement des meilleurs temps ; jeu du chat à plusieurs.
 
 <details>
 <summary>Le détail des chocs de voitures</summary>

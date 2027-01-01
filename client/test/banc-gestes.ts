@@ -62,7 +62,7 @@ beforeEach(() => {
   Object.assign(M, {
     fx: { puff: rien }, npcTrace: {}, parked: [], cfg: DEFAULT_CAR, ai: [], AI_N: 0, avoid: [], balloons: makeBalloons(), fleetModels: [0],
     cars: voitures.map(s => ({ s, px: s.x, py: s.y, ph: s.h, touched: 0, remote: false, rvx: 0, rvy: 0, cabre: { a: 0 }, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null, pose: { z: 0 } })),
-    crowd: { n: 0, box: [1e6, 1e6, 1e6, 1e6] }, DT: 1 / 60, folk: [], honkAt: [], lap: makeLap(), meBody: me, minds: peds.map((_, i) => makeMind(i)), coinGot: [], coins: { show: rien },
+    crowd: { n: 0, box: [1e6, 1e6, 1e6, 1e6] }, DT: 1 / 60, folk: [], honkAt: [], lap: makeLap(), meBody: me, minds: peds.map((_, i) => makeMind(i)),
     obstacles: [], pedCars: [], pedFlyIn: new Map(), pedGo: peds.map(() => null), peds, pedSt: peds.map(p => p.st), crowdShown: N, pedVus: N, cands: [], movers: [], crepes: { line: [], arr: [] }, goals: {}, promo: [],
     people: { silhouette: () => 0 }, spontRng: { r: 1 }, SLOT_ME: 99, SLOT_PED: 0, shown: () => true, specPos: [], TOUCH_MS: 500, walker: me.st, wPrev: { x: 0, y: 0, h: 0 },
   });
