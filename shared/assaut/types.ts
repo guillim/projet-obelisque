@@ -63,6 +63,8 @@ export interface Commande {
   achat: ArticleId | null;
   /** Lancer tout de suite cette grenade, ou null. */
   grenade: GrenadeId | null;
+  /** Lâcher l'arme en main ou la charge (au front montant). */
+  lacher?: boolean;
 }
 
 export function commandeVide(): Commande {
@@ -122,6 +124,19 @@ export interface Soldat {
   aveugle: number;
   tues: number;
   morts: number;
+  // Recul en cours (rad), à ajouter au regard de la caméra : les balles partent de yaw + reculYaw, pitch + reculPitch.
+  reculYaw: number;
+  reculPitch: number;
+  /** Demi-angle du cône de dispersion actuel (rad), pour la mire. */
+  dispersion: number;
+}
+
+/** Arme tombée au sol, que l'on peut ramasser. */
+export interface ArmeSol {
+  /** Numéro unique dans la partie. */
+  num: number;
+  arme: ArmePortee;
+  x: number; y: number; z: number;
 }
 
 export interface Charge {
@@ -183,6 +198,7 @@ export interface EtatPartie {
   charge: Charge;
   grenades: GrenadeVol[];
   fumees: Fumee[];
+  armesSol: ArmeSol[];
 }
 
 export type ZoneCorps = 'tete' | 'torse' | 'ventre' | 'jambes';
@@ -197,6 +213,9 @@ export type Evenement =
   | { type: 'touche'; tireur: number; cible: number; zone: ZoneCorps; degats: number; x: number; y: number; z: number }
   | { type: 'mort'; tueur: number | null; victime: number; cause: ObjetId | 'charge'; tete: boolean }
   | { type: 'achat'; soldat: number; article: ArticleId }
+  // Arme (ou charge) ramassée ou lâchée.
+  | { type: 'ramassage'; soldat: number; objet: ArmeId | 'charge' }
+  | { type: 'abandon'; soldat: number; objet: ArmeId | 'charge'; x: number; y: number; z: number }
   | { type: 'rechargement'; soldat: number; arme: ArmeId }
   | { type: 'pose'; soldat: number; site: NomSite }
   | { type: 'poseFin'; soldat: number; site: NomSite; x: number; y: number; z: number }
@@ -227,6 +246,7 @@ export interface OptionsPartie {
   /** Manche après laquelle on change de camp (6). */
   miTemps?: number;
 }
+
 
 /** Surface que `Partie` doit offrir : `new Partie(options: OptionsPartie)`. */
 export interface InterfacePartie {
