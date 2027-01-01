@@ -10,7 +10,6 @@ import { brancherZones, etatZones, imageZones, pasZones, viserZones } from '../s
 import { aFiger, CIEL_BAS, FIGE, FIGER, figerDedans } from '../src/zones/pres-lumiere';
 import { fenetreShader } from '../src/decor/fenetres-nuit';
 import { LUM } from '../src/personnages/materiaux';
-import { LIEUX } from '@shared/gp';
 import { comparer, texel } from './lumiere-attendue.mjs';
 
 const finir = it => { for (;;) { const r = it.next(); if (r.done) return r.value; } };
@@ -59,13 +58,7 @@ describe('ce qui se fige, sur un maillage inventé', () => {
   it('rien à figer : pas de voile, `aFen` intact', () => { const m = maille(TOUS); expect(finir(figerDedans(m, M, { ...c, x: -9 }, { l: 1, h: 1, px: Float32Array.from([1, 1, 1]) }, lumiere(VERS), METAL))).toBeNull(); expect(m.att.aFen.a.every(v => v === 0)).toBe(true); });
 });
 
-describe('le Grand Prix', () => {
-  it('change la lumière sans fermer ses lieux : aucune devanture HD, avec ou sans métier, dans aucun d\'eux', () => {
-    expect(LIEUX.length).toBeGreaterThan(0); for (const n of LIEUX) { const z = ZONES.find(q => q.nom === n); expect(z, n).toBeDefined(); expect((z.pres ?? []).map(p => p.cle), n).toEqual([]); }
-    expect(CAS.length).toBeGreaterThan(0);   // et la donnée lue est bien celle qui les porte ailleurs
-  });
-});
-
+// Le Grand Prix change la lumière sans fermer ses lieux : ce que deviennent alors les devantures est tenu par `t1303-gp-devantures`.
 const REFLETS = [0.24, 0.3, 0.42], ENV = 0.8;   // un ciel uni, d'une couleur à lui, et une intensité qui n'est pas celle par défaut
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(140); let t = 0, heure = 0;
 async function image1(x, y) { t += 1 / 60; pasZones(t, x, y, 0, 0, true, false, [], Infinity); camera.position.set(x, 2, -y); scene.updateMatrixWorld(); imageZones(false); await new Promise(r => setImmediate(r)); }

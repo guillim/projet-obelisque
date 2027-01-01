@@ -12,7 +12,16 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1323 (PR 515, premiers commits nommés T1315), le jeu du pigeon, rue de Maubeuge, première version : cabine contre un platane, branche, LÂCHER, parties de 60 s (`docs/domaines/jeu/pigeon.md`). Reste : avis du propriétaire, relecture après la fusion. Non vu : un vrai téléphone, sons à l'oreille, difficulté par une personne.
+- 1er janv. : T1292 (PR 500), Arc et carte, corrections de la relecture de la PR 492 : une seule reprise au bord par montée, clé du Grand Prix et patinage de vitesse dans les activités déduites. Rangée par T1323, pour la place. Non vu : un vrai téléphone.
+- 1er janv. : T1311 (PR 502, fusion `74d6987fc`), saleté des façades de `tronchet` (v38), `vignon` (v21) et `mathurins` (v12), pied compris (`style.pied_nu`). Non vu : un vrai téléphone.
+- 1er janv. : T1322 et T1315 (PR 511 ; T1322 : commits nommés T1314 puis T1316), les roues avant tournent quand on braque : F1, rivaux du Grand Prix, voitures, moto de course (`client/src/braquage.ts`), puis vélo, trottinette, rosalie, moto-cross, quad, scooter et moto de la place avec leur guidon (`client/src/guidon.ts`). À vérifier : iPhone, angle de la F1 et posture du conducteur (avis du propriétaire), partie en ligne à deux téléphones.
+- 1er janv. : T1232 (PR 506), passants de loin ressemblant à leur tête sculptée : corps de foule, public et silhouettes. À vérifier : iPhone, relais en mouvement, coût en hiver.
+- 1er janv. : T1316 (PR 510 ; premiers commits nommés T1314), bousculer quelqu'un me ralentit et me déséquilibre : passants, foules, autres joueurs (`shared/bousculade.ts`). Fuir des bagarreurs ne coûte rien (T400). À vérifier : iPhone, temps d'image, relecture après la fusion, dosage dans une foule serrée (avis du propriétaire).
+- 1er janv. : T1234 (PR 496), corrections de la relecture de T1233 : bonnet de h4, mèches du héros sans sa tête sculptée, dérivées des boucles. À vérifier : iPhone.
+- 1er janv. : T1310 (PR 497), saleté des façades de `maubeuge2` (v15), `maubeuge3` (v17) et `maubeuge4` (v14), jusqu'à la gare du Nord ; `maubeuge1` v17. Non vu : un vrai téléphone.
 - 31 déc. : T1296 (PR 490), saleté des façades de `capucines` (v14), `montmartre` (v11), `peletier` (v17) et `maubeuge1` (v15), copies rebâties : `garnier` v13, `fayette` v22, `maubeuge2` v14. Non vu : un vrai téléphone.
+- 31 déc. : T1233 (PR 493), cheveux et barbe en brins des huit passants proches. À vérifier : iPhone. La suite, passants de loin : T1232.
 - 31 déc. : T1231 (PR 479), têtes sculptées de la joueuse et des sept autres corps du paquet, sur le maillage et les programmes du héros. À vérifier : iPhone, étreinte et coup vus de près. La suite : cheveux en brins, T1233 ; passants de loin, T1232.
 - 31 déc. : T1285 (PR 487), corrections de l'Arc ; T1242 à T1246 (PR 473), butte Montmartre, dont l'assemblage reste suivi par T1249 dans `PLAN.md`. Rangées par T1300, pour la place ; ce qui reste est dans chaque ligne et au backlog.
 - 31 déc. : T1290 (PR 484), vue de loin des boutiques automatiques rue d'Amsterdam. Rangée ici par T1300, pour la place. Non vu : iPhone.
@@ -616,6 +625,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1234 | Corrections de la relecture de T1233 : bonnet de h4, mèches du héros, dérivées | done | builder-visual | PR 496, fusion acceptée par le propriétaire (1er janv.). Trois tests ajoutés. Reste : iPhone. `docs/domaines/personnages/tete.md` |
+| T1233 | Cheveux et barbe des 8 passants proches en brins | done | builder-visual | PR 493, fusion acceptée par le propriétaire (31 déc.). Limite de + 5 % de temps d'image tenue. Restes : iPhone, moins de relief que le héros. `docs/domaines/personnages/tete.md` |
 | T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | done | builder-visual | PR 479, fusion acceptée par le propriétaire (31 déc.). Huit visages, un groupe, 5 appels au plus. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal, à numéroter). `docs/domaines/personnages/tete.md` |
 | T1242 | Basilique du Sacré-Cœur (PR 453, OrqueStoique21) | done | builder-gameplay | PR 473. `commun/sacre_coeur.py`, posée dans `butte` par T1244 (`docs/details-sacre-coeur.md`, §14). Reste : l'image par seconde, le relevé (B1649), les sculptures (B1650). |
 | T1243 | Butte Montmartre : relevé et brouillon du lieu `butte` | done | builder-simple | PR 473. `docs/details-butte.md`, `tools/lieux/butte/`, commerces. Volumes et relief repris par T1244. Teintes et commerces non vérifiés sur photo. |
@@ -2010,7 +2021,7 @@ Raison, puis ancien texte.
 | B1028 | `havre`→`amsterdam`: far façades at 7–14 m; `pepiniere-sol` (-154 ; 1162): not seen |
 | T611–T695 (not T650–T656), T700–T705 | **Champs-Élysées jusqu'à l'Étoile** : en jeu, serveur redéployé le 28 déc. La suite, dans l'ordre : `docs/lieux/champs-reste.md` ; à faire : T612, T615 | todo | | |
 
-## Tâches fusionnées dans main, pas encore relues (T775, T776 ; B1160 reste en court dans PLAN.md) (29 déc.)
+## Tâches fusionnées dans main, pas encore relues (T775, T776, B1160) (29 déc.)
 
 | Tâche | Sujet | État | Agent | Notes |
 |---|---|---|---|---|
@@ -2300,6 +2311,9 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | done | builder-visual | PR 486. Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
 | T1285 | Arc : corrections de la relecture | done | builder-visual | PR 487. Montée allégée, caméra, serveur ; temps d'image dans le bruit. Pas testé : iPhone, sons, fluidité pendant la chute. Jeu du chat gardé tel quel (propriétaire, 31 déc.) |
 | T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |
+| T1287 | Arc : plus de REMONTER, il faut ré-escalader pour ressauter (propriétaire, 31 déc.) | done | builder-gameplay | PR 492, en ligne. Fiche vue au navigateur. Suite : T1292 |
+| T1288 | Arc : le voile sable qui effaçait l'écran pendant le saut (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Classe `vol` posée sur body, aussi celle de l'écran de chargement. Reproduit puis corrigé au navigateur. Pas testé : iPhone |
+| T1289 | Carte : repère « Base jump » ; « ? » sans nom sur chaque activité tant qu'on n'y est pas entré (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Vue au navigateur. Skis de la Butte : toujours secrets. Suite : T1292 |
 
 ## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
 
@@ -2329,8 +2343,21 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1296 | Saleté des façades : `capucines`, `montmartre`, `peletier`, `maubeuge1` | review | builder-visual | v14, v11, v17, v15 ; `garnier` v13, `fayette` v22, `maubeuge2` v14. 0 triangle, 0 appel ; image − 1,4 à + 2,0 %. Reste : avis du propriétaire |
+
 ## Tâches archivées : T1300 (31 déc., PR 489)
 
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1300 | Intérieurs automatiques : une rue par commande, rue de la Pépinière | done | builder-devanture | PR 489, en jeu. `pres_auto.py <lieu> --rue`. 28 posées sur 72, sans retouche ; `pepiniere` v20, 9,4 texels/m de loin. Suite, rue par rue : « Rues à poser », `devantures-hd.md`. Écartées : plus tard (B1686). Non faits : essais de rendu, iPhone |
+
+## Tâches archivées : T1310 (1er janv., PR 497)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1310 | Saleté des façades : `maubeuge2`, `maubeuge3`, `maubeuge4` | review | builder-visual | v15, v17, v14 ; `maubeuge1` v17. 0 triangle, 0 appel ; image − 0,8 à + 0,3 % (24 paires). Reste : avis du propriétaire |
+
+## Tâches archivées : T1311 (1er janv., PR 502)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |

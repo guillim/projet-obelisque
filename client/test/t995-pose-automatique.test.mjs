@@ -8,6 +8,8 @@ import { aLaMain, autos, copies, fichePres, largeur, PETITE, photographiees, pla
 
 const texte = f => fs.readFileSync(new URL(`../public/zones/${nomPaquet(f)}`, import.meta.url), 'utf8');
 const lire = async f => { const t = texte(f); return lirePaquet(await decompresser(deBase64(t)), f, t.length); };
+/** Un lieu lu une fois pour tous les essais du fichier : chaque lieu posé regarde les paquets de tous les autres. Ils ne les modifient pas. */
+const lus = new Map(), lireLieu = z => lus.get(z.nom) ?? lus.set(z.nom, lire(z)).get(z.nom);
 const VERS = [-0.793, 0.507, 0.336], versSoleil = p => p.nx * VERS[0] - p.ny * VERS[2] > 0;
 const LIEUX = ZONES.filter(z => autos(z.nom).size), CAS = LIEUX.flatMap(z => fichePres(z.nom).filter(p => p.auto).map(p => [`${z.nom} ${p.cle}`, z, p]));
 const vers = (p, x, y) => [(y - p.y) * p.nx - (x - p.x) * p.ny, (x - p.x) * p.nx + (y - p.y) * p.ny];
@@ -46,7 +48,7 @@ describe('T995 : pose automatique des intérieurs', () => {
   it('le lieu cède la carte peinte et le châssis, garde l\'enseigne et la glace ; ses photos sont à part, et seulement si le lieu les demande (T1290, `t758`)', async () => {
     const hauts = [];      // toutes les boutiques d'un coup : l'essai s'arrêtait à la première (T1230b)
     for (const z of LIEUX) {
-      const paq = await lire(z), etat = JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${z.nom}/simple.json`, import.meta.url), 'utf8'));
+      const paq = await lireLieu(z), etat = JSON.parse(fs.readFileSync(new URL(`../../tools/lieux/${z.nom}/simple.json`, import.meta.url), 'utf8'));
       expect(Object.keys(etat.autos?.hd ?? {}).sort(), z.nom).toEqual(photographiees(z).map(p => p.cle).sort());
       for (const p of fichePres(z.nom).filter(a => a.auto)) {
         expect(etat.hd[p.cle], p.cle).toBeUndefined(); expect([...etat.baies, ...etat.joues].some(b => b.cle === p.cle), p.cle).toBe(false); let cedes = 0, glace = 0;
@@ -84,25 +86,34 @@ describe('T995 : pose automatique des intérieurs', () => {
       }
     }
   };
-  it('B1477, T1053 : aucun mur caché, d\'ici ou d\'un voisin, n\'entre dans une pièce posée, jusqu\'à ses bouts ; le voisin le reprend quand le lieu est fermé', async () => {
-    // Ce que chaque lieu dessine encore quand la boutique est montrée est rogné à la pièce : rien ne doit y dépasser, à 6 cm des bouts comme au milieu (des rayons s'arrêtaient à 35 cm : Hôtel Chavanel, Café Bouton).
-    const gris = [], rendus = [];
-    for (const z of ZONES) {
-      if (!fs.existsSync(new URL(`../public/zones/${nomPaquet(z)}`, import.meta.url))) continue;
-      const paq = await lire(z), sols = paq.mats.filter(m => m.base === 'sol').map(m => m.nom);
-      for (const [nom, zp, p] of CAS) for (const [q, m, cle] of pres(paq, p, new Set([...sols, ...z === zp ? vitre(paq) : []]))) {
-        if (BARRIERE.test(cle)) continue;
-        const n = croix(moins(q[1], q[0]), moins(q[2], q[0])); if (n[1] > 0.999 * Math.hypot(...n) || Math.max(...q.map(x => x[2])) < 0.3) continue;      // le dos d'un mur parallèle à la rue n'est pas dessiné
-        const [g, h] = releve(zp, p).retrait ?? [0.05, 0.05];                       // où sont ses cloisons : au coin d'une rue, elles passent devant la vitrine du voisin (`retraits`)
-        if (rogner(q, [[0, g + 0.02, 2 * p.demi - h - 0.02], [1, -2.95, -0.06], [2, 0.03, 2.89]]) < 0.004) continue;
-        (cle === `pres/${p.cle}` || cle === `${zp.nom}/voisin` && z !== zp ? rendus : gris).push(`${nom} : ${m.nom}`);
-      }
+  /** Ce que le lieu `z` dessine encore quand ces boutiques sont montrées, rogné à leurs pièces : rien ne doit y dépasser, à 6 cm des bouts comme au milieu (des rayons s'arrêtaient à 35 cm : Hôtel Chavanel, Café Bouton). */
+  const murs = (z, paq, cas) => {
+    const gris = [], rendus = [], sols = paq.mats.filter(m => m.base === 'sol').map(m => m.nom);
+    for (const [nom, zp, p] of cas) for (const [q, m, cle] of pres(paq, p, new Set([...sols, ...z === zp ? vitre(paq) : []]))) {
+      if (BARRIERE.test(cle)) continue;
+      const n = croix(moins(q[1], q[0]), moins(q[2], q[0])); if (n[1] > 0.999 * Math.hypot(...n) || Math.max(...q.map(x => x[2])) < 0.3) continue;      // le dos d'un mur parallèle à la rue n'est pas dessiné
+      const [g, h] = releve(zp, p).retrait ?? [0.05, 0.05];                       // où sont ses cloisons : au coin d'une rue, elles passent devant la vitrine du voisin (`retraits`)
+      if (rogner(q, [[0, g + 0.02, 2 * p.demi - h - 0.02], [1, -2.95, -0.06], [2, 0.03, 2.89]]) < 0.004) continue;
+      (cle === `pres/${p.cle}` || cle === `${zp.nom}/voisin` && z !== zp ? rendus : gris).push(`${nom} : ${m.nom}`);
     }
-    expect([...new Set(gris)]).toEqual([]); for (const c of ['celadon', 'marechal', 'christelle', 'marionnette', 'cafelin']) expect(rendus.some(r => r.startsWith(`tronchet ${c} `)), c).toBe(true);
+    return { gris, rendus };
+  };
+  // T1307 (B1710) : un essai par lieu posé. En un seul, il s'allongeait à chaque rue et dépassait son délai sur une machine chargée.
+  it.each(LIEUX.map(z => [z.nom, z]))('B1477, T1053 : %s, aucun mur caché, d\'ici ou d\'un voisin, n\'entre dans une pièce posée, jusqu\'à ses bouts ; le voisin le reprend quand le lieu est fermé', async (lieu, zp) => {
+    const gris = [], rendus = [], cas = CAS.filter(c => c[1] === zp); expect(cas.length).toBe(autos(lieu).size);
+    for (const z of ZONES) if (fs.existsSync(new URL(`../public/zones/${nomPaquet(z)}`, import.meta.url))) { const r = murs(z, await lireLieu(z), cas); gris.push(...r.gris); rendus.push(...r.rendus); }
+    expect([...new Set(gris)]).toEqual([]); if (lieu === 'tronchet') for (const c of ['celadon', 'marechal', 'christelle', 'marionnette', 'cafelin']) expect(rendus.some(r => r.startsWith(`tronchet ${c} `)), c).toBe(true);
   }, 180000);
+  it('T1307 : un mur ajouté dans une pièce est vu, que ce soit le lieu ou un voisin qui le dessine', () => {
+    for (const zp of LIEUX) {
+      const cas = CAS.filter(c => c[1] === zp), [nom, , p] = cas[0], point = (s, d, h) => [p.x - s * p.ny + d * p.nx, h, -(p.y + s * p.nx + d * p.ny)];
+      const paq = { mats: [], mailles: [{ nom: 'mur-ajoute', mat: 'x', att: { position: { a: [...point(0, -0.5, 0.5), ...point(0, -1.5, 0.5), ...point(0, -1.5, 2)] } }, idx: [0, 1, 2] }] };
+      for (const z of [zp, ZONES.find(a => a !== zp)]) expect(murs(z, paq, cas).gris, nom).toContain(`${nom} : mur-ajoute`);
+    }
+  });
   it('T1053 : rien de l\'ancienne devanture ne reste devant la pièce, entre ses piles et sous son bandeau', async () => {
     for (const z of LIEUX) {
-      const paq = await lire(z), sauf = new Set([...paq.mats.filter(m => m.base === 'sol').map(m => m.nom), ...vitre(paq)]), reste = [];
+      const paq = await lireLieu(z), sauf = new Set([...paq.mats.filter(m => m.base === 'sol').map(m => m.nom), ...vitre(paq)]), reste = [];
       for (const [nom, zp, p] of CAS) if (zp === z) {
         const { baies, porte, zh } = releve(z, p), bords = [...baies, ...porte ? [porte] : []].flatMap(b => [b[0], b[1]]), trou = [[0, Math.min(...bords) + 0.02, Math.max(...bords) - 0.02], [1, -0.06, 0.13], [2, 0.01, zh - 0.02]];      // depuis le sol : à partir de 0,20 m, un pied de mur restait à la porte de Pierrot (T1056)
         for (const [q, m, cle] of pres(paq, p, sauf)) if (cle !== `pres/${p.cle}` && !BARRIERE.test(cle) && rogner(q, trou) > 0.001) reste.push(`${nom} : ${m.nom}`);
@@ -113,7 +124,7 @@ describe('T995 : pose automatique des intérieurs', () => {
   it('T1053, T1056 : le châssis monte de 8 à 10 mm derrière le bandeau tel qu\'il est livré, et une patte de bois ferme la fente derrière chaque pile', async () => {
     const normale = q => { const n = croix(moins(q[1], q[0]), moins(q[2], q[0])), l = Math.hypot(...n) || 1; return n.map(x => x / l); }, dit = {};
     for (const z of LIEUX) {
-      const paq = await lire(z), sauf = new Set([...paq.mats.filter(m => m.base === 'sol').map(m => m.nom), ...vitre(paq)]);
+      const paq = await lireLieu(z), sauf = new Set([...paq.mats.filter(m => m.base === 'sol').map(m => m.nom), ...vitre(paq)]);
       for (const [nom, zp, p] of CAS) if (zp === z) {
         const { zh, piles } = releve(z, p), l = [...pres(await lire(paquetPres(z.nom, p)), p, new Set())].filter(([, m]) => m.mat === 'vcFlat').map(([q]) => q), milieu = (piles[0] + piles[1]) / 2;
         const haut = Math.max(...l.filter(q => q.every(x => x[1] > 0 && x[1] < 0.1) && normale(q)[1] < -0.999).flat().map(x => x[2]));      // le devant du châssis

@@ -1,5 +1,18 @@
 # Lieu `vignon`
 
+## T1311, la saleté des façades (1er janv., v21)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Rues Vignon, Godot-de-Mauroy et de Sèze.
+- **Paquet** : 1 641 388 → 1 669 816 octets (1 252 977 téléchargés) ; 16 maillages, 55 858 → 55 856 triangles, 15 textures. Les 2 triangles de moins sont dans la devanture peinte `vignon-boutiques-ombre2`, derrière la boutique proche `marmite` : 30 → 28, hauteurs 2,36 → 2,24, 2,42 → 2,44 et 1,60 → 1,55 m ; cause non établie.
+- **Bâti propre**, il ne redonne pas le v20 publié : 1 641 168 octets, mêmes triangles dans un autre ordre, et un coin de façade de fond déplacé de 0,5 m par un changement d'outil du 30 déc. (T1311 n'y est pour rien).
+- **Maison jaune** (8, rue Godot-de-Mauroy) : ses croisées peintes étaient sur la bande du pied éclaboussé. Elles passent à z 33,9 à 38,34 de l'atlas, et la saleté du bas des vitrines saute ce rectangle (`FA.cases`, `salete.facades`), sinon elle y faisait un trait à mi-hauteur. Cette maison reste presque propre.
+- **Pied de mur** : 764 triangles de mur au sol, tous éclaboussés, avec `pied_nu` (`fiche.md`).
+- **Portes** : aucun mur commun avec `tronchet`. `madeleine` reste propre : la limite tombe à l'angle de la place ; les derniers immeubles d'ici sont marqués, la place au fond est claire.
+- **Où regarder** : rue Vignon, au soleil : « Atelier Poké », « Serrurerie » ; à l'ombre : « Pierre Oteizac », « Midi Bowl », « Hôtel Le Vignon ». Rue Godot-de-Mauroy : « Le Beckett », « Tonegawa ».
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre le paquet publié) : porte + 0,5 %, soleil − 0,4 %, ombre + 0,5 %. Appels 78, 72, 89 → 91. Le lieu a autant de maillages qu'avant : les 2 appels d'écart viennent d'ailleurs, cause non cherchée.
+- **Scintillement**, sale / propre : 1,03 au soleil, 0,97 à l'ombre.
+- **Essais** : `t1270-salete.test.mjs`, rouge sur v20 ; `t732-godot` lit les croisées à leur nouvelle place. Pas vu sur un vrai téléphone.
+
 ## T589
 
 Relevé et brouillon (27 déc.), `horsJeu` en attendant le raccord (T591). Relevé : `docs/details-vignon.md`. Fiche `tools/lieux/vignon/` : constructeur `croisee`, repère (81,3 ; 667,7) cap 106,2° (y le long de la rue Vignon), cinq boîtes : Vignon (deux), Godot-de-Mauroy, Mathurins, Sèze. La boucle se ferme par la rue Tronchet, qui est dans `tronchet`.
@@ -125,7 +138,7 @@ Mêmes numéros de paquets que T709 (jamais publiés) : `vignon` v8, `madeleine`
 **État : passe 2 livrée en `vignon` v13, reprise telle quelle en v14 (T750), annexes et voisins inchangés.** Le propriétaire a réduit la tâche de dix numéros à un seul : le 8, entre 19 et 32 m de la rue de Sèze, côté est. Sources : photos Panoramax du 21 juin 2025, regardées seulement.
 
 - **Dessin** (`tools/lieux/commun/maisons_mauroy.py`) : enduit jaune pâle, cinq travées à persiennes blanches (trois closes), appuis moulurés et jardinières au deuxième, corniche, attique, toit de zinc bas (14,6 m) entre deux pignons, porte étroite et plaque « 8 ». Genre `p` de `Maisons.front` : le module prend la place de `hotel_paiva` le temps de `Lieu.rendre`, `maison_jaune` (`boutiques_vignon.py`) coupe les maisons du front à ses deux murs.
-- **Atlas** : trois cases et une teinte entre u 3,12 et 9,18 m, z 24,04 et 28,48 m. Piège : les pièces de gare lisent 28,5 à 31,5 m, et des fronts à plat 24 à 26,1 m à u 0–3,07, 9,2–16,1 et 16,1–23. `Monuments.pieces` n'appelle pas `HP.peindre` : `Lieu` l'enveloppe.
+- **Atlas** : trois cases et une teinte entre u 3,12 et 9,18 m, z 33,9 et 38,34 m (T1311 ; 24,04 à 28,48 avant, sous la bande éclaboussée de la saleté). Ce rectangle recouvre les vitrines peintes 1 et 2 de l'atlas et 0,58 m de la 3 : aucune maison de `vignon` ne les lit ; une qui recevrait un jour ces devantures montrerait des volets. Piège : les pièces de gare lisent 28,5 à 31,5 m, et des fronts à plat 24 à 26,1 m à u 0–3,07, 9,2–16,1 et 16,1–23. `Monuments.pieces` n'appelle pas `HP.peindre` : `Lieu` l'enveloppe.
 - **Commerces** : Tonegawa (28,3 m) et Le Beckett (21,15 m) à leur vraie place et largeur ; World Express, Charly et la crèche glissent de 6,5 à 7 m vers le nord pour leur en laisser. Le n° 6, que Le Beckett occupait à tort, montre un rez-de-chaussée de pierre à porte cochère : la photo y a une devanture sombre.
 - **Coût** : 59 187 triangles au pire (58 206 pour la même fiche sans la maison), 27 appels, 1 607 280 octets (v11 : 1 596 188), 21,7 Mio de textures. Il reste 813 triangles : une autre maison de ce genre demande d'abord d'en rendre.
 - **Rebâtir déplace des bornes** : depuis T710, `brouillon.py` écarte les poteaux ; une borne tombait sur une voiture garée (105 ; 782,2), d'où un `sans_potelets` de plus dans la fiche.

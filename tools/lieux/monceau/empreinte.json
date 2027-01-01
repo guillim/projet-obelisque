@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 1,
+  "version": 3,
   "constructeur": "monceau",
   "releve": {
    "bbox": [
@@ -1379,7 +1379,219 @@
      126.18
     ]
    ]
+  },
+  "pres": [
+   {
+    "cle": "monicolao",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1302.027,
+    "y": 1292.927,
+    "nx": 0.589217,
+    "ny": -0.807975,
+    "demi": 3.5,
+    "haut": 2.93
+   },
+   {
+    "cle": "moangel",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1245.064,
+    "y": 1334.466,
+    "nx": 0.589203,
+    "ny": -0.807985,
+    "demi": 2.75,
+    "haut": 3.1
+   },
+   {
+    "cle": "mokapland",
+    "metier": "bazar",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1232.136,
+    "y": 1343.893,
+    "nx": 0.589201,
+    "ny": -0.807986,
+    "demi": 2.3,
+    "haut": 2.93
+   },
+   {
+    "cle": "moloretto",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1227.612,
+    "y": 1347.193,
+    "nx": 0.589202,
+    "ny": -0.807986,
+    "demi": 3.0,
+    "haut": 2.93
+   },
+   {
+    "cle": "mopizza",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1221.633,
+    "y": 1351.553,
+    "nx": 0.589203,
+    "ny": -0.807985,
+    "demi": 2.5,
+    "haut": 3.1
+   },
+   {
+    "cle": "mociseau",
+    "metier": "coiffeur",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1217.189,
+    "y": 1354.793,
+    "nx": 0.589203,
+    "ny": -0.807985,
+    "demi": 2.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "mocave",
+    "metier": "cave",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1183.657,
+    "y": 1379.245,
+    "nx": 0.589203,
+    "ny": -0.807985,
+    "demi": 2.75,
+    "haut": 2.93
+   },
+   {
+    "cle": "mocoiffure",
+    "metier": "coiffeur",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1177.759,
+    "y": 1383.547,
+    "nx": 0.589202,
+    "ny": -0.807986,
+    "demi": 3.0,
+    "haut": 3.1
+   },
+   {
+    "cle": "banque",
+    "metier": "agence",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1165.074,
+    "y": 1392.797,
+    "nx": 0.5892,
+    "ny": -0.807987,
+    "demi": 4.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "molenotte",
+    "metier": "boulangerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1144.489,
+    "y": 1363.804,
+    "nx": -0.592349,
+    "ny": 0.805682,
+    "demi": 3.0,
+    "haut": 3.1
+   },
+   {
+    "cle": "moathuis",
+    "metier": "opticien",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1150.773,
+    "y": 1359.184,
+    "nx": -0.592363,
+    "ny": 0.805671,
+    "demi": 2.75,
+    "haut": 3.1
+   },
+   {
+    "cle": "mobreteil",
+    "metier": "quincaillerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1155.849,
+    "y": 1355.452,
+    "nx": -0.592357,
+    "ny": 0.805676,
+    "demi": 2.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "moclub",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1161.328,
+    "y": 1351.424,
+    "nx": -0.592368,
+    "ny": 0.805668,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "moinfinito",
+    "metier": "coiffeur",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -1246.084,
+    "y": 1289.107,
+    "nx": -0.592357,
+    "ny": 0.805676,
+    "demi": 2.5,
+    "haut": 3.1
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "monceau-boutiques-ombre",
+    "monceau-boutiques-verre",
+    "monceau-boutiques-relief"
+   ],
+   "tailles": [],
+   "fonds": [
+    "monceau-sol"
+   ],
+   "autos": true
   }
  },
- "sha256": "be75a53f53e5de4e1f31a5585a576af3c8f97f778c64ca28fb53eef4e7e08097"
+ "sha256": "067596d840bd076931f048ec55dda45bffe415f7daac7b2358dbd9378be9fbf3",
+ "pres": {
+  "monceau-pres-monicolao-v1.txt": "66ea040567852ceadf69cd4a66aad2987b59681d5be70c4f8907d6a077d99efc",
+  "monceau-pres-moangel-v1.txt": "543c8a3686639148784c1486a3d0af34d8bbef8bc90d4f937b8a870749810136",
+  "monceau-pres-mokapland-v1.txt": "ab1c1ea1dca54218379a4b378196bb613200fcce3af3549d386e583b69e537d9",
+  "monceau-pres-moloretto-v1.txt": "cd6ed32e118c5f13b50e7e19a344b5e8e31a968769956fde14f588f0408cccd6",
+  "monceau-pres-mopizza-v1.txt": "6bcb036881978412eb9b8eb8605e89c960bba367bb694b36b1abdb2806b2c7fc",
+  "monceau-pres-mociseau-v1.txt": "4027c08c2072d2bccee974557767ecf16807da5e25f466846366fbbc383b8d0e",
+  "monceau-pres-mocave-v1.txt": "6b29de9b001afa9abda0d6096073fc641cffffcc3db10b53429b54a4f4409181",
+  "monceau-pres-mocoiffure-v1.txt": "9d95216c777c012dee341a3f0ea5fefe9c60ea937902f18854ccc1aac690bca6",
+  "monceau-pres-banque-v1.txt": "0742f8c6cf186e9270569df8fb315daa9acdfc28e71f7351e3244acb10bfe984",
+  "monceau-pres-molenotte-v1.txt": "a0ef41fd7c79604bf2cc1b6c6e4131d1e8a293dfcc2b816bc133863381438466",
+  "monceau-pres-moathuis-v1.txt": "829fb59e18cd03a89b74bfa424d21b8786b5eb3239b9d396cf241e618a60dc8e",
+  "monceau-pres-mobreteil-v1.txt": "c6f6ea0c86d0156cd221deb0ddac2479c7be41bcee290b590c71a7b8409ff19f",
+  "monceau-pres-moclub-v1.txt": "1a4b40e3fd7fb8599930a41a9555cc0d26cabb24768e9ee91a22193553019452",
+  "monceau-pres-moinfinito-v1.txt": "605e6a5067ff7afa2eee4ca188be6468c3b5a0d2d886a9c4d08aceef85ad0b1a"
+ }
 }
