@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 20,
+  "version": 21,
   "constructeur": "pepiniere",
   "releve": {
    "bbox": [
@@ -68,6 +68,8 @@
     624
    ],
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
    "aire": [
     [
      -11.1,
@@ -1057,7 +1059,7 @@
   "annexes": [
    {
     "voisin": "havre",
-    "version": 9,
+    "version": 10,
     "coupe": {
      "long": 0,
      "depuis": 0
@@ -1359,7 +1361,7 @@
    },
    {
     "voisin": "augustin",
-    "version": 6,
+    "version": 7,
     "coupe": {
      "long": 0,
      "depuis": 0,
@@ -2049,10 +2051,10 @@
    "autos": true
   }
  },
- "sha256": "ff05bb493beb1c5d7a5bed8cfcfd282c1f49c60e8430bee943c3a568143eae62",
+ "sha256": "677590461545316b12c681b56d42302565c99967b113cb3495e23dc2a026f00c",
  "annexes": {
-  "pepiniere-havre-v9.txt": "9241c3af45ec1f682866687c0ee2a1a17a7c83815ac583471efcfacec894e2e8",
-  "pepiniere-augustin-v6.txt": "c9afb7f6ebe400fe136c5f1eaebfcd7bccd7eb4f15e550180dffe651f8c5685d",
+  "pepiniere-havre-v10.txt": "c5a433a8bbf5aba19260d2920bce126a57a45df006843c6501e027e5810fc706",
+  "pepiniere-augustin-v7.txt": "f12b1e6d001e87056f1919eb741ff3d948d73492f1e6df8e7841ce2202998666",
   "pepiniere-augustin-arcade-v3.txt": "cb4c10e65f8ce8f9e10658cdb514b9c54bdd005784c2775f460dadf3e297b52a",
   "pepiniere-augustin-rome-v4.txt": "f604db50e0bcc8dc09c32b0af809fdca42b1b8667aa4ad6f7094a9bca675591c"
  },

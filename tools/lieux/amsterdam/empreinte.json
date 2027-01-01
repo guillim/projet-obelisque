@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 22,
+  "version": 23,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -95,6 +95,8 @@
     1280
    ],
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
    "pas": {
     "position": 128,
     "normal": 64,
@@ -1677,7 +1679,7 @@
    ]
   }
  },
- "sha256": "5c654613f3ef993346c3d68b70c8e6337fe2fa1ebb4bb1784725dab80d6ad361",
+ "sha256": "a59d9e22a9a1bd3ae2427d457c40eca9058cda11da432038a59db447e47e529d",
  "pres": {
   "amsterdam-pres-singes-v2.txt": "334f7e86f39136490030a1236e4844781c6cb50f0414e68d56ab5c3749d7b2a1",
   "amsterdam-pres-ampharma-v1.txt": "f9d1ea90ed6f86e68e71b9433317e164ebe619d04650000fd72a399485a61276",
