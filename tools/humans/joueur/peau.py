@@ -52,23 +52,40 @@ def levres(F,gros=1.):
     m=F['M']==0;s=np.full(len(F['P']),-1);s[F['Q'][m].ravel()]=F['QT'][m].ravel();q=F['V'][s[F['rang'][48:60]]];q=np.c_[q[:,0],1-q[:,1]]*100;c=q.mean(0);return (q-c)*gros+c
 def barbe(nom,F):
     """densité de la barbe, 0 à 1, carte de 1024"""
-    nue=1-np.clip(zone(levres(F,1.10),.35,mir=False)*1.15,0,1);return _barbe(nom)*nue
+    nue=1-np.clip(zone(levres(F,1.10),.35,mir=False)*1.15,0,1);u=(np.arange(1024)+.5)*100/1024;u=np.minimum(u,100-u);return fl(_barbe(nom).astype(np.float32),14 if nom=='a' else 20)*nue*sm(10.,15.5,u)[None,:]
+def cou(p,nom):
+    """la barbe s'éteint sous la mâchoire, et rien ne pousse sur le côté du cou ni sous l'oreille"""
+    y,z=p[...,1],p[...,2];bas,_,av=OREILLE[nom];m=np.interp(z,[av-1,av+1,5,9,11.5],[bas+1.2,bas-2.2,-5.6,-7.6,-8.4]);return sm(-1.9 if nom=='a' else -1.5,.3,y-m)*sm(av-.6,av+1.4,z)
 def _barbe(nom):
     if nom=='a':
         m=zone([(8.5,44),(13,44),(15.5,55),(22,66),(33,70),(38,64.5),(39.5,57),(42,53),(50,51.2),(58,53),(50,80),(30,83),(14,80),(9,70)],.9);tr=zone([(37.6,57),(42,53.6),(50,52),(50,48.6),(43,49.2),(37.5,53)],.5)
         bas=zone([(8,74),(30,82.5),(50,79.5),(50,100),(0,100),(0,70)],1.6);a=np.clip(np.maximum(m,tr)*(1-bas),0,1);lev=zone([(38,56.6),(43,51.8),(48,50.4),(50,51),(50,64),(43,62.6)],.5);a*=1-lev
-        a*=1-.75*np.clip(tache(50,66,4.2,1.6)*0+tache(43.5,66.5,2.6,2.2),0,1);return np.clip(a,0,1)
+        a*=1-.75*np.clip(tache(43.5,66.5,2.6,2.2),0,1);return np.clip(a,0,1)
     m=zone([(7,40),(12.5,41),(15,52),(21,60),(30,63),(35.5,58),(38,51),(43,47.3),(50,47.4),(50,84),(28,87),(12,84),(6,70)],1.5);lev=zone([(37.5,56.6),(43,51),(48,49.6),(50,50.2),(50,64.5),(43,63)],.5)
     bas=zone([(0,76),(26,84),(50,82),(50,100),(0,100)],2.5);return np.clip(m*(1-lev)*(1-bas)*(1-.45*tache(42.5,67,3,2.4)-.25*tache(29,56,4,4)),0,1)
 def sourcil(nom):
-    d=-.3 if nom=='a' else .5
-    return zone([(41.5,23.4+d),(41.8,20.6+d),(36,18.9+d),(29,18.4+d),(23.3,20.3+d),(19.6,23.6+d),(24,21.9+d),(30,21.1+d),(36,22.2+d)],.42)
+    d=-.3 if nom=='a' else .5;u=(np.arange(1024)+.5)*100/1024;u=np.minimum(u,100-u)
+    return zone([(43,22.7+d),(43,21.5+d),(38.5,20.45+d),(33,19.55+d),(29,19.95+d),(26.2,21.3+d),(30.5,20.65+d),(36,21.6+d)],.4)*((.25+.75*sm(42.8,38.2,u))*(.18+.82*sm(26.2,32.5,u)))[None,:]
 def oreille(p,F):
     """1 sur le pavillon : ce qui dépasse de la paroi du crâne prise devant et derrière l'oreille"""
     x,y,z=np.moveaxis(p,-1,0);a,b,c=F['P'].T;Y=np.arange(-9,14);l=lambda k:np.array([np.abs(a[(np.abs(b-j)<.5)&(np.abs(c-k)<.45)]).max(initial=6.) for j in Y]);w0,w1=np.interp(y,Y,l(-4.6)),np.interp(y,Y,l(2.2));t=np.clip((z+4.6)/6.8,0,1)
     return sm(.10,.40,np.abs(x)-(w0*(1-t)+w1*t))*sm(6,5,y)*sm(-4.6,-3.6,y)*sm(-5,-4.2,z)*sm(2.4,1.6,z)
-def cheveux(p,n,nom):
-    """part de cuir chevelu à la place p (cm), pour les deux cartes : ligne du front, golfes, pattes, tour d'oreille, nuque"""
+def pavillon(p,F):
+    """1 dans l'ovale de l'oreille, conque et lobe compris : aucun cheveu n'y pousse"""
+    q=F['P'];q=q[(oreille(q,F)>.5)&(q[:,0]>0)][:,1:];a,b=np.percentile(q,2,axis=0),np.percentile(q,98,axis=0);c,l=(a+b)/2,(b-a)/2*1.04+.03;
+    ax=np.abs(p[...,0]);o=sm(1.05,.97,np.hypot((p[...,1]-c[0])/l[0],(p[...,2]-c[1])/l[1]))*(ax>5.5)
+    # dos du pavillon : plus écarté que le crâne
+    crane=np.interp(p[...,1],[b[0]-4,b[0]],[7.15,8.0] if b[0]>3.8 else [7.3,8.35]);crane=crane-.19*np.clip(b[1]-1-p[...,2],0,9)*.6
+    return np.maximum(o,sm(.10,.28,ax-crane)*sm(b[0]+.40,b[0]+.15,p[...,1])*sm(b[1]-.5,b[1]-.9,p[...,2]))
+# grains de beauté, à leur place validée : u, v (0 à 1), rayon en cm
+GRAINS=dict(a0=[[0.9911,0.8185,0.655,0.4873,0.8153,0.6117,0.3678,0.2138,0.3484],[0.8871,0.8059,0.9001,0.9442,0.9775,0.3036,0.984,0.4616,0.8808],[0.082,0.039,0.043,0.077,0.082,0.068,0.056,0.064,0.079]],
+    a1=[[0.0754,0.6444,0.4722,0.2038],[0.0648,0.8961,0.8319,0.2375],[0.083,0.084,0.069,0.056]],
+    b0=[[0.9921,0.4644,0.6183,0.7861,0.5763,0.2467,0.6084,0.4994,0.5201,0.3579,0.6158,0.4818,0.7855,0.4533,0.6728,0.5734],[0.4447,0.4454,0.9476,0.9775,0.4621,0.1736,0.4461,0.254,0.8356,0.3533,0.8433,0.34,0.4602,0.9838,0.9779,0.2041],[0.058,0.047,0.064,0.059,0.047,0.061,0.046,0.073,0.053,0.036,0.039,0.061,0.044,0.074,0.039,0.082]],
+    b1=[[0.1775,0.2136,0.5968,0.3752],[0.1316,0.1916,0.7894,0.4954],[0.038,0.063,0.031,0.072]])
+# repères de l'oreille, en centimètres : bas, haut, bord avant
+OREILLE=dict(a=(-1.,4.2,.9),b=(-2.2,3.3,.7))
+def dessous(p,nom):
+    """aire large où la teinte vient de la peau voisine (les peaux d'origine y montrent des cheveux) ; validée par le propriétaire, à ne pas changer"""
     x,y,z=np.moveaxis(p,-1,0);ax=np.abs(x);b=bruit(p*1.3,77)*.32+bruit(p*5,78)*.16
     if nom=='a':
         front=10.5-.030*ax**2+b*.5;f=sm(-.25,.35,y-front)
@@ -78,13 +95,27 @@ def cheveux(p,n,nom):
         front=11.15-.012*ax**2+b*.6;f=sm(-.35,.55,y-front)
         zt=np.interp(y,[-1.,1.2,3.2,5.,7.,9.5,12],[5.1,5.0,5.3,6.3,7.3,7.9,7.6])+b*.5
     c=sm(.3,-.3,z-zt)*sm(5.6,6.3,ax+.10*np.maximum(y,0))
-    h=np.maximum(f,c);h=h*sm(-9.3,-8.1,y+b*.6+.25*np.maximum(-z,0)*0)
+    h=np.maximum(f,c);h=h*sm(-9.3,-8.1,y+b*.6)
     return h
+def cheveux(p,n,nom):
+    """densité d'implantation à la place p (cm), de 0 à 1 : front et golfes arrondis, pointe de la tempe, descente droite et patte devant l'oreille, nuque ; les bords tombent sur près d'un centimètre"""
+    x,y,z=np.moveaxis(p,-1,0);ax=np.abs(x);bas,haut,av=OREILLE[nom];b=bruit(p*1.3,77)*.30+bruit(p*5,78)*.20;lar=.42
+    if nom=='a': front=10.5-.022*ax**2+b*.5;f=sm(-.30,.45,y-front)
+    else: front=10.95-.012*ax**2+.28*np.cos(x*1.1+.5)+b*.9;f=sm(-.5,.7,y-front)
+    zt=np.interp(y,[bas,haut-1.,haut,5.4,6.4,7.2,8.2,9.2,10.2,12.],[av+2.1,av+2.3,av+2.3,av+2.7,av+3.7,av+4.25,av+4.3,av+4.6,av+5.6,av+8.])+b*.55
+    c=sm(lar,-lar*1.3,z-zt)*np.maximum(sm(4.6,5.4,ax+.10*np.maximum(y,0)),sm(0,-2,z))
+    # la patte s'éteint vers le bas et laisse la barbe prendre la suite
+    c=c*(1-sm(av-.9,av-.4,z)*sm(bas+.8,bas-1.5,y+b))
+    bord=np.interp(z,[-8.,-6.,-4.2,-3.,-2.2,av-.9,av],[-5.6,-5.3,-3.6,bas+.4,bas+1.3,bas+1.5,bas+.3])
+    return np.maximum(f,c)*sm(-.75,.95,y-bord+b*1.3)
+def fondu(p,nom):
+    """dégradé de la coupe : 0 à ras près de l'oreille et de la nuque, 1 où la pleine longueur commence"""
+    y,z=p[...,1],p[...,2];bas,haut,_=OREILLE[nom];return np.clip((y-(haut-2.6)+sm(-1.,-7.5,z)*(3.4+.25*haut)+1.7*sm(-.3,1.2,z)*sm(haut,bas,y))/6.6+.05*bruit(p*.5,79),0,1)
 if __name__=='__main__':
     nom,sortie=sys.argv[1:3];os.makedirs(sortie,exist_ok=True);K=TON[nom];F=np.load(f'{nom}-forme.npz');PX=np.load(f'{nom}-peaux.npz');g=K['graine'];r=np.random.default_rng(g)
     T=tri(F['Q']);TV=tri(F['QT']);M=np.concatenate([F['M'],F['M'][F['Q'][:,2]!=F['Q'][:,3]]]);cy=float(F['globes'][:,1].mean())
     # teinte du dessous, sommet par sommet : la couleur de la peau nue voisine s'étend sous les cheveux et derrière la tête, sans raccord entre les deux cartes
-    nu_=lambda p:np.clip(sm(0,.25,cheveux(p,None,nom))+oreille(p,F)+sm(2.5,0,p[...,2])*sm(-7,-5,p[...,1]),0,1)
+    nu_=lambda p:np.clip(sm(0,.25,dessous(p,nom))+oreille(p,F)+sm(2.5,0,p[...,2])*sm(-7,-5,p[...,1]),0,1)
     cs=(sum(PX[f'p{i}m0'].astype(np.float32)*a for i,a in K['melange']));cs=np.stack([fl(cs[...,i],9) for i in range(3)],-1);sv=np.full(len(F['P']),-1);f0=M==0;sv[T[f0].ravel()]=TV[f0].ravel();ok=(sv>=0)&(nu_(F['P'])<.02)&(F['P'][:,1]>-6)
     q=F['V'][sv[ok]];R_=cs.shape[0];cv=cs[np.minimum((1-q[:,1])*R_,R_-1).astype(int),np.minimum(q[:,0]*R_,R_-1).astype(int)];kd=cKDTree(F['P'][ok]);d_,j_=kd.query(F['P'],k=400);p_=np.exp(-((d_-d_[:,:1])/1.6)**2);SOUS=(cv[j_]*p_[...,None]).sum(1)/p_.sum(1)[:,None]
     fr=np.median(cv[(F['P'][ok][:,2]>4)&(F['P'][ok][:,1]>-4)],0);loin=sm(.5,5,d_[:,0])[:,None];SOUS=(SOUS*(1-loin)+fr*loin).astype(np.float32);GAIN=np.array(K['cible'],np.float32)/fr;print('gain',GAIN.round(3))
@@ -101,7 +132,7 @@ if __name__=='__main__':
         c=sum(PX[f'p{i}m{m}'].astype(np.float32)*a for i,a in K['melange'])*GAIN
         if K['detail']:
             d=np.log(PX[f'p0m{m}'].mean(-1)+.004);d=d-fl(d,9 if m==0 else 4);c=c*np.exp(np.clip(d,-.5,.5)*K['detail']*.6)[...,None]
-        H0=(cheveux(Pl,None,nom)*(1-np.clip(oreille(Pl,F)*6,0,1))).astype(np.float32);B0=(up(barbe(nom,F),S) if m==0 else np.zeros((S,S),np.float32));B0=np.clip(B0,0,1)
+        H0=(cheveux(Pl,None,nom)*(1-pavillon(Pl,F))*(.45+.55*sm(0,.42,fondu(Pl,nom)))).astype(np.float32);B0=(up(barbe(nom,F),S)*cou(Pl,nom) if m==0 else np.zeros((S,S))).astype(np.float32);B0=np.clip(B0,0,1)
         C=np.stack([up(c[...,i],S) for i in range(3)],-1);C=np.maximum(C,.002)
         med=np.median(C[v&(np.abs(Pl[...,0])<6)&(Pl[...,1]<2)&(Pl[...,1]>-4)&(Pl[...,2]>4)],0) if m==0 else Z['med'];Z['med']=med;print('teinte médiane',np.round(med,3))
         # cuir chevelu, oreilles et derrière de la tête : la photo n'y est pas bonne, on repart de la teinte médiane et de son grain
@@ -119,7 +150,7 @@ if __name__=='__main__':
         if m==0: mel=mel-K['cerne']*up(tache(35.8,32.6,5.2,1.9)+.6*tache(41.5,30.6,2,2.2)+.35*tache(34,25.5,6.5,2.2),S)-.10*up(tache(50,13,26,9),S)*(nom=='a')-.14*up(tache(50,66.6,6,1.5)+1.6*tache(38.3,57,1.5,1.9),S)
         C=C*np.power(np.array(K['sombre'],np.float32),(-mel)[...,None]*1.6)
         # veines : tempes, paupière du bas, cou
-        vn=np.exp(-(fbm(Pl,.55,2,g+40)/.018)**2)*sm(.0,.3,fbm(Pl,.5,1,g+41))*(np.clip(oz*0+(sm(5.3,6.3,np.abs(Pl[...,0]))*sm(1.5,3,Pl[...,1]-cy+3)*sm(6,3,Pl[...,1]-cy)),0,1)*(m==0)+.5*sm(-8,-10,Pl[...,1]));vn=fl(vn,6*k);C=C*np.array([.90,.97,1.0],np.float32)**(vn[...,None]*(1.4 if nom=='b' else .5))
+        vn=np.exp(-(fbm(Pl,.55,2,g+40)/.018)**2)*sm(.0,.3,fbm(Pl,.5,1,g+41))*(np.clip((sm(5.3,6.3,np.abs(Pl[...,0]))*sm(1.5,3,Pl[...,1]-cy+3)*sm(6,3,Pl[...,1]-cy)),0,1)*(m==0)+.5*sm(-8,-10,Pl[...,1]));vn=fl(vn,6*k);C=C*np.array([.90,.97,1.0],np.float32)**(vn[...,None]*(1.4 if nom=='b' else .5))
         # ---- relief, en centimètres
         h=np.zeros((S,S),np.float32);cav=np.zeros((S,S),np.float32)
         # réseau de la peau : cellules d'un demi-millimètre, étirées
@@ -151,21 +182,21 @@ if __name__=='__main__':
             # lèvres : plis verticaux
             uu=np.stack([Pl[...,0]*(1+.035*(Pl[...,1]-Pl[...,1][int(.565*S),S//2])*np.sign(Pl[...,0])),Pl[...,1]*.22,Pl[...,2]*.22],-1);pl=fbm(uu,7.5,3,g+130);pl=-np.exp(-(pl/.11)**2);h+=pl*.0085*lv+.002*lv*fbm(Pl,20,2,g+131);cav+=lv*(-pl)*.45
         # ---- poils pris dans la peau : racines du crâne, de la barbe, des sourcils ; rousseurs, grains de beauté
-        poil=np.zeros((S,S),np.float32);ech=1/np.maximum(pas,1e-4)
+        rp=np.random.default_rng(g+500+m);poil=np.zeros((S,S),np.float32);ech=1/np.maximum(pas,1e-4)
         def rac(dens,n,lg,lar,al,sens):
             if n<1: return
-            x,y=semis(r,int(n),dens*aire,I);ix,iy=x.astype(int),y.astype(int);e=ech[iy,ix];a=sens(x/S*100,y/S*100)+r.normal(0,.35,len(x));traits(poil,x,y,np.cos(a),np.sin(a),(lg*r.uniform(.5,1.3,len(x))*e).astype(np.float32),np.clip(lar*r.uniform(.7,1.25,len(x))*e,.28,4),(al*r.uniform(.55,1,len(x))).astype(np.float32))
+            x,y=semis(rp,int(n),dens*aire,I);ix,iy=x.astype(int),y.astype(int);e=ech[iy,ix];a=sens(x/S*100,y/S*100)+rp.normal(0,.35,len(x));traits(poil,x,y,np.cos(a),np.sin(a),(lg*rp.uniform(.5,1.3,len(x))*e).astype(np.float32),np.clip(lar*rp.uniform(.7,1.25,len(x))*e,.28,4),(al*rp.uniform(.55,1,len(x))).astype(np.float32))
         bas_=lambda u,v_:np.pi/2+(u-50)*.012
-        if nom=='a': rac(H0,(aire*H0).sum()*260,.045,.0042,.95,lambda u,v_:r.uniform(0,6.28,len(u)));rac(B0,(aire*B0).sum()*190,.06,.0042,.9,bas_)
-        else: rac(H0,(aire*H0).sum()*190,.16,.0040,.85,(lambda u,v_:np.where(v_<20,-np.pi/2+.3,np.pi/2)) if m==0 else (lambda u,v_:np.full(len(u),np.pi/2)));rac(B0,(aire*B0).sum()*95,.045,.0042,.85,bas_)
+        if nom=='a': rac(H0,(aire*H0).sum()*260,.045,.0042,.95,lambda u,v_:rp.uniform(0,6.28,len(u)));rac(B0,(aire*B0).sum()*190,.06,.0042,.9,bas_)
+        else: rac(H0,(aire*H0).sum()*190,.16,.0040,.85,(lambda u,v_:np.where(v_<20,-np.pi/2+.3,np.pi/2)) if m==0 else (lambda u,v_:np.full(len(u),np.pi/2)));rac(B0,(aire*B0).sum()*190,.045,.0044,.9,bas_)
         if m==0:
-            so=up(sourcil(nom),S);C=C*(1-np.clip(fl(so,7*k),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*(1. if nom=='a' else .62));rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda u,v_:np.where(u<50,np.pi,0)+np.where(u<50,1,-1)*.35)
+            so=up(sourcil(nom),S);C=C*(1-np.clip(fl(so,7*k),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*(.9 if nom=='a' else .62));rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda u,v_:np.where(u<50,np.pi,0)+np.where(u<50,1,-1)*.35)
             # duvet de la lèvre, du front : trois fois rien
         ombre=fl(poil,5*k)
-        sousc=(.76*sm(-2.5,5.,Pl[...,1])+.06) if nom=='a' else .84*sm(-4.,-1.,Pl[...,1])*(1-np.clip(fl(oreille(Pl,F).astype(np.float32),6*k)*5,0,1));C=C*(1-np.clip(fl(H0,(26 if nom=='a' else 16)*k)*sousc+B0*(.30 if nom=='a' else .26),0,1)[...,None]*np.array([1.,.94,.86] if nom=='a' else [1.,1.,1.],np.float32));C=C*(1-poil[...,None])+np.array(K['poil'],np.float32)*poil[...,None]
+        sousc=(.72 if nom=='a' else .66)*(.45+.55*sm(0,.6,fondu(Pl,nom)));C=C*(1-np.clip(fl(H0,(26 if nom=='a' else 16)*k)*sousc+B0*(.30 if nom=='a' else .30),0,1)[...,None]*np.array([1.,.94,.86] if nom=='a' else [1.,1.,1.],np.float32));C=C*(1-poil[...,None])+np.array(K['poil'],np.float32)*poil[...,None]
         ta=np.zeros((S,S),np.float32);face_=aire*(1-np.clip(H0+B0+(lv if m==0 else 0),0,1));nr=K['rousseur'] if m==0 else K['rousseur']//5
         x,y=semis(r,nr,face_*(up(tache(38,38,12,7)+tache(50,36,8,8)+.3,S) if m==0 else 1),I);ix,iy=x.astype(int),y.astype(int);trous(ta,x,y,(r.uniform(.022,.060,nr)*ech[iy,ix]).astype(np.float32),r.uniform(.08,.30,nr).astype(np.float32),1)
-        ng=K['grains'] if m==0 else 4;x,y=semis(r,ng,face_,I);ix,iy=x.astype(int),y.astype(int);rg=r.uniform(.028,.085,ng);gb=np.zeros((S,S),np.float32);trous(gb,x,y,(rg*ech[iy,ix]).astype(np.float32),np.full(ng,1.5,np.float32),1);gb=np.clip(gb,0,1)*.72;h+=gb*.010
+        ng=len(GRAINS[nom+str(m)][0]);x,y,rg=np.array(GRAINS[nom+str(m)],np.float32);x,y=x*S,y*S;ix,iy=x.astype(int),y.astype(int);gb=np.zeros((S,S),np.float32);trous(gb,x,y,(rg*ech[iy,ix]).astype(np.float32),np.full(ng,1.5,np.float32),1);gb=np.clip(gb,0,1)*.72;h+=gb*.010
         C=C*(1-ta[...,None]*np.array([.35,.55,.65],np.float32))*(1-gb[...,None]*np.array([.62,.76,.82],np.float32))
         C=C*(1-.42*np.clip(cav,0,1)*K['pores'])[...,None]*(1-.05*res*chair)[...,None]
         # ---- rugosité : zones grasses, lèvres, sueur
@@ -174,11 +205,11 @@ if __name__=='__main__':
         ru=ru+.08*np.clip(cav,0,1)+.10*np.clip(H0+B0*.8,0,1)+.02*res
         # sueur : perles éparses, aplaties, au front, aux tempes et sous l'œil
         if m==0:
-            su=np.clip(up(tache(50,10,20,7)+.7*tache(26,20,6,8)+.35*tache(37,35,4,2)+.5*tache(50,48.5,4,1.5),S),0,1)*(1-H0);ns=900;x,y=semis(r,ns,aire*su**2,I);ix,iy=x.astype(int),y.astype(int);rs=r.gamma(2.2,.0095,ns)+.007;pe=np.zeros((S,S),np.float32);trous(pe,x,y,(rs*ech[iy,ix]).astype(np.float32),(rs*.33).astype(np.float32),1);h=np.maximum(h,h*.0+pe)*(pe>.0008)+h*(pe<=.0008);ru=ru*(1-np.clip(pe/.003,0,1)*.62);Z['sueur']=int(ns)
+            su=np.clip(up(tache(50,10,20,7)+.7*tache(26,20,6,8)+.35*tache(37,35,4,2)+.5*tache(50,48.5,4,1.5),S),0,1)*(1-H0);ns=900;x,y=semis(r,ns,aire*su**2,I);ix,iy=x.astype(int),y.astype(int);rs=r.gamma(2.2,.0095,ns)+.007;pe=np.zeros((S,S),np.float32);trous(pe,x,y,(rs*ech[iy,ix]).astype(np.float32),(rs*.33).astype(np.float32),1);h=np.maximum(h,pe)*(pe>.0008)+h*(pe<=.0008);ru=ru*(1-np.clip(pe/.003,0,1)*.62);Z['sueur']=int(ns)
         ru=np.clip(ru,.12,.95)
-        # ---- pentes dans le repère de la maille
+        # ---- pentes dans le repère de la maille ; nulles au bord de la carte, sinon un pli marque la couture du cou
         hx=cv2.Sobel(h,cv2.CV_32F,1,0,ksize=3)/8;hy=-cv2.Sobel(h,cv2.CV_32F,0,1,ksize=3)/8
-        nn=nm(N);t_=nm(du-nn*(du*nn).sum(-1,keepdims=True));b_=np.cross(nn,t_);a11=(du*t_).sum(-1);a21=(dv*t_).sum(-1);a22=(dv*b_).sum(-1);a22=np.where(np.abs(a22)<1e-5,1e-5,a22);a11=np.where(np.abs(a11)<1e-5,1e-5,a11);gx=hx/a11;gy=(hy-a21*gx)/a22;gx=np.clip(gx,-1.2,1.2);gy=np.clip(gy,-1.2,1.2);q=np.sqrt(1+gx*gx+gy*gy)
+        nn=nm(N);t_=nm(du-nn*(du*nn).sum(-1,keepdims=True));b_=np.cross(nn,t_);a11=(du*t_).sum(-1);a21=(dv*t_).sum(-1);a22=(dv*b_).sum(-1);a22=np.where(np.abs(a22)<1e-5,1e-5,a22);a11=np.where(np.abs(a11)<1e-5,1e-5,a11);gx=hx/a11;gy=(hy-a21*gx)/a22;gx=np.clip(gx,-1.2,1.2);gy=np.clip(gy,-1.2,1.2);dans=cv2.copyMakeBorder(v.astype(np.uint8),1,1,1,1,cv2.BORDER_CONSTANT,value=0);couture=np.clip((cv2.distanceTransform(dans,cv2.DIST_L2,3)[1:-1,1:-1]-5*k)/(18*k),0,1);gx=gx*couture;gy=gy*couture;q=np.sqrt(1+gx*gx+gy*gy)
         n_=np.stack([-gx/q*.5+.5,-gy/q*.5+.5,ru],-1);print('pente moyenne',np.abs(gx[v]).mean().round(4),'poils',poil[v].mean().round(3))
         ec=lambda a:np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-9)**(1/2.4)-.055)
         for A_,n in((ec(np.clip(C,0,1)),'c'),(n_,'n')):

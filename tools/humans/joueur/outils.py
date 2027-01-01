@@ -25,29 +25,8 @@ def fbm(p,freq,octaves,graine):
     s=0;n=0
     for k in range(octaves): s=s+bruit(np.asarray(p)*freq*2.03**k+k*7.3,graine+k)*.5**k;n+=.5**k
     return s/n
-@nb.njit(cache=True)
-def _cellules(p,pts,tete,suiv,org,pas,dims,k):
-    o=np.full((len(p),k),1e9,np.float32);q=np.full(len(p),-1,np.int32)
-    for i in range(len(p)):
-        c=((p[i]-org)/pas).astype(np.int64)
-        for a in range(-1,2):
-            for b in range(-1,2):
-                for d in range(-1,2):
-                    x,y,z=c[0]+a,c[1]+b,c[2]+d
-                    if x<0 or y<0 or z<0 or x>=dims[0] or y>=dims[1] or z>=dims[2]: continue
-                    j=tete[x,y,z]
-                    while j>=0:
-                        r=np.sqrt(((p[i]-pts[j])**2).sum())
-                        for m in range(k):
-                            if r<o[i,m]:
-                                for l in range(k-1,m,-1): o[i,l]=o[i,l-1]
-                                o[i,m]=r
-                                if m==0: q[i]=j
-                                break
-                        j=suiv[j]
-    return o,q
 @nb.njit(cache=True,parallel=True)
-def _raster(uv,T,C,S,H):
+def _raster(uv,T,S,H):
     """remplit les triangles : indice et poids par texel (couture comprise, 1 texel)"""
     I=np.full((H,S),-1,np.int32);W=np.zeros((H,S,3),np.float32)
     for t in range(len(T)):
@@ -62,7 +41,7 @@ def _raster(uv,T,C,S,H):
 def raster(uv,T,S,H=None):
     """uv en 0..1, v vers le haut ; image rangée haut en premier"""
     H=H or S;q=np.stack([uv[:,0]*S,(1-uv[:,1])*H],1).astype(np.float64)
-    return _raster(q,T.astype(np.int64),0,S,H)
+    return _raster(q,T.astype(np.int64),S,H)
 def porte(I,W,T,A):
     """valeurs de sommets portées sur les texels remplis"""
     A=np.asarray(A,np.float32);m=I>=0;o=np.zeros(I.shape+A.shape[1:],np.float32);w=W[m];t=T[I[m]];o[m]=np.einsum('nk,nk...->n...',w,A[t]);return o

@@ -7,7 +7,7 @@ r.outputColorSpace = T.LinearSRGBColorSpace; r.autoClear = false; r.info.autoRes
 const cam = new T.PerspectiveCamera(30, 1, 5, 4000), scene = new T.Scene(), ombres = new T.Scene(), V3 = (...a) => new T.Vector3(...a);
 const lire = async n => { const j = await (await fetch(`d/${n}.json`)).json(), b = await (await fetch(`d/${n}.bin`)).arrayBuffer(), o = {j};
  for (const [k, [d, l, t, p]] of Object.entries(j.tableaux)) o[k] = Object.assign(t === 'f' ? new Float32Array(b, d, l) : t === 'u' ? new Uint32Array(b, d, l) : new Uint8Array(b, d, l), {pas: p}); return o; };
-const image = (n, srgb) => new Promise((ok, non) => new T.TextureLoader().load('d/' + n, t => { t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; ok(t); }, undefined, non));
+const image = (n, srgb) => new Promise((ok, non) => new T.TextureLoader().load('d/' + n, t => { t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = n === 'maille.png' ? T.RepeatWrapping : T.ClampToEdgeWrapping; ok(t); }, undefined, non));
 // Diffusion précalculée : profil de peau en six gaussiennes, selon l'angle au soleil et la courbure.
 function diffusion(L = 128, H = 48) {
  const G = [[.0064, .233, .455, .649], [.0484, .1, .336, .344], [.187, .118, .198, 0], [.567, .113, .007, .007], [1.99, .358, .004, 0], [7.41, .078, 0, 0]], d = new Uint8Array(L * H * 4);
@@ -43,7 +43,7 @@ async function monte(nom) {
  const p = await lire(nom + '-poils').catch(() => null);
  if (p) for (const [k, n] of Object.entries(p.j.brins)) {
   const [v, i] = ruban(n.pas), g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(v, 2)); g.setIndex(i); const b = new T.InstancedInterleavedBuffer(p[k], 21); let o = 0; for (const [a, t] of [['p0', 3], ['p1', 3], ['p2', 3], ['p3', 3], ['nr', 3], ['g', 4], ['h', 2]]) { g.setAttribute(a, new T.InterleavedBufferAttribute(b, t, o)); o += t; } g.boundingSphere = new T.Sphere(V3(), 60); g.instanceCount = p[k].length / 21;
-  const q = C.poils[k.replace('2', '')], u = val({uTeinte: V3(...q.teinte), uPointe: V3(...q.pointe), uBrille: q.brille, uEpais: q.epais, uGros: q.gros || 2.1, uRacine: q.racine}); ajoute(scene, g, mat(BRIN, u, {side: T.DoubleSide}), 2); if (k !== 'cils') ajoute(ombres, g, mat(OMBREBRIN, u, {side: T.DoubleSide}));
+  const q = C.poils[k.replace('2', '')], u = val({uTeinte: V3(...q.teinte), uPointe: V3(...q.pointe), uBrille: q.brille, uEpais: q.epais, uGros: q.gros || 2.1, uRas: k === 'barbe' ? 1 : 0, uRacine: q.racine}); ajoute(scene, g, mat(BRIN, u, {side: T.DoubleSide}), 2); if (k !== 'cils') ajoute(ombres, g, mat(OMBREBRIN, u, {side: T.DoubleSide}));
  }
  const m = await lire(nom + '-maillot').catch(() => null);
  if (m) { const ma = await image('maille.png'), g = geo(m.ind, {position: m.pos, normal: m.nor, tangente: m.tan, uv: m.uv, libre: m.libre, cuit: m.cuit}); ajoute(scene, g, mat(TISSU, val({uMaille: ma, uFond: V3(...C.tissu), uCol: V3(...C.col)}), {side: T.DoubleSide})); ajoute(ombres, g, mat(OMBRE, {}, {side: T.DoubleSide})); }

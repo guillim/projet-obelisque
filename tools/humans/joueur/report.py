@@ -33,7 +33,7 @@ if __name__=='__main__':
         I,w=raster(F['V'],TV[M==m],taille);p=porte(I,w,T2[M==m],x2);q=porte(I,w,T2[M==m],nx);v=I>=0
         d,f=kd.query(p[v],k=6,workers=-1);ok=(q[v][:,None]*SN[f]).sum(-1)>-.1;g=np.where(ok,1/(d**2+1e-5),1e-9);g/=g.sum(1,keepdims=True)
         for n_,chem in enumerate(sys.argv[2:]):
-            im=lin(np.asarray(Image.open(chem).convert('RGB'))/255.).astype(np.float32);px=np.clip(U[f]*[2048,-2048]+[0,2048]-.5,0,2046.99);i0=px.astype(int);fr=(px-i0)[...,None] if 0 else px-i0
+            im=lin(np.asarray(Image.open(chem).convert('RGB'))/255.).astype(np.float32);px=np.clip(U[f]*[2048,-2048]+[0,2048]-.5,0,2046.99);i0=px.astype(int);fr=px-i0
             g_=lambda a,b_:im[i0[...,1]+b_,i0[...,0]+a];c=(g_(0,0)*(1-fr[...,:1])+g_(1,0)*fr[...,:1])*(1-fr[...,1:])+(g_(0,1)*(1-fr[...,:1])+g_(1,1)*fr[...,:1])*fr[...,1:]
             o=np.zeros((taille,taille,3),np.float32);o[v]=(c*g[...,None]).sum(1);out[f'p{n_}m{m}']=comble(o,v)
     np.savez(f'{nom}-peaux.npz',**out)

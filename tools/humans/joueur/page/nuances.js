@@ -85,8 +85,8 @@ const COURBE = /* glsl */ `
 in vec2 position;in vec3 p0,p1,p2,p3,nr;in vec4 g;in vec2 h;
 vec3 lieu(float t){float s=1.-t;vec3 p=s*s*s*p0+3.*s*s*t*p1+3.*s*t*t*p2+t*t*t*p3;if(g.y>0.){vec3 a=normalize(p3-p0+1e-5),b=normalize(cross(a,abs(a.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),c=cross(a,b);float w=t*g.z*6.2831853+g.w*40.;p+=(b*cos(w)+c*sin(w)-b*cos(g.w*40.)-c*sin(g.w*40.))*g.y*smoothstep(0.,.25,t);}return p;}`;
 export const BRIN = {s: COURBE + /* glsl */ `
-uniform mat4 projectionMatrix,viewMatrix;uniform vec3 uCam;uniform float uPixel,uEpais,uGros;out vec3 vP,vT,vN;out vec4 vD;out float vX;
-void main(){float t=position.x;vec3 p=lieu(t),q=lieu(min(t+.02,1.)),o=lieu(max(t-.02,0.));vec3 T=normalize(q-o+1e-6),V=uCam-p;float d=length(V);vec3 S=normalize(cross(T,V)+1e-6);float r=g.x*uGros*mix(1.,uEpais,t),px=uPixel*d,w=max(r,px*.36);if(fract(g.w*13.37)>r/w+.02)w=0.;
+uniform mat4 projectionMatrix,viewMatrix;uniform vec3 uCam;uniform float uPixel,uEpais,uGros,uRas;out vec3 vP,vT,vN;out vec4 vD;out float vX;
+void main(){float t=position.x;vec3 p=lieu(t),q=lieu(min(t+.02,1.)),o=lieu(max(t-.02,0.));vec3 T=normalize(q-o+1e-6),V=uCam-p;float d=length(V);vec3 S=normalize(cross(T,V)+1e-6);float r=g.x*uGros*mix(1.,uEpais,t),px=uPixel*d,w=max(r,px*.27);if(fract(g.w*13.37)>(r/w+.02)*mix(1.,.12+.88*smoothstep(.05,.6,dot(nr,V)/d),uRas))w=0.;
  p+=S*position.y*w;vP=p;vT=T;vN=nr;vX=position.y;vD=vec4(t,0.,g.w,h.x);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, f: TRONC + /* glsl */ `
 in vec3 vP,vT,vN;in vec4 vD;in float vX;out vec4 oC;uniform vec3 uTeinte,uPointe;uniform float uBrille,uRacine;
 void main(){float e=fract(vD.z*57.31);
@@ -100,10 +100,10 @@ void main(){float e=fract(vD.z*57.31);
 export const TISSU = {s: TETE_S, f: TRONC + /* glsl */ `
 in vec3 vP,vN,vT,vL,vC;in vec2 vU;out vec4 oC;uniform sampler2D uMaille;uniform vec3 uFond,uCol;
 void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);if(!gl_FrontFacing)N=-N;vec3 T=normalize(vT-N*dot(vT,N)),B=cross(N,T),L=uSol;
- float col=step(.5,vC.y),co=vU.x*28.6;vec4 m=texture(uMaille,vU/1.2);vec2 fw=fwidth(vU)*8.;float net=1.-smoothstep(.12,.42,max(fw.x,fw.y));m=mix(vec4(.5,.5,.55,1.),m,net);vec2 g=(m.xy*2.-1.)*.8;if(col>.5){float fi=1.-smoothstep(.5,1.6,fwidth(co));g=vec2(-sin(co)*.55*fi,0.);m.z=mix(.65,.5+.5*cos(co),fi);}vec3 n=normalize(N+T*g.x+B*g.y);
- vec3 c=mix(uFond,uCol,col)*(.80+.28*m.z);float s=ombre(vP+N*.06,.10,.002,10),nl=dot(n,L),ao=vC.x,nv=clamp(dot(n,V),.03,1.);
+ float col=step(.5,vC.y),co=vU.x*28.6;vec4 m=texture(uMaille,vU/1.2);vec2 fw=fwidth(vU)*8.;float net=1.-smoothstep(.13,.44,max(fw.x,fw.y));m=mix(vec4(.5,.5,.55,1.),m,net);vec2 g=(m.xy*2.-1.)*1.15;float cs=fwidth(vC.z)+1e-4,co2=exp(-pow(vC.z/max(.07,cs),2.)),pi=(smoothstep(.10,.14,vC.z)*smoothstep(.30,.24,vC.z));m.z-=co2*.9*min(1.,.07/cs)+pi*.35*step(.45,fract((vU.x+vU.y)*3.2))*(1.-smoothstep(.02,.1,cs));if(col>.5){float fi=1.-smoothstep(.5,1.6,fwidth(co));g=vec2(-sin(co)*.55*fi,0.);m.z=mix(.65,.5+.5*cos(co),fi);}vec3 n=normalize(N+T*g.x+B*g.y);
+ vec3 c=mix(uFond,uCol,col)*(.74+.36*m.z);float s=ombre(vP+N*.06,.10,.002,10),nl=dot(n,L),ao=vC.x,nv=clamp(dot(n,V),.03,1.);
  vec3 o=c*(uSolC*clamp((nl+.12)/1.12,0.,1.)*s*.96+ciel(normalize(mix(n,vL,.4)))*ao);
- vec3 H=normalize(L+V);o+=uSolC*s*clamp(nl,0.,1.)*(ggx(clamp(dot(n,H),0.,1.),.30)*.035*.5+pow(1.-clamp(dot(n,H),0.,1.),2.)*.05*(c+.04));o+=reflet(reflect(-V,n),.6)*ao*(.035+.35*pow(1.-nv,4.))*.55*(c*.6+.4)*(.5+.5*m.z);
+ vec3 H=normalize(L+V);o+=uSolC*s*clamp(nl,0.,1.)*(ggx(clamp(dot(n,H),0.,1.),.55)*.03*.5+pow(1.-clamp(dot(n,H),0.,1.),2.)*.05*(c+.04));o+=reflet(reflect(-V,n),.6)*ao*(.02+.18*pow(1.-nv,4.))*.5*(c*.6+.4)*(.5+.5*m.z);
  oC=vec4(ton(o),1.);}`};
 export const FOND = {s: /* glsl */ `
 in vec3 position;uniform mat4 projectionMatrix,viewMatrix;out vec3 vD;void main(){vD=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}`, f: TRONC + /* glsl */ `

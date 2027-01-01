@@ -13263,3 +13263,13 @@ Réglages principaux et leur effet :
 - **Ballon** (`match/ballon.ts`) : 720 triangles, trois objets, aucun programme lié de plus (essai avec cas témoin). Deux matières essayées en liaient deux : voir `docs/domaines/jeu/match.md`.
 - **Jugé sur captures** (rendu logiciel, sonde hors dépôt, arbre assemblé avec la simulation et les corps en cours) à 26 m et à 5 m : tacle recouché en arrière (il se lisait « assis »), plongeon étiré plus tôt, traînée adoucie et fondue sur ses bords, puis affaiblie (`ECLAT` 0,12 : à 0,42 elle se lisait comme un rayon) (bande verte à bout carré au premier essai).
 - **Pour l'assemblage** : `corps.ts` doit donner `footV: 1` aux joueurs, sinon pas d'inclinaison de virage ; la simulation frappe la tête au même pas que le début du geste (0,12 à 0,15 s plus tard serait juste) ; un joueur qui attend ballon en main sans geste a les bras ballants, `capte` tenu à sa fin les placerait ; à la volée le ballon reste à 1,15 m jusqu'au contact, il devrait descendre vers 0,66 m.
+
+## 2027-01-01 — T1402 : têtes de joueurs pour les plans rapprochés, maquette hors du jeu
+
+- **Fait** : deux têtes inventées, peau 4096 (visage) et 2048 (arrière), un ruban par brin, maillot à col en côtes, page Three.js autonome. Outils : `tools/humans/joueur/`. Rien n'est branché dans le jeu.
+- **Retour du propriétaire sur l'étape 2** : peau validée ; cheveux, sourcils et cou refusés. Cause trouvée en dessinant la densité sur la tête nue : le filtre de l'oreille prenait un carré, l'arrière du crâne était exclu, la tempe n'avait pas de retrait, la barbe débordait sous l'oreille.
+- **Refait** : ovale du pavillon, retrait de la tempe, patte fondue dans la barbe, nuque en biais, dégradé, épi, sourcils plus courts et couchés, barbe éteinte sous la mâchoire. La teinte de la peau (front, joue, nez, paupière) est restée la même : écart moyen de 0,5 à 1,3 sur 255.
+- **Mesuré** (rendu logiciel, 2532 × 1170) : 17 appels, 8 programmes, 12 textures, 3,09 M (`a`) et 3,10 M (`b`) de triangles par image, passe d'ombre comprise ; peau 112 272 triangles. Géométrie compressée par gzip : 11,5 et 14,3 Mo par tête, maillot compris.
+- **Calculé** : 224 Mo de textures par tête sans compression, 25 Mo en ASTC 6×6. Le palier de jeu reste à faire.
+- **Non vérifié** : temps par image sur un vrai processeur graphique, iPhone, expressions, mouvement. Maillot : tissu froissé à la taille, visible à 2 m ; jour derrière le col de la tête claire.
+- **Sources à l'essai, hors du dépôt** : peaux CC0 de MakeHuman (« skins02 » et « system assets »).
