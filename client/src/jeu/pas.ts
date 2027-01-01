@@ -62,6 +62,7 @@ import { touchesActions, pasActions } from './actions';
 import { stepPassage } from './passage';
 import { skiTient } from './descente';
 import { courir } from './sprint';
+import { devie } from './bousculade';
 import { enManege } from './foire';
 import { surMesJambes } from './jambes';
 import { enNoel } from '../decor/noel';
@@ -239,7 +240,8 @@ export function step(): void {
     const x0 = walker.x, y0 = walker.y;
     // T1253 : à skis, c'est la descente qui me pose (jeu/descente-vue.ts), sans les collisions du marcheur ; T1284 : sur l'Arc aussi (jeu/arc-vue.ts)
     if (!skiTient() && !arcTient()) {
-    stepPied(meBody, grimpe, dx, dy, courir(marche(), dx, dy, !conduit && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly)), allCarStates, world.props, pied, DT);
+    const allure = courir(marche(), dx, dy, !conduit && !etreint && !siege.actif && !roule && !grimpe && slow === 1 && !enNoel() && !flying(meBody.fly));
+    stepPied(meBody, grimpe, devie.x, devie.y, allure, allCarStates, world.props, pied, DT);
     if (siege.tient || roule) pied.percute();
     if (roule && maTrott.e !== M_MONTE && !(maTrott.genre && maTrott.e === M_DESCEND)) pied.repousse();
     pasPied(x0, y0, roule ? maTrott.rel : null);
