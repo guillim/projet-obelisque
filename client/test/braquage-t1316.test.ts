@@ -6,9 +6,11 @@ import * as THREE from 'three';
 import { BRAQUE, BRAQUE_LISSE, BRAQUE_NORMALE, BRAQUE_SOMMET, braquageVu, chiffrer, FOURCHE, PIECE_DIRECTION } from '../src/braquage';
 import { buildFleet, buildModel, PIECE_ROUE } from '../src/cars';
 import { buildF1 } from '../src/cars-f1';
-import { buildMoto } from '../src/cars-moto';
+import { buildMoto, buildPilote } from '../src/cars-moto';
+import { MOTO_CAR } from '../../shared/car';
 import { courir } from './gp-banc';
 import rendu from '../src/jeu/rendu.ts?raw';
+import autos from '../src/cars.ts?raw';
 
 const ctx2d = () => new Proxy({ createImageData: (w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), createRadialGradient: () => ({ addColorStop() {} }) } as any, { get: (o: any, k: string) => o[k] ?? (() => undefined), set: () => true });
 (globalThis as any).document ??= { createElement: () => ({ width: 0, height: 0, style: {}, getContext: ctx2d, addEventListener() {} }) };
@@ -59,8 +61,31 @@ it('borne : le pneu de la monoplace ne coupe ni aileron, ni caisse, ni suspensio
   for (const a of [b / 3, b / 2, b * 0.75, b]) for (const s of [1, -1]) expect(coupe(f, pf, a * s, 0.2), `monoplace ${a * s}`).toBe(0);
   // témoin : l'angle de la simulation à l'arrêt les coupe
   expect(coupe(f, pf, 0.62, 0.2) + coupe(f, pf, -0.62, 0.2)).toBeGreaterThan(0);
-  for (const k of [0, 1]) { const g = buildModel(k as 0 | 1), p = points([g.paint], autour(g)); expect(p.length).toBeGreaterThan(300); for (const s of [1, -1]) expect(coupe(g, p, BRAQUE[k].max * s, g.spec.wr * 0.72), `modèle ${k}`).toBe(0); }
+  // à l'arrêt, manche à fond, une voiture ordinaire braque autant que sa simulation (35,5°), jamais plus
+  for (const k of [0, 1]) { const fond = braquageVu(k, 0.62); expect(fond * DEG).toBeGreaterThan(35); expect(fond).toBeLessThanOrEqual(0.62); const g = buildModel(k as 0 | 1), p = points([g.paint], autour(g)); expect(p.length).toBeGreaterThan(300); for (const s of [1, -1]) for (const t of [0.25, 0.5, 0.75, 1]) expect(coupe(g, p, fond * t * s, g.spec.wr * 0.72), `modèle ${k}`).toBe(0); }
 }, 30000);
+
+/** Angle où un gant du pilote entre dans la tôle de la moto, en braquant de `sens` ; pas de 0,01 rad. */
+function gant(sens: number): number {
+  const g = buildMoto().paint, q = buildPilote().geo, lire = (b: THREE.BufferGeometry, garde: (x: number, y: number) => boolean) => { const p = b.attributes.position, a = b.attributes.aPiece, o: THREE.Vector3[][] = [], n = b.index?.count ?? p.count;
+    for (let i = 0; i < n; i += 3) { const I = [0, 1, 2].map(k => b.index?.getX(i + k) ?? i + k); if (I.every(j => garde(a.getX(j), a.getY(j)))) o.push(I.map(j => new V().fromBufferAttribute(p, j))); } return o; };
+  const tole = lire(g, x => x === 0).filter(t => t.some(v => v.x > 0 && v.y > 0.6)), mains = lire(q, (x, y) => x === PIECE_DIRECTION && y === 1).flat(); expect(tole.length).toBeGreaterThan(100); expect(mains.length).toBeGreaterThan(100);
+  const ou = (v: THREE.Vector3, a: number) => v.clone().sub(axeO).applyAxisAngle(axeU, a * sens).add(axeO), ray = new THREE.Ray(), h = new V();
+  for (let a = 0.01; a < 0.6; a += 0.01) for (const v of mains) { const p = ou(v, a - 0.01), d = ou(v, a).sub(p), l = d.length(); ray.set(p, d.normalize()); if (tole.some(t => ray.intersectTriangle(t[0], t[1], t[2], false, h) && h.distanceTo(p) <= l)) return a; }
+  return 0.6;
+}
+it('borne de la moto : le gant du pilote arrive au réservoir juste après la butée', () => {
+  // à fond à l'arrêt, le plus grand braquage simulé (shared/car.ts)
+  const fond = braquageVu(3, MOTO_CAR.steerMax);
+  for (const s of [1, -1]) { const a = gant(s); console.log(`gant : ${a.toFixed(2)} rad, butée ${fond.toFixed(3)}`); expect(a).toBeGreaterThan(fond); expect(a).toBeLessThan(fond + 0.05); }
+}, 30000);
+
+it('une voiture validée avant d\'avoir été placée garde des roues dessinables', () => {
+  for (const k of [0, 2, 3]) { const b = banc(k), fini = () => b.visibles().every(im => (im.instanceMatrix.array as Float32Array).slice(0, im.count * 16).every(Number.isFinite));
+    b.f.commit(1 / 60); b.voir(); expect(b.roue(), `modèle ${k}`).toBeTruthy(); expect(fini(), `modèle ${k}`).toBe(true); b.tenir(0.3); b.voir(); expect(fini()).toBe(true); expect(b.angle()).toBeCloseTo(braquageVu(k, 0.3), 1); }
+  // placée pour la première fois : ses roues sont d'emblée au bon angle
+  const b = banc(2); b.f.set(0, 0, 0, 0, 0.2); b.f.commit(1 / 60); b.voir(); expect(b.angle()).toBeCloseTo(braquageVu(2, 0.2), 6);
+});
 
 it('lissé : un à-coup du réseau ou du manche se fond, aussi loin que tombe l\'image', () => {
   const b = banc(2); b.tenir(0); b.voir(); let p = b.angle(), pire = 0; const but = braquageVu(2, 0.2);
@@ -90,13 +115,15 @@ it('moto : roue, fourche, garde-boue, étriers et guidon tournent ensemble ; bé
     const an = b.cuit(), P = pied.clone().sub(axeO).applyAxisAngle(axeU, an).add(axeO).applyMatrix4(caisse), d = P.distanceTo(new V(0, 0, 0).applyMatrix4(m)), axe = P.sub(new V(0, 0, 0).applyMatrix4(m)).normalize().dot(new V(0, 0, 1).transformDirection(m));
     if (s === 0) droit = Math.abs(axe); else expect(Math.abs(an)).toBeGreaterThan(0.1); expect(d).toBeCloseTo(Math.hypot(0.008, 0.112), 2); expect(Math.abs(axe)).toBeCloseTo(droit, 3); }
   // écrit dans le shader avec le même axe, avant les bosses ; l'angle se lit dans la partie fractionnaire de l'état du pare-brise, qui reste lisible
-  expect(BRAQUE_NORMALE).toContain(FOURCHE.u[1].toFixed(5)); expect(BRAQUE_SOMMET).toContain('transformed'); for (const e of [0, 1, 2, 3]) for (const s of [0.48, -0.48]) expect(Math.round(e + chiffrer(s)) + 0).toBe(e);
+  expect(autos).toContain('abs( aPiece.x ) < 0.5 && aPiece.y > 0.5');
+  expect(BRAQUE_NORMALE).toContain(FOURCHE.u[1].toFixed(5)); expect(BRAQUE_SOMMET).toContain('transformed'); for (const e of [0, 1, 2, 3]) for (const s of [0.62, -0.62]) expect(Math.round(e + chiffrer(s)) + 0).toBe(e);
 });
 
 it('loin, la roue cuite braque comme la roue séparée : rien ne saute au changement de niveau', () => {
   for (const k of [0, 1, 2, 3]) { const b = banc(k); b.tenir(0.3); const vu = braquageVu(k, 0.3); let avant = NaN; const niveaux = new Set<number>();
-    for (let d = 6; d < 60; d += 0.2) { b.voir(d); const a = b.roue() && k === 3 ? b.cuit() : b.angle(); niveaux.add(b.f.lod(0)); if (!Number.isNaN(avant)) expect(Math.abs(a - avant), `modèle ${k} à ${d} m`).toBeLessThan(0.0025); expect(Math.abs(a - vu)).toBeLessThan(0.0025); avant = a; }
-    expect(niveaux.size).toBeGreaterThan(1); }
+    for (let d = 6; d < 90; d += 0.2) { b.voir(d); const a = b.roue() && k === 3 ? b.cuit() : b.angle(); niveaux.add(b.f.lod(0)); if (!Number.isNaN(avant)) expect(Math.abs(a - avant), `modèle ${k} à ${d} m`).toBeLessThan(0.0025); expect(Math.abs(a - vu)).toBeLessThan(0.0025); avant = a; }
+    // détaillé (3), proche, intermédiaire et lointain ont tous été vus : tous les seuils sont passés
+    expect([...niveaux].sort(), `modèle ${k}`).toEqual([0, 1, 2, 3]); }
   // ce que porte une roue cuite : où elle tourne (`placeRoue`), lu comme dans le shader
   for (const g of [buildModel(0), buildModel(1), buildF1()]) { const p = g.far.attributes.aPiece; let n = 0; for (let i = 0; i < p.count; i++) if (p.getX(i) === PIECE_ROUE) { n++; const y = p.getY(i); expect((y - Math.floor(y)) * 10).toBeCloseTo(g.spec.axF, 2); expect(Math.floor(y) / 100).toBeCloseTo(g.spec.wz, 2); } expect(n).toBeGreaterThan(50); }
 });

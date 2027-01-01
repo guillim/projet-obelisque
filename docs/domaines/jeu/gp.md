@@ -49,6 +49,6 @@ One line per test; what each proves in full: `histoire/gp.md`, "Checks".
 - `npx vitest run test/gp-cabine.test.mjs` (T759: the walk from the square to the cabin's door and back with the real zone engine and the real areas and solids; ENTRER's zone reached only at the door; the cabin solid while its place is open, gone with it, walked through without its solid)
 - `npx vitest run test/gp-public.test.ts` (T737b: who stands where, behind the barriers and clear of solids and of the cabin's door, one mesh, hidden outside the race; the cabin's place closes around the player only to be rebuilt; T759: the two flag wavers: before the gantry, clear of solids; pole in the hand and arm at the shoulder at every step, no jump at start, stop or restart, cloth above the cars) …
 - `gp-pilotes.test.ts` (B1133), `gp-absents.test.ts` (B1140), `gp-record.test.ts` (T765), `t761.test.ts` (the return card, every exit), `t702-anneau.test.mjs`.
+- `grille-t1316.test.ts`: on the grid my wheels follow the stick, the car does not move, nothing is left after green.
 
 History, measurements and replaced versions: `histoire/gp.md` (search it, do not read it whole).
-- `grille-t1316.test.ts`: on the grid my wheels follow the stick, the car does not move, nothing is left after green.

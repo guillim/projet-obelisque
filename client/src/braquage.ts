@@ -1,9 +1,11 @@
 // T1316 — braquage dessiné : une seule loi, pour ma voiture, les concurrents du Grand Prix, les autres joueurs et la circulation.
 // La simulation (shared/car.ts) braque d'autant moins qu'on va vite : 12° à fond à 30 m/s, 3 à 5° pour un geste ordinaire, que
-// l'œil ne lit pas derrière la voiture. Ce qui se dessine part plus vite (`gain`) et s'arrête en douceur sous `max`, l'angle où
-// le pneu toucherait la voiture, mesuré sur les géométries par test/braquage-t1316.test.ts. Affichage seul : rien ne revient à la simulation.
-// Par modèle : SUV, citadine, monoplace (ses bras de suspension touchent le flanc du pneu vers 0,45), moto (guidon contre la bulle).
-export const BRAQUE = [{ gain: 1.25, max: 0.48 }, { gain: 1.25, max: 0.48 }, { gain: 2.4, max: 0.4 }, { gain: 1.2, max: 0.3 }];
+// l'œil ne lit pas derrière la voiture. Ce qui se dessine part plus vite (`gain`) et s'arrête en douceur sous `max`, jamais atteint.
+// Affichage seul : rien ne revient à la simulation. Butées mesurées sur les géométries par test/braquage-t1316.test.ts, par modèle :
+// - SUV, citadine : le pneu ne touche pas la tôle ; à l'arrêt, manche à fond, 35,5° comme la simulation, pas plus ;
+// - monoplace : ses bras de suspension touchent le flanc du pneu vers 0,45 ;
+// - moto : le gant du pilote arrive au réservoir vers 0,36 ; à fond à l'arrêt elle braque de 0,335, 19,2°.
+export const BRAQUE = [{ gain: 1.25, max: 0.87 }, { gain: 1.25, max: 0.87 }, { gain: 2.4, max: 0.4 }, { gain: 1.2, max: 0.36 }];
 export const braquageVu = (modele: number, s: number): number => { const b = BRAQUE[modele]; return b.max * Math.tanh(b.gain * s / b.max); };
 /** Lissage du braquage dessiné (1/s) : les pas du réseau et du manche s'y fondent, sans retard qui se voie. */
 export const BRAQUE_LISSE = 16;

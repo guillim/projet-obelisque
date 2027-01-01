@@ -19,14 +19,14 @@ The special vehicles and the loop-the-loop. The car model, drift and roll they s
 - **Loop camera and HUD:** the camera eases to a three-quarter view, slides from one loop to the next, then back; heading north it stands further aside for the first loop (the statue pavilion would hide it). The speed shown inside is the one along the track. A pill (`hudLooping`) says red or green on the approach, for every vehicle.
 - **Snowmobile (25 Dec, Paul):** its track grips, so 50 km/h are enough (`LOOP_V_SCOOTER`; `Tour.g` is the gravity it feels, scaled so that this speed just holds); it is drawn on the loop with its rider (`vueS`, `jeu/noel.ts`).
 - **A car in the loop** is overhead (`CarState.z`, `docs/domaines/voitures/contacts.md`), stays dark at night, and its baked shade fades with height (`docs/domaines/voitures/ombres.md`).
-- **Front wheels drawn (T1316, `client/src/braquage.ts`; owner, 1 Jan):** one law for every car, `braquageVu(model, steer)`: starts at `gain` times the simulated steer and levels off under `max`, smoothed in `fleet.commit` (`BRAQUE_LISSE`). Display only. Race car 2.4 and 0.40 rad: the tyre meets a suspension arm at 0.45. Ordinary cars 1.25 and 0.48 rad, motorbike 1.2 and 0.30.
-- **Motorbike steering:** fork, front mudguard, front calipers, bars and the rider's hands and forearms carry `PIECE_DIRECTION` in `aPiece` and turn in the vertex shader about the fork line (`FOURCHE`), like the separate wheel. A new part that steers is built between `direction(true)` and `direction(false)`. The angle travels as the fraction of `aVitre.x`, whose integer stays the windscreen state: never compare it without rounding or a threshold at .5.
+- **Front wheels drawn (T1316, `client/src/braquage.ts`; owner, 1 Jan):** one law for **every** car, traffic and ordinary cars included, `braquageVu(model, steer)`: starts at `gain` times the simulated steer and levels off under `max`, never reached; smoothed in `fleet.commit` (`BRAQUE_LISSE`). Display only. Full stick, before → after, stopped: ordinary car 35.5° → 35.5°, race car 35.5° → 22.9°, motorbike 28.6° → 19.2°; at 30 m/s: 9.5° → 11.7°, 11.8° → 19.4°, 5.7° → 6.6°. What bounds each: race car, the tyre meets a suspension arm at 0.45 rad; motorbike, the rider's glove meets the tank at 0.36; ordinary car, nothing it meets, only the simulated angle.
+- **Motorbike steering:** fork, front mudguard, front calipers, bars and the rider's hands and forearms carry `PIECE_DIRECTION` in `aPiece` and turn in the vertex shader about the fork line (`FOURCHE`), like the separate wheel. A new part that steers is built between `direction(true)` and `direction(false)`. The angle travels as the fraction of `aVitre.x`, whose integer stays the windscreen state: never compare it without rounding or a threshold at .5. `PIECE_DIRECTION` vertices are (−1, 1) in `aPiece`, the DRS flap's (0, 1): a test on `aPiece.y` must bound `aPiece.x` on both sides.
 
 ## Limits
 
 - The double loop, race motorbike, wheelie, T170/PR #275 livery and the snowmobile on the loop were never verified on a real device.
 - The motorbike's side stand costs one draw call while the parked bike is on screen; 20 triangles more per drawn number than the old 75.
-- The motorbike's cast shadow keeps the fork and bars straight (the shadow pass does not run the steering shader); its lean still follows the simulated steer.
+- The shadow pass does not run the steering shader: the cast shadow keeps the motorbike's fork and bars straight, and the baked front wheels of the mid and far cars too. The motorbike's lean still follows the simulated steer.
 
 ## Files
 
@@ -42,6 +42,6 @@ One line per test; what each proves in full: `histoire/bolides.md`, "Checks".
 - `node test/f1.mjs` (race car sheets and performance)
 - `node test/moto.mjs` (real touch buttons: wheelie from a standstill, comes down alone, stoppie, released, held to a stop without reversing, no jump of the angle, turn, side stand; pictures `qa/moto-*.jpg`; 9 checks), `cabre.test.ts` in vitest (thresholds, dosing, no wheelie while rolling, drift kept in turns) and `moto-livree.test.ts` in vitest (T170) …
 - `node test/looping.mjs` (motorbike driven; both loops passed both ways above the minimum speed, crash below, roll-back at walking pace, no exit inside; pictures `qa/looping-*.jpg`; 12 checks) and `looping.test.ts` in vitest (threshold for the three tunings, both ways, continuous path, approach tolerance, free place, narrow bike)
+- `braquage-t1316.test.ts` (F1 angle at speed, bounds taken from the geometry, smoothing, a car committed before it is placed, rivals, motorbike fork with its wheel, same angle across every detail level up to 90 m)
 
 History, measurements and replaced versions: `histoire/bolides.md` (search it, do not read it whole).
-- `braquage-t1316.test.ts`: F1 angle at speed, bounds taken from the geometry, smoothing, rivals, motorbike fork with its wheel, same angle across every detail level.

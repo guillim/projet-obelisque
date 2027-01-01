@@ -567,13 +567,13 @@ export function wheelGeo(s: Spec, model: number, lv: 0 | 1): THREE.BufferGeometr
 export const PIECE_ROUE = 5;
 export function bakeWheels(f: Buf, wl: THREE.BufferGeometry, s: Spec) {
   const P = wl.attributes.position, N = wl.attributes.normal, C = wl.attributes.color, srgb = (k: number) => new THREE.Color(C.getX(k), C.getY(k), C.getZ(k)).getHex();   // getHex convertit déjà du linéaire en sRGB
-  const piece = f.piece, place = placeRoue(s.axF, s.wz); f.bord = () => place;   // T1316 : où tourne la roue avant
+  const piece = f.piece, bord = f.bord, place = placeRoue(s.axF, s.wz); f.bord = () => place;   // T1316 : où tourne la roue avant
   for (const ax of [s.axF, s.axR]) for (let k = 0; k < P.count; k += 3) {
     f.piece = ax === s.axF ? PIECE_ROUE : PIECE_ROUE + 1;
     for (const q of [0, 1, 2]) f.v([P.getX(k + q) + ax, P.getY(k + q) + s.wr, P.getZ(k + q) + s.wz], [N.getX(k + q), N.getY(k + q), N.getZ(k + q)], srgb(k + q));
     for (const q of [0, 2, 1]) f.v([P.getX(k + q) + ax, P.getY(k + q) + s.wr, -(P.getZ(k + q) + s.wz)], [N.getX(k + q), N.getY(k + q), -N.getZ(k + q)], srgb(k + q));
   }
-  f.piece = piece; f.bord = null;
+  f.piece = piece; f.bord = bord;
 }
 
 // ---------- Assemblage d'un modèle ----------
@@ -864,10 +864,11 @@ const BOSSE_SOMMET = `
   if ( aPiece.x > 0.5 && aPiece.x < 1.5 && ( aBosse2.z > 2.5 || abs( aBosse2.z - 2.0 + bL ) < 0.5 ) ) transformed = vec3( 0.0, 0.5, 0.0 );
  }`;
 // Volet du DRS (T759) : une monoplace qui l'ouvre porte −1 (ouvert) à 0 (fermé) à la place de ses rétroviseurs partis ; elle n'a pas de
-// dégâts en course. Le volet se couche de 34° autour de son bord arrière, l'air passe dessous.
+// dégâts en course. Le volet se couche de 34° autour de son bord arrière, l'air passe dessous. Ses sommets ont aPiece = (0, 1) ;
+// ceux de la direction de la moto (-1, 1) ne sont pas un volet (T1316).
 export const VOLET_AXE = [-2.36, 1];
 const VOLET_SOMMET = `
- if ( aBosse2.z < 0.0 && aPiece.x < 0.5 && aPiece.y > 0.5 ) {
+ if ( aBosse2.z < 0.0 && abs( aPiece.x ) < 0.5 && aPiece.y > 0.5 ) {
   float vA = - 0.6 * aBosse2.z; vec2 vO = vec2( ${VOLET_AXE[0].toFixed(2)}, ${VOLET_AXE[1].toFixed(2)} ), vD = transformed.xy - vO;
   transformed.xy = vO + vec2( cos( vA ) * vD.x - sin( vA ) * vD.y, sin( vA ) * vD.x + cos( vA ) * vD.y );
  }`;
@@ -1036,7 +1037,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
   halos.frustumCulled = false; scene.add(halos); hg.setDrawRange(0, Math.min(n, stillFrom) * 4);   // pas de feux pour les voitures garées (les dernières de la flotte)
   const LAMP = [{ hx: 2.29, hy: 0.83, hz: 0.72, tx: -2.3, ty: 1.05, tz: 0.74, av: 1 }, { hx: 1.95, hy: 0.7, hz: 0.62, tx: -1.97, ty: 0.88, tz: 0.7, av: 1 }, { hx: 2.3, hy: 0.36, hz: 0.6, tx: -2.4, ty: 0.325, tz: 0.02, av: 0 }, { hx: 0, hy: 0.4, hz: 0, tx: -1.08, ty: 1.115, tz: 0.02, av: 0 }];   // av : feux avant (aucun sur la monoplace ni la moto)
 
-  const st = Array.from({ length: n }, () => ({ porte: false, leger: false, hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, vu: NaN, est: true, roll: 0, pitch: 0, spin: 0, spinAr: 0, pat: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, or: 0, qui: 0, roue: -1, cab: 0, ech: 1 }));
+  const st = Array.from({ length: n }, () => ({ porte: false, leger: false, hd: false, lod: 0, x: 0, y: 0, h: 0, vf: 0, px: NaN, py: 0, steer: 0, vu: 0, est: true, roll: 0, pitch: 0, spin: 0, spinAr: 0, pat: 0, prevVf: 0, prevH: NaN, brake: 0, hold: 0, steerEst: 0, gc: null as number[] | null, hid: false, z: 0, rx: 0, rz: 0, cx: 0, cz: 0, ton: false, suie: 0, m: 0, casse: new Float32Array(12), plat: [false, false, false, false], fauss: 0, oz: 0, op: 0, ol: 0, oz0: 0, or: 0, qui: 0, roue: -1, cab: 0, ech: 1 }));
   const col = new THREE.Color(), brakeCol = new THREE.Color(4, 4, 4), off = new THREE.Color(1, 1, 1), veille = new THREE.Color().setScalar(PHARES.feuVeille);
   const m4 = new THREE.Matrix4(), base = new THREE.Matrix4(), solM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), eb = new THREE.Euler(0, 0, 0, 'ZYX'), up = new THREE.Vector3(0, 1, 0), axeZ = new THREE.Vector3(0, 0, 1), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 3.2), pv = new THREE.Matrix4(), order: { i: number; d: number; r: number; vue: boolean }[] = [];
@@ -1157,7 +1158,7 @@ export function buildFleet(scene: THREE.Scene, models: number[], colors: number[
 
   return {
     lod: i => st[i].hd ? 3 : st[i].hid ? -1 : st[i].lod, suivie(i) { suivie = i; }, centre(x, y, recul) { pivotX = x; pivotY = y; pivotRecul = recul; }, figees(on) { figees = on; },
-    set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; if (Number.isNaN(c.vu)) c.vu = braquageVu(models[i], c.steer); },
+    set(i, x, y, h, steer, roll = 0, pitch = 0) { const c = st[i]; c.x = x; c.y = y; c.h = h; c.roll = roll; c.pitch = pitch; c.est = steer === undefined; if (steer !== undefined) c.steer = steer; if (Number.isNaN(c.px)) c.vu = braquageVu(models[i], c.steer); },
     tour(i, z, p, l, r) { const c = st[i]; c.oz = z; c.op = p; c.ol = l; c.or = r; }, conduit(i, qui) { const c = st[i]; if (c.qui === qui) return; c.qui = qui; c.casse[7] = etatEpave(c.suie, c.roue, qui); }, cabre(i, a) { st[i].cab = a; }, pilote: corps.pose,
     volet(i, k) { const c = st[i]; if (c.m === 0) c.casse[6] = 0 - k; },
     boum(i, s, suie) { const c = st[i]; c.z = s ? s.z : 0; c.rx = s ? s.rx : 0; c.rz = s ? s.rz : 0; c.cx = s ? s.cx : 0; c.cz = s ? s.cz : 0; c.ton = !!s && s.tonneau; c.suie = suie; c.casse[7] = etatEpave(suie, c.roue, c.qui); },
