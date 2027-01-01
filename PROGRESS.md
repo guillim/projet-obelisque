@@ -12646,6 +12646,7 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - **Images et temps d'image** pris avant la fusion des intérieurs de `maubeuge1` (T1301), non repris après.
 - **`havre` v30 ne se rebâtit pas à l'octet** : 2 072 508 octets contre 2 070 872 publiés (v29 : 2 072 060 contre 2 070 308, déjà avant T1296).
 - **Comparer deux images** : les nuages glissent avec l'horloge du jeu ; sans `__game.clock` fixé à la même valeur, l'avant et l'après n'ont pas la même lumière.
+
 ## T1311 : la saleté des façades à `tronchet`, `vignon` et `mathurins` (1er janvier)
 
 Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tronchet.md`, `vignon.md` et `mathurins.md`. Ici, ce qui a été appris.
@@ -12725,6 +12726,22 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1312 : la saleté des façades à `havre` et `augustin` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1312 de `docs/lieux/havre.md` et `augustin.md`. Ici, ce qui a été appris.
+
+- **Annexe d'un voisin propre** : elle ne trouve plus son atlas dans le lieu dès que celui-ci est sali, et l'embarque en entier (`havre-pepiniere`, 511 364 octets). `annexe._atlas_d_ici` reconnaît le même dessin une fois sali et s'en sert : 89 392 octets. Vaut pour tout lieu sali à annexe vers un voisin propre de même atlas.
+- **Un pan uni se choisit dans l'atlas tel qu'il sera posé** : `voisin._atlas_ici` le cherchait dans l'atlas propre, 18 triangles de la vue d'`amsterdam` lisaient ensuite la bande éclaboussée.
+- **`atlas_vide` et la saleté** : les rangs 1 206 à 1 264 (`MA.Z_PIED`) servent dès que le lieu ou un voisin copié est sali. Ne pas les ôter.
+- **Un lieu publié par `--annexes` cache les changements d'outil** : `augustin` v18 à v22 reprenaient le bâti du v17 ; le premier vrai rebâti repasse la pose du mobilier, qui ôtait 9 poteaux de passage (remis, voir plus bas).
+- **`haussmann` non rebâti** : ses vues lointaines des deux lieux lisent déjà son atlas sali ; seules leurs saillies gardent la teinte claire (45,6 % de 903 et 45,5 % de 651 triangles communs). Comparées au vrai lieu à la porte, rien ne saute à l'œil. À reprendre à son prochain bâti (B1731). `amsterdam`, `malesherbes`, `pepiniere`, `mathurins`, `tronchet` non rebâtis non plus.
+- **Essais adaptés** : `t1270-salete` prenait `havre` pour témoin propre, `lieu-raccord-avant` aussi : c'est `pepiniere` maintenant. Empreintes d'atlas ajoutées pour les deux lieux. `t402-raccord` admet que 75 des 3 400 sommets de la vue lointaine de la rue du Havre, tous au pied des murs, lisent l'ancien ton (`haussmann` non rebâti). `t715-murs` : `havre > augustin` 206 → 209 points, mêmes murs, deux bornes d'`augustin` déplacées de 0,4 m ; vérifié en croisant anciens et nouveaux paquets.
+- **Photographier à l'identique** : l'horloge figée ne vaut que par `g.render()`, pas dans la boucle du jeu.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.
+- **Passants d'`augustin` (`t996-voisins`, rouge sur GitHub)** : le rebâti change les cases libres, donc le tirage des passants (124 sur 150 bougent) ; le 103 traversait un potelet de `haussmann` (-77,11 ; 994,66) qu'`augustin` n'a jamais eu, v22 comprise. Boîte ajoutée à `catalogue.solidesVoisins`.
+- **Mobilier d'`augustin` revu pièce par pièce** : 8 potelets et 1 feu étaient ôtés (moins de 1,05 m d'un arbre ou d'un réverbère, règle T710 `degage`), dont le seul feu du passage devant la rue Pasquier. `style.passages_tenus`, lu par le seul `augustin`, les décale : tous remis. Un feu d'abord refusé par une autre règle le reste (un premier essai en ajoutait 4). Le détail est dans `augustin.md`.
+- **Une annexe qui porte une image doit porter le matériau qui la lit** : `annexe.py` ôtait ce matériau dès qu'il ressemblait à celui du lieu, au nom près de l'image. Écart moyen des murs de `malesherbes` à leur vraie image, sur 255 : 26,7 en ligne, 29,7 une fois le lieu sali. Corrigé à `augustin`, par l'outil ; quatre annexes à rebâtir (B1733).
+- **`lieu.py havre --annexes`** ne rend pas les mêmes octets que `lieu.py havre` (4 de moins, mêmes meubles et solides) : bâtir en entier avant de commiter.
 ## T1315 : les roues avant des engins tournent (1er janvier)
 
 - **Constat, lu dans le code puis vu à l'image** : aucun engin ne braquait. Un maillage d'un bloc par genre (`jeu/trottinettes.ts`), sans angle ; les scooters et motos de la place, même roulés, sont dessinés par `decor/deux-roues.ts` (`world.deuxRoue`) ; les scooters des lieux par `trottinettes.ts` (genre 5).
