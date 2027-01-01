@@ -277,13 +277,25 @@ function partVue(a: Active, g: THREE.BufferGeometry, ordre: number, transparent:
 }
 /** T1285 : les grands maillages d'un lieu à monument, rangés par secteurs autour de lui (tour.ts) ; après le mobilier, qui a reconnu ses pièces dans l'ordre du paquet. */
 function* rangerAutour(a: Active, m: Monument): Generator<void, void, void> {
+  const nes: THREE.Mesh[] = [];
   for (const o of a.mailles) {
     const g = o.geometry, h = o.userData.haut as Haut | undefined;
-    if (o instanceof THREE.InstancedMesh || !g.index || g.index.count < 3 * TOUR_MIN || o.userData.annexe || o.userData.vus || h && !h.fin || (o.material as THREE.Material).transparent || a.coupes.some(c => c.g === g)) continue;
+    if (o instanceof THREE.InstancedMesh || !g.index || g.index.count < 3 * TOUR_MIN || o.userData.annexe || o.userData.vus || h && !h.fin || (o.material as THREE.Material).transparent) continue;
+    // T1299 : ce qu'une annexe remplace part dans un maillage à lui (mêmes sommets), pour que le reste se range comme les autres
+    const k = a.coupes.findIndex(c => c.g === g);
+    if (k >= 0) { const b = boutsAPart(o, a.coupes[k].d); g.setIndex(new THREE.BufferAttribute(a.coupes[k].d.tete, 1)); a.coupes[k] = b.coupe; nes.push(b.o); a.geometries.push(b.o.geometry); }
     const t = parSecteurs(g.attributes.position.array, g.index.array as Uint16Array, m, h?.fin?.[0]), i = new THREE.BufferAttribute(t.idx, 1);
     // l'ordre du paquet tant qu'aucune image n'a choisi : jamais tout le tampon, qui porte chaque triangle plusieurs fois
     a.mobilier?.deplacer(g.index, i, t.ou); g.setDrawRange(0, g.index.count); g.setIndex(i); o.userData.secteurs = t.tour; yield;
   }
+  a.mailles.push(...nes);
+}
+/** T1299 : les bouts d'un maillage coupé, seuls dans le leur ; rien à dessiner quand une annexe les couvre tous. */
+function boutsAPart(o: THREE.Mesh, d: Decoupe): { o: THREE.Mesh; coupe: Active['coupes'][number] } {
+  const g = new THREE.BufferGeometry(), idx = d.idx.slice(d.tete.length); for (const n in o.geometry.attributes) g.setAttribute(n, o.geometry.attributes[n]);
+  g.setIndex(new THREE.BufferAttribute(idx.slice(), 1)); const b = g.boundingBox = new THREE.Box3(), P = g.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(); for (const i of idx) b.expandByPoint(v.fromBufferAttribute(P, i)); g.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
+  const q = new THREE.Mesh(g, o.material); q.name = `${o.name}-bout`; q.matrixAutoUpdate = false; q.visible = false; q.receiveShadow = o.receiveShadow; q.renderOrder = o.renderOrder; if (o.userData.portee) q.userData.portee = o.userData.portee;
+  return { o: q, coupe: { g, d: { tete: d.tete.slice(0, 0), bouts: d.bouts, idx } } };
 }
 /** T1070 : l'atlas de feuilles deux fois plus fin (tools/map/feuilles_fines.py), mêmes cases que celui des paquets, demandé une fois et partagé ;
  *  absent, le lieu garde le sien. */
