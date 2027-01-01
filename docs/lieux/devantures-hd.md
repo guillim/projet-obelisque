@@ -20,6 +20,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `agence` | `metier_agence.py`, `garnir_agence.py` | `agence` (banques), `guichets` (poste, courrier) | 2,4 à 14 m |
 | `rapide` | `metier_rapide.py`, `garnir_rapide.py` | `grec`, `burger`, `roti` (menus) | 2,4 à 14 m |
 | `mcdonard` | `metier_mcdonard.py` (réglages), `chaine_rapide.py`, `garnir_mcdonard.py` | une chaîne, par clé de boutique (T1390) | 3,5 à 14 m |
+| `quik` | `metier_quik.py` (réglages et pièces), `chaine_rapide.py`, `garnir_quik.py` | une chaîne, par clé de boutique (T1391) | 3,5 à 14 m |
 | `asiatique` | `metier_asiatique.py`, `garnir_asiatique.py` | `japon`, `chine`, `vietnam`, `grillades` : 4 décors (2 pour les grillades) | 2,4 à 14 m |
 | `salonthe` | `metier_salonthe.py`, `garnir_salonthe.py` | `salon` (tables, gâteaux), `marchand` (boîtes, vrac, sans siège) : 4 décors chacun | 2,4 à 14 m |
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
@@ -964,6 +965,26 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 
 **Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue.
 
+#### « Quik » (T1391)
+
+Friterie de burgers : carrelage blanc en relief sur le comptoir, les murs et derrière les bornes, rouge franc, anthracite, un peu de noyer. Ce qui la sépare de McDonard's d'un coup d'œil : disque rouge et grand cornet rayé gris et blanc au-dessus d'une frise à damier (pas de burger sur lames de bois), globes opale (pas de tambours), coques blanches ou grises sur pieds de noyer, banquette rouge à appui-tête blanc, hotte anthracite. Menus BURGERS, FRITERIE, DOUCEURS, BOISSONS. Le cornet n'est jamais rouge uni en grand : ce serait celui d'une autre enseigne.
+
+**Réglages ajoutés à la base**, tous facultatifs (sans eux, le paquet `mcdonard` est le même à l'octet) : `pieces` (les siennes, à la place ou en plus), `caisson`, `paroi`, `tablette`, `bord` ; le matériau `'mural'` tend le bas du pan du salon sur `bas`, `comptoir` ou `paroi` (vrais carreaux pour deux triangles par 2,76 m, là où une bande de matière ne sait faire que des planches) ; un pan peint peut être une fonction.
+
+| Pièce | Triangles | Taille (m) |
+|---|---|---|
+| `banquette` | 38 | 1,16 × 0,54 × 1,13 |
+| `chaise-blanche`, `chaise-grise` | 78 | 0,43 de large, 0,83 de haut |
+| `tabouret-rouge` (sur colonne) | 71 | 0,34 × 0,74 |
+| `globe` (lampe) | 108 | 0,25 de diamètre |
+| `tablette`, `flacons` (sauces) | 54, 136 | 1,40 et 0,24 de large |
+
+Les autres pièces sont celles de la base. **Mesuré** : paquet du métier 191 248 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 249 et 4 949 triangles sur 6 000.
+
+**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. **Refusés** : `vif` (`georgev`) fait 15,4 m pour 14 au plus ; `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro, aucune devanture simple relevée dans ce lieu. Leurs clés sont déjà dans `garnir_quik.py`.
+
+**Défauts** : aucune façade large posée, celle de 10,6 m n'a été que mesurée ; le globe passe devant le cornet peint de face ; un montant coupe le titre du menu ; le sol carrelé sort crème sous les lampes ; photo de loin floue.
+
 ### Cinq commerces de passage (T1062, lot A)
 
 `tools/lieux/commun/commerce_pres.py` porte ce que le bazar, les souvenirs, les téléphones, le sport et la photo ont en commun, sans aucune couleur : `coque` (la salle, avec la garde contre la boucle sans fin, `tour` : le mur peint fait les trois côtés, `lampes` : pavés lumineux), `balle`, `tourne_bloc`, `tuile`, `flacon`, `rangee`, `anneaux`, `caisse`, `tableau`. Chaque métier garde ses matières, son mur et ses marchandises. Contre un mur de côté, garder 8,5 cm (le mur est à 6 cm, son filet en prend 2,5). La `caisse` occupe s − 0,20 à + 0,40.
@@ -1560,7 +1581,8 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
-| `clichy`, `esplanade`, `notredame` | aucune façade relevée | |
+| `clichy` | 31 / 53 | une seule posée (T1391, `cy-burger`) ; relevée depuis que l'outil reconnaît les commerces que `clichy.py` ajoute à sa fiche ; les 30 autres restent à poser |
+| `esplanade`, `notredame` | aucune façade relevée | |
 | `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
 
 Garnitures qui manquent le plus, toutes rues : cantine asiatique 22, épicerie 13, agence 12, emploi 11, voyages 8, laverie 6, primeur et écran 5.

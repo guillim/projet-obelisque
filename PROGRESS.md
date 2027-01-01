@@ -13198,6 +13198,13 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Murs cédés et borne de hauteur** : la coupe du mur d'`etoile` derrière la boutique rangeait ses morceaux après `haut.fin` ; au-dessus de 42 m, `wagram` fermé, un mur de 16,8 m disparaissait (`t1283-sommet`, rouge). `ouvrir_maille` garde chaque morceau du côté de la borne dont il vient.
 - Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
 - **Pas vérifié** : iPhone, temps d'image.
+
+## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
+
+- **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `cy-burger` (`clichy` v17), par l'outil automatique. L'outil ne voyait aucune façade de `clichy` : son tri « à chacune les siennes » (`royale`, `madeleine`) écartait tout commerce absent de la fiche, même ajouté par le constructeur du lieu. Il n'écarte plus que ceux qu'un autre lieu déclare. Aucun contrôle, borne ou budget changé.
+- **Refusés** : `vif` (`georgev`), 15,4 m pour 14 ; `ita27-rapide` (`capucines`), façade par numéro, aucune devanture simple au relevé.
+- **Pas vérifié** : iPhone, temps d'image, façade large en photo (banc photo cassé, B1780).
 ## T1385 : caméra du pavillon de l'escalier et du présentoir (1er janv. 2027)
 
 - **Cause** : l'élargissement de T1384 (`baisse`) n'était complet qu'à -0,1 rad ; au repos, le plan proche entrait dans le toit dessiné juste hors de l'emprise élargie, et le plancher sautait avec le tangage.
