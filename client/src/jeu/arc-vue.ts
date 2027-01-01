@@ -256,8 +256,8 @@ function filmer(dt: number): void {
   if (aSol) {
     // le regard tourne d'un seul côté jusqu'à son dos, par le plus court, et le reste suit cet angle : en ligne droite d'une vue à l'autre,
     // l'œil passait par lui et la direction allait et venait
-    av.copy(dVise).sub(dOeil); let a = Math.atan2(-av.z, av.x), r = Math.hypot(av.x, av.z);
-    const bx = vise.x - oeil.x, bz = vise.z - oeil.z, but = Math.atan2(-bz, bx); a += Math.atan2(Math.sin(but - a), Math.cos(but - a)) * k; r += (Math.hypot(bx, bz) - r) * k;
+    av.copy(dVise).sub(dOeil); let a = Math.atan2(-av.z, av.x), r = hypot(av.x, av.z);
+    const bx = vise.x - oeil.x, bz = vise.z - oeil.z, but = Math.atan2(-bz, bx); a += Math.atan2(Math.sin(but - a), Math.cos(but - a)) * k; r += (hypot(bx, bz) - r) * k;
     co.set(Math.sin(a) * cote, vise.y, Math.cos(a) * cote); dVise.lerp(co, k); dOeil.set(dVise.x - Math.cos(a) * r, dOeil.y + (oeil.y - dOeil.y) * k, dVise.z + Math.sin(a) * r);
   } else { dOeil.lerp(oeil, k); dVise.lerp(vise, k); }
   camera.position.copy(suivi).add(dOeil);

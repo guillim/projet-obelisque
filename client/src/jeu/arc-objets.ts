@@ -327,7 +327,7 @@ export function creerObjetsArc(scene: THREE.Scene, people: Pick<People, 'os'>): 
       let fin = -1; for (let q = 0; q < vif.length; q++) if (vif[q]) fin = q; corps.visible = fin >= 0; if (fin < 0) return;
       const nv = (M[fin].debut + M[fin].n) * 3; geo.setDrawRange(0, I[fin].debut + I[fin].n); for (let q = 0; q < 2; q++) { tranches[q].count = nv; A[q].needsUpdate = true; }
     },
-    mesures: () => ({ epaules, elevateurs: (): number[] | null => vif[3] ? [0, 1, 2, 3].map(e => { const o = (M[3].debut + (NERVURES * 3 + e) * 6) * 3, d = [0, 1, 2].map(c => (pos[o + c] + pos[o + 3 + c] + pos[o + 6 + c] - pos[o + 9 + c] - pos[o + 12 + c] - pos[o + 15 + c]) / 3); return Math.hypot(d[0], d[1], d[2]); }) : null, triangles: (corps.visible ? geo.drawRange.count / 3 : 0) + (pmesh.visible ? pg.drawRange.count / 3 : 0) + (halo.visible ? hi.length / 3 : 0), appels: +corps.visible + +pmesh.visible + +halo.visible, corps, prises: pmesh, halo }),
+    mesures: () => ({ epaules, elevateurs: (): number[] | null => vif[3] ? [0, 1, 2, 3].map(e => { const o = (M[3].debut + (NERVURES * 3 + e) * 6) * 3, d = [0, 1, 2].map(c => (pos[o + c] + pos[o + 3 + c] + pos[o + 6 + c] - pos[o + 9 + c] - pos[o + 12 + c] - pos[o + 15 + c]) / 3); return hypot(hypot(d[0], d[1]), d[2]); }) : null, triangles: (corps.visible ? geo.drawRange.count / 3 : 0) + (pmesh.visible ? pg.drawRange.count / 3 : 0) + (halo.visible ? hi.length / 3 : 0), appels: +corps.visible + +pmesh.visible + +halo.visible, corps, prises: pmesh, halo }),
   };
 }
 const RIEN = { geste: -1 } as VueArc;
