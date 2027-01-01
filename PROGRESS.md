@@ -12820,5 +12820,7 @@ Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux
 - **`lieu.py <parent> --annexes`** monte aussi le numéro du paquet principal et le refait : paquet en ligne de `havre` remis à l'octet près, seule son annexe `havre-pepiniere` change.
 - **Essais adaptés** : `t1270-salete` (témoins propres : `etoile`, `poissonniere`), `lieu-raccord-avant` (`etoile`, `clichy`), `t664-raccord` (`clichy` et `amsterdam` : même masque, l'un sali), `t666-raccord` (la vue d'`amsterdam` dans `havre`, pas rebâti, lit ses pieds de mur 11,8 m plus haut dans l'atlas, là où le même dessin est propre).
 - **Vu en passant, déjà en ligne** : en haut de la rue d'Amsterdam, pendant le chargement de la rue du Havre, sa vue lointaine a des façades trouées (B1737).
-@@pr@@
+- **Boutiques proches** : un intérieur absent sur une première capture (« Grandoptimal ») n'était que pas encore chargé ; attendre 25 s et non 9.
+- **Un rebâti propre arrêté par le plafond des annexes** n'a pas ses photos de devantures : ses triangles (50 377 à `pepiniere`) ne se comparent pas ; au même stade, 49 515 propre comme sale.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.).
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.
