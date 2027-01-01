@@ -12535,6 +12535,18 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1307 : haut de l'avenue des Champs-Élysées (`georgev`), 19 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py georgev --rue`, aucune retouche, outil non modifié : 19 façades posées sur 43, 40 min 15 s de machine (trois rues en même temps). Une première passe de 32 min a été perdue au redémarrage de la machine ; ses quatre refus, gardés dans `devantures.json`, n'ont pas été réessayés.
+
+- **Lieu v17 → v18** : 1 645 624 → 1 655 780 octets, 51 738 → 50 818 triangles, textures 21,668 Mio inchangées, photos de loin à 11,2 texels/m. 19 paquets, 494 464 octets, le plus lourd 34 024. Murs cachés rangés chez les voisins : `elysees` v20 (photos toujours à 7,9 texels/m), `etoile` v14.
+- **Laissées de côté, 24** (vitrine peinte intacte) : 14 trop étroites ou trop larges (14,1 à 21,8 m, borne 14), 3 retour du mur (`affleury`, `banque2`, `trouville`), 2 pour la clarté (`saintlaurier`, `saintlaurier2`), 2 sans garniture (voyages), 2 dont la salle sort de l'immeuble, 1 coupe trop haute (`swooch`).
+- **Essai des murs cachés (`t995`, B1710)** : un essai par lieu posé au lieu d'un seul pour tous, paquets des lieux lus une fois. Sur les mêmes 168 boutiques : 77 s en un essai, puis 8 à 20 s chacun (sept essais). Compte égal avant et après : 52 997 triangles examinés, 6 500 rognés. Un essai neuf ajoute un mur dans une pièce de chaque lieu et vérifie qu'il est vu.
+- **Vu** (navigateur logiciel, six vues : deux de l'avenue, `eveclocher` de part et d'autre de l'échange, `tactheure` et `tribunes` de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est nettement floue juste avant l'échange ; de près, le haut des vitrines devient un bandeau plein et l'imposte de la porte, claire de loin, est pleine. Les 16 autres n'ont pas été regardées de près.
+- B1723 : `couture` refusée pour la clarté à l'ombre (0,277 pour 0,02, même valeur à toutes les garnitures) ; `chanterelav` d'`elysees` aussi (0,193). Même famille que B1712, cause non recherchée.
+- B1724 : Saint Laurier est relevée deux fois sur le même mur (`saintlaurier` et `saintlaurier2`, x -1838 à -1849) alors que la fiche ne la nomme qu'une fois : devanture dessinée plusieurs fois, déjà avant la pose (v17 : 133 m² de glace sur 10,3 m, contre 30 pour `linhdao`, de même largeur), comme B1720. Pas regardée à l'image.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
 ## T1306 : rue de Maubeuge, `maubeuge3`, 31 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py maubeuge3 --rue`, une commande, aucune retouche, outil non modifié : 31 façades posées sur 47, 58 min 46 s de machine (trois rues en même temps sur quatre cœurs), dont 39 min à essayer des garnitures de rechange (douze chacune pour les deux refusées pour la clarté).
