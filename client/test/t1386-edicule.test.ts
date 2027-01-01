@@ -55,4 +55,19 @@ describe('T1386 : le pavillon de l’escalier s’efface devant le joueur, sur l
     }
     expect(images).toBeGreaterThan(5); expect(pire).toBe(0);
   });
+  // T1388 : le maintien lâche dès que l'œil n'est plus à l'aplomb de la terrasse, même plus haut qu'elle et la vue encore bouchée
+  it('la terrasse quittée d’un bond loin de l’Arc : les dalles ne restent pas tenues', () => {
+    const x = X + 2000, pieds = ARC.haut - 0.5;
+    // `avant` : ce qu'il a fait juste avant d'arriver là-bas ; ce que la trame ôte alors au sol devant lui
+    const loin = (avant: () => void) => {
+      avant();
+      camera.position.set(x, pieds + 3.15, -(Y + 4.2)); camera.lookAt(x, pieds + 1.25, -(Y - 2)); camera.updateMatrixWorld(); viserSujet(x, pieds, -Y, 0.3, 0.3);
+      for (let k = 0; k < 40; k++) regarderDevant(camera, 1 / 60, L, H);
+      expect(etatDevant().bouche).toBe(true);
+      let pire = 0; for (let u = 0.3; u <= 1.5; u += 0.3) pire = Math.max(pire, part(x, Y + u, pieds - ARC.haut));
+      return pire;
+    };
+    const neuf = loin(() => voir(ARC.x + 8, ARC.y - 16.8, CAP, 2.3, 0));
+    expect(neuf).toBeGreaterThan(0.9); expect(loin(() => voir(X, Y, CAP, 3.15))).toBe(neuf);
+  });
 });
