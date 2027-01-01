@@ -10,7 +10,7 @@ from scipy.ndimage import gaussian_filter as flou, distance_transform_edt as EDT
 from PIL import Image
 import trimesh
 ICI=os.path.dirname(os.path.abspath(__file__)); CLIENT=os.environ.get('CLIENT',os.path.join(ICI,'../../../client'))
-VERSION='v1'
+VERSION='v1';FORME='v2'   # cartes, puis formes et expressions : chacune change de nom quand elle change (paquet.ts)
 # triangles des trois niveaux (peau, bouche, coque des cheveux), brins livrés, points par brin (de près, à la caméra de jeu), côté des cartes et blocs ASTC
 REGLAGES=dict(peau=2400,peau1=1300,peau2=420,bouche=440,coque=1000,coque1=900,coque2=260,cheveux=1300,barbe=700,sourcils=120,pts=5,ptsb=3,effile=26,carte=512,carten=512,bloc=6,blocn=6)
 # place de chaque corps : centre des yeux au repos (x, y), en mètres, mesuré sur le corps du paquet
@@ -19,6 +19,8 @@ OS=dict(tete=5,cou=4,dos=3)
 def sm(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 nm=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 de=lambda s,t:np.frombuffer(base64.b64decode(s),t)
+# expressions par sommet : `m` (5) allège et range la maille, `l` et `ln` (N_EX) sont livrées, déplacements et normales (cuit.py, EX et EL)
+N_EX=7;TABLES=(('m','<i2',8000,5),('l','<i2',8000,N_EX),('ln','i1',63,N_EX));MORPHES=('m','l','ln')
 lin=lambda v:np.where(v<=.04045,v/12.92,((v+.055)/1.055)**2.4)
 srgb=lambda v:np.where(v<=.0031308,v*12.92,1.055*np.maximum(v,1e-9)**(1/2.4)-.055)
 
@@ -39,6 +41,7 @@ def allege(pos,idx,attr,poids,cibles,bords):
     f,g=os.path.abspath('_a.json'),os.path.abspath('_b.json')
     json.dump(dict(pos=pos.ravel().round(6).tolist(),idx=idx.ravel().tolist(),attr=attr.ravel().round(5).tolist(),poids=poids,cibles=cibles,bords=bords),open(f,'w'))
     subprocess.run(['node',os.path.join(ICI,'alleger.mjs'),f,g],cwd=CLIENT,check=True);r=json.load(open(g));print('triangles',len(idx),'->',[len(i)//3 for i in r['idx']],'err',np.round(r['err'],4));return [np.array(i).reshape(-1,3) for i in r['idx']]
+def immobile(d): print('expressions : déplacement perdu des sommets immobiles, mm au plus',round(float(np.linalg.norm(d,axis=-1).max())*10,3))
 def corps(m):
     d=zlib.decompress(base64.b64decode(open(f'{CLIENT}/public/tex/p2-{m}-geo.txt').read()),-15);nj=int.from_bytes(d[:4],'little');t=json.loads(d[4:4+nj]);n=t['sommets'];o=[4+nj]
     def pr(ty,k,c): o[0]+=(-o[0])%4;a=np.frombuffer(d,ty,k*c,o[0]).reshape(k,c);o[0]+=a.nbytes;return a
@@ -69,8 +72,8 @@ def bouche(G,dans):
     for rangee in (bas&av,~bas&av):
         q=np.where(rangee)[0];X=np.linspace(-1.75,1.75,15);ici=[q[np.abs(d['p'][q,0]-x)<.28] for x in X];zf=flou(np.array([d['p'][i,2].max() for i in ici])[None],1.)[0]-.16;y0=np.array([d['p'][i,1].min() for i in ici]);y1=np.array([d['p'][i,1].max() for i in ici])
         r_=np.concatenate([np.stack([X,y0+(y1-y0)*t_,zf],1) for t_ in (.12,.88)]);n_=nm(np.stack([X*.25,0*X,1+0*X],1));pr_=cKDTree(d['p'][q]).query(r_)[1];k=np.arange(14);t=np.concatenate([np.stack([k,k+1,k+16],1),np.stack([k,k+16,k+15],1)])
-        b.append(dict(p=r_,no=np.tile(n_,(2,1)),uv=np.tile(dans('dent',np.array([.5,.5])),(30,1)),ao=np.tile(.62*np.clip(.02+.73*sm(8.,10.4,zf),0,1),2),m=d['m'][:,q[pr_]],mn=d['mn'][:,q[pr_]]));Tb.append(t+o);o+=30
-    bo={k:np.concatenate([q[k] for q in b],1 if k in('m','mn') else 0) for k in ('p','no','uv','ao','m','mn')};Tb=np.concatenate(Tb)
+        b.append(dict(p=r_,no=np.tile(n_,(2,1)),uv=np.tile(dans('dent',np.array([.5,.5])),(30,1)),ao=np.tile(.62*np.clip(.02+.73*sm(8.,10.4,zf),0,1),2),**{k:d[k][:,q[pr_]] for k in MORPHES}));Tb.append(t+o);o+=30
+    bo={k:np.concatenate([q[k] for q in b],1 if k in MORPHES else 0) for k in ('p','no','uv','ao',*MORPHES)};Tb=np.concatenate(Tb)
     # l'interstice des deux dents du milieu se lisait comme un trait noir : les bords y prennent la clarté de la face
     mi=(np.abs(bo['p'][:,0])<.12)&(bo['p'][:,2]>8);bo['no'][mi]=nm(bo['no'][mi]*[.15,1,1]+[0,0,.6])
     return bo,Tb
@@ -79,14 +82,14 @@ def main(m,sortie,R):
     MA=json.load(open('maille.json'));K=np.load('meches.npz');yx=np.array([y[:3] for y in MA['yeux']]);OX,OY=YEUX[m];C0=yx.mean(0)
     place=lambda p:np.stack([OX+(p[...,2]-C0[2])*.01,OY+(p[...,1]-C0[1])*.01,-p[...,0]*.01],-1);tourne=lambda v:np.stack([v[...,2],v[...,1],-v[...,0]],-1)
     G={g['nom']:dict(p=de(g['p'],'<f4').reshape(-1,3).astype(float),no=de(g['no'],'i1').reshape(-1,3)/127,uv=de(g['uv'],'<f4').reshape(-1,2).astype(float),i=de(g['i'],'<u2').reshape(-1,3).astype(int),ao=de(g['ao'],'u1')/255,
-        m=np.stack([de(x,'<i2').reshape(-1,3)/8000 for x in g['m']]) if 'm' in g else np.zeros((5,g['n'],3)),mn=np.stack([de(x,'i1').reshape(-1,3)/63 for x in g['mn']]) if 'mn' in g else np.zeros((5,g['n'],3))) for g in MA['g']}
+        **{k:np.stack([de(x,ty).reshape(-1,3)/q for x in g[k]]) if k in g else np.zeros((nx,g['n'],3)) for k,ty,q,nx in TABLES}) for g in MA['g']}
     # ---- atlas 2 x 3 : visage en haut ; en bas la coque des cheveux, l'arrière du crâne et du cou, l'iris, le blanc de l'œil, la bouche
     A=1024;H=1536;zone=dict(visage=(0,0,1024,1024),coque=(0,1024,512,512),dos=(512,1024,320,320),iris=(832,1024,192,192),blanc=(832,1216,128,128),dent=(976,1224,48,48),gencive=(976,1288,48,48))
     dans=lambda z,uv:(np.array(zone[z][:2])+uv*np.array(zone[z][2:]))/[A,H]
     # ---- peau : visage et arrière en un seul maillage, cou coupé sous le col
     P=[];parties=[]
     for z in ('visage','dos'): g=G[z];P.append(dict(g,uv=dans(z,np.stack([g['uv'][:,0],1-g['uv'][:,1]],1))))
-    o=len(P[0]['p']);pe={k:np.concatenate([P[0][k],P[1][k]],1 if k in('m','mn') else 0) for k in ('p','no','uv','ao','m','mn')};T=np.concatenate([P[0]['i'],P[1]['i']+o])
+    o=len(P[0]['p']);pe={k:np.concatenate([P[0][k],P[1][k]],1 if k in MORPHES else 0) for k in ('p','no','uv','ao',*MORPHES)};T=np.concatenate([P[0]['i'],P[1]['i']+o])
     c=pe['p'][T].mean(1);r=np.hypot(c[:,0],c[:,2]+.5);T=T[~((c[:,1]<-9)&(r>7.4-.2*(-9-c[:,1])+2.2*sm(2,6,c[:,2])))]
     x=np.abs(pe['p'][:,0]);y=pe['p'][:,1];z=pe['p'][:,2]
     imp=1+1.4*np.clip(1.6-np.minimum(np.hypot(x-3,y-3.5),np.hypot(np.maximum(x-1.5,0),y+3.6))/4,0,1)*(z>4)*1.   # paupières et lèvres gardent plus de points
@@ -97,7 +100,7 @@ def main(m,sortie,R):
     L=allege(bo['p'],Tb,np.concatenate([bo['no'],bo['uv']*4]+[e for e in bo['m']],1),[.12]*3+[.5]*2+[.1]*15,[R['bouche']],[0]);vide=np.zeros((0,3),int);parties.append(dict(bo,part=1,L=[L[0],vide,vide]))
     s=trimesh.creation.uv_sphere(count=[8,10]);q=s.vertices*[3.4,3.0,4.0]+[0,-4.2,4.9];n=len(q)
     # il suit la mâchoire : la moitié de ce que font les lèvres du bas
-    e=np.zeros((5,n,3));parties.append(dict(p=q,no=nm(-s.vertices),uv=np.tile(dans('gencive',np.array([.5,.5])),(n,1)),ao=np.full(n,.03),m=e,mn=e,part=1,L=[s.faces[:,::-1],s.faces[:,::-1],vide]))
+    e={k:np.zeros((nx,n,3)) for k,_,_,nx in TABLES};parties.append(dict(p=q,no=nm(-s.vertices),uv=np.tile(dans('gencive',np.array([.5,.5])),(n,1)),ao=np.full(n,.03),**e,part=1,L=[s.faces[:,::-1],s.faces[:,::-1],vide]))
     # ---- yeux : demi-globes, la cornée un peu bombée
     for k,(cx,cy,cz,ray) in enumerate(MA['yeux']):
         V=[];Li=[];o=0
@@ -106,8 +109,8 @@ def main(m,sortie,R):
             for i in range(an-1):
                 for j in range(se): A_,B_=1+i*se+j,1+i*se+(j+1)%se;f+=[[A_,A_+se,B_],[B_,A_+se,B_+se]]
             V.append(np.array(v));Li.append(np.array(f)+o);o+=len(v)
-        v=np.concatenate(V);t=np.arccos(np.clip(v[:,2],-1,1));s=np.clip((.50-t)/.34,0,1);q=v*(1+.075*s*s*(3-2*s))[:,None];n=len(q);e=np.zeros((5,n,3))
-        no=nm(v+np.c_[v[:,:2]*(.9*np.sin(np.clip(t/.5,0,1)*np.pi))[:,None],np.zeros(n)]);parties.append(dict(p=q*ray*.985+[cx,cy,cz],no=no,uv=np.tile(dans('blanc',np.array([.5,.5])),(n,1)),ao=np.ones(n),m=e,mn=e,part=2,L=Li))
+        v=np.concatenate(V);t=np.arccos(np.clip(v[:,2],-1,1));s=np.clip((.50-t)/.34,0,1);q=v*(1+.075*s*s*(3-2*s))[:,None];n=len(q);e={k:np.zeros((nx,n,3)) for k,_,_,nx in TABLES}
+        no=nm(v+np.c_[v[:,:2]*(.9*np.sin(np.clip(t/.5,0,1)*np.pi))[:,None],np.zeros(n)]);parties.append(dict(p=q*ray*.985+[cx,cy,cz],no=no,uv=np.tile(dans('blanc',np.array([.5,.5])),(n,1)),ao=np.ones(n),**e,part=2,L=Li))
     # ---- coque des cheveux : la surface moyenne du dessus des brins, vue depuis le centre du crâne ; là où les brins manquent elle rentre sous la peau
     C,occ=K['C'],K['occ'];cen=np.array([0,4.5,-.6]);axe=nm(np.array([0,.88,-.475]));ex=np.array([1.,0,0]);ez=np.cross(ex,axe);TM=2.35
     def pol(p): d=p-cen;r=np.linalg.norm(d,axis=-1);u=d/r[...,None];th=np.arccos(np.clip(u@axe,-1,1));ph=np.arctan2(u@ez,u@ex);k=th/TM;return np.stack([k*np.cos(ph),k*np.sin(ph)],-1)*.5+.5,r
@@ -131,7 +134,7 @@ def main(m,sortie,R):
     nc=np.zeros_like(pc);[np.add.at(nc,Tq[:,k_],g) for k_ in range(3)];nc=nm(nc);nl=nc.reshape(N,N,3);nl=nm(np.stack([flou(nl[...,k_],1.0) for k_ in range(3)],-1)).reshape(-1,3)
     # bords : la normale se redresse vers le dehors, l'épaisseur ne fait pas une arête noire
     Lc=allege(pc,Tq,np.concatenate([nl,uvg.reshape(-1,2)],1),[.7]*3+[.4]*2,[R['coque'],R['coque1'],R['coque2']],[0,0,0])
-    e=np.zeros((5,N*N,3));parties.append(dict(p=pc,no=nl,uv=dans('coque',uvg.reshape(-1,2)),ao=dens.ravel(),m=e,mn=e,part=3,L=Lc))
+    e={k:np.zeros((nx,N*N,3)) for k,_,_,nx in TABLES};parties.append(dict(p=pc,no=nl,uv=dans('coque',uvg.reshape(-1,2)),ao=dens.ravel(),**e,part=3,L=Lc))
     # ---- matière de la coque : les brins du dessus, couchés dans la carte (ton, creux, relief ; sens de la fibre dans la carte de normales)
     M=512;rng=np.random.default_rng(5);rj=np.random.default_rng(3).random(1100)[K['Cj']];r1=.72*rj+.28*rng.random(len(C));Q=reech(C,61);oq=reech(occ[...,None],61)[...,0];uv,r=pol(Q);du=np.gradient(uv,axis=1);t_=np.broadcast_to(np.linspace(0,1,61),r.shape)
     px=np.clip((uv*M).astype(int),0,M-1);Rg=np.asarray(Image.fromarray(Rc.astype(np.float32)).resize((M,M),Image.BICUBIC));ht=r-Rg[px[...,1],px[...,0]];ton=np.clip(.27+sm(0,.95,t_)*.08+(.55*r1[:,None]+.45*rng.random((len(C),1))-.5)*.85,0,1)   # moins clair à la pointe qu'un brin : une coupe courte montrerait des écailles
@@ -168,9 +171,9 @@ def main(m,sortie,R):
     c4,n4=(a if R[k_]==1024 else reduit(a,R[k_]/1024) for k_,a in (('carte',c4),('carten',n4)))
     ng={k_:ktx(f'{sortie}/{VERSION}-{m}-tete-{k_}.ktx2',a,k_=='c',R['bloc' if k_=='c' else 'blocn']) for k_,a in(('c',c4),('n',n4))}
     # ---- un seul tableau de sommets : ceux qui bougent d'abord (ils ont une place dans la table des expressions), par ordre d'usage
-    cat=lambda k_,ax=0:np.concatenate([q[k_] for q in parties],ax);off=np.cumsum([0]+[len(q['p']) for q in parties]);pos,no,uv,ao=map(cat,('p','no','uv','ao'));mo=cat('m',1);mn=cat('mn',1);part=np.concatenate([np.full(len(q['p']),q['part']) for q in parties])
+    cat=lambda k_,ax=0:np.concatenate([q[k_] for q in parties],ax);off=np.cumsum([0]+[len(q['p']) for q in parties]);pos,no,uv,ao=map(cat,('p','no','uv','ao'));mo,ml,mn=(cat(k_,1) for k_ in MORPHES);part=np.concatenate([np.full(len(q['p']),q['part']) for q in parties])
     LL=[np.concatenate([q['L'][k_]+off[j] for j,q in enumerate(parties)]) for k_ in range(3)];pr_=np.full(len(pos),1<<30);U=np.concatenate([l.ravel() for l in LL]);np.minimum.at(pr_,U,np.arange(len(U)));bouge=np.abs(mo).max((0,2))>.002;cle=np.where(pr_<1<<30,pr_+np.where(bouge,0,1<<28),1<<30);od=np.argsort(cle,kind='stable')[:(pr_<1<<30).sum()];inv=np.full(len(pos),-1);inv[od]=np.arange(len(od));LL=[inv[l] for l in LL]
-    pos,no,uv,ao,part=pos[od],no[od],uv[od],ao[od],part[od];mo,mn=mo[:,od],mn[:,od];nm_=int(bouge[od].sum())
+    pos,no,uv,ao,part=pos[od],no[od],uv[od],ao[od],part[od];mo,mn=ml[:,od],mn[:,od];nm_=int(bouge[od].sum());immobile(mo[:,nm_:])
     # os : ceux du corps d'origine au même endroit (le cou suit le col), la tête seule au-dessus de la mâchoire
     pb=place(pos);cp,bi,bw=corps(m);sel=(cp[:,1]>1.36)&(np.abs(cp[:,2])<.16);cp,bi,bw=cp[sel],bi[sel],bw[sel];wt=np.stack([np.where(np.isin(bi,[OS['tete']]),bw,0).sum(1),np.where(bi==OS['cou'],bw,0).sum(1)],1)
     d,i=cKDTree(cp).query(pb,k=8);w=1/(d+.004)**2;w/=w.sum(1,keepdims=True);wv=np.einsum('ij,ijk->ik',w,wt[i]);h=sm(1.56,1.61,pb[:,1])[:,None];wv=np.where(part[:,None]>0,np.array([[1.,0]]),wv*(1-h)+np.array([[1.,0]])*h)
@@ -201,7 +204,7 @@ def main(m,sortie,R):
         if fam=='b': F.met('bg',cat_(lambda p_:np.full(len(p_['q']),p_['g']))[o_],'u1');mi=cat_(lambda p_:p_['mi'])[o_];F.met('bm',mi[:,0],'u2')
         print('brins',fam,len(a),kp,'écart max mm',pire/QB*1000)
     ce=place(yx);ent=dict(v=1,centre=place(np.array([0,3.,-1.])).round(5).tolist(),p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,yeux=[ce[:,0].mean(),ce[:,1].mean(),abs(ce[:,2]).mean(),np.mean([y[3] for y in MA['yeux']])*.01*.985],nez=nez(place(G['visage']['p']),G['visage']['i']),pts=[np_,pb_],atlas={k_:[zone[k_][0]/A,zone[k_][1]/H,zone[k_][2]/A,zone[k_][3]/H] for k_ in('coque','iris','blanc')},**APPARENCE[m])
-    ent=json.loads(json.dumps(ent,default=float));brut,txt=F.ecrit(f'{sortie}/{VERSION}-{m}-tete.txt',ent)
+    ent=json.loads(json.dumps(ent,default=float));brut,txt=F.ecrit(f'{sortie}/{FORME}-{m}-tete.txt',ent)
     print(json.dumps(dict(sommets=len(pos),bougent=nm_,cils=nci*pb_,triangles=[len(l) for l in LL],brut=brut,texte=txt,cartes=ng)))
 
 # ce qui change d'un visage à l'autre sans changer de carte : gains de la peau, cheveux (sombre, clair), barbe (sombre, clair)

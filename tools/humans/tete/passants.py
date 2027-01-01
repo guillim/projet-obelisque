@@ -8,7 +8,7 @@ from scipy.ndimage import map_coordinates
 from origine import OEIL,Tete,Surface,coucher,dehors,geometrie,foule
 import coiffure
 from coiffure import COUPES,Coiffe
-VERSION='v3'
+VERSION='v3';FORME='v4'
 VISAGES=['p1','f1','h2','h3','f2','h4','h5','f3']   # l'ordre des couches et des lignes ; p1 : le corps h1 quand un passant le porte
 CORPS={'p1':'h1'}
 # carte de référence : 1024 px de large, livrée à `carte` / `carten`
@@ -31,7 +31,7 @@ MARGE={'f1':.1,'f2':.03}
 def base():
     """La tête du héros avant allègement : ses pièces, ses cils, ses yeux, et les 68 repères (sommet de la peau le plus proche, et l'écart)."""
     MA=json.load(open('maille.json'));K=np.load('meches.npz');G={g['nom']:dict(p=de(g['p'],'<f4').reshape(-1,3).astype(float),no=de(g['no'],'i1').reshape(-1,3)/127,uv=de(g['uv'],'<f4').reshape(-1,2).astype(float),i=de(g['i'],'<u2').reshape(-1,3).astype(int),ao=de(g['ao'],'u1')/255,
-        m=np.stack([de(x,'<i2').reshape(-1,3)/8000 for x in g['m']]) if 'm' in g else np.zeros((5,g['n'],3)),mn=np.stack([de(x,'i1').reshape(-1,3)/63 for x in g['mn']]) if 'mn' in g else np.zeros((5,g['n'],3))) for g in MA['g']}
+        **{k:np.stack([de(x,ty).reshape(-1,3)/q for x in g[k]]) if k in g else np.zeros((nx,g['n'],3)) for k,ty,q,nx in TABLES}) for g in MA['g']}
     import ident
     L=json.load(open(os.path.join(os.environ['ICT'],'FaceXModel/vertex_indices.json')))['idx_to_landmark_verts'];return G,K['cil'],K['cd'],np.array([y[:3] for y in MA['yeux']]),ident.P[L]
 class Cou:
@@ -177,7 +177,7 @@ def relief(tri,bar,rac,mat):
 def main(sortie,R):
     G,cil,cd,yx,LM=base();nv=len(VISAGES);dans=lambda z,uv:(np.array(ZONE[z][:2])+uv*np.array(ZONE[z][2:]))/[A,H]
     # ---- peau : allégée une fois ; cou coupé sous le col
-    nvi=len(G['visage']['p']);pe={k:np.concatenate([G[z][k] for z in('visage','dos')],1 if k in('m','mn') else 0) for k in('p','no','ao','m','mn')};uvp=np.concatenate([dans(z,np.stack([G[z]['uv'][:,0],1-G[z]['uv'][:,1]],1)) for z in('visage','dos')]);T=TT=np.concatenate([G['visage']['i'],G['dos']['i']+nvi])
+    nvi=len(G['visage']['p']);pe={k:np.concatenate([G[z][k] for z in('visage','dos')],1 if k in MORPHES else 0) for k in('p','no','ao',*MORPHES)};uvp=np.concatenate([dans(z,np.stack([G[z]['uv'][:,0],1-G[z]['uv'][:,1]],1)) for z in('visage','dos')]);T=TT=np.concatenate([G['visage']['i'],G['dos']['i']+nvi])
     c=pe['p'][T].mean(1);T=T[~((c[:,1]<-9)&(np.hypot(c[:,0],c[:,2]+.5)>8.6-.1*(-9-c[:,1])+1.6*sm(2,6,c[:,2])))];x,y,z=np.abs(pe['p'][:,0]),pe['p'][:,1],pe['p'][:,2];imp=1+2.4*np.clip(1.6-np.minimum(np.hypot(x-3,y-3.5),np.hypot(np.maximum(x-1.5,0),y+3.6))/4,0,1)*(z>4)
     Lp=allege(pe['p'],T,np.concatenate([pe['no']*imp[:,None],uvp*2]+[e*.8 for e in pe['m']],1),[.5]*3+[.6]*2+[.35]*15,[R['peau'],R['peau1'],R['peau2']],[1,0,0]);_,pr,soude=np.unique(pe['p'].round(3),axis=0,return_index=True,return_inverse=True);soude=soude.ravel()
     ar=np.sort(np.concatenate([soude[T[:,[0,1]]],soude[T[:,[1,2]]],soude[T[:,[2,0]]]]),1);u,n_=np.unique(ar,axis=0,return_counts=True);bord=np.isin(soude,np.unique(u[n_==1]))&(y<-8)&np.isin(np.arange(len(y)),T)
@@ -222,9 +222,9 @@ def main(sortie,R):
     # ---- la topologie commune, dans l'ordre d'usage, les sommets qui bougent d'abord
     nq,nb,ncv,ng=len(pb),len(bo['p']),len(cav),len(gl[0][0]);nch=coiffure.NAPPE+coiffure.CHIGNON;of=np.cumsum([0,nq,nb,ncv,ng,ng,nch]);Lc,nn_,un,uc=coiffure.topologie(of[-2]);yL=gl[0][2];tot=of[-1]
     LL=[np.concatenate([Lp[k]]+([Lb+of[1]] if k==0 else [])+([s_.faces[:,::-1]+of[2]] if k<2 else [])+[yL[k]+of[3+j] for j in(0,1)]+[Lc[k]]) for k in range(3)]
-    part=np.concatenate([np.full(n,p) for n,p in((nq,0),(nb,1),(ncv,1),(2*ng,2),(nch,3))]);uv=np.concatenate([uvp,bo['uv'],np.tile(dans('gencive',np.array([.5,.5])),(ncv,1)),np.tile(dans('blanc',np.array([.5,.5])),(2*ng,1)),dans('nappe',un*[1,.98]+[0,.01]),dans('chignon',uc*[.98,.98]+.01)]);z_=np.zeros((5,tot-nq-nb,3));mo=np.concatenate([pe['m'],bo['m'],z_],1);mn=np.concatenate([pe['mn'],bo['mn'],z_],1)
+    part=np.concatenate([np.full(n,p) for n,p in((nq,0),(nb,1),(ncv,1),(2*ng,2),(nch,3))]);uv=np.concatenate([uvp,bo['uv'],np.tile(dans('gencive',np.array([.5,.5])),(ncv,1)),np.tile(dans('blanc',np.array([.5,.5])),(2*ng,1)),dans('nappe',un*[1,.98]+[0,.01]),dans('chignon',uc*[.98,.98]+.01)]);mo,ml,mn=(np.concatenate([pe[k],bo[k],np.zeros((nx,tot-nq-nb,3))],1) for k,_,_,nx in TABLES)
     ao=np.concatenate([pe['ao'],bo['ao'],np.full(ncv,.03),np.ones(2*ng+nch)]);mince=np.concatenate([sm(6.9,8.2,x_)*sm(5.8,4.5,y)*sm(-4.6,-2.5,y) for x_ in [np.abs(pe['p'][:,0])]]+[np.zeros(tot-nq)])
-    pr_=np.full(tot,1<<30);U=np.concatenate([l.ravel() for l in LL]);np.minimum.at(pr_,U,np.arange(len(U)));bouge=np.abs(mo).max((0,2))>.002;cle=np.where(pr_<1<<30,pr_+np.where(bouge,0,1<<28),1<<30);od=np.argsort(cle,kind='stable')[:(pr_<1<<30).sum()];inv=np.full(tot,-1);inv[od]=np.arange(len(od));LL=[inv[l] for l in LL];part,uv=part[od],uv[od];mo,mn=mo[:,od],mn[:,od];nm_=int(bouge[od].sum());n=len(od)
+    pr_=np.full(tot,1<<30);U=np.concatenate([l.ravel() for l in LL]);np.minimum.at(pr_,U,np.arange(len(U)));bouge=np.abs(mo).max((0,2))>.002;cle=np.where(pr_<1<<30,pr_+np.where(bouge,0,1<<28),1<<30);od=np.argsort(cle,kind='stable')[:(pr_<1<<30).sum()];inv=np.full(tot,-1);inv[od]=np.arange(len(od));LL=[inv[l] for l in LL];part,uv=part[od],uv[od];mo,mn=ml[:,od],mn[:,od];nm_=int(bouge[od].sum());immobile(mo[:,nm_:]);n=len(od)
     F=Fichier();F.met('part',part,'u1');F.met('uv',np.round(np.clip(uv,0,1)*65535),'u2')
     for k_,l in enumerate(LL): F.met(f'i{k_}',l.ravel(),'i2',True)
     P=np.stack([F_[v]['Pb'][od] for v in VISAGES],1);ds=P.reshape(-1,3);lo,hi=ds.min(0),ds.max(0);qP=np.round((P-lo)/(hi-lo)*65535).astype(int);ref=(qP.min(1)+qP.max(1))//2;F.met('pos',ref,'u2');dq=qP-ref[:,None];assert np.abs(dq).max()<32768;F.met('dpos',dq,'i2')
@@ -258,8 +258,8 @@ def main(sortie,R):
         # chevelure peinte : la teinte entière d'origine, au gain que la carte attend
         ba=[[round(float(x*CLAIR_POIL),5) for x in ch]]*2;visages.append(dict(nom=v,corps=CORPS.get(v,v),centre=f['place'](np.array([0,3.,-9.])).round(5).tolist(),yeux=[ye[:,0].mean(),ye[:,1].mean(),abs(ye[:,2]).mean(),f['r']*.01*.985],nez=[[*q[:3],[f['coi'].c['barbe'][1] if f['coi'] else 0,.009,q[3],q[3]][i]] for i,q in enumerate(nez(f['Pb'][:nvi],G['visage']['i']))],taille=round(float(f['ech']),4),clin=round(float(f['clin']),3),peau=PEAU,chev=[[round(x*y,5) for x,y in zip(a,f['coi'].c['teinte'] if f['coi'] else(1,1,1))] for a in g],barbe=ba,larg=list(f['coi'].c['larg'] if f['coi'] else (.0009,.00042)),garde=f['garde'],coupe=refaits.index(v) if v in refaits else -1))
     F.met('bx',np.stack(X,1),'i2');F.met('ba',alea,'u1')
-    mt=np.concatenate([tourne(mo[:,:nm_])*.01,tourne(cdl.reshape(5,-1,3))*.01],1);ech=float(np.abs(mt).max()/32767);mnn=np.concatenate([tourne(mn[:,:nm_]),np.zeros((5,nci*kb,3))],1);n5=np.clip(np.round(mnn*15)+16,1,31).astype(int);F.met('morphe',np.round(mt/ech).transpose(1,0,2).reshape(mt.shape[1],-1),'i2');F.met('morphn',(n5[...,0]|n5[...,1]<<5|n5[...,2]<<10).T,'u2')
-    ent=json.loads(json.dumps(dict(v=2,p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,pts=[kc,kb],atlas={k_:[ZONE[k_][0]/A,ZONE[k_][1]/H,ZONE[k_][2]/A,ZONE[k_][3]/H] for k_ in('iris','blanc')},visages=visages),default=float));brut,txt=F.ecrit(f'{sortie}/{VERSION}-gens-tete.txt',ent)
+    mt=np.concatenate([tourne(mo[:,:nm_])*.01,tourne(cdl.reshape(N_EX,-1,3))*.01],1);ech=float(np.abs(mt).max()/32767);mnn=np.concatenate([tourne(mn[:,:nm_]),np.zeros((N_EX,nci*kb,3))],1);n5=np.clip(np.round(mnn*15)+16,1,31).astype(int);F.met('morphe',np.round(mt/ech).transpose(1,0,2).reshape(mt.shape[1],-1),'i2');F.met('morphn',(n5[...,0]|n5[...,1]<<5|n5[...,2]<<10).T,'u2')
+    ent=json.loads(json.dumps(dict(v=2,p0=lo.round(6).tolist(),ps=((hi-lo)/65535).tolist(),bouge=nm_,ech=ech,pts=[kc,kb],atlas={k_:[ZONE[k_][0]/A,ZONE[k_][1]/H,ZONE[k_][2]/A,ZONE[k_][3]/H] for k_ in('iris','blanc')},visages=visages),default=float));brut,txt=F.ecrit(f'{sortie}/{FORME}-gens-tete.txt',ent)
     print(json.dumps(dict(sommets=n,bougent=nm_,triangles=[len(l) for l in LL],brut=brut,texte=txt,cartes_texte=sum(c['texte'] for c in ca.values()),cartes_gpu=sum(c['gpu'] for c in ca.values()))))
 if __name__=='__main__':
     R=dict(REGLAGES)

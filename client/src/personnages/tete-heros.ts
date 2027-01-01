@@ -40,7 +40,13 @@ const FONDU_Q = 0.08, PLEIN = 1 + FONDU_Q, PAS_Q = 64;
 /** Ce que le nuanceur du second maillage de brins garde des points : assez pour une tête de moins de `SEUILS.pres`. */
 const POINTS_LOIN = (k: number): number[] => k > 5 ? Array.from({ length: Math.ceil((k - 1) / 2) + 1 }, (_, i) => Math.min(k - 1, i * 2)) : k > 3 ? [0, 2, k - 1] : Array.from({ length: k }, (_, i) => i);
 
-const LARGE = 256, F = 24;   // largeur de la table des expressions ; texels d'une fiche
+/** Expressions d'une tête : le clignement, puis les humeurs, dans l'ordre livré (tools/humans/tete/cuit.py, EL). */
+export const N_HUMEURS = 6, R_SOURIRE = 0, R_SURPRISE = 1, R_PEUR = 2, R_COLERE = 3, R_DOULEUR = 4, R_TRISTESSE = 5;
+/** Ce que visage.ts écrit par personne : les humeurs des yeux et des sourcils, celles de la bouche, l'écart entre les deux côtés (haut, bas), la hauteur du regard (rad). */
+export const LARGE_MINE = N_HUMEURS * 2 + 3;
+/** Part de paupière que ferme chaque humeur, à l'ouverture de chaque visage (`clin`) : la douleur les serre, la colère et la tristesse les baissent. */
+const PAUPIERES = [0.06, 0, 0, 0.06, 0.86, 0.18];
+const LARGE = 256, F = 27;   // largeur de la table des expressions ; texels d'une fiche
 const OS = [B.head, B.neck_01, B.spine_03];
 /** Le bonnet, uniforme sur les corps, vient ici de la fiche : un visage par personne dans le même dessin. */
 const HIVER_FICHE = HIVER_GLSL.replace('uniform vec3 uBonA; uniform vec3 uBonR;', 'vec3 uBonA, uBonR;');
@@ -51,11 +57,12 @@ vec4 signes( uint a ) { return max( vec4( ivec4( int( a << 24 ), int( a << 16 ),
 vec4 octets( uint a ) { return vec4( ( uvec4( a, a >> 8, a >> 16, a >> 24 ) ) & 255u ) / 255.0; }
 vec4 fiche( int k ) { return texelFetch( uFiches, ivec2( k, int( aRang + 0.5 ) ), 0 ); }
 mat4 osT( int k ) { vec4 a = fiche( k * 3 ), b = fiche( k * 3 + 1 ), c = fiche( k * 3 + 2 ); return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
-// une expression au repos ne lit rien
-void exprimer( int ligne, vec4 hum, float clin, float taille, inout vec3 p, inout vec3 n ) {
-	if ( ligne < 0 || clin + hum.x + hum.y + hum.z + hum.w < 0.004 ) return;
-	float w[ 5 ]; w[ 0 ] = clin; w[ 1 ] = hum.x; w[ 2 ] = hum.y; w[ 3 ] = hum.z; w[ 4 ] = hum.w;
-	for ( int k = 0; k < 5; k ++ ) { if ( w[ k ] < 0.004 ) continue; int o = ligne * 5 + k; ivec4 m = texelFetch( uMorphe, ivec2( o % ${LARGE}, o / ${LARGE} ), 0 );
+// T1323 : les yeux et les sourcils ont leurs poids, la bouche les siens, mêlés entre 2 et 4,4 cm sous les yeux ; ecart : un côté plus fort que l'autre. Une expression au repos ne lit rien
+void exprimer( int ligne, inout vec3 p, inout vec3 n ) {
+	if ( ligne < 0 ) return;
+	float taille = fiche( 22 ).w, bas = smoothstep( 0.020, 0.044, ( fiche( 16 ).y - p.y ) / taille ); vec4 ecart = fiche( 26 ), a = mix( fiche( 9 ), fiche( 24 ), bas ), b = fiche( 25 );
+	float cote = 1.0 - mix( ecart.x, ecart.y, bas ) * clamp( p.z * 60.0, -1.0, 1.0 ), w[ 7 ]; w[ 0 ] = fiche( 10 ).x; w[ 1 ] = a.x * cote; w[ 2 ] = a.y * cote; w[ 3 ] = a.z; w[ 4 ] = a.w * cote; w[ 5 ] = mix( b.x, b.z, bas ); w[ 6 ] = mix( b.y, b.w, bas );
+	for ( int k = 0; k < 7; k ++ ) { if ( w[ k ] < 0.004 ) continue; int o = ligne * 7 + k; ivec4 m = texelFetch( uMorphe, ivec2( o % ${LARGE}, o / ${LARGE} ), 0 );
 		p += w[ k ] * uEch * taille * vec3( m.xyz ); if ( m.w != 0 ) n += w[ k ] * ( vec3( float( m.w & 31 ), float( ( m.w >> 5 ) & 31 ), float( ( m.w >> 10 ) & 31 ) ) - 16.0 ) / 15.0; }
 }
 `;
@@ -79,7 +86,7 @@ void sommetTete( out vec3 p, out vec3 n ) {
 	vec4 bonA = fiche( 21 ), bonR = fiche( 22 ), uYeux = fiche( 16 ); int visage = int( bonA.w + 0.5 ); uvec4 q = forme( visage * uParVisage + gl_VertexID ); vec4 aOmbre = signes( q.z ), aAux = octets( q.w );
 	p = uP0 + uPs * vec3( q.x & 65535u, q.x >> 16, q.y & 65535u ); n = vec3( signes( q.y >> 16 ).xy, 0.0 ); n.z = 1.0 - abs( n.x ) - abs( n.y ); if ( n.z < 0.0 ) n.xy = ( 1.0 - abs( n.yx ) ) * vec2( n.x < 0.0 ? -1.0 : 1.0, n.y < 0.0 ? -1.0 : 1.0 ); n = normalize( n );
 	uBonA = bonA.xyz; uBonR = bonR.xyz; vec3 repos = p; float part = floor( aPart * 3.0 + 0.5 );
-	vec4 hum = fiche( 9 ), etat = fiche( 10 ); vPart = part; vAo = vec2( aAux.x, aAux.w ); vA = vB = vC = vec3( 0.0 );
+	vec4 etat = fiche( 10 ); vPart = part; vAo = vec2( aAux.x, aAux.w ); vA = vB = vC = vec3( 0.0 );
 	vPeau = fiche( 11 ); vChevA = vec4( fiche( 12 ).rgb, bonA.w ); vChevB = fiche( 13 ); vBarbe = fiche( 14 );
 	mat4 T = osT( 0 ); vOmb = 12.0 * ( dot( aOmbre.xyz, transpose( mat3( T ) ) * uSunDir ) + aOmbre.w );
 	if ( part == 2.0 ) {
@@ -90,7 +97,7 @@ void sommetTete( out vec3 p, out vec3 n ) {
 		vA = o; vB = R * o; m = R * m; p = c + uYeux.w * vec3( vB.z, vB.y, - vB.x ); n = vec3( m.z, m.y, - m.x );
 		vec3 k = ( transpose( mat3( T ) ) * ( cameraPosition - T[ 3 ].xyz ) - c ) / uYeux.w; vC = transpose( R ) * vec3( - k.z, k.y, k.x );
 	} else {
-		exprimer( gl_VertexID < uBouge ? gl_VertexID : -1, hum, etat.x, bonR.w, p, n );
+		exprimer( gl_VertexID < uBouge ? gl_VertexID : -1, p, n );
 		// ombre portée du nez : le rayon vers le soleil coupe deux coupes du nez (milieu du visage, aile du côté du sommet) ; en dedans des deux droites d'une coupe (arête, dessous), il est barré.
 		// Tout est affine, donc exact entre les sommets ; z : assez de l'autre côté de la coupe, sur le visage seulement, et le soleil devant (derrière, le rayon entrerait dans le crâne)
 		// uNez[ 1 ].w : la coupe du milieu ne compte que plus loin de l'axe (0 pour le héros ; uNez[ 0 ].w est la clarté d'une barbe grise, lue par les brins) : sous la narine des passants, elle laissait seule un coin sombre que l'aile ne prolongeait pas
@@ -185,7 +192,7 @@ export function matBrins(t: Tetes3D, d: Donnees, scene: THREE.Scene): THREE.Mesh
     sansNeige(sh); suivreLumiere(scene); Object.assign(sh.uniforms, { uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, uOmbre: OMBRE_U, uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) }, ...NUAGE_U, ...FEUX, uHiver: HIVER_U.uHiver, uFiches: { value: d.fiches }, uMorphe: { value: d.morphe }, uForme: { value: d.brin }, uParVisage: { value: t.points }, uEch: { value: t.ech } });
     sh.vertexShader = `${ENV_FOULE} ${HIVER_FICHE} ${FEUX_GLSL} ${NUAGE_PARS}uniform sampler2D uOmbre; uniform vec4 uOmbreK; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uEnv;
 varying vec3 vPoil; varying vec2 vBordC;
-${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 hum = fiche( 9 ), etat = fiche( 10 ), cA = fiche( 12 ), cB = fiche( 13 ); mat4 T = osT( 0 );
+${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 etat = fiche( 10 ), cA = fiche( 12 ), cB = fiche( 13 ); mat4 T = osT( 0 );
 	// un point de brin, dans la ligne du visage ; les deux bords du ruban sont ses deux sommets
 	vec4 bonA = fiche( 21 ), bonR = fiche( 22 ), cen = fiche( 23 ); uvec4 q = forme( int( bonA.w + 0.5 ) * uParVisage + ( gl_VertexID >> 1 ) ); uBonA = bonA.xyz; uBonR = bonR.xyz;
 	vec3 p = vec3( ivec3( int( q.x << 16 ), int( q.x ), int( q.y << 16 ) ) >> 16 ) * ( 2.0 / 32767.0 ), nu = vec3( 0.0 ), fibre = signes( q.z ).xyz, transformed; float cote = ( gl_VertexID & 1 ) == 0 ? -1.0 : 1.0, alea = float( q.y >> 24 ) / 255.0, occ = float( ( q.y >> 20 ) & 15u ) / 15.0;
@@ -193,7 +200,7 @@ ${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 hum =
 	// famille 2 comprise : les cheveux gris de h4 (sa barbe, et les sourcils du héros, restent plus de 2 cm sous la laine)
 	if ( uHiver > 0.5 && g < 2.5 && sousBonnet( p, etat.w, 0.002 ) > 0.5 ) larg = 0.0;
 	if ( larg <= 0.0 || g > 3.5 ) { gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); vPoil = vec3( 0.0 ); vBordC = vec2( 0.0 ); return; }
-	exprimer( ligne == 65535u ? -1 : int( ligne ), hum, etat.x, bonR.w, p, nu );
+	exprimer( ligne == 65535u ? -1 : int( ligne ), p, nu );
 	vec3 wp = ( T * vec4( p, 1.0 ) ).xyz, t = normalize( mat3( T ) * fibre ), wn = normalize( mat3( T ) * ( ( p - cen.xyz ) * vec3( 1.0, 0.8, 1.0 ) ) ), v = cameraPosition - wp; float dv = length( v ); v /= dv;
 	wn = normalize( wn - t * dot( wn, t ) );
 	vec3 c = cross( t, v ); c /= max( length( c ), 0.08 );
@@ -213,10 +220,10 @@ ${LIRE}${POIL}` + sh.vertexShader.replace('#include <begin_vertex>', `vec4 hum =
 const entiers = (a: Int16Array, l: number, h: number): THREE.DataTexture => { const t = new THREE.DataTexture(a, l, h, THREE.RGBAIntegerFormat, THREE.ShortType); t.internalFormat = 'RGBA16I'; t.needsUpdate = true; return t; };
 const naturels = (a: Uint32Array): THREE.DataTexture => { const t = new THREE.DataTexture(a, LARGE_FORME, a.length / 4 / LARGE_FORME, THREE.RGBAIntegerFormat, THREE.UnsignedIntType); t.internalFormat = 'RGBA32UI'; t.needsUpdate = true; return t; };
 const flottants = (a: Float32Array, l: number, h: number): THREE.DataTexture => { const t = new THREE.DataTexture(a, l, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
-/** Table des expressions : cinq déplacements par ligne, la normale rangée dans la quatrième case. */
+/** Table des expressions : sept déplacements par ligne, la normale rangée dans la quatrième case. */
 export function tableMorphe(t: Pick<Tetes3D, 'lignes' | 'morphe' | 'morphn'>): THREE.DataTexture {
-  const h = Math.ceil(t.lignes * 5 / LARGE), a = new Int16Array(LARGE * h * 4);
-  for (let i = 0; i < t.lignes * 5; i++) { a.set(t.morphe.subarray(i * 3, i * 3 + 3), i * 4); a[i * 4 + 3] = t.morphn[i] === 16912 ? 0 : t.morphn[i]; }
+  const h = Math.ceil(t.lignes * (N_HUMEURS + 1) / LARGE), a = new Int16Array(LARGE * h * 4);
+  for (let i = 0; i < t.lignes * (N_HUMEURS + 1); i++) { a.set(t.morphe.subarray(i * 3, i * 3 + 3), i * 4); a[i * 4 + 3] = t.morphn[i] === 16912 ? 0 : t.morphn[i]; }
   return entiers(a, LARGE, h);
 }
 /** Triangles de tous les brins, dans l'ordre d'apparition, et `suite[k]` : indices à dessiner quand la part voulue est k / PAS_Q. Un point a deux sommets, un par bord du ruban ;
@@ -251,8 +258,8 @@ export const TEINTE_SOMBRE = 0.27, TEINTE_CLAIRE = 1.73;
 const POIL_PEINT = 1 / 0.45;
 const SOMBRE = [0, 0, 0], CLAIR = [0, 0, 0];
 
-/** Ce qu'une personne donne à sa tête pour une image. `chev` : teinte de cheveux de sa tenue (rouge < 0 : celle du visage), `peau` : gain de sa peau ; `simple` : ni brins ni expressions. */
-export interface Mine { sourire: number; surprise: number; peur: number; colere: number; clin: number; lacet: number; tangage: number; code: number; trame: number; chev: [number, number, number]; peau: number; simple: boolean }
+/** Ce qu'une personne donne à sa tête pour une image. `chev` : teinte de cheveux de sa tenue (rouge < 0 : celle du visage), `peau` : gain de sa peau ; `simple` : ni brins ni expressions ; `mine` : son visage, LARGE_MINE nombres à partir de `o` (visage.ts). */
+export interface Mine { mine: ArrayLike<number>; o: number; clin: number; lacet: number; code: number; trame: number; chev: [number, number, number]; peau: number; simple: boolean }
 /** Têtes `simple` au deuxième niveau dans une image ; les suivantes au dernier : une presse ne coûte pas plus. */
 const SIMPLES = 12;
 /** Un groupe de visages sur la même topologie. */
@@ -285,8 +292,10 @@ export class TetesSculptees {
     const part = m.simple ? 0 : partBrins(s, (this.t.visages[visage].coupe ?? -1) >= 0 ? SEUILS.brins.passant : SEUILS.brins.rien) * (1 - Math.abs(m.trame) * (m.trame > 0 ? 1 : 0)) * (m.trame < 0 ? -m.trame : 1), vif = m.simple ? 0 : partVisage(s);
     f.set(this.fixes[visage], o);
     for (let b = 0; b < 3; b++) for (let j = 0; j < 12; j++) f[o + b * 12 + j] = mats[off + OS[b] * 12 + j];
-    f[o + 36] = m.sourire * vif; f[o + 37] = m.surprise * vif; f[o + 38] = m.peur * vif; f[o + 39] = m.colere * vif;
-    f[o + 40] = vif * this.t.visages[visage].clin * Math.min(1, m.clin + Math.max(0, m.tangage) * 0.5); f[o + 41] = m.lacet; f[o + 42] = m.tangage; f[o + 43] = m.code;
+    const h = m.mine, a = m.o, b = a + N_HUMEURS, monte = h[b + N_HUMEURS + 2]; let clin = m.clin + Math.max(0, -monte); for (let j = 0; j < N_HUMEURS; j++) clin += PAUPIERES[j] * h[a + j];
+    for (let j = 0; j < 4; j++) { f[o + 36 + j] = h[a + j] * vif; f[o + 96 + j] = h[b + j] * vif; }
+    f[o + 100] = h[a + 4] * vif; f[o + 101] = h[a + 5] * vif; f[o + 102] = h[b + 4] * vif; f[o + 103] = h[b + 5] * vif; f[o + 104] = h[b + N_HUMEURS]; f[o + 105] = h[b + N_HUMEURS + 1];
+    f[o + 40] = vif * this.t.visages[visage].clin * Math.min(1, clin); f[o + 41] = m.lacet; f[o + 42] = monte; f[o + 43] = m.code;
     for (let c = 0; c < 3; c++) f[o + 44 + c] *= m.peau;
     f[o + 47] = 1 - 0.12 * Math.min(1, part / 0.6);
     if (m.chev[0] >= 0) { for (let c = 0; c < 3; c++) { SOMBRE[c] = m.chev[c] * TEINTE_SOMBRE; CLAIR[c] = m.chev[c] * TEINTE_CLAIRE; } teindre(f, o, SOMBRE, CLAIR, SOMBRE, CLAIR); if (this.t.visages[visage].garde) for (let c = 0; c < 3; c++) f[o + 56 + c] = m.chev[c] * POIL_PEINT; }
@@ -310,7 +319,7 @@ export interface TetesModele { joueur?: { g: GroupeTetes; visage: number }; pass
 /** Une tête d'un triangle et d'un brin, invisible, pour que le préchauffage compile les programmes avant l'arrivée des vraies (rendu.ts, gabarits). */
 export function gabaritsTete(scene: THREE.Scene): void {
   const c3 = (): [number, number, number] => [0, 0, 0], z4: [number, number, number, number] = [0, 0, 1, 1], vide = (): Uint32Array => new Uint32Array(LARGE_FORME * 4);
-  const t: Tetes3D = { n: 3, part: new Uint8Array(3), uv: new Uint16Array(6), idx: [0, 1, 2].map(() => new Uint16Array([0, 1, 2])), forme: vide(), p0: c3(), ps: c3(), points: 2, brin: vide(), brins: [{ n: 1, k: 2, q: new Float32Array(1) }], bouge: 0, lignes: 1, ech: 1, morphe: new Int16Array(15), morphn: new Uint16Array(5),
+  const t: Tetes3D = { n: 3, part: new Uint8Array(3), uv: new Uint16Array(6), idx: [0, 1, 2].map(() => new Uint16Array([0, 1, 2])), forme: vide(), p0: c3(), ps: c3(), points: 2, brin: vide(), brins: [{ n: 1, k: 2, q: new Float32Array(1) }], bouge: 0, lignes: 1, ech: 1, morphe: new Int16Array(21), morphn: new Uint16Array(7),
     atlas: { iris: z4, blanc: z4 }, visages: [{ yeux: z4, nez: [z4, z4, z4, z4], centre: c3(), peau: c3(), chev: [c3(), c3()], barbe: [c3(), c3()], larg: [0, 0], taille: 1, clin: 1 }] };
   const carte = (): THREE.DataArrayTexture => { const d = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); d.needsUpdate = true; return d; };
   new TetesSculptees(t, carte(), carte(), scene, 'gabarit-tete', 1, [0]).fondre();

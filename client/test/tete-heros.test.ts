@@ -8,9 +8,9 @@ import { lireTete, type Tetes3D } from '../src/personnages/tete-fichier';
 import { ACT_HIT_HEAD } from '../src/personnages/gestes';
 import { GENRE_JOUEUR } from '../src/people';
 import { SANS_PEAU, SANS_TETE, detacherCheveux, garderCheveux, type Proche } from '../src/personnages/proches';
-import { SEUILS, TetesSculptees, matBrins, matTete, niveauTete, partBrins, partVisage, tailleTete, type Mine } from '../src/personnages/tete-heros';
+import { LARGE_MINE, SEUILS, TetesSculptees, matBrins, matTete, niveauTete, partBrins, partVisage, tailleTete, type Mine } from '../src/personnages/tete-heros';
 import { BONNET, formeTete } from '../src/personnages/hiver';
-import { E_ANGRY, E_HEART, E_SURPRISE } from '@shared/emote';
+import { E_ANGRY, E_HEART, E_SAD, E_SURPRISE } from '@shared/emote';
 
 /** Position (m) du sommet `i` du visage `v`, puis du point de brin `i`. */
 const pos = (t: Tetes3D, i: number, v = 0): number[] => { const s = (v * t.n + i) * 8, q = new Uint16Array(t.forme.buffer); return [0, 1, 2].map(x => t.p0[x] + q[s + x] * t.ps[x]); };
@@ -132,16 +132,16 @@ describe('dessin', () => {
     const apres = code.slice(fin, code.indexOf('#include', fin)); expect(apres).toContain('textureGrad('); expect(apres).not.toMatch(/dFdx|dFdy|fwidth/);
   });
   it('les têtes d’un même corps vont dans le même appel, rien ne porte d’ombre, tout est rendu à l’image suivante', () => {
-    const h = new TetesSculptees(t, vide(), vide(), new THREE.Scene(), 'essai', 3, [0]), mats = new Float32Array(22 * 12), m: Mine = { sourire: 0, surprise: 0, peur: 0, colere: 0, clin: 0, lacet: 0, tangage: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
+    const h = new TetesSculptees(t, vide(), vide(), new THREE.Scene(), 'essai', 3, [0]), mats = new Float32Array(22 * 12), m: Mine = { mine: new Float32Array(LARGE_MINE), o: 0, clin: 0, lacet: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
     h.debut(); for (let i = 0; i < 3; i++) expect(h.poser(0, mats, 0, 2.8, P5, m, 1)).toBe(1); expect(h.poser(0, mats, 0, 2.8, P5, m, 1)).toBe(-1); h.fin();
     expect(h.tetes.map(x => x.count)).toEqual([0, 3, 0]); expect(h.brins.map(x => x.count)).toEqual([0, 3]); expect([...h.tetes, ...h.brins].some(x => x.castShadow)).toBe(false);
     const tri = h.brins[1].geometry.drawRange.count / 3; expect(tri).toBeGreaterThan(100); expect(tri).toBeLessThan(3000);
     h.debut(); h.fin(); expect([...h.tetes, ...h.brins].some(x => x.visible)).toBe(false);
   });
   it('huit visages différents : un seul appel par niveau, chacun lit sa ligne et sa couche', () => {
-    const h = new TetesSculptees(g, vide(), vide(), new THREE.Scene(), 'essai', 40, [0, 1, 2, 3, 4, 5, 6, 7]), mats = new Float32Array(22 * 12), m: Mine = { sourire: 0, surprise: 0, peur: 0, colere: 0, clin: 1, lacet: 0, tangage: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
+    const h = new TetesSculptees(g, vide(), vide(), new THREE.Scene(), 'essai', 40, [0, 1, 2, 3, 4, 5, 6, 7]), mats = new Float32Array(22 * 12), m: Mine = { mine: new Float32Array(LARGE_MINE), o: 0, clin: 1, lacet: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
     h.debut(); for (let v = 0; v < 8; v++) h.poser(v, mats, 0, 2.8, P5, m, 1); h.fin(); expect([...h.tetes, ...h.brins].filter(x => x.visible).length).toBeLessThanOrEqual(2); expect(h.tetes[1].count).toBe(8);
-    const f = (h as unknown as { f: Float32Array }).f; expect([0, 1, 2, 3, 4, 5, 6, 7].map(v => f[v * 96 + 87])).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const f = (h as unknown as { f: Float32Array }).f; expect([0, 1, 2, 3, 4, 5, 6, 7].map(v => f[v * 108 + 87])).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     // teinte demandée : les sourcils peints la suivent, au gain que la carte attend
     h.debut(); h.poser(3, mats, 0, 2.8, P5, { ...m, chev: [0.09, 0.18, 0.27] }, 1); expect([56, 57, 58].map(k => f[k])).toEqual([0.2, 0.4, 0.6].map(x => expect.closeTo(x, 4)));
     // une presse vue par le niveau allégé : douze têtes au deuxième niveau, les suivantes au dernier, aucune avec des brins
@@ -175,19 +175,20 @@ describe('dans le jeu', () => {
       for (let r = 0; r < 8; r++) if (maille(`proche-${r}-0`)[0].count === 1) vus.set(r, maille(`proche-${r}-0-coupe`)[0].count); }
     expect([...vus].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map(r => [r, 0]));
   });
-  const fiche = () => { let a: Float32Array | null = null; const q = maille('tete-0-1')[0].material as THREE.Material, s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; q.onBeforeCompile(s as never, null as never); a = s.uniforms.uFiches.value.image.data as Float32Array; return Array.from(a.subarray(36, 41)); };
+  // humeurs des yeux et des sourcils (sourire, surprise, peur, colère, douleur, tristesse), les mêmes pour la bouche, puis les paupières
+  const fiche = () => { let a: Float32Array | null = null; const q = maille('tete-0-1')[0].material as THREE.Material, s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; q.onBeforeCompile(s as never, null as never); a = s.uniforms.uFiches.value.image.data as Float32Array; return [36, 37, 38, 39, 100, 101, 96, 97, 98, 99, 102, 103, 40].map(j => a![j]); };
   it('émoticônes et coup : la bonne humeur, à peine plus d’un visage le temps d’un passage, sans saut à 60 ni à 120 images par seconde', () => {
     const film = (n: number, hz: number, plus: (i: number) => object) => { const o: number[][] = []; for (let i = 0; i < n; i++) { T += 1 / hz - 1 / 60; image(2.0, plus(i)); o.push(fiche()); } return o; };
     for (const hz of [60, 120]) { film(3 * hz, hz, () => ({}));
-      for (const [e, rang] of [[E_HEART, 0], [E_SURPRISE, 1], [E_ANGRY, 3]]) { const o = film(hz, hz, i => ({ emo: e, emoT: i / hz })); expect(o[hz - 1][rang], `émoticône ${e}`).toBeGreaterThan(0.7); film(3 * hz, hz, () => ({})); }
-      // un coup reçu, interrompu au bout d'un quart de seconde : surprise, puis peur, puis calme
-      const o = film(3 * hz, hz, i => i < hz / 4 ? { act: ACT_HIT_HEAD, actT: i / hz } : {}), max = (k: number) => Math.max(...o.map(x => x[k])), quand = (k: number) => o.findIndex(x => x[k] === max(k)); expect(max(1)).toBeGreaterThan(0.5); expect(max(2)).toBeGreaterThan(0.4); expect(quand(1)).toBeLessThan(quand(2)); expect(Math.max(...o[3 * hz - 1].slice(0, 4))).toBeLessThan(0.05);
-      let saut = 0; o.forEach((x, i) => { expect(x[0] + x[1] + x[2] + x[3]).toBeLessThan(1.1); if (i) for (let k = 0; k < 4; k++) saut = Math.max(saut, Math.abs(x[k] - o[i - 1][k])); }); expect(saut, `à ${hz} Hz`).toBeLessThan(0.4);
+      for (const [e, rang] of [[E_HEART, 0], [E_SURPRISE, 1], [E_ANGRY, 3], [E_SAD, 5]]) { const o = film(hz, hz, i => ({ emo: e, emoT: i / hz })); expect(o[hz - 1][rang], `émoticône ${e}`).toBeGreaterThan(0.7); const passe = (k: number) => o.findIndex(x => x[k] > 0.5); expect(passe(rang), `émoticône ${e} : les yeux avant la bouche`).toBeLessThan(passe(6 + rang)); film(3 * hz, hz, () => ({})); }
+      // un coup reçu, interrompu au bout d'un quart de seconde : surprise, puis douleur, sans peur, puis calme
+      const o = film(3 * hz, hz, i => i < hz / 4 ? { act: ACT_HIT_HEAD, actT: i / hz } : {}), max = (k: number) => Math.max(...o.map(x => x[k])), quand = (k: number) => o.findIndex(x => x[k] === max(k)); expect(max(1)).toBeGreaterThan(0.5); expect(max(4)).toBeGreaterThan(0.6); expect(max(2), 'plus de peur sous un coup').toBeLessThan(0.3); expect(quand(1)).toBeLessThan(quand(4)); expect(Math.max(o[3 * hz - 1][4], o[3 * hz - 1][10])).toBeLessThan(0.05);
+      let saut = 0; o.forEach((x, i) => { for (const d of [0, 6]) expect(x.slice(d, d + 6).reduce((a, b) => a + b)).toBeLessThan(1.1); if (i) for (let k = 0; k < 12; k++) saut = Math.max(saut, Math.abs(x[k] - o[i - 1][k])); }); expect(saut, `à ${hz} Hz`).toBeLessThan(0.4);
     }
   });
   it('la même émoticône vue au troisième niveau ne coûte et ne montre rien', () => {
     for (let i = 0; i < 60; i++) image(2, { emo: E_HEART, emoT: i / 60 }); expect(fiche()[0]).toBeGreaterThan(0.5);
-    image(12, { emo: E_HEART, emoT: 1 }); expect(comptes()).toEqual([0, 0, 1]); expect(fiche()).toEqual([0, 0, 0, 0, 0]);
+    image(12, { emo: E_HEART, emoT: 1 }); expect(comptes()).toEqual([0, 0, 1]); expect(fiche()).toEqual(Array(13).fill(0));
   });
 });
 

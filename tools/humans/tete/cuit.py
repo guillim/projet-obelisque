@@ -155,22 +155,40 @@ np.savez('cuit.npz',X=X[::2,::2],barbe=barbe[::2,::2],chev=chev[::2,::2],sourc=s
 b=lambda a,t:base64.b64encode(np.asarray(a).astype(t).tobytes()).decode()
 # ---------- maillage : un sommet par couple (point, uv)
 def mix(d): return sum((z[k] if k in z.files else z[k+'_L']+z[k+'_R'])*v for k,v in d.items())
-LR=lambda n,v:{n+'_L':v,n+'_R':v}
+LR=lambda n,v,d=None:{n+'_L':v,n+'_R':v if d is None else d}
+# `EX` ne sert qu'à alléger la maille et à ranger ses sommets : la changer changerait la forme des têtes livrées. Les expressions livrées sont `EL`.
 EX=[mix(LR('eyeBlink',1)),
  mix({**LR('mouthSmile',.72),**LR('cheekSquint',.55),**LR('eyeSquint',.22),**LR('mouthUpperUp',.42),**LR('mouthDimple',.25),**LR('browOuterUp',.12),'jawOpen':.03}),
  mix({'browInnerUp':.75,**LR('browOuterUp',.75),**LR('eyeWide',.8),'jawOpen':.34,'mouthFunnel':.10}),
  mix({'browInnerUp':.95,**LR('browDown',.35),**LR('eyeWide',.75),**LR('mouthStretch',.6),**LR('mouthLowerDown',.35),**LR('mouthFrown',.25),'jawOpen':.14}),
  mix({**LR('browDown',.95),**LR('eyeSquint',.55),**LR('noseSneer',.42),**LR('mouthPress',.7),**LR('mouthFrown',.4),'mouthShrugLower':.6,'mouthRollUpper':-.15,'jawForward':.2})]
+# T1323, les expressions livrées (rangs : tete-heros.ts, HUMEURS) : clignement, sourire (un côté plus fort), surprise, peur, colère, douleur, tristesse.
+# La douleur ne ferme pas les paupières : le clignement le fait, à l'ouverture de chaque visage (`clin`).
+EL=[mix(LR('eyeBlink',1)),
+ mix({**LR('mouthSmile',1.,.84),**LR('cheekSquint',1.,.82),**LR('eyeSquint',.32,.26),**LR('mouthUpperUp',.38,.30),**LR('mouthDimple',.35,.22),**LR('browOuterUp',.14,.06),'jawOpen':.04}),
+ mix({'browInnerUp':.85,**LR('browOuterUp',.90,.78),**LR('eyeWide',.85),'jawOpen':.32,'mouthFunnel':.12}),
+ mix({'browInnerUp':1.25,**LR('browDown',.50),**LR('eyeWide',1.15),**LR('mouthStretch',1.05,.90),**LR('mouthLowerDown',.55),**LR('mouthFrown',.35),**LR('mouthUpperUp',.12),'jawOpen':.15}),
+ mix({**LR('browDown',1.30,1.20),**LR('eyeSquint',.22),**LR('cheekSquint',.15),**LR('noseSneer',.66,.56),**LR('mouthPress',1.15),**LR('mouthFrown',.55),'mouthShrugLower':.45,'jawForward':.25}),
+ mix({**LR('browDown',1.05,.85),'browInnerUp':.45,**LR('eyeSquint',.90,1.),**LR('cheekSquint',1.,1.1),**LR('noseSneer',.75,.85),**LR('mouthUpperUp',.50,.56),**LR('mouthLowerDown',.50,.56),**LR('mouthStretch',.72,.80),**LR('mouthSmile',.10,.14),'jawOpen':.02}),
+ mix({'browInnerUp':1.30,**LR('browDown',.25),**LR('eyeSquint',.30),**LR('mouthFrown',1.10,.95),'mouthShrugLower':.60,**LR('mouthPress',.25),**LR('mouthStretch',.18),**LR('cheekSquint',.15)})]
+# le crâne (`dos`) ne bouge pas : le visage s'immobilise à leur couture du front et des tempes, sinon une fente s'y ouvre. Ailleurs `dos` passe aussi derrière les paupières et les lèvres : ne jamais s'y fier pour immobiliser.
+dv,vv=np.unique(F[M==1]),np.unique(F[M==0]);co=vv[cKDTree(P[dv]).query(P[vv])[0]<1e-4];co=co[P[co,1]>4];fr=np.ones(len(P));fr[vv]=sm(0,3,cKDTree(P[co]).query(P[vv])[0]);EL=[e*fr[:,None] for e in EL];print('couture du front',len(co),'points')
+dt=np.unique(F[np.isin(M,[2,3])])
+# lèvres serrées (colère, tristesse) : les dents, cachées, reculent, sinon elles percent entre les lèvres des visages à bouche entrouverte
+for k,re in ((4,2.2),(6,1.)): EL[k][dt]=EL[k][dt]-P[dt]*[.22,0,0]-[0,0,re]
+# commissures : la peau s'y plie vers le haut et prenait le ciel de face, un éclat clair ; là où l'occlusion la dit cachée, sa normale reste tournée vers le bas
+NL=[nrm(P+e) for e in EL];cm_=vv[(np.abs(P[vv,0])>1.5)&(np.abs(P[vv,0])<4)&(np.abs(P[vv,1]+3.1)<2.2)&(P[vv,2]>6.7)];po=sm(.97,.75,A[cm_])
+for k in (4,6): n_=NL[k][cm_];n_[:,1]+=(np.minimum(n_[:,1],-.55)-n_[:,1])*po;NL[k][cm_]=n_/np.linalg.norm(n_,axis=1,keepdims=True)
 G_=[]
 for nom,ms in (('visage',[0]),('dos',[1]),('gencive',[2]),('dents',[3])):
     f=np.isin(M,ms);k=np.stack([F[f].ravel(),FT[f].ravel()],1);u,inv=np.unique(k,axis=0,return_inverse=True);v=u[:,0];uv=VT[u[:,1]].copy()
     if nom=='dos': uv[:,0]-=1
     o=dict(nom=nom,n=len(v),p=b(P[v],'<f4'),no=b(np.round(N[v]*127),'i1'),uv=b(uv,'<f4'),i=b(inv.ravel(),'<u2'),ao=b(np.clip(A[v],0,1)*255,'u1'))
-    if nom!='dos': o['m']=[b(np.round(e[v]*8000),'<i2') for e in EX];o['mn']=[b(np.round((nrm(P+e)[v]-N[v])*63),'i1') for e in EX]
+    if nom!='dos': o['m']=[b(np.round(e[v]*8000),'<i2') for e in EX];o['l']=[b(np.round(e[v]*8000),'<i2') for e in EL];o['ln']=[b(np.round((n_[v]-N[v])*63),'i1') for n_ in NL]
     G_.append(o)
 oe=[]
 for m in (4,6):
     v=np.unique(F[M==m]);q=P[v];AA=np.c_[2*q,np.ones(len(q))];s_=np.linalg.lstsq(AA,(q**2).sum(1),rcond=None)[0];c=s_[:3];oe.append([*map(float,c),float(np.sqrt(s_[3]+c@c))])
 print('yeux',oe,'dents',P[np.unique(F[M==3])].max(0))
-np.save('ex.npy',np.array(EX))
+np.save('ex.npy',np.array(EX));np.save('el.npy',np.array(EL))
 json.dump(dict(g=G_,yeux=oe),open('maille.json','w'))
