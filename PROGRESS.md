@@ -12836,3 +12836,21 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Vu dans Chrome**, écran seul, mouvement réduit : 667 x 375, 390 x 844 et 320 x 568 pendant 29,5 s chacun (1 032 à 1 035 relevés), puis ouverture en portrait tournée en paysage, fil principal bloqué 4 s et rotation pendant le blocage (320 relevés) : jamais deux phrases, jamais une phrase hors de sa place. Dix langues, phrases, panne, réseau lent, temps restant et bouton à 320 x 568, 390 x 844, 568 x 250, 568 x 320 et 667 x 375 : rien de tranché ni hors de l'écran.
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
+
+## T1331 : rue Le Peletier (`peletier`), aucun intérieur posé, arrêté avant la pose par un essai qui refuserait tout (1er janvier)
+
+Étape 0 du brief : savoir, avant les 80 min de machine, si la pose serait refusée de toute façon. **Oui, prouvé par une mesure.** Rien n'est posé, aucun paquet ne change, ni outil ni essai touché.
+
+- **Refus certain, `t758`, poids de référence** (« les photos n'alourdissent pas le lieu ») : il compare le lieu compressé par Python au même contenu compressé par Node, écart permis 0,01. Même cause qu'à `fayette` (T1314), `madeleine` (T1313) et `royale` (T1330) ; aucune boutique en cause.
+
+| `peletier`, même contenu | Python | Node | Écart (permis 0,01) |
+|---|---|---|---|
+| v17 en ligne, aucune boutique | 1 671 832 | 1 707 924 | 0,0211 |
+| pose à blanc d'une boutique (`cordonnier`) | 1 671 872 | 1 707 920 | 0,0211 |
+| pose à blanc de 16 boutiques, `gazette` refusée par la sonde | 1 672 704 | 1 707 920 | 0,0206 |
+
+- La troisième ligne est passée au vrai `t758` : rouge, 0,0206 pour 0,01 ; refaite sur le `main` du jour (T1312 compris, dont `serre` ne sert qu'au-dessus du plafond), même chiffre. Les photos de loin n'y changeraient rien : la référence est le poids d'avant les photos (`simple_pres.py`). Même calcul sur les lieux déjà posés : 0,0004 à 0,0087, tous sous la borne, donc la mesure est bien celle de l'essai.
+- **`t854` n'est pas un obstacle ici** : pose à blanc faite, l'outil ne recoupe que `fayette` (29 triangles de `loin-peletier-volumes`), pas `opera`, et les quatre essais de `t854` passent.
+- **À décider pour débloquer** (`peletier`, `fayette`, et en partie `madeleine` et `royale`) : l'étalon de `t758`. Non posés et déjà au-dessus de 0,01 en ligne, donc à mesurer avant de lancer : `haussmann` (0,012), `opera` (0,011), `maubeuge4` (0,013). `garnier` est à 0,007.
+- Poses à blanc défaites : `git status` propre ensuite. Tri du jour : 17 possibles sur 22 (sans garniture : `tarif`, `salamandreassurances`, `mutuelle` ; local vide : `ferme2` ; coin de rue : `perluche`).
+- B1745 et B1746 non employés. Non faits, sans objet : captures, `check --lieu`, `*raccord*`, `*porte*`, types, construction, iPhone.

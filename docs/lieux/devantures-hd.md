@@ -1517,7 +1517,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
 | `fayette` | 21 / 28 | `opera`, `peletier` |
-| `peletier` | 17 / 22 | `fayette`, `opera` |
+| `peletier` | 17 / 22 | arrêtée avant la pose (T1331) : `t758` refuse le lieu quelles que soient les boutiques ; `fayette`, `opera` |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
 | `madeleine` | 14 / 40 | `malesherbes`, `royale` |
