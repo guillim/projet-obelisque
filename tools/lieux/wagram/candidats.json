@@ -1,0 +1,10 @@
+{
+ "//": "Écrit par lieu.py wagram --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-2144, 134, -2109, 479],
+ "liste": [
+  {"osm": "w84323015", "nom": "Hôtel de Günsburg", "genre": "monument", "x": -2165, "y": 135, "dist": 0, "vu": "oui", "facade": 74, "rang": 1},
+  {"osm": "w84323000", "nom": "Salle Wagram", "genre": "théâtre", "x": -2155, "y": 390, "dist": 1, "vu": "oui", "facade": 32, "rang": 2},
+  {"osm": "w70224059", "nom": "hôtel", "genre": "hôtel", "x": -2089, "y": 383, "dist": 1, "vu": "oui", "facade": 9, "rang": 2},
+  {"osm": "n6576684299", "nom": "Club de l'Étoile", "genre": "cinéma", "x": -2218, "y": 242, "dist": 59, "vu": "oui", "facade": 13, "rang": 2},
+  {"osm": "n11331443669", "nom": "hôtel, 21 Avenue de Wagram", "genre": "hôtel", "x": -2146, "y": 271, "dist": 1, "vu": "oui", "facade": 33, "rang": 3}
+ ]
+}

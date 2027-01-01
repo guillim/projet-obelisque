@@ -1,0 +1,11 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {"nom": "Hôtel de verre de l’avenue de Wagram", "x": -2144, "y": 391, "rang": 1, "etat": "fait", "traits": ["six rangs de panneaux de verre bombés en quinconce", "reflets verts et bleus", "rez-de-chaussée de boutiques sous un bandeau sombre"], "sources": ["docs/details-wagram.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/wagram.py vagues"},
+  {"osm": "w84323015", "nom": "Hôtel de Günsburg", "x": -2165, "y": 135, "rang": 2, "etat": "fait", "traits": ["pierre de taille à deux niveaux et comble", "soubassement à bossages et baies cintrées", "angle de la place de l’Étoile"], "sources": ["docs/details-wagram.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/etoile.py marechal"},
+  {"osm": "w84323000", "nom": "Salle Wagram", "x": -2155, "y": 390, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-wagram.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "la salle est derrière l’hôtel de verre ; seule son entrée donne sur l’avenue, au rez-de-chaussée"},
+  {"osm": "w70224059", "nom": "hôtel", "x": -2089, "y": 383, "rang": 1, "etat": "fait", "traits": ["façade de grès flammé", "deux oriels galbés et balcon filant", "porte cintrée sur pieds évasés, CÉRAMIC HOTEL"], "sources": ["docs/details-wagram.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/wagram.py ceramic"},
+  {"osm": "n6576684299", "nom": "Club de l'Étoile", "x": -2218, "y": 242, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-wagram.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "rue Troyon, à 59 m, derrière les immeubles de l’avenue"},
+  {"osm": "n11331443669", "nom": "hôtel, 21 Avenue de Wagram", "x": -2146, "y": 271, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-wagram.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "immeuble de l’avenue, reconnu à son enseigne seulement"}
+ ]
+}

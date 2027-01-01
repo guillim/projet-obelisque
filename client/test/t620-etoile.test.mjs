@@ -7,7 +7,8 @@ import { charger } from './lieu/index.mjs';
 // centre de l'Arc (docs/details-arc.md) ; cadre du relevé dans le jeu (fiche : `paquet.releve.cadre`)
 const CX = -2124.7, CY = -3.5;
 const fiche = JSON.parse(readFileSync(new URL('../../tools/lieux/etoile/fiche.json', import.meta.url), 'utf8')), ST = fiche.paquet.style, CADRE = fiche.paquet.releve.cadre;
-const lu = charger('etoile').then(({ paquet: P }) => {
+// T1299 : sans l'annexe de l'avenue de Wagram, dont le bout fermé n'est ôté qu'avec elle
+const lu = charger('etoile', false).then(({ paquet: P }) => {
   const tris = re => {
     const r = [];
     for (const m of P.mailles.filter(m => re.test(m.nom))) { const p = m.att.position.a; for (let i = 0; i + 2 < m.idx.length; i += 3) r.push([0, 1, 2].map(k => { const j = m.idx[i + k]; return { x: p[3 * j], y: -p[3 * j + 2], z: p[3 * j + 1] }; })); }

@@ -2,7 +2,7 @@
   "//": "Place de l'Étoile (T615, docs/details-arc.md). Repère : origine à la porte, y vers l'Arc (cap 180°), x vers le nord ; toutes les cotes de `style` y sont.",
   "rang": 23,
   "paquet": {
-    "version": 16,
+    "version": 17,
     "constructeur": "etoile",
     "releve": {
       "bbox": [
@@ -868,7 +868,71 @@
         ]
       },
       "arbres_haut": 12.0
-    }
+    },
+    "annexes": [
+      {
+        "voisin": "wagram",
+        "version": 1,
+        "oter": [
+          [
+            [
+              -2141,
+              137.6
+            ],
+            [
+              -2108.6,
+              137.6
+            ],
+            [
+              -2108.6,
+              143
+            ],
+            [
+              -2141,
+              143
+            ]
+          ]
+        ],
+        "coupe": {
+          "large": 22,
+          "large_murs": 16,
+          "depuis": 5,
+          "murs": 0,
+          "long": 400,
+          "marge": 0
+        },
+        "zone": [
+          -60,
+          0,
+          60,
+          340
+        ],
+        "sol": [
+          -20,
+          5,
+          20,
+          45
+        ],
+        "pixels": 3600,
+        "yeux": [
+          4,
+          150,
+          18
+        ],
+        "demi": true,
+        "atlas_ici": true,
+        "sans": [
+          "feuilles",
+          "volumes"
+        ],
+        "troncs": false,
+        "barriere": [
+          -11.0,
+          11.0,
+          0.6
+        ]
+      }
+    ]
   },
   "catalogue": {
     "gareesVues": 1,

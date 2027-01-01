@@ -49,7 +49,7 @@ class Monceau(Villiers):
         ombre = 1 + 0.10 * np.clip(Fe.ombre, 0, 1)[..., None] * np.array([1.0, 0.35, -0.9])
         for x0, x1, y0, y1 in self.tp['enrobe']: m = ~ch & (X > x0) & (X < x1) & (Y > y0) & (Y < y1); Fe.rgb[m] = (np.array(BA.ENROBE, float) * (0.98 + 0.14 * bruit[..., None]) * ombre)[m]; Fe.masque[m] = (0, 0, 255, 0)
         for x0, x1, y0, y1 in self.tp['terre']: m = ~ch & (X > x0) & (X < x1) & (Y > y0) & (Y < y1); Fe.rgb[m] = (np.array(BA.TERRE, float) * (0.8 + 0.34 * bruit[..., None]) * ombre)[m]
-        m = ~ch & (X < self.pc['x'] - 0.4) & (Y > 251) & ~((Y > 437) & (Y < 481)); Fe.rgb[m] = (np.array((84, 92, 56), float) * (0.85 + 0.3 * bruit[..., None]))[m]; Fe.masque[m] = (0, 0, 255, 0)
+        m = ~ch & (X < self.pc['x'] - 0.4) & np.logical_or.reduce([(Y > a) & (Y < b) for a, b in self.pc.get('massifs', [[251, 437], [481, 999]])]); Fe.rgb[m] = (np.array((84, 92, 56), float) * (0.85 + 0.3 * bruit[..., None]))[m]; Fe.masque[m] = (0, 0, 255, 0)
 
     def pieds(self):
         """Un disque de terre au pied des arbres qui ne sont pas dans une bande."""

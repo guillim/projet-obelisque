@@ -12415,6 +12415,12 @@ Vitest entier, après la fusion de `main` c7b61fa2c : 800 fichiers verts et 1 sa
 - **Vérifié en local** : `/jouer?a=1&b=deux#test` arrive sur le jeu avec `?a=1&b=deux#test`, sans laisser la page dans l'historique ; script coupé, le lien « Jouer » est visible (petit serveur local, Chromium).
 - **Non vu** : l'aperçu dans une messagerie et `/jouer` sans `.html` sur GitHub Pages, visibles seulement après publication. Non lancés : vitest entier, essais de rendu.
 
+## 2026-12-31, T1326 : la Maison dorée, 20 boulevard des Italiens (demande d'un joueur)
+- **Avant** : une façade ordinaire de six étages et une vitrine de banque. **Maintenant** : l'immeuble modelé d'après une vue Panoramax redressée, `tools/lieux/commun/maison_doree.py` ; cotes, simplifications et coût dans `docs/details-capucines.md`.
+- **Boîte grise au-dessus du toit** : le noyau du même îlot, dessiné aussi par `montmartre` à l'égout moyen du relevé (22,5 m). Rabaissé des deux côtés, d'où `montmartre` v12. Un pignon du voisin, profond de 12 m, flottait au-dessus de la terrasse : 5 m.
+- **Essais** : `t1326-maison-doree` (4) sur les deux paquets.
+- **Non vu** : sur un vrai téléphone. Le pire point de vue de `capucines` passe de 52 604 à 59 596 triangles sur 60 000.
+
 ## B1672 : « aucun objet créé par image » (t1230) rouge par à-coups
 
 Artefact de mesure, pas une allocation du jeu : voir `docs/domaines/tests/histoire/vitest.md`. Mesuré : avant 1 échec sur 12 passages du fichier (deux à la fois) ; après 20 sur 20 verts. Une allocation injectée dans l'empoignade fait échouer l'essai, seul et en fichier entier : un objet par image (6 sur 6), un par cycle du geste (6 sur 6). Non lancés : vitest entier, essais de rendu.
@@ -12473,6 +12479,18 @@ Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques
 - Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
 - Outil : 47 s pour refaire le lieu.
 - Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
+
+## T1297 à T1299 : du parc Monceau à l'Étoile (31 décembre)
+
+Résultat, coûts et limites : `docs/lieux/courcelles.md`, `ternes.md`, `wagram.md`. Ici, ce qui a été essayé.
+
+- **Sens du lien** : la normale de `catalogue.liens` entre dans le lieu qui porte le lien. À l'envers, l'annexe coupait l'avenue au lieu de la place.
+- **Annexe `wagram-etoile`** : 4,54 Mio de textures avec l'atlas du voisin recopié, plafond de 4. D'où `atlas_ici` : l'atlas du lieu, déjà en mémoire, a la même disposition.
+- **Annexe `etoile-wagram`** : avec feuillages et volumes, `etoile` passait son plafond de triangles ; murs et sol seulement.
+- **Hôtel de Günsburg** : à cheval sur la porte, dessiné des deux côtés, il laissait des bouts de fenêtres en l'air. Un seul lieu le dessine, `etoile`.
+- **Boîtes d'aire** : le cercle du joueur doit tenir entier dans une boîte. Deux boîtes qui se touchent à peine font un mur invisible ; elles se recouvrent d'un mètre au moins.
+- **Cathédrale Saint-Alexandre-Nevsky** : posée d'abord d'après la photo seule, 5 m à côté de l'axe de la rue, à moitié cachée. Recalée sur les flèches d'OpenStreetMap.
+- **Fusion** : `etoile` était devenu v13 avec la terrasse de l'Arc (T1283) ; la coupe est refaite sur ce paquet, en v14. `t620` lit `etoile` sans annexe : le fond de l'avenue de Wagram n'est ôté qu'avec elle.
 ## T1285 : l'Arc après relecture (31 décembre)
 
 Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle du serveur : `docs/domaines/jeu/arc.md`, « Seen by the others ».
@@ -12498,6 +12516,22 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **Écart restant à la porte `opera` / `garnier`** (B1708) : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1320 : les courses de lévriers des Invalides (31 décembre)
+
+Règles, fichiers, essais, limites : `docs/domaines/jeu/levriers.md`. Ici, ce qui a été appris.
+
+- **Tirer d'abord, écrire ensuite.** L'arrivée est tirée selon les forces des chiens (celles qui font les cotes), puis la course est écrite à rebours : chaque chien reçoit son heure de passage, et des coups de rein et de mou qui s'annulent avant la ligne. Les doublements sont donc libres sans jamais trahir le tirage.
+- **Les bêtises vont aux derniers tirés** : une chute coûte du temps, elle ne peut tomber que sur qui en a à perdre. Seul le trébuchement touche les premiers.
+- **Un maillage mobile ne se dessine pas s'il manque dans `mailles`** : `mobiles` ne fait que marquer ceux dont la vue est réglée ailleurs (première image : une course sans chien).
+- **Caméra qui ne suit plus le joueur** : l'ouverture du décor devant lui faisait un trou dans le guichet ; `viserSujet(…, false)` la suspend.
+- **Classes d'une lettre** dans une feuille de style de page : elles attrapent celles du jeu (`.g`, `.m`). Préfixées `lv-`.
+- **Essai plus court** : la partie reprend sur l'esplanade (`obelisque.lieu`), en petite fenêtre pendant le chargement ; marcher depuis la place dépassait 100 s.
+- **Chiens refaits à la demande du propriétaire** (« mieux faits, des mouvements bien fluides ») : la première version emboîtait des volumes raides. Un corps d'une seule surface sur 29 os, des pieds posés qui ne glissent pas, le dos qui se plie et se tend.
+- **Les à-coups venaient de la course, pas des chiens** : vingt points par seconde lus en ligne droite changent la vitesse vingt fois par seconde. Une courbe, et l'œil ne voit plus rien.
+- **Un `SkinnedMesh` ne s'affiche pas dans le jeu** (rien, sans erreur) : `elague.ts` retire `USE_SKINNING` des programmes. Il s'affichait dans l'aperçu isolé : regarder dans le vrai jeu.
+- **Une caméra lissée sur une cible rapide traîne** de vitesse × durée du lissage : elle avance d'abord du déplacement de la cible, puis ne lisse que l'écart. À l'essai, avancer aussi `Date.now` : la course suit l'heure, pas les images.
+- Non fait : iPhone.
 
 ## T1300 : une rue entière d'intérieurs d'une seule commande (31 décembre)
 

@@ -27,3 +27,6 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - On n'entre pas dans le parc.
 - Hôtel Gaillard et place du Général-Catroux non dessinés : cachés depuis l'aire (photos de janvier 2025).
 - Au-dessus des 75 % visés pour un premier paquet (octets, appels, textures).
+
+## T1297 (31 déc. 2026) : le bout de l'ouest s'ouvre (v2)
+- La barrière de y = 486 laisse place à la porte de `courcelles` ; `voisin` et boîte d'aire élargie. Raccord bon, 16 sur 16.
