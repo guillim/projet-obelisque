@@ -207,7 +207,7 @@ def construire(S):
     # entablement : architrave, frise (2,2 m comme avant), lit de moulures, soffite à modillons, larmier ; attique ; bande du couronnement
     S.anneau(-L2, -P2, L2, P2, [(0.14, Z_ARCHI, 0.2, 34.9, 'architrave'), (0.02, 34.9, 0.02, 37.1, 'frise'), (0.02, 37.1, 0.3, 37.9, 'moulure'), (0.3, 37.9, 0.5, 38.75, 'corniche'), (0.5, 38.75, 1.4, 38.9, 'modillons'),
                                 (1.4, 38.9, 1.5, 39.9, 'corniche'), (1.5, 39.9, 1.25, Z_CORNICHE - 0.25, 'moulure'),
-                                (-0.35, Z_CORNICHE, -0.35, Z_ATTIQUE, 'bouclier'), (-0.35, Z_ATTIQUE, 0.15, Z_ATTIQUE + 0.3, 'moulure'), (0.15, Z_ATTIQUE + 0.3, 0.25, Z_ATTIQUE + 1.0, 'corniche'), (-0.45, Z_ATTIQUE + 1.0, -0.45, 49.54, 'moulure')])
+                                (-0.35, Z_CORNICHE, -0.35, Z_ATTIQUE, 'bouclier'), (-0.35, Z_ATTIQUE, 0.15, Z_ATTIQUE + 0.3, 'moulure'), (0.15, Z_ATTIQUE + 0.3, 0.25, Z_ATTIQUE + 1.0, 'couronne'), (-0.45, Z_ATTIQUE + 1.0, -0.45, 49.54, 'moulure')])
     S.face([(sx * (L2 - 0.45), sy * (P2 - 0.45), 49.54) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], (0, 0, 1), 'creux', [(0, 0), (1, 0), (1, 1), (0, 1)])
     # --- les quatre groupes
     for i, nom in enumerate(R.GROUPES): S.groupe(nom, D[:, i * 256:(i + 1) * 256], *GROUPES[nom])

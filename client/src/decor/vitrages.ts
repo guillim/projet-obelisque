@@ -8,6 +8,7 @@
 //  - les voilages peints : derrière la vitre, sous le reflet.
 // `uVi.x` à 0 (rue Royale, zones) : l'ancien calcul, au bit près.
 import { suivreRenvois, type Monde } from '../soleil';
+import { VIE_GLSL } from './vie-fenetres';
 
 export const VITRE_REFLET = 1.9, VITRE_LEVEE = 0.22;   // T38 : gain du reflet d'environnement sur les vitres des façades (1 + gain), relèvement de leur normale
 
@@ -41,7 +42,7 @@ export function vitrageShader(sh: Shader, vis: Vis | null, [levee, reflet]: [num
   sh.uniforms.uVk = parMonde;
   sh.uniforms.uVj = vis ? { value: [vis.axe, vis.centre, vis.piece, vis.flanc] } : NEUTRE.b;
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uVi;\nuniform vec4 uVj;\nuniform vec2 uVk;')
-    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${VIE_GLSL}
 	float viV = 0.0;
 	{ vec3 viH = ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;
 	if ( uVi.x > 0.0 ) {
@@ -74,7 +75,7 @@ export function vitrageShader(sh: Shader, vis: Vis | null, [levee, reflet]: [num
 		float viG = smoothstep( 0.015, 0.09, dot( diffuseColor.rgb, vec3( 0.333 ) ) );
 		reflectedLight.indirectDiffuse += viI * ( viV * ( 1.0 - viG ) );
 		reflectedLight.indirectSpecular = mix( reflectedLight.indirectSpecular, viK * mix( viS, viL * uVk.y * vec3( ${v(V.pierre)} ), viB ), viV );
-	} } else reflectedLight.indirectSpecular *= 1.0 + ${reflet.toFixed(2)} * metalnessFactor;
+	} } else { reflectedLight.indirectSpecular *= ( 1.0 + ${reflet.toFixed(2)} * metalnessFactor ) * vieJ.w; reflectedLight.indirectDiffuse *= vieJ.rgb; }
 #include <aomap_fragment>`);
 }
 

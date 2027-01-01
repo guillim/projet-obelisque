@@ -30,7 +30,7 @@ ZONES = {'g-depart': (0, 0, 192, 352), 'g-triomphe': (192, 0, 192, 352), 'g-resi
          'bouclier': (896, 448, 128, 196), 'pierre': (0, 644, 320, 320), 'couronne': (0, 964, 256, 60), 'socle': (320, 644, 384, 192), 'haut': (320, 836, 384, 188), 'caisson': (704, 644, 192, 192),
          'noms': (704, 836, 192, 188), 'creux': (896, 644, 128, 128)}
 METRES = {'pierre': (6.0, 6.0), 'haut': (6.0, 3.0), 'socle': (3.0, 1.5), 'relief-a': (9.0, 3.94), 'relief-b': (9.0, 3.94), 'frise': (22.4, 2.1), 'renommee': (10.5, 10.0), 'bouclier': (4.4, 7.0),
-          'caisson': (2.6, 2.6), 'noms': (6.0, 5.65), 'corniche': (6.0, 0.8), 'modillons': (6.0, 1.1), 'couronne': (6.0, 2.4), 'moulure': (6.0, 1.0), 'architrave': (6.0, 1.4), 'creux': (3.0, 3.0),
+          'caisson': (2.6, 2.6), 'noms': (6.0, 5.65), 'corniche': (6.0, 0.8), 'modillons': (6.0, 1.1), 'couronne': (6.0, 0.7), 'moulure': (6.0, 1.0), 'architrave': (6.0, 1.4), 'creux': (3.0, 3.0),
           'g-depart': (G_L, G_H), 'g-triomphe': (G_L, G_H), 'g-resistance': (G_L, G_H), 'g-paix': (G_L, G_H)}
 
 # figure : (nom, échelle, cap, (avancée, côté, hauteur), penchée en avant, penchée de côté) ; repère du groupe : x sort du mur, z monte
@@ -124,8 +124,9 @@ def fabriquer_relief():
     # corniche : bandeau à deux filets ; son dessous : modillons ; couronnement : têtes et palmettes ; moulure et architrave : filets
     X, Z, k = grille('corniche'); pose('corniche', ombrer(0.05 * (Z > 0.56) + 0.04 * (Z > 0.2), k))
     X, Z, k = grille('modillons'); m = (np.abs((X % 0.75) - 0.375) < 0.19) & (Z > 0.12) & (Z < 0.95); pose('modillons', ombrer(np.where(m, 0.22, 0.0) + 0.06 * (Z < 0.1), k, 1.4) * 0.86)
-    X, Z, k = grille('couronne'); u = (X % 1.5) - 0.75; ro = np.hypot(u, Z - 1.2); D = 0.07 * (Z > 2.12) + 0.07 * (Z < 0.3) + np.where(ro < 0.34, 0.06 + 0.12 * np.sqrt(np.clip(1 - (ro / 0.34) ** 2, 0, 1)), 0.0)
-    u2 = ((X + 0.75) % 1.5) - 0.75; r2 = np.hypot(u2, Z - 0.75); a2 = np.arctan2(Z - 0.75, u2); D = np.where((r2 < 0.62) & (Z > 0.75), 0.03 + 0.06 * np.abs(np.cos(a2 * 4.5)) * (r2 > 0.12), D); pose('couronne', ombrer(D, k, 1.2))
+    X, Z, k = grille('couronne'); u, v = (X % 1.5) - 0.375, Z - 0.35; ro, an = np.hypot(u, v), np.arctan2(v, u)      # tous les 1,5 m une rosace et une tête de lion, entre deux filets
+    D = 0.05 * (Z > 0.64) + 0.05 * (Z < 0.06) + np.where(ro < 0.27, 0.05 + 0.07 * (ro < 0.09) + 0.06 * np.abs(np.cos(an * 4)) * (ro > 0.09), 0.0)
+    u = (X % 1.5) - 1.125; ro, an = np.hypot(u, v), np.arctan2(v, u); D = np.where(ro < 0.29, 0.07 + 0.03 * np.cos(an * 9) * (ro > 0.17) + 0.1 * np.sqrt(np.clip(1 - (ro / 0.2) ** 2, 0, 1)), D); D = np.where((np.hypot(np.abs(u) - 0.075, v - 0.05) < 0.032) | (np.abs(u) < 0.06) & (np.abs(v + 0.1) < 0.025), 0.02, D); pose('couronne', ombrer(D, 60.0, 1.1))
     X, Z, k = grille('moulure'); pose('moulure', ombrer(0.05 * (Z > 0.72) + 0.04 * (Z > 0.4) + 0.03 * (Z < 0.14), k))
     X, Z, k = grille('architrave'); pose('architrave', ombrer(0.04 * (Z > 0.45) + 0.04 * (Z > 0.9) + 0.05 * (Z > 1.24), k))
     # noms gravés : des colonnes de traits de longueurs inégales, sans lettre

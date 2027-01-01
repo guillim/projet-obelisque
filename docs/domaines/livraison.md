@@ -6,13 +6,13 @@
 
 ## What is delivered
 
-One self-contained HTML page, plus optional packs fetched after play starts (photos, sky, leaves, people, one pack per place) and a `version.txt`. Every push to `main` that passes CI is published by itself on GitHub Pages, the only copy with multiplayer. Two other copies are refreshed by hand: a Claude artifact (solo) and the owner's blog. The multiplayer server runs on Render's free plan with a Neon Postgres base, and is redeployed by hand. `main` is protected: a pull request and two green checks; some files need the owner's approval.
+One self-contained HTML page, plus optional packs fetched after play starts (photos, sky, leaves, people, one pack per place) and a `version.txt`. Every push to `main` that passes CI is published by itself on GitHub Pages, the only copy with multiplayer. One other copy is refreshed by hand: a Claude artifact (solo). The multiplayer server runs on Render's free plan with a Neon Postgres base, and is redeployed by hand. `main` is protected: a pull request and two green checks; some files need the owner's approval.
 
 ## Which topic to read
 
 | You touch (files or subject) | Read, in full |
 |---|---|
-| `deploy/publication.mjs`, a new file in `client/public/tex/` or `client/public/zones/`; sending a build to the artifact or the blog, the load-test page, credits | `docs/domaines/livraison/copies.md` |
+| `deploy/publication.mjs`, a new file in `client/public/tex/` or `client/public/zones/`; sending a build to the artifact, the load-test page, credits | `docs/domaines/livraison/copies.md` |
 | `client/vite.config.ts`, `client/build-cdn.mjs`, `client/dist-cdn/`, the scripts `#maj` and `#recharge` of `client/index.html`, its preview tags, `client/public/jouer.html`, `client/public/partage-*`, `version.txt` | `docs/domaines/livraison/page.md` |
 | `.github/`, `.githooks/`; CI jobs and lots, the rule on `main`, Dependabot, code owners, the guards of the public repository and of the base, merging | `docs/domaines/livraison/ci.md` |
 | `render.yaml`; the server's host, a redeploy, the base and the counter's key (owner's steps) | `docs/domaines/livraison/serveur.md` |
