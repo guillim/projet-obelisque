@@ -86,6 +86,9 @@ def mcdonard34(a, b):
     E.porte(A, p0, p1, V, 'alu', 'alu', d=0.02, imposte=2.24, vantaux=2)
     A.pan(p0, p1, SOL, 0.44, 0.0, 'noir')                                            # derrière le bas des vantaux : le sol clair de la salle y traçait un filet blanc
     A.pan(0, L, V, H, 0.03, 'c-sombre', 2.0); A.plat(0, L, -0.08, 0.03, V, 'noir', False, 2.0); A.plat(0, L, -0.08, 0.03, H, 'noir'); A.joue(L, -0.08, 0.03, V, H, 'noir', 1)
+    # les deux bouts entrent dans la pierre (B1108) : à côté, le socle avance de 6 cm jusqu'à 0,50 m ; au-dessus du bandeau noir, derrière la pierre claire de la simple, qui reste
+    A.bloc(0, 0.05, -0.06, 0.066, SOL - 0.02, 0.53, 'noir', 'fgh'); A.joue(L, -0.08, 0.066, Z, 0.53, 'noir', 1); [A.joue(x, -0.08, 0.006, H, 3.3, 'seuil', g) for x, g in ((0, -1), (L, 1))]
+    [A.joue(x, -PROF, -0.06, SOL, H, 'c-sombre', g) for x, g in ((0, -1), (L, 1))]      # le dos des murs de la salle : par un jour de la vitrine voisine, de bout, on voyait les menus allumés
     # --- les deux stores, le nom sur la retombée de droite
     for (d0, z0, d1, z1, s0, s1), toile, bras in zip(STORES_34, ('toile', 'toilec'), ((1.5, 3.5), (4.35, 6.15))):
         FM.store(A, s0, s1, d0, z0, d1, z1, 0.38, 6, (toile,), 'c-vert', 'c-vert', 'c-dessous', 'c-barre', bras); A.bloc(s0, s1, -0.06, d0 + 0.03, z0 - 0.09, z0 + 0.03, 'c-fer', 'fgdhb')      # le caisson, contre la pierre : sans lui la toile y laissait un jour

@@ -1033,7 +1033,7 @@ Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py
 
 **Mesuré (`mcdonard`)** : 5 899 triangles sur 6 000, 77 360 octets, 3,92 Mio ; lieu 2 055 364 octets sur 2 097 152 (marge 41 788, 2 512 avant), 42,0 texels/m.
 
-**Le 34 boulevard des Italiens (`mcdonard34`, T1398, `tools/lieux/capucines/pres.py`)** : 4 785 triangles sur 6 000, 72 928 octets, 3,99 Mio. Première HD de `capucines` : lieu 1 895 912 octets sur 2 097 152 (marge 201 240), 57 514 triangles sur 60 000, 42,0 texels/m, feuille `boutiques` libre à 27 % (29 % avant). À savoir :
+**Le 34 boulevard des Italiens (`mcdonard34`, T1398, `tools/lieux/capucines/pres.py`)** : 4 801 triangles sur 6 000, 73 536 octets, 3,99 Mio. Première HD de `capucines` : lieu 1 895 932 octets sur 2 097 152 (marge 201 220), 57 514 triangles sur 60 000, 42,0 texels/m, feuille `boutiques` libre à 27 % (29 % avant). À savoir :
 
 - **La normale se vérifie** : à 0,2 degré près, la simple se décalait de 2,6 cm d'un bout à l'autre ; `facade_main.py` doit donner le même nu aux deux bouts.
 - **Ce qui cède avec le mobilier se redessine** : les deux tables de la terrasse partent avec la maille `mobilier2` ; les chaises restent.
