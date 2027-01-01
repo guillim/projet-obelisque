@@ -21,7 +21,7 @@ describe('ce que la carte écrit', () => {
     const N = nomsCarte(lieux(ZONES), () => false), A = activites(N);
     expect(A.map(n => n.signe)).toEqual([...ACTIVITES]);
     for (const n of A) expect([n.t, !!n.tenu]).toEqual(['', false]);
-    expect(N.map(n => n.t).join(' ')).not.toMatch(/playa|on ice|grand prix|base jump|pigeon|invalides/i);
+    expect(N.map(n => n.t).join(' ')).not.toMatch(/playa|on ice|grand prix|base jump|pigeon|assaut/i);
   });
   it.each(ACTIVITES)('%s trouvée : elle seule prend son nom', a => {
     const A = activites(nomsCarte(lieux(ZONES), s => s === a));

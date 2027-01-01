@@ -92,7 +92,8 @@ export function nomsCarte(L: readonly Lieu[], trouve: (signe: string) => boolean
   const des = (f: (n: Nom, i: number) => boolean) => L.flatMap(l => l.noms.filter(f).map(n => ({ ...n, gris: !l.ouvert })));
   const reperes = des(n => !!n.signe).filter(n => !(n.gris && estActivite(n.signe)))
     .map(n => estActivite(n.signe) && !trouve(n.signe) ? { ...n, t: '', tenu: false } : n);
-  const apres = (n: Nom) => n.signe === 'parachute';
+  // T1435 : celle de l'Assaut aussi
+  const apres = (n: Nom) => n.signe === 'parachute' || n.signe === 'assaut';
   return [...des((n, i) => !n.signe && i === 0), ...des((n, i) => !n.signe && i > 0), ...reperes.filter(n => !apres(n)), ...reperes.filter(apres),
     ...REPERES.map(([t, e, n]): Nom => ({ t, p: [e, n], demi: 0, gris: true }))];
 }
