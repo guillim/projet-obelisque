@@ -19,6 +19,9 @@ import { montrerCarte, type Carte } from './carte-resultat';
 import { icone } from './icones';
 import { bloc, t } from './langue';
 import { camera, people, scene, SLOT_ME, SLOT_PED } from './monde';
+import { EPREUVE_PIGEON } from '@shared/records';
+import { filmPigeon, noterAppui, noterAttente, noterCote, preuvePigeon, reprendreFilmPigeon } from '@shared/trace/jeux';
+import { envois, noterJeu } from './records';
 import { enPigeon, fixerPigeon, PREMIERE } from './pigeon-etat';
 import { posee } from './poses';
 import { cacherPassants } from './vie-zones';
@@ -65,6 +68,8 @@ let etape: Etape = 'aide', p: Partie | null = null, graine = 1, lu = 0, repos = 
 let carte: Carte | null = null;
 function fermerCarte(): void { carte?.fermer(); carte = null; }
 let partir: () => void = () => {};
+// T1370 : les gestes de la manche, la preuve du score envoyé au tableau de tous
+const film = filmPigeon();
 /** `quitter` : ce que fait QUITTER (jeu/passage.ts : l'écran s'éteint, on ressort de la cabine). */
 export function brancherPigeon(quitter: () => void): void { partir = quitter; }
 
@@ -82,20 +87,19 @@ function aider(): void {
 function commencer(): void {
   if (!p || repos > 0) return;
   const r = garde(); if (!r.vu) garder({ ...r, vu: true });
-  if (etape === 'fin') { recommencer(p, ++graine); oublier(); relance(voile, 'va'); }
+  if (etape === 'fin') { recommencer(p, ++graine); reprendreFilmPigeon(film); oublier(); relance(voile, 'va'); }
   fermerCarte(); aller('jeu'); roucoule(0.8);
 }
 function conclure(): void {
   const avant = garde(), fin = p!; garder(noterRecord(avant, fin).r); sonFin(); fermerCarte();
   carte = montrerCarte({
     jeu: t('cartePigeon'), lieu: 'Rue de Maubeuge', mesure: 'points', sens: 'haut', score: fin.score, legende: t('carteScore'),
-    // pas encore de tableau commun : le record de tous remplacera 'perso', ici seulement
-    absolu: 'perso', perso: avant.score || null,
+    absolu: noterJeu(EPREUVE_PIGEON, fin.score, preuvePigeon(film, fin)), perso: avant.joue ? avant.score : null,
     details: [{ nom: t('pigeonTetes'), valeur: String(fin.tetes) }, { nom: t('pigeonEpaules'), valeur: String(fin.epaules) }, { nom: t('pigeonSerie'), valeur: bloc(`×${Math.max(1, fin.meilleur)}`) }],
   }, { boutons: [{ texte: t('rejouerSki'), principal: true, fait: () => { repos = 0; commencer(); } }, { texte: t('quitter'), fait: () => partir() }] });
   aller('fin');
 }
-function lacher(): void { if (etape === 'jeu' && p && appuyer(p)) { pousse(); relacher = false; } }
+function lacher(): void { if (etape === 'jeu' && p && appuyer(p)) { noterAppui(film); pousse(); relacher = false; } }
 
 // ------------------------------------------------------------------ objets
 interface Objets { groupe: THREE.Group; corps: THREE.InstancedMesh; tete: THREE.InstancedMesh; queue: THREE.InstancedMesh; pattes: THREE.InstancedMesh; feuilles: THREE.InstancedMesh; gouttes: THREE.InstancedMesh; taches: THREE.InstancedMesh; toiles: THREE.InstancedMesh[]; ombre: THREE.Mesh; ombreMat: THREE.MeshBasicMaterial }
@@ -128,12 +132,15 @@ const xyArbre = versRue(0, 0, { x: 0, y: 0 });
 export function entrerPigeon(): void {
   if (enPigeon()) return;
   monter(); graine = (Date.now() ^ (Math.floor(performance.now()) << 8)) >>> 0; if (p) recommencer(p, graine); else p = nouvellePartie(graine);
+  reprendreFilmPigeon(film);
   o = construire(); scene.add(o.groupe); oublier(); fixerPigeon(true); cacherPassants(autour); document.body.classList.add('pigeon');
   camS = p.s; eTemps.textContent = ''; if (garde().vu) { aller('jeu'); } else aider();
 }
 export function sortirPigeon(): void {
   if (!enPigeon()) return;
   fixerPigeon(false); cacherPassants(null); document.body.classList.remove('pigeon'); bouton.classList.remove('la'); fermerCarte(); aide.style.display = 'none'; camera.up.set(0, 1, 0);
+  // en quittant pour de bon, jamais sur REJOUER : la carte du pseudo ne couvre pas la carte de résultat
+  envois.relancer();
   for (let i = 0; i < PASSANTS; i++) { const q = placeDe(PREMIERE + i); people.look(SLOT_PED + PREMIERE + i, (q * 7 + 3) % 10, HAUTS_REPLI[(q * 5) % HAUTS_REPLI.length]); }
   if (o) { o.groupe.removeFromParent(); for (const m of o.groupe.children) { (m as THREE.Mesh).geometry.dispose(); if (m instanceof THREE.InstancedMesh) m.dispose(); } o.ombreMat.dispose(); o = null; }
 }
@@ -169,11 +176,11 @@ export function pasPigeon(dt: number): void {
   const k = touchesTenues(ESPACE); if (k && !tenu) { if (etape === 'jeu') lacher(); else commencer(); } tenu = k;
   if (etape === 'jeu') {
     // la droite de l'écran est le côté du tronc
-    avancer(p, dt, -readStick().x);
+    avancer(p, dt, noterCote(film, -readStick().x));
     if (p.lache && p.geste >= 0 && !relacher) { relacher = true; lache(); queueV += 9; corpsV -= 1.2; }
     if (p.fini) conclure();
     if ((roucoulera -= dt) < 0) { roucoulera = 7 + 8 * sort(); roucoule(0.45, 0.94 + 0.12 * sort()); regard.quand = 0; }
-  } else flaner(p, dt);
+  } else { if (etape === 'aide') noterAttente(film); flaner(p, dt); }
   for (; lu < p.nCoups; lu++) {
     const c = p.coups[lu % COUPS_GARDES];
     if (c.quoi === SOL) { tacher(c.s, c.d, 0.006, 0.13, -1); ecrase(0.45); }

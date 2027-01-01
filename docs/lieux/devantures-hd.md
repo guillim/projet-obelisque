@@ -61,11 +61,14 @@ python3 tools/lieux/commun/pres_auto.py <lieu> --rue                   # tout le
 ```
 
 Rien par numéro, rien à retoucher. Dans l'ordre, `--rue` (`pres_rue.py`) :
+0. **tri préalable** (T1350, seul : `--essai`), 2 à 4 min : les essais du lieu tel qu'il est et, pour une rue sans photos, trois boutiques, la coupe, les photos, `t758` ; il arrête avant la pose ce qui refuserait le lieu entier (`peletier` : l'écart de `t758`, trouvé en 3 min 25 s), puis remet les fichiers ;
 1. relève les façades, trie, inscrit et bâtit toutes les possibles, coupe le lieu ;
-2. passe les vrais essais du jeu (`t743`, `t995`, `b1108`, sans navigateur). Une boutique refusée pour sa garniture (sommets lus, clarté, triangles, étoile de soleil, double) essaie les autres `variante`, douze au plus ; refusée pour son mur, ou à bout de garnitures, elle est **laissée de côté** : hors de la fiche, vitrine peinte intacte, raison écrite sous `ecartee` dans `devantures.json`. La rue est alors recoupée d'où elle est partie ;
-3. coupe les murs des voisins, une fois la liste arrêtée, passe les essais de raccord et de porte de chaque lieu changé (une boutique qui taille une vue lointaine et casse un raccord est laissée de côté, raison `raccord`), et repasse les essais ;
-4. la vue de loin : `pres_coupe.autos` et la photo de chaque pièce, à la finesse qui tient sans alourdir le lieu ; si rien ne tient même au plus bas, il écrit `VUE DE LOIN IMPOSSIBLE` et la rue garde sa vitrine peinte de loin ;
-5. les essais encore, avec `t758` et `t666`, puis le compte : posées, laissées de côté par raison, poids, voisins dont la version monte.
+2. passe les vrais essais (`t743`, `t995`, `b1108`). Une boutique refusée pour sa garniture essaie les autres `variante`, douze au plus, **seule** (puis tout repasse) ; refusée pour son mur, ou à bout de garnitures, elle est **laissée de côté** : hors de la fiche, vitrine peinte intacte, raison sous `ecartee` dans `devantures.json`. La rue est alors recoupée d'où elle est partie ;
+3. coupe les murs des voisins, passe les essais de raccord et de porte de chaque lieu changé (raison `raccord`), les essais, puis ceux du lieu (`t715`, `t282`, `t556`, `t854`, `t666`) et `lieu.mjs` ;
+4. la vue de loin : `pres_coupe.autos` et la photo de chaque pièce ; si rien ne tient sans alourdir le lieu, `VUE DE LOIN IMPOSSIBLE` et la rue garde sa vitrine peinte de loin ;
+5. tous les essais encore, avec `t758` et `t1028`, puis le compte et le **temps par étape** (horloge et processeur, `pres_temps.py`).
+
+Un délai dépassé relance les essais seuls, deux fois : ce n'est pas un refus. Une boutique qui fait planter l'outil est laissée de côté (raison `panne`). Pendant les reprises, `t995` ne sonde les murs cachés que de la rue et des lieux recoupés ; la dernière passe les sonde tous.
 
 - **Il s'arrête sans rien écarter** si un essai refuse une boutique déjà livrée ou faite à la main, ou ne nomme aucune boutique : c'est l'outil ou le lieu qui est en cause. Aucune borne n'est dans l'outil : elles sont dans les essais, qu'on n'assouplit pas pour une rue.
 - **Refus d'un lieu entier, causes levées (T1351)** : les photos d'une rue ôtent des joues que ses voisins gardaient dans leur vue lointaine (`vues_voisines.py` les leur ôte, après les photos et à chaque coupe d'un voisin ; une face doit rester derrière ou devant, sinon le triangle reste) ; les plats de porte vont au mobilier du pavé de leur boutique ; `t758` compresse son témoin comme l'outil ; un bout `<lieu>/voisin` dans une vue que ce lieu efface tout entière est admis par `t854`. Une rue dont les photos sont faites d'avant ne change qu'à son prochain rebâti.
@@ -106,7 +109,7 @@ python3 tools/lieux/commun/pres_auto.py <lieu> --retirer <clé> …       # au b
    - Façade d'une rue de côté, hors de l'aire de jeu : poster le joueur devant la façade voisine, sinon le lieu se referme.
    - Mettre côte à côte les boutiques d'un même métier : deux hôtels se copiaient, seul l'essai `t995` l'a vu.
    - `npx vitest run t743` avant de croire la rue finie : l'outil pousse d'au plus 24 cm la pièce de laiton qui renvoie le soleil, et la laisse en étoile blanche s'il n'y arrive pas (cinq boutiques sur 16 aux Mathurins) ; `--batir` la nomme alors (`ATTENTION … garde une étoile de soleil`). Remède : une autre `variante` de la boutique dans `fiche.json`, puis `--batir` ; `--poser` ne retouche la `variante` d'une boutique déjà inscrite que si son commerce a changé.
-2. `cd client`, puis `npm run check -- --lieu <lieu>` (et chaque voisin monté de version), `npx vitest run t743 t995 garnitures t736 t758 commerces b1108 t1028`, `node test/docs.mjs`.
+2. `cd client`, puis `npm run check -- --lieu <lieu>` (et chaque voisin monté de version), `npx vitest run garnitures t736 commerces` (les autres essais des boutiques et des lieux sont passés par `--rue`), `node test/docs.mjs`.
 3. Valider ensemble la fiche, `pres.py`, `devantures.json`, `simple.json`, les paquets et les versions des voisins.
 
 Temps mesurés : « Une nouvelle rue : temps », plus bas. Essai d'une pose sur une adresse : `python3 tools/lieux/commun/banc_metier.py --adresse <lieu> <clé>`. Un métier neuf ne s'inscrit dans aucun lieu : sa pose vient après, rue par rue.
@@ -1535,26 +1538,17 @@ Garnitures qui manquent le plus, toutes rues : cantine asiatique 22, épicerie 1
 
 Marche à suivre : « Garnir une rue », en tête de ce document.
 
-**Mesuré le 30 déc.** (temps d'horloge ; détail des Mathurins : T1063, `PROGRESS.md`)
+**Mesuré (T1350), `monceau`, 19 façades, 14 posées, même départ, machine partagée** : **57 min avant, 12 min 49 s après**, sorties identiques à l'octet près.
 
-| Étape | Rue Tronchet | Rue des Mathurins, rue neuve (34 façades, 16 posées) |
+| Étape (horloge) | Avant | Après |
 |---|---|---|
-| Préparation (`npm ci`, carte brute) | non mesuré | 35 s |
-| Relevé, tri, puis pose dans la fiche | 17 s | 17 s, puis 20 s |
-| Bâtir les boutiques | 2,4 s chacune, plus 10 s de métiers | 3,1 s chacune, plus 19 s de métiers |
-| Coupe du lieu et murs des voisins | 5 min 50 s avec les photos des 18 faites à la main, 16 s si elles n'ont pas changé | 10 s (aucune faite à la main) |
-| Photos | 23 s par boutique, quatre chacune | 12 s par boutique, six chacune, quatre navigateurs à la fois |
-| Essais ciblés, puis `check` | 2 min 45 s, puis 2 min | 1 min 13 s (`t743 t995 b1108 commerces t736 t737`), 4 min 30 s (`garnitures`, `t758` en même temps), `check` 1 min 6 s à 2 min 5 s |
+| Tri préalable | aucun | 2 min 30 |
+| Essais des boutiques (dont une boutique refusée à la douzième garniture) | 54 min | 5 min 48 |
+| Essais du lieu, `lieu.mjs`, raccords | à la main | 1 min 8 |
+| Métiers, boutiques, coupes, photos, le reste | 3 min | 3 min |
 
-**Rue des Mathurins, du début au dernier contrôle : 1 h 05 pour 16 boutiques, soit 4 min chacune**, dont 13 min de machine utile (moins d'une minute par boutique). Le reste, 50 min environ, est la retouche et la lecture des images : cinq défauts de l'outil, les étoiles de soleil, et quatre fichiers d'essai écrits pour la rue Tronchet, corrigés pour toutes les rues.
+**Estimation, non mesurée** : 30 boutiques, 20 à 35 min de machine, plus environ 3 min par boutique essayée à la douzième garniture, plus les coupes de voisins lourds (environ 8 min chacune rue de la Pépinière, deux si une boutique tombe après les murs). S'y ajoute le contrôle à l'image, à la main.
 
-**Coût unique, qui ne revient pas** : l'outil (environ 2 h le matin, d'après l'heure des commits), les murs cachés (30 min, dont 20 de machine), les cinq défauts que la rue neuve a montrés (environ 15 min : clés à tiret refusées, repère d'une rue en biais, aucune HD à la main, boutique d'angle, hôtel étroit).
-
-**Estimation, travail d'agent, métiers prêts** (le nombre compte les boutiques posables, pas les façades) :
-- **15 boutiques : 30 à 45 min**, dont environ 13 min de machine ;
-- **30 boutiques : 45 min à 1 h 15**, dont environ 21 min de machine.
-- **S'y ajoute le contrôle à l'image, de face et des deux biais, rues voisines affichées** : 7 min 40 s de machine pour 14 boutiques et trois images chacune (T1053, machine chargée), plus le temps de les lire. La première version l'a sauté pour les voisins ; la relecture y a trouvé deux murs debout. Quand on corrige l'outil après coup, tout refaire a pris 13 min 24 s, dont 10 min 49 s pour les photos des 18 faites à la main.
-- Mesuré : la machine. Les deux estimations supposent qu'aucun défaut nouveau n'apparaît. Aux Mathurins (16 boutiques) il y en a eu, et la durée a été de 1 h 05 au lieu de 30 à 45 min : compter 1 h pour une rue de cette taille tant que l'outil n'a servi qu'à deux rues.
 - **Garniture à écrire, mesuré (T1048)** : 4 min pour la première version, 55 min avec les essais, les photos et les corrections (café et restaurant ensemble : 1 h 50, sur une machine partagée à cinq, dont cinq défauts de l'outil commun qui ne reviendront pas).
 - En plus, non mesuré : un métier entier (tâche à part, `builder-interieur`), une rue qui a déjà des boutiques à la main (7 min par reconstruction au lieu d'une).
 - **Le vrai frein est le métier** : aux Mathurins, 16 façades posées sur 34 (4 cafés, 4 hôtels, 3 bijoutiers, 3 restaurants, une parfumerie, une pharmacie) ; 6 cantines asiatiques attendent T1061, 6 un métier, 4 sont un second ou troisième côté d'un coin de rue, 2 croisent une salle déjà faite rue Tronchet.

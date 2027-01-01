@@ -27,10 +27,12 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
+| T1301–T1331 | Intérieurs automatiques : premier jet fini ; `fayette`, `madeleine`, `royale`, `peletier` attendent T1351 | doing | builder-devanture | Branches `claude/t13*`. Table « Rues à poser » de `devantures-hd.md` |
+| T1350–T1352 | Outil de pose : plus rapide (T1350), lieux entiers débloqués, moins de refus | doing | builder-gameplay | Une PR par tâche |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
+| T1295 | Foire : monter les marches du grand huit | review | | `docs/lieux/tuileries-foire.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Intérieurs : T1230b. Un dessinateur par numéro, `devantures.md` |
@@ -293,7 +295,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
 | B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |
 | B1672 | (essais) `t1231-reaction` compare `run` sur une seule fenêtre, témoin échauffé 900 fois : même faiblesse que t1230 (corrigé, `reguliers` de `jauge-alloc.ts`) ; l'y passer, fenêtre d'un cycle entier. |
-| B1700 | Arc : classement mondial du saut (ouverture la plus basse), rejoué par le serveur. |
 | B1701 | Arc : gestes entre deux joueurs sur la terrasse (câlin, coup), refusés aujourd'hui. |
 | B1702 | Arc : laisser la voile planer au-delà de 30 m, vers les avenues. |
 | B1703 | Arc : roulé d'atterrissage, suspentes visibles et corps posé au sol. |
@@ -324,4 +325,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1742 | (T1313, T1330) `madeleine`, `royale` bloquées par `t556`, `t282`, `t758` : `PROGRESS.md` de leurs branches `claude/t13*`. Avec B1686. |
 | B1749 | (T1342) Saleté de `vendome` : code à lui | todo |
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
+| B1762 | (T1370) `render.yaml` : dire que rien ne se déploie seul (`livraison/serveur.md`) |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

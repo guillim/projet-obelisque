@@ -29,7 +29,7 @@ import * as det from './maths';
 import { BORNE_M, dansAire } from './zones';
 // T190 : un geste relayé peut venir d'une zone ; le serveur vérifie qu'il est à 5 m du joueur
 import { avancer, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from './walker';
-import { estPente } from './pentes';
+import { estMarchable } from './pentes';
 import { PARKED, PARKED_R, PK, halfX, halfY, propNearest, pushFromProps, staticGap, staticZ, revSolides, STATICS, STATICS_UP, type Prop, type SolidShape, type StaticShape } from './world';
 import { ASSISE_Z, type Assise } from './siege';
 import { MIC, SINGER, STAGE } from './concert';
@@ -169,7 +169,7 @@ function formesFixes(): Forme[] {
   if (fixesN === revSolides()) return fixes;
   fixesN = revSolides(); fixes = [];
   for (const o of STATICS) {
-    if (o.tag === 'garee' || estPente(o.tag)) continue;
+    if (o.tag === 'garee' || estMarchable(o.tag)) continue;
     const haut = HAUT[o.tag] ?? (o as Partial<SolidShape>).z ?? staticZ(o), assise = (o as { assise?: Assise }).assise;
     if (o.tag === 'zone-banc' && assise) { fixes.push(...assises(o, assise, haut)); continue; }
     // un banc sans devant connu n'est pas praticable

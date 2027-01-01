@@ -18,17 +18,17 @@ The common model of the card shown at the end of a mini-game: my score against t
 
 | Game | Call | Form | Compared with |
 |---|---|---|---|
-| Pigeon | `conclure()`, `jeu/pigeon-vue.ts` | full | my record (`'perso'`) |
+| Pigeon | `conclure()`, `jeu/pigeon-vue.ts` | full | board (`noterJeu`) |
 | Grand Prix | `montrerArriveeGp()`, `jeu/gp-record.ts` | full, ranking | board, best lap of the race |
 | Stadium (ski, biathlon, speed skating) | `montrerArrivee()`, `jeu/stade.ts` | full, ranking | board |
 | Bumps run of the Butte | `montrerNote()`, `jeu/descente-vue.ts` | full, note /100 as the seal | board, time |
-| Jump from the Arc | `ecrireNote()`, `jeu/arc-vue.ts` | short, closed by a touch | my record (`'perso'`), **lowest wins** |
+| Jump from the Arc | `ecrireNote()`, `jeu/arc-vue.ts` | short, closed by a touch | board (`noterJeu`), **lowest wins** |
 | Lap of the square, 14 stars | `suivreCarte()`, `jeu/hud.ts` | short, 6 s | board |
 
-- **Only boards the server keeps give an absolute record.** Pigeon and Arc have one line each to change (`absolu: 'perso'`) the day theirs exists.
+- **Only boards the server keeps give an absolute record.** Pigeon and Arc (T1370, `noterJeu` in `jeu/records.ts`) keep `'perso'` until the server of this visit announces `pigeon-1` / `arc-1` (older server, no answer); on an empty board a score outside the bounds is not « premier ».
 - **Compare with the record of before:** `avant()`, `faceA()` and `noter()` of `jeu/records.ts` read it before the new time enters the phone's copy. A run without a valid trace that would beat the board is shown `inconnu`: the server will never have it.
 - **No record beaten without an answer of the server during this visit** (`envois.connu()`): the board kept from another visit shows a record my time does not beat, otherwise the card says `inconnu`, never `absolu` nor `premier`. Grand Prix: the answer must come before the end of the first lap. What is sent does not depend on this.
-- **The pseudo is asked once the card has gone** (`noter(…, true)`, then `envois.relancer()`): its panel covers the card. Never on a restart, over the lights or the start. Stadium and Butte keep a flag (`dette`), read at each step: asked once the player is really out, whatever the way (menu closed, QUITTER in a race, area or season left, released by the police).
+- **The pseudo is asked once the card has gone** (`noter(…, true)`, then `envois.relancer()`): its panel covers the card. Never on a restart, over the lights or the start. Stadium and Butte keep a flag (`dette`), read at each step: asked once the player is really out, whatever the way (menu closed, QUITTER in a race, area or season left, released by the police). Pigeon: on leaving the game (`sortirPigeon`). Arc: when the short card closes, not when it closes because I climb again.
 - **Nothing is created during a round:** the card is born at the end, and its style with the first card.
 - **Forbidden:** `backdrop-filter`, endless animation, animating anything but `transform` and `opacity`, external font or image, emoji, `innerHTML` with a value (pseudos go through text nodes).
 

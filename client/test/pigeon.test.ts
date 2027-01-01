@@ -130,8 +130,10 @@ it('qui tire à l\'aplomb marque peu, qui anticipe marque bien', () => {
 
 it('le record : abîmé, absent, battu', () => {
   expect(lireRecordPigeon(null)).toEqual({ score: 0, tetes: 0, combo: 0, vu: false });
+  // une partie finie à 0 point n'est pas une première partie
+  expect(lireRecordPigeon(JSON.stringify(noterRecord(lireRecordPigeon(null), { score: 0, tetes: 0, meilleur: 0 }).r)).joue).toBe(true);
   for (const t of ['{', '[]', '3', '{"score":-1}', '{"score":"9"}', '{"score":1e9}', '{"score":1.5}']) expect(lireRecordPigeon(t).score, t).toBe(0);
-  const a = noterRecord(lireRecordPigeon(null), { score: 700, tetes: 5, meilleur: 2 }); expect(a.neuf).toBe(true); expect(lireRecordPigeon(JSON.stringify(a.r))).toEqual({ score: 700, tetes: 5, combo: 2, vu: true });
-  const b = noterRecord(a.r, { score: 600, tetes: 6, meilleur: 1 }); expect(b.neuf).toBe(false); expect(b.r).toEqual({ score: 700, tetes: 6, combo: 2, vu: true });
+  const a = noterRecord(lireRecordPigeon(null), { score: 700, tetes: 5, meilleur: 2 }); expect(a.neuf).toBe(true); expect(lireRecordPigeon(JSON.stringify(a.r))).toEqual({ score: 700, tetes: 5, combo: 2, vu: true, joue: true });
+  const b = noterRecord(a.r, { score: 600, tetes: 6, meilleur: 1 }); expect(b.neuf).toBe(false); expect(b.r).toEqual({ score: 700, tetes: 6, combo: 2, vu: true, joue: true });
 });
 it('on entre et on sort hors de l\'image', () => { expect(ENTREE.devant).toBeGreaterThan(10); expect(ENTREE.derriere).toBeLessThan(-5); });
