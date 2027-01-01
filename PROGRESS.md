@@ -12606,14 +12606,14 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 
 Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe du jeu, tête entière) : ΔE moyen 18,1 → 13,3.
 
-**Temps d'image** (`ab.mjs`, rendu logiciel, contre `origin/main` 0ec537684, limite +5 %) : `f-t1232-foule` +1,7 %, `n-t1232-concert` −4,8, `t83-marcheurs` +0,7, `t155-loin` +1,9, `t155-relais` +1,7 à 6 paires ; `concert-dos` 5,1 puis −1,7 à 16 paires, `amas` 6,9 puis −5,7 à 16 paires. Les vues à 6 paires datent d'avant le bonnet en volume ; aucune n'a été refaite après la correction du devant des silhouettes, qui change une valeur par sommet et aucune instruction. Vue d'hiver non mesurée.
+**Temps d'image** (`ab.mjs`, rendu logiciel, build final contre `origin/main` 8e9fc2e37, limite +5 %). À 30 paires : `f-t1232-foule` −2,4 %, `t83-marcheurs` +2,1, `t155-loin` +0,2 (à 12 paires : 3,3, 3,3 et 4,8). À 12 paires : `n-t1232-concert` −5,5, `concert-dos` +3,1, `amas` −0,2, `t155-relais` −0,2. Vue d'hiver non mesurée.
 
-**Coût** : 127 programmes, texte 4 251 228 caractères (4 248 408 avant) ; appels inchangés sur sept vues du jeu (63 à 98) ; triangles de −512 à +1 434, au plus 259 791 ; page 5 261 053 → 5 260 855 octets à base égale, avant la correction des silhouettes.
+**Coût** : 127 programmes, texte 4 251 228 caractères (4 248 408 avant) ; appels inchangés sur sept vues du jeu (63 à 98) ; triangles de −512 à +1 434, au plus 259 791 (relevés avant la correction du devant des silhouettes, qui n'ajoute ni sommet ni triangle) ; page 5 262 406 → 5 262 183 octets.
 
 **Pièges**
 - `SANS_BARBE` doit valoir (0, 0, 0, 0) : un poids de 1 noircit le menton de tous.
 - Une laine peinte par sommet coule sur les pointes de la coque : par pixel seulement.
-- À 6 paires, `amas` et `concert-dos` bougent de plus de 5 % sans cause : 16 paires.
+- À 6 paires, `amas` et `concert-dos` ont dépassé 5 %, et pas à 16 : prendre 16 paires ou plus pour juger.
 - B1714 a été pris par T1310 sur `main` : la couleur du visage lue dans l'atlas est B1716.
 
 **Restent** : coque sans mèches ni reflet (cheveux sombres unis à 32 m), pointes sur les côtés de h3 et f3, visage en éclats de h3 et h4 au niveau 2 (déjà là avant), fente sombre dans le bonnet clair de h3 entre 34 et 46 m, tête carrée des silhouettes.
