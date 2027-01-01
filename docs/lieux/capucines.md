@@ -21,9 +21,9 @@ Grands Boulevards, premier tronçon (boulevard des Capucines, début du boulevar
 ## T1296, la saleté des façades (31 déc., v14)
 
 Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
-- **Paquet** : 1 863 948 → 1 889 420 octets (1 417 853 téléchargés) ; mêmes 28 maillages, 50 000 triangles et 22 textures que v13. Un seul atlas `facade`, sali ; les sièges de banque et les cinémas gardent leurs feuilles propres.
+- **Paquet** : 1 863 948 → 1 889 420 octets (1 409 402 téléchargés) ; mêmes 28 maillages, 50 000 triangles et 22 textures que v13. Un seul atlas `facade`, sali ; les sièges de banque et les cinémas gardent leurs feuilles propres.
 - **Pied de mur** : 280 triangles de mur au sol sur 284 sont éclaboussés.
-- **Portes** : 584 triangles des façades d'ici sont aussi dans `garnier` (`loin-capucines-*`) ; 14,4 % n'avaient pas la même couleur avec `garnier` v12, aucun avec v13 (B1675). Aucun écart avec `montmartre`.
+- **Portes** : 584 triangles des façades de `garnier` sont copiés ici ; dans v13, propre, 14,4 % n'avaient pas la même couleur que dans `garnier` v12, sali ; aucun dans v14. Dans l'autre sens (`loin-capucines-*` de `garnier`, 727 triangles), aucun écart avant ; `garnier` v13 évite les 28,3 % que `capucines` v14 aurait créés. Aucun écart avec `montmartre`.
 - **Où regarder** : boulevard des Italiens, côté sud, au soleil : « Quik », « Shinko », « La Brigande » ; boulevard des Capucines, côté nord, à l'ombre : « Nocibay », « Mangue ».
 - **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version d'avant) : porte de `garnier` + 0,3 %, soleil − 0,2 %, ombre + 2,0 %. Mêmes appels (62, 73, 86).
 - **Scintillement**, neuf images à 6 cm d'avance, variation d'un pixel de mur d'une image à l'autre, sale / propre : 0,94 au soleil, 0,96 à l'ombre.

@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 31 déc. : T1296 (PR 490), saleté des façades de `capucines` (v14), `montmartre` (v11), `peletier` (v17) et `maubeuge1` (v15), copies rebâties : `garnier` v13, `fayette` v22, `maubeuge2` v14. Non vu : un vrai téléphone.
 - 31 déc. : T1231 (PR 479), têtes sculptées de la joueuse et des sept autres corps du paquet, sur le maillage et les programmes du héros. À vérifier : iPhone, étreinte et coup vus de près. La suite : cheveux en brins, T1233 ; passants de loin, T1232.
 - 31 déc. : T1285 (PR 487), corrections de l'Arc ; T1242 à T1246 (PR 473), butte Montmartre, dont l'assemblage reste suivi par T1249 dans `PLAN.md`. Rangées par T1300, pour la place ; ce qui reste est dans chaque ligne et au backlog.
 - 31 déc. : T1290 (PR 484), vue de loin des boutiques automatiques rue d'Amsterdam. Rangée ici par T1300, pour la place. Non vu : iPhone.
@@ -2298,6 +2299,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1270 | Saleté des façades, bd Haussmann et Opéra | done | builder-visual | PR 478 et 483. `haussmann` v24, `opera` v20 : 0 triangle, 0 appel ; image de - 2,0 à + 0,1 % (une vue à + 4,7 % sur 6 paires, - 0,3 % sur 16). Constats de la relecture corrigés. Autres lieux à suivre. `haussmann.md`, `opera.md` |
 | T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | done | builder-visual | PR 486. Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
 | T1285 | Arc : corrections de la relecture | done | builder-visual | PR 487. Montée allégée, caméra, serveur ; temps d'image dans le bruit. Pas testé : iPhone, sons, fluidité pendant la chute. Jeu du chat gardé tel quel (propriétaire, 31 déc.) |
+| T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |
 
 ## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
 
@@ -2322,6 +2324,11 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 |---|---|---|---|---|
 | T1291 | Saleté des façades : `garnier` et `fayette` | review | builder-visual | `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |
 
+## Tâches archivées : T1296 (31 déc., PR 490)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1296 | Saleté des façades : `capucines`, `montmartre`, `peletier`, `maubeuge1` | review | builder-visual | v14, v11, v17, v15 ; `garnier` v13, `fayette` v22, `maubeuge2` v14. 0 triangle, 0 appel ; image − 1,4 à + 2,0 %. Reste : avis du propriétaire |
 ## Tâches archivées : T1300 (31 déc., PR 489)
 
 | ID | Tâche | État | Agent | Notes |

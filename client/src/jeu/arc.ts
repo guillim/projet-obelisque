@@ -4,7 +4,7 @@ import { ARC, bordSaut, ESCALIER, ETAPE_ARC, EVT_GRIMPE, EVT_SAUT, noterSaut, no
 import { hypot } from '@shared/maths';
 import { avancer, makeWalker, WALKER_R, type WalkerConfig } from '@shared/walker';
 
-/** `equipe` : il enfile le sac. `fondu` : l'écran noir de l'escalier et de REMONTER. `pose` : debout au sol, avant la note. */
+/** `equipe` : il enfile le sac. `fondu` : l'écran noir de la descente (escalier, ou renoncement sur un rebord). `pose` : debout au sol, avant la note. */
 export type Etape = 'non' | 'grimpe' | 'terrasse' | 'equipe' | 'saut' | 'pose' | 'note' | 'fondu';
 /** Durées (s) : le sac s'enfile ; le noir monte ; le temps de souffler avant la note. */
 export const DUREES = { equipe: 1, noir: 0.25, pose: 0.7 } as const;
@@ -14,10 +14,10 @@ export interface EntreeArc { x: number; y: number; mx: number; my: number; saut:
 export const arc = {
   etape: 'non' as Etape, t: 0,
   g: null as Grimpeur | null, s: null as Saut | null,
-  /** le sac sur le dos ; où mène le fondu */
-  sac: false, vers: 'bas' as 'haut' | 'bas',
-  /** montée de cette partie (s), 0 après REMONTER ; `monte` : l'Arc a été escaladé depuis l'ouverture de la page */
-  montee: 0, monte: false,
+  /** le sac sur le dos */
+  sac: false,
+  /** montée de cette partie (s) */
+  montee: 0,
   note: { valide: false, hauteur: 0, medaille: 0, raison: '' } as NoteSaut,
   /** évènements de la règle à ce pas */
   evtsG: 0, evtsS: 0,
@@ -55,12 +55,11 @@ export function sauterArc(): boolean {
   arc.s = nouveauSaut(marcheur.x, marcheur.y, f); etape('saut'); placerSaut(); return true;
 }
 function placerSaut(): void { const s = arc.s!; lieu.x = s.x; lieu.y = s.y; lieu.z = s.z; lieu.h = s.cap; }
-const fondre = (vers: 'haut' | 'bas'): boolean => { arc.vers = vers; etape('fondu'); return true; };
-export const descendreEscalier = (): boolean => presEscalier() && fondre('bas');
+const fondre = (): boolean => { etape('fondu'); return true; };
+export const descendreEscalier = (): boolean => presEscalier() && fondre();
 /** Renoncer, debout sur un rebord : l'écran noir ramène en bas. */
 export const auRebord = (): boolean => arc.etape === 'grimpe' && arc.g!.geste === 'repos' && arc.g!.vers < 0;
-export const renoncer = (): boolean => auRebord() && fondre('bas');
-export const remonter = (): boolean => arc.etape === 'note' && arc.monte && fondre('haut');
+export const renoncer = (): boolean => auRebord() && fondre();
 export const quitterNote = (): boolean => arc.etape === 'note' && sortir();
 /** Page cachée en pleine chute : personne ne doit la perdre pour un appel reçu ; retour au bord, sac au dos. */
 export function reprendreSaut(): void {
@@ -83,16 +82,14 @@ export function pasArc(e: EntreeArc, dt: number): void {
   if (arc.etape === 'grimpe') {
     const g = arc.g!; eg.x = e.x; eg.y = e.y; eg.saut = e.saut; eg.lacher = e.lacher; stepGrimpe(g, eg, dt); arc.evtsG = g.evts; placerGrimpe();
     if (g.issue === 'sol') sortir((g.evts & EVT_GRIMPE.sol) !== 0 && g.geste === 'tombe');
-    else if (g.issue === 'haut') { arc.montee = g.t; arc.monte = true; surLeToit(lieu.x, lieu.y, lieu.h); suite.haut(arc.montee); }
+    else if (g.issue === 'haut') { arc.montee = g.t; surLeToit(lieu.x, lieu.y, lieu.h); suite.haut(arc.montee); }
   } else if (arc.etape === 'terrasse') { avancer(marcheur, e.mx, e.my, MARCHE, dt); tenirTerrasse(marcheur, RAYON); placerPied(); }
   else if (arc.etape === 'equipe') { if (arc.t >= DUREES.equipe) { arc.sac = true; etape('terrasse'); } }
   else if (arc.etape === 'saut') {
     const s = arc.s!; es.x = e.x; es.y = e.y; es.ouvrir = e.ouvrir; stepSaut(s, es, dt); arc.evtsS = s.evts; placerSaut();
     if (s.evts & EVT_SAUT.fini) { noterSaut(s, arc.note); arc.sac = false; etape('pose'); }
   } else if (arc.etape === 'pose') { if (arc.t >= DUREES.pose) { etape('note'); suite.note(arc.note); } }
-  else if (arc.etape === 'fondu' && arc.t >= DUREES.noir) {
-    if (arc.vers === 'bas') sortir(); else { arc.montee = 0; surLeToit(SAC.x, SAC.y - 1.6, Math.PI / 2); }
-  }
+  else if (arc.etape === 'fondu' && arc.t >= DUREES.noir) sortir();
 }
 /** L'étape dite aux autres joueurs (`st.ar`). */
 export function etapeReseau(): number {

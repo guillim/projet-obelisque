@@ -55,7 +55,7 @@ describe('le lieu visé', () => {
 
 describe('les deux portes', () => {
   it.each([['playa', SECRETE], ['patin', GIVREE]] as const)('%s : on arrive à portée d\'ENTRER, face à la porte, hors de tout solide', (signe, i) => {
-    const but: But = { ...porteDe(signe)!, porte: true, loin: 4 }, p = arrivee(but, [])!;
+    const but: But = { t: signe, ...porteDe(signe)!, porte: true, loin: 4 }, p = arrivee(but, [])!;
     expect(presPorte(p.x, p.y, i)).toBe(true); expect(presPorte(p.x, p.y, i === SECRETE ? GIVREE : SECRETE)).toBe(false);
     expect(Math.hypot(p.x - but.x, p.y - but.y)).toBeLessThan(0.01);
     expect(Math.cos(p.h - CABINES[i].h)).toBeCloseTo(-1, 6);

@@ -12539,6 +12539,47 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Empreintes** des atlas salis à un seul endroit : `client/test/lieu/empreintes.mjs`. `b1151-retours` attend le rang éclaboussé dans un lieu sali. `t1270-salete` sur les anciens paquets : 4 échecs sur 8.
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1287 : plus de REMONTER à l'Arc (31 décembre)
+
+Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ressauter, il faut ré-escalader. Retirés : le bouton, le texte `arcRemonter` (dix langues), `remonter`, `arc.monte`, `arc.vers` et le fondu vers le haut. L'escalier pour descendre et son fondu restent. La fiche n'a plus que QUITTER (même taille, même gris), centré. Le temps de montée affiché est toujours celui de la montée qui précède le saut. `server/` et `shared/` non touchés : une page encore ouverte avec l'ancien bouton marche comme avant.
+
+Seul autre retour au bord sans nouvelle montée, gardé (T1284, voulu) : page cachée pendant l'élan ou la chute, avant l'ouverture (`reprendreSaut`). Il permet de refaire un saut mal parti en changeant d'application.
+
+Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.
+
+## T1289 : sur la carte, « ? » tant qu'une activité n'est pas trouvée (31 décembre)
+
+- Demande du propriétaire : l'escalade de l'Arc et son saut sur la carte ; à la place de l'icône d'une activité (Concorde on Ice, Concorde Playa, Grand Prix, Base jump), un « ? » tant qu'on n'y est pas entré une fois.
+- `jeu/activites.ts` (nouveau) : mémoire `obelisque.activites` du téléphone ; trouvée dans `changerMonde` (les trois cabines) et au premier départ d'escalade. Joueurs d'avant : Arc (aide du mur lue ou record), on Ice (temps d'hiver), Grand Prix (seulement un temps encore en attente d'envoi), Playa (aucune trace : « ? » jusqu'à la prochaine visite).
+- Carte : `nomsCarte` retire nom et couleur ; un rond sans nom ne prend pas de place pour écrire, les autres repères ne bougent pas. « Base jump » : entrée `parachute` de `carte.reperes` de l'Étoile. Appui long : même arrivée sous le « ? » ; à l'Arc, au pied de la voie, ESCALADER offert.
+- Page : +1 955 octets (+710 environ compressée) sur `c8d162a54`.
+- Vérifié au navigateur (rendu logiciel, paysage 844 × 390 et fenêtre debout 390 × 844) : les trois états ; au doigt de la souris, appui long sur le « ? » de on Ice, ENTRER, puis sur celui de l'Arc, ESCALADER : chacun révèle le sien, gardé après rechargement ; sur un téléphone debout, l'écran « tourne ton téléphone » couvre le jeu. Pas vérifié : les entrées Playa et Grand Prix au navigateur, un téléphone réel.
+## T1288 : le voile couleur sable au saut de l'Arc (31 décembre)
+
+Signalé par le propriétaire : au moment d'ouvrir le parachute, toute la page (boutons et altimètre compris) s'effaçait dans un voile couleur sable.
+
+Cause : `arc-vue.ts` posait la classe `vol` sur `<body>` pendant l'étape `saut`. Cette classe est aussi celle d'un dessin de l'écran de chargement, avec des règles nues dans `client/index.html`. Avec « Réduire les animations », le body entier suivait le fondu `q-par` (opacité 0, 1, 0, sur 5,3 s). Sans ce réglage, `.vol svg` faisait battre tous les svg de la page pendant le saut, dont l'icône d'OUVRIR (lu dans les feuilles, non vu à l'écran).
+
+Correction : la classe s'appelle `arc-vol`. L'écran de chargement n'est pas touché.
+
+Essai `test/classes-body.test.ts`, sans navigateur : il relève les classes que `client/src` pose sur `<body>` et échoue si une feuille d'`index.html` en vise une sans nommer `body`. Rouge sur le code d'avant (`vol : .vol`, `vol : .vol svg`, `vol : .vol`), vert après. Aucune autre collision dans `index.html`. Il ne lit pas les feuilles que le code injecte.
+
+Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur un téléphone.
+## T1310 : la saleté des façades à `maubeuge2`, `maubeuge3` et `maubeuge4` (31 décembre)
+
+Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maubeuge1.md` à `maubeuge4.md`. Ici, ce qui a été appris.
+
+- **Relevés** : ceux de `maubeuge3` et `maubeuge4` ont été retéléchargés. Bâtis propres, `maubeuge4`, `3`, `2`, `1` et `peletier` redonnent les paquets publiés à l'octet près.
+- **Aucun code cette fois** : les constructeurs `magenta` et `chapelle` héritent de `croisee`, corrigé par T1296. Atlas, saillies et pied vérifiés dans chaque paquet.
+- **Cascade réelle** : `maubeuge4` v14, `maubeuge3` v17, `maubeuge2` v15, et `maubeuge1` v17 pour sa seule vue de `maubeuge2`, rebâti après fusion sur v16 (T1301, intérieurs). `fayette` v22 se rebâtit à l'octet près, `peletier` v17 aussi avant cette fusion : non montés. Depuis T1301, `peletier` rebâti diffère de 48 octets, avec ou sans T1310 : le sol lointain de `maubeuge1` y serait découpé comme chez lui. Aucun lieu propre ne tient une copie de ces lieux.
+- **Porte `maubeuge1` / `maubeuge2`** : un lieu sali à côté d'un lieu propre ne se voit pas dans `att.color`, il faut lire l'atlas. Rapport médian copie / vrai mur : 0,93 (608 triangles) et 1,05 (284) avant, 1,00 après ; 1,00 aux autres portes.
+- **Essais** : `t1270-salete` vérifie à chaque porte que les deux atlas sont dans le même état, et compare rue de Maubeuge le même point de la même image ; 4 échecs sur 10 sur les anciens paquets, 4 aussi quand seul `maubeuge2` est ancien. `t654`, `t655` et `t656-raccord` rouges aussi. `t559-raccord` ne concerne que `haussmann` et `opera` : inchangé.
+- **Fiches de T1296 corrigées** : limite de `maubeuge1`, sens de l'écart aux portes de `capucines` et de `peletier`, tailles téléchargées (0,6 % trop hautes).
+- **Temps d'image et scintillement** : neuf vues, 24 paires, de − 0,8 à + 0,3 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,93 à 1,03 sur cinq vues.
+- **Images et temps d'image** pris avant la fusion des intérieurs de `maubeuge1` (T1301), non repris après.
+- **`havre` v30 ne se rebâtit pas à l'octet** : 2 072 508 octets contre 2 070 872 publiés (v29 : 2 072 060 contre 2 070 308, déjà avant T1296).
+- **Comparer deux images** : les nuages glissent avec l'horloge du jeu ; sans `__game.clock` fixé à la même valeur, l'avant et l'après n'ont pas la même lumière.
 ## T1301 : début de la rue de Maubeuge, 34 intérieurs posés par l'outil (31 décembre)
 
 `pres_auto.py maubeuge1 --rue`, une commande, aucune retouche : 56 min de machine, à trois rues en même temps sur 4 cœurs ; puis 20 min pour recouper la rue sur le v15 de T1296 (mur sali), arrivé dans `main` entre-temps : mêmes 34 boutiques, paquets identiques à l'octet.
