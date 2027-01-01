@@ -20,7 +20,6 @@ import { descente, enTrott } from './trottinette';
 import { monSiege } from './siege';
 import { apaiser } from './temoins';
 import { acts } from './coups';
-import { annulerPieces } from './pas';
 import { allerZones, lacherCible } from './zones';
 import { aRecharger, selonVersion, messagePanne, type Panne } from './teleport-panne';
 import { noterSaut } from './rapport';
@@ -113,7 +112,7 @@ const HOTE: Hote = {
   },
   // records partagés : rien d'une course en cours ne survit au saut ; les amis ne traversent pas la ville, l'amitié s'arrête là
   annuler() {
-    annulerTour(lap); annulerPieces(); apaiser();
+    annulerTour(lap); apaiser();
     for (let k = 0; k < minds.length; k++) if (minds[k].fr > 0 && minds[k].fl === K_ME) dropFriend(k);
   },
 };

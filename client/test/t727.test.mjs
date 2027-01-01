@@ -7,12 +7,13 @@ import { adresse, QUOTA, quotaEcritures, reseauDe } from '../../server/garde';
 import { ouvrirLeaderboard } from '../../server/leaderboard';
 import { serveurHttp } from '../../server/page';
 import { creerEnvois } from '../src/jeu/envois';
-import { courseEtoiles, tourEnVoiture } from './courses';
+import { F1_CAR } from '../../shared/car';
+import { courseStade, STADE, tourEnVoiture } from './courses';
 
 const sha = s => createHash('sha256').update(s).digest('hex'), PAGE = 'https://guillim.github.io';
 const fermer = []; afterAll(async () => { for (const f of fermer.reverse()) await f(); });
 /** Des courses honnêtes toutes différentes, de la plus lente à la plus rapide. */
-const courses = Array.from({ length: 125 }, (_, i) => courseEtoiles(16 + i * 0.12)), tour = tourEnVoiture();
+const courses = [...new Map(Array.from({ length: 260 }, (_, i) => tourEnVoiture(F1_CAR, 14 + i * 0.06)).map(c => [c.s, c])).values()].sort((a, b) => b.s - a.s).slice(0, 125), sprint = courseStade(STADE[0]);
 
 /** Un serveur comme sur Render : l'adresse vient de l'en-tête du frontal. L'horloge avance de 5 s par envoi, la cadence ne gêne donc pas. */
 async function serveur(base) {
@@ -26,7 +27,7 @@ async function serveur(base) {
   };
   return { lb, horloge, url, poster };
 }
-const envoi = (c, n = 'Paul', o = {}) => ({ e: 'etoiles', n, s: c.s, tr: c.tr, k: sha(n).slice(0, 32), v: 'essai', ...o });
+const envoi = (c, n = 'Paul', o = {}) => ({ e: 'tour', n, s: c.s, tr: c.tr, k: sha(n).slice(0, 32), v: 'essai', ...o });
 const etats = async (s, ip, liste) => { const r = []; for (const c of liste) r.push((await s.poster(ip, c))[0]); return r; };
 
 /** Les mêmes essais sur chaque base ; `vider` en rend une neuve, `lignes` sa table dans l'ordre, `annuler` : à la main. */
@@ -48,7 +49,7 @@ function essais(vider) {
   it('un envoi refusé, ou qui n\'écrit rien, n\'entame pas le quota ; un pseudo seul le fait', async () => {
     const { base } = await vider(), s = await serveur(base), ip = '203.0.113.9';
     // reste d'un pseudo libéré : ses temps sont là, plus rapides que ce qui suit
-    await base.ajouter({ epreuve: 'etoiles', pseudo: 'Anna', cle: 'anna', secondes: 11, trace: 'vieille', version: '' });
+    await base.ajouter({ epreuve: 'tour', pseudo: 'Anna', cle: 'anna', secondes: 11, trace: 'vieille', version: '' });
     expect((await s.poster(ip, envoi(courses[0])))[0]).toBe(200);
     for (let i = 0; i < 60; i++) {
       expect((await s.poster(ip, envoi(courses[0])))[0]).toBe(200);
@@ -63,10 +64,10 @@ function essais(vider) {
   it('trace effacée hors du tableau (temps battu, quatrième), ligne gardée, rejeu reconnu', async () => {
     const { base, lignes, annuler } = await vider(), s = await serveur(base), ip = '203.0.113.10';
     const [d, c, b, a, a2] = [0, 10, 20, 30, 40].map(i => courses[i]);
-    expect(await etats(s, ip, [envoi(a, 'Anna'), envoi(b, 'Bob'), envoi(c, 'Chloé'), envoi(d, 'David'), envoi(a2, 'Anna'), envoi(tour, 'David', { e: 'tour' })])).toEqual(Array(6).fill(200));
-    const attendu = [['Anna', ''], ['Bob', b.tr], ['Chloé', c.tr], ['David', ''], ['Anna', a2.tr], ['David', tour.tr]];
+    expect(await etats(s, ip, [envoi(a, 'Anna'), envoi(b, 'Bob'), envoi(c, 'Chloé'), envoi(d, 'David'), envoi(a2, 'Anna'), envoi(sprint, 'David', { e: 'sprint' })])).toEqual(Array(6).fill(200));
+    const attendu = [['Anna', ''], ['Bob', b.tr], ['Chloé', c.tr], ['David', ''], ['Anna', a2.tr], ['David', sprint.tr]];
     expect((await lignes()).map(l => [l.pseudo, l.trace])).toEqual(attendu);
-    expect((await lignes()).map(l => l.empreinte)).toEqual([a, b, c, d, a2, tour].map(q => sha(q.tr)));
+    expect((await lignes()).map(l => l.empreinte)).toEqual([a, b, c, d, a2, sprint].map(q => sha(q.tr)));
     // réponse perdue : le même envoi est confirmé, sans nouvelle ligne ; un autre pseudo est refusé
     expect((await s.poster(ip, envoi(d, 'David')))[0]).toBe(200);
     expect(await s.poster(ip, envoi(d, 'Zoé'))).toEqual([422, { why: 'doublon' }]);
@@ -74,9 +75,9 @@ function essais(vider) {
     expect((await lignes()).length).toBe(6);
     // annulé à la main : sa trace, même renvoyée par son auteur, ne le ramène pas
     await annuler(a2.s); s.horloge.t += 4e5; await s.lb.charger();
-    const sans = [['etoiles', 'Anna', a.s], ['etoiles', 'Bob', b.s], ['etoiles', 'Chloé', c.s]];
-    expect(s.lb.lignes().slice(1)).toEqual(sans);
-    expect((await s.poster(ip, envoi(a2, 'Anna')))[1].l.slice(1)).toEqual(sans);
+    const sans = [['tour', 'Anna', a.s], ['tour', 'Bob', b.s], ['tour', 'Chloé', c.s]];
+    expect(s.lb.lignes().filter(l => l[0] === 'tour')).toEqual(sans);
+    expect((await s.poster(ip, envoi(a2, 'Anna')))[1].l.filter(l => l[0] === 'tour')).toEqual(sans);
     expect(await s.poster(ip, envoi(a2, 'Zoé'))).toEqual([422, { why: 'doublon' }]);
     expect((await lignes()).length).toBe(6);
   });
@@ -112,7 +113,7 @@ describe.skipIf(!pg)('Postgres', () => {
     await sql(`create table leaderboard (id bigserial primary key, epreuve text not null, pseudo text not null, cle text not null,
       secondes double precision not null, cree_le timestamptz not null default now(), annule boolean not null default false,
       trace text not null, version text not null default '')`);
-    const vieux = (n, c, annule = false) => sql('insert into leaderboard (epreuve, pseudo, cle, secondes, trace, version, annule) values ($1, $2, $3, $4, $5, $6, $7)', ['etoiles', n, n.toLowerCase(), c.s, c.tr, 'v1', annule]);
+    const vieux = (n, c, annule = false) => sql('insert into leaderboard (epreuve, pseudo, cle, secondes, trace, version, annule) values ($1, $2, $3, $4, $5, $6, $7)', ['tour', n, n.toLowerCase(), c.s, c.tr, 'v1', annule]);
     const c = [0, 10, 20, 30, 40, 50].map(i => courses[i]);
     await vieux('Anna', c[1]); await vieux('Anna', c[4]); await vieux('Bob', c[3]); await vieux('Carl', c[2]); await vieux('Dan', c[0]); await vieux('Eve', c[5], true);
     const avant = await lignes(), garde = [false, true, true, true, false, false];
@@ -171,9 +172,9 @@ describe('téléphone', () => {
       plusTard: (f, ms) => attentes.push([f, ms]), demander() {}, reserve() {}, refuse: () => refus.push(1),
       aller: async (_u, o) => { const id = JSON.parse(o.body).e; demandes.push(id); return plein && id === 'tour' ? Response.json({ why: 'quota' }, { status: 429 }) : Response.json({ l: [] }); },
     });
-    m.set('obelisque.name', ''); e.noter('tour', tour.s, tour.tr); e.noter('etoiles', courses[0].s, courses[0].tr); m.set('obelisque.name', 'Paul');
+    m.set('obelisque.name', ''); e.noter('tour', courses[0].s, courses[0].tr); e.noter('sprint', sprint.s, sprint.tr); m.set('obelisque.name', 'Paul');
     await e.envoyer();
-    expect(demandes).toEqual(['tour', 'etoiles']);
+    expect(demandes).toEqual(['tour', 'sprint']);
     expect(Object.keys(JSON.parse(m.get('obelisque.envois')))).toEqual(['tour']);
     expect(attentes.map(a => a[1])).toEqual([30_000]);
     // refus après refus : les délais doublent jusqu'à 5 min, un seul rappel à la fois

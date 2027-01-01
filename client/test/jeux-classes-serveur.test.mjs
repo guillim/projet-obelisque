@@ -9,10 +9,10 @@ import { jouer, sauter } from './jeux-robots';
 describe('le tableau du pigeon et de l’Arc côté serveur', () => {
   it('serveur et base : le meilleur gardé est le bon, les traces hors du tableau seules sont effacées, les lignes d’avant ne bougent pas', async () => {
     const vieux = (epreuve, cle, secondes) => ({ epreuve, pseudo: cle, cle, secondes, trace: 't' + epreuve + cle + secondes, version: '', empreinte: epreuve + cle + secondes, annule: false });
-    const lignesBase = [vieux('etoiles', 'un', 31.27), vieux('etoiles', 'un', 44), vieux('etoiles', 'deux', 29.5)];
+    const lignesBase = [vieux('sprint', 'un', 131.27), vieux('sprint', 'un', 144), vieux('sprint', 'deux', 129.5)];
     const base = baseMemoire(lignesBase), srv = ouvrirLeaderboard(base, () => {}, false);
     await srv.charger();
-    expect(srv.lignes()).toEqual([['etoiles', 'deux', 29.5], ['etoiles', 'un', 31.27]]);
+    expect(srv.lignes()).toEqual([['sprint', 'deux', 129.5], ['sprint', 'un', 131.27]]);
     const envoyer = (e, n, s, tr) => srv.deposer({ e, n, s, tr, k: n.repeat(16).slice(0, 32), v: 'essai' });
     const m1 = jouer(1315), m2 = jouer(4);
     expect(m1.p.score).not.toBe(m2.p.score);
@@ -30,8 +30,34 @@ describe('le tableau du pigeon et de l’Arc côté serveur', () => {
     expect(apres.lignes()).toEqual(srv.lignes());
     expect(lignesBase.find(l => l.epreuve === EPREUVE_PIGEON)?.trace).toBe(haut.preuve);
     expect(lignesBase.filter(l => l.epreuve === EPREUVE_SAUT).map(l => l.trace !== '')).toEqual([false, true]);
-    expect(lignesBase.filter(l => l.epreuve === 'etoiles').map(l => [l.secondes, l.trace !== ''])).toEqual([[31.27, true], [44, false], [29.5, true]]);
+    expect(lignesBase.filter(l => l.epreuve === 'sprint').map(l => [l.secondes, l.trace !== ''])).toEqual([[131.27, true], [144, false], [129.5, true]]);
     expect(lignes(tableau())).toEqual([]);
+  });
+});
+
+// T1431 : les pièces de la Concorde sont retirées ; une page d'avant et une base d'avant parlent encore de « etoiles »
+describe('épreuve retirée', () => {
+  const ancienne = { epreuve: 'etoiles', pseudo: 'un', cle: 'un', secondes: 31.27, trace: 't', version: '', empreinte: 'e', annule: false };
+  it('serveur : l’envoi est accepté sans rien écrire, la ligne d’avant n’est ni montrée ni touchée', async () => {
+    const lignesBase = [{ ...ancienne }], srv = ouvrirLeaderboard(baseMemoire(lignesBase), () => {}, false);
+    await srv.charger();
+    expect(srv.lignes()).toEqual([]);
+    const [code, rep] = await srv.deposer({ e: 'etoiles', n: 'Lea', s: 40, tr: 'x', k: 'a'.repeat(32), v: 'essai' });
+    expect([code, rep.l]).toEqual([200, []]);
+    expect(rep.ev).not.toContain('etoiles');
+    expect(lignesBase).toEqual([ancienne]);
+  });
+  it('téléphone : un temps resté en file et les lignes d’un serveur d’avant n’envoient ni ne demandent rien, les autres records passent', async () => {
+    const m = new Map([['obelisque.envois', JSON.stringify({ etoiles: { s: 40, tr: 'x', v: '' } })]]), corps = [], demandes = [], attentes = [];
+    const e = creerEnvois({ api: 'http://essai', memoire: { getItem: k => m.get(k) ?? null, setItem: (k, x) => m.set(k, x), removeItem: k => m.delete(k) }, version: 'essai',
+      aller: async (_u, o) => { if (o.body) corps.push(JSON.parse(o.body)); return Response.json({ l: [['etoiles', 'Max', 30], ['tour', 'Max', 60]], ev: ['etoiles'] }); },
+      alea: n => new Uint8Array(n), plusTard: f => attentes.push(f), demander: () => demandes.push(1), reserve: () => {}, refuse: () => {} });
+    await e.ouvrir();
+    expect([corps, demandes, attentes]).toEqual([[], [], []]);
+    expect(e.absolu('tour')).toEqual({ nom: 'Max', t: 60 });
+    e.nommer('Lea'); e.noter('tour', 59, 'x');
+    await new Promise(r => setTimeout(r, 5));
+    expect(corps.map(c => c.e)).toEqual(['tour']);
   });
 });
 

@@ -1,30 +1,22 @@
-// T193 — la place vue d'une zone : le petit mobilier fixe et les pièces d'or s'effacent par la distance (règle : zones/recul.ts ;
+// T193 — la place vue d'une zone : le petit mobilier fixe s'efface par la distance (règle : zones/recul.ts ;
 // personnes : jeu/rendu.ts et concert.ts). Sur la place (`VUE.recul` = 0) ce fichier ne fait rien et les objets sont tels que
-// leur domaine les a construits. Hors de la place :
-//  - mobilier en instances (bornes, potelets, bancs, guérites…) : chaque instance hors de portée rétrécit vers son pied puis
-//    sort du tableau (les instances dessinées sont tassées en tête, `count` baisse : ni triangle ni appel pour les autres) ;
-//  - objets entiers nommés (pièces d'or et leurs éclats) : l'objet s'enfonce puis n'est plus dessiné, selon la distance de
-//    la caméra à son emprise.
+// leur domaine les a construits. Hors de la place, chaque instance hors de portée (bornes, potelets, bancs, guérites…) rétrécit vers son pied puis sort du tableau (les instances
+// dessinées sont tassées en tête, `count` baisse : ni triangle ni appel pour les autres).
 // Les tableaux d'origine sont copiés au moment où mon joueur quitte la place et remis tels quels à son retour.
 import * as THREE from 'three';
 import { hypot } from '@shared/maths';
 import { BANDE, fondu, PORTEE_PLACE, porteeDe, VUE } from '../zones/recul';
 
-/** Objets entiers effacés d'un bloc, par leur nom dans la scène : le premier de chaque groupe, en instances, donne
- *  l'emprise et la taille ; les suivants (ses effets) partent avec lui. */
-export const ENTIERS = [['pieces', 'pieces-eclats']];
-
 type Tableau = THREE.TypedArray;
 interface Colonne { attr: THREE.BufferAttribute | THREE.InstancedBufferAttribute; pas: number; origine: Tableau | null }
 interface Fixe { m: THREE.InstancedMesh; n: number; r: number; colonnes: Colonne[]; k: Float32Array; actif: boolean; ecrit: Float32Array; version: number }
-interface Entier { o: THREE.Object3D; r: number; x0: number; x1: number; z0: number; z1: number; haut: number; y0: number; vu: boolean; actif: boolean }
 
-const fixes: Fixe[] = [], entiers: Entier[] = [];
-/** Ce que la règle a inscrit (essais, rapport) : mobilier en instances et objets entiers, avec leur portée. */
+const fixes: Fixe[] = [];
+/** Ce que la règle a inscrit (essais, rapport) : mobilier en instances, avec sa portée. */
 export const inscrits = (): { nom: string; n: number; portee: number }[] =>
-  [...fixes.map(f => ({ nom: f.m.name, n: f.n, portee: f.r })), ...entiers.map(e => ({ nom: e.o.name, n: 1, portee: e.r }))];
+  fixes.map(f => ({ nom: f.m.name, n: f.n, portee: f.r }));
 
-const boite = new THREE.Box3(), dim = new THREE.Vector3();
+const dim = new THREE.Vector3();
 function tailleDe(g: THREE.BufferGeometry): number {
   if (!g.boundingBox) g.computeBoundingBox();
   g.boundingBox!.getSize(dim); return Math.max(dim.x, dim.y, dim.z);
@@ -33,7 +25,7 @@ function tailleDe(g: THREE.BufferGeometry): number {
  *  Three.js), posés au sol, et dont la portée est plus courte que la place. Tout le reste (arbres, voitures, personnes,
  *  façades, fontaines, réverbères : plus grands, ou réécrits à chaque image par leur domaine) n'est pas touché. */
 export function inscrirePlaceLoin(scene: THREE.Scene): void {
-  fixes.length = 0; entiers.length = 0;
+  fixes.length = 0;
   // des essais chargent la boucle avec un monde factice (jeu/zones.ts) : rien à inscrire
   if (!scene.isScene) return;
   scene.updateMatrixWorld();
@@ -48,12 +40,6 @@ export function inscrirePlaceLoin(scene: THREE.Scene): void {
     for (const c of Object.values(m.geometry.attributes)) if ((c as THREE.InstancedBufferAttribute).isInstancedBufferAttribute) colonnes.push({ attr: c as THREE.InstancedBufferAttribute, pas: c.itemSize, origine: null });
     fixes.push({ m, n: m.count, r, colonnes, k: new Float32Array(m.count), actif: false, ecrit: new Float32Array(m.count * 16), version: 0 });
   });
-  for (const groupe of ENTIERS) {
-    const im = scene.getObjectByName(groupe[0]) as THREE.InstancedMesh | undefined; if (!im || !im.isInstancedMesh) continue;
-    const taille = tailleDe(im.geometry), a = im.instanceMatrix.array;
-    boite.makeEmpty(); for (let i = 0; i < im.count; i++) boite.expandByPoint(dim.set(a[i * 16 + 12], a[i * 16 + 13], a[i * 16 + 14]));
-    for (const nom of groupe) { const o = scene.getObjectByName(nom); if (o) entiers.push({ o, r: porteeDe(taille), x0: boite.min.x, x1: boite.max.x, z0: boite.min.z, z1: boite.max.z, haut: boite.max.y + taille, y0: 0, vu: true, actif: false }); }
-  }
 }
 
 function rendre(f: Fixe): void {
@@ -62,7 +48,7 @@ function rendre(f: Fixe): void {
 }
 /** Une image, avant le rendu : `camera` celle du jeu (seule sa position est lue). */
 export function imagePlaceLoin(camera: { position: { x: number; z: number } }): void {
-  if (!fixes.length && !entiers.length) return;
+  if (!fixes.length) return;
   const recul = VUE.recul, cx = camera.position.x, cz = camera.position.z;
   for (let q = 0; q < fixes.length; q++) {
     const f = fixes[q];
@@ -88,13 +74,5 @@ export function imagePlaceLoin(camera: { position: { x: number; z: number } }): 
     }
     f.m.count = j; for (let c = 0; c < f.colonnes.length; c++) f.colonnes[c].attr.needsUpdate = true;
     f.ecrit.set(vif.subarray(0, f.n * 16)); f.version = im.version;
-  }
-  for (let q = 0; q < entiers.length; q++) {
-    const e = entiers[q];
-    if (recul <= 0) { if (e.actif) { e.o.position.y = e.y0; e.o.visible = e.vu; e.o.updateMatrix(); e.actif = false; } continue; }
-    if (!e.actif) { e.y0 = e.o.position.y; e.vu = e.o.visible; e.actif = true; }
-    const w = e.o.matrixWorld.elements, dx = Math.max(e.x0 + w[12] - cx, 0, cx - e.x1 - w[12]), dz = Math.max(e.z0 + w[14] - cz, 0, cz - e.z1 - w[14]);
-    const k = fondu(hypot(dx, dz), e.r, recul);
-    e.o.visible = e.vu && k > 0; e.o.position.y = e.y0 - (1 - k) * e.haut; e.o.updateMatrix();
   }
 }

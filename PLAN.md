@@ -29,6 +29,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik, McDo Champs-Élysées faits | doing | builder-interieur | 3 McDonard's, Kinq, KFD, Five Gars |
+| T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik, Kinq faits | doing | builder-interieur | 4 McDonard's, KFD, Five Gars |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
@@ -48,6 +49,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Avec la neige : 5 corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1430 | Arc : mémoire du dessin, essai instable | review | | essai navigateur non fait |
+| T1431 | Retirer les 14 pièces de la Concorde | review | builder-gameplay | Fait. Serveur à redéployer. Essais navigateur non faits. |
 
 ## Rues en cours
 

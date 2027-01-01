@@ -86,9 +86,9 @@ if (!PARTIE || PARTIE === '1') {
   console.log(`  ombre remise : ${ombre.remise?.dc} appels, ${ombre.remise?.tri} triangles`);
   const fin = await snap();
   console.log(`  fin de partie : ${fin.prog} programmes liés (${fin.live} vivants), ${fin.tex} textures allouées (${fin.mem} vivantes), ${fin.buf} tampons ; préchauffage : ${JSON.stringify(await g(() => window.__game.chauffe?.() ?? null))} ; garde-fou : ${JSON.stringify(await g(() => window.__game.perfEtat()))}`);
-  // T60 : rapport à copier ; un toucher bref sur le compteur de pièces n'ouvre rien, un appui d'une seconde ouvre le texte
+  // T60 : rapport à copier ; un toucher bref sur la zone du rapport n'ouvre rien, un appui d'une seconde ouvre le texte
   { const panneau = () => g(() => { const e = document.getElementById('rapport'); return !!e && getComputedStyle(e).display !== 'none'; });
-    const c = await p.locator('#coins').boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2; await p.mouse.move(x, y);
+    const c = await p.locator('#rapportZone').boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2; await p.mouse.move(x, y);
     const toucher = async n => { for (let i = 0; i < n; i++) { await p.mouse.down(); await p.mouse.up(); } };
     // un appui long, puis quatre touchers : rien ; le cinquième ouvre
     await p.mouse.down(); await wait(1500); await p.mouse.up(); await toucher(4); const bref = await panneau();

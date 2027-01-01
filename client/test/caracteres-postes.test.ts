@@ -1,6 +1,6 @@
 // Les six postes (T856a), contre le vrai décor : libres, hors des voies, des portes et des lieux d'arrivée ; et le tirage des autres intact.
 import { describe, expect, it } from 'vitest';
-import { COINS, spawnPoint } from '@shared/proto';
+import { spawnPoint } from '@shared/proto';
 import { COTES } from '@shared/portes';
 import { makePeds, stepPeds } from '@shared/peds';
 import { CHAISE, COCHONNET, epingle, POSTES, RANGS, SERVEUR, TABLE, TAXI, TAXI_GAREE } from '@shared/comportements/caracteres/postes';
@@ -16,7 +16,6 @@ describe('postes', () => {
       expect(['walk', 'plaza', 'island'], q.nom).toContain(surfaceAt(q.x, q.y));
       for (const o of props) expect(Math.hypot(o.x - q.x, o.y - q.y), `${q.nom}, mobilier`).toBeGreaterThan(1);
       for (const l of LANES) expect(laneDist(l, q.x, q.y), `${q.nom}, voie`).toBeGreaterThan(8);
-      for (const [x, y] of COINS) expect(Math.hypot(x - q.x, y - q.y), `${q.nom}, pièce`).toBeGreaterThan(5);
       for (let id = 0; id < 12; id++) { const [x, y] = spawnPoint(id); expect(Math.hypot(x - q.x, y - q.y), `${q.nom}, départ`).toBeGreaterThan(5); }
     }
   });
