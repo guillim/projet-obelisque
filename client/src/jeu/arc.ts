@@ -16,6 +16,8 @@ export const arc = {
   g: null as Grimpeur | null, s: null as Saut | null,
   /** le sac sur le dos */
   sac: false,
+  /** la reprise au bord de cette montée est prise */
+  repris: false,
   /** montée de cette partie (s) */
   montee: 0,
   note: { valide: false, hauteur: 0, medaille: 0, raison: '' } as NoteSaut,
@@ -37,7 +39,7 @@ const etape = (e: Etape): void => { arc.etape = e; arc.t = 0; };
 /** Prise en main au pied d'une voie. */
 export function escaladerArc(voie: number, x: number, y: number): boolean {
   if (arcTient() || voie < 0) return false;
-  arc.g = nouveauGrimpeur(voie, x, y); arc.s = null; arc.sac = false; arc.montee = 0; etape('grimpe'); placerGrimpe(); return true;
+  arc.g = nouveauGrimpeur(voie, x, y); arc.s = null; arc.sac = false; arc.repris = false; arc.montee = 0; etape('grimpe'); placerGrimpe(); return true;
 }
 function placerGrimpe(): void { ouGrimpe(arc.g!, arc.g!.k, lieu); }
 function placerPied(): void { lieu.x = marcheur.x; lieu.y = marcheur.y; lieu.z = ARC.haut; lieu.h = marcheur.h; }
@@ -61,10 +63,12 @@ export const descendreEscalier = (): boolean => presEscalier() && fondre();
 export const auRebord = (): boolean => arc.etape === 'grimpe' && arc.g!.geste === 'repos' && arc.g!.vers < 0;
 export const renoncer = (): boolean => auRebord() && fondre();
 export const quitterNote = (): boolean => arc.etape === 'note' && sortir();
-/** Page cachée en pleine chute : personne ne doit la perdre pour un appel reçu ; retour au bord, sac au dos. */
+/** Page cachée pendant l'élan ou la chute : personne ne doit perdre son saut pour un appel reçu, retour au bord, sac au dos. Une seule fois par
+ *  montée (T1292) : ensuite le jeu s'arrête au pied de l'Arc, sinon changer d'application ferait sauter sans fin. */
 export function reprendreSaut(): void {
   const s = arc.s; if (arc.etape !== 'saut' || !s || (s.etape !== 'elan' && s.etape !== 'chute')) return;
-  surLeToit(s.x0, s.y0, s.cap);
+  if (arc.repris) { sortir(); return; }
+  arc.repris = true; surLeToit(s.x0, s.y0, s.cap);
 }
 
 /** Le jeu s'arrête, d'où que ce soit ; `lieu` devient une place libre au sol. Faux s'il ne tenait pas. */

@@ -9,7 +9,7 @@ import { addAmbient, AMB_N } from '@shared/ambiance';
 import { makeProps } from '@shared/world';
 import { banc, type Banc } from './banc-pose';
 import { AMB_ETALE, AMB_LOIN, AMB_MARGE, buildConcertView, relaisDe, type ConcertView } from '../src/concert';
-import { FOULE, TENUE, geometriesFoule } from '../src/personnages/foule';
+import { FOULE, TENUE, geometriesFoule, teinteLoin } from '../src/personnages/foule';
 import { moyennesFoule, PHASE_GAUCHE } from '../src/personnages/silhouettes';
 
 const NEAR = 4, SIL = 'foule-silhouettes';
@@ -190,7 +190,7 @@ describe('silhouettes lointaines de la foule d\'ambiance (T155)', () => {
       const lire = (nom: string) => { const at = sil.geometry.getAttribute(nom); return [at.getX(k), at.getY(k), at.getZ(k)]; };
       // haut, bas, cheveux : la teinte de la personne, ou la moyenne du vêtement d'origine de son modèle
       for (const [nom, q, cl] of [['aShirt', 0, 1], ['aBas', 3, 2], ['aChev', 6, 3]] as [string, number, number][]) {
-        const v = lire(nom), att = t[o + q] < 0 ? [...moy[s].subarray(cl * 3, cl * 3 + 3)] : [t[o + q], t[o + q + 1], t[o + q + 2]];
+        const v = lire(nom), att = t[o + q] < 0 ? [...moy[s].subarray(cl * 3, cl * 3 + 3)] : [0, 1, 2].map(x => cl === 3 ? teinteLoin(s, t[o + q + x]) : t[o + q + x]);
         v.forEach((w, j) => expect(w).toBeCloseTo(att[j], 5));
       }
       lire('aPeau').forEach((w, j) => expect(w).toBeCloseTo(moy[s][12 + j] * t[o + 9], 5));

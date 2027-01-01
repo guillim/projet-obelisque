@@ -58,7 +58,7 @@ A file not listed: `grep -ln '<file>' docs/domaines/personnages/*.md`.
 ## Known limits
 
 - Hands have no finger bones: a closed fist and a relaxed hand, nothing closes on a rail, a strap or a prop.
-- Expressions and real eyelids only on sculpted heads (`tete.md`): the standing crowd and people beyond 28 to 32 m have none; hair is cards cut out by alpha test.
+- Expressions and real eyelids only on sculpted heads (`tete.md`): the standing crowd and people beyond 28 to 32 m have none (their heads are fitted to the sculpted ones, `foule.md`); hair is cards cut out by alpha test.
 - Most poses are authored by eye and were judged on stills or strips in software rendering; frame time of most passes was not measured.
 - **Nothing here was ever verified on a real iPhone** (list in `CLAUDE.md` §2); ASTC decoding and the emblem's shader were never run by WebKit.
 - Limits task by task: "Limits" of each topic, then its history.

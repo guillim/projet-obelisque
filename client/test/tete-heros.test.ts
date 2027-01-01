@@ -9,12 +9,13 @@ import { ACT_HIT_HEAD } from '../src/personnages/gestes';
 import { GENRE_JOUEUR } from '../src/people';
 import { SANS_PEAU, SANS_TETE, detacherCheveux, garderCheveux, type Proche } from '../src/personnages/proches';
 import { SEUILS, TetesSculptees, matBrins, matTete, niveauTete, partBrins, partVisage, tailleTete, type Mine } from '../src/personnages/tete-heros';
+import { BONNET, formeTete } from '../src/personnages/hiver';
 import { E_ANGRY, E_HEART, E_SURPRISE } from '@shared/emote';
 
 /** Position (m) du sommet `i` du visage `v`, puis du point de brin `i`. */
 const pos = (t: Tetes3D, i: number, v = 0): number[] => { const s = (v * t.n + i) * 8, q = new Uint16Array(t.forme.buffer); return [0, 1, 2].map(x => t.p0[x] + q[s + x] * t.ps[x]); };
 const brin = (t: Tetes3D, i: number, v = 0): number[] => { const s = (v * t.points + i) * 8, q = new Int16Array(t.brin.buffer); return [0, 1, 2].map(x => q[s + x] * 2 / 32767); };
-/** Famille du point de brin `i` : 0 cheveux, 1 cheveux fins ou barbe, 2 sourcils, 3 cils, 4 place vide. */
+/** Famille du point de brin `i` : 0 cheveux, 1 cheveux fins ou barbe du héros, 2 ses sourcils, ou la barbe et les cheveux gris de h4, 3 cils, 4 place vide. */
 const famille = (t: Tetes3D, i: number, v = 0): number => t.brin[(v * t.points + i) * 4 + 2] >>> 24;
 const t = teteDe('heros'), g = teteDe('gens'), P5 = 1 / Math.tan(30 * Math.PI / 180), aire = (a: number[], b: number[], c: number[]) => { const u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
 
@@ -113,6 +114,23 @@ describe('dessin', () => {
     const code = (m: THREE.Material): string => { const l = m instanceof THREE.MeshBasicMaterial ? THREE.ShaderLib.basic : THREE.ShaderLib.standard, s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: l.vertexShader, fragmentShader: l.fragmentShader }; m.onBeforeCompile(s as never, null as never); return s.vertexShader + s.fragmentShader; };
     expect(code(a)).toBe(code(b)); const x = matBrins(t, l, scene), y = matBrins(g, l, scene); expect(x.customProgramCacheKey()).toBe(y.customProgramCacheKey()); expect(code(x)).toBe(code(y));
   });
+  it('T1234 : sous un bonnet, plus un cheveu dans la laine, gris de h4 compris ; barbe, sourcils et cils restent', () => {
+    const d = vide(), m = matBrins(g, { fiches: d, morphe: d, forme: d, brin: d }, scene), s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; m.onBeforeCompile(s as never, null as never);
+    // la condition même du nuanceur, relue ici : un point caché est un point au-dessus du bord, d'une famille qu'elle retient
+    const regle = s.vertexShader.match(/if \( (uHiver > 0\.5 && .*sousBonnet\( p, etat\.w, 0\.002 \) > 0\.5) \) larg = 0\.0;/)![1], cache = new Function('g', 'dessous', `const uHiver = 1, p = 0, etat = { w: 0 }, sousBonnet = () => dessous; return ${regle};`) as (g: number, dessous: number) => boolean;
+    const RANGS = ['h1', 'f1', 'h2', 'h3', 'f2', 'h4', 'h5', 'f3'], gris: Record<string, number> = {}, bas: number[] = [];
+    for (const f of [t, g]) for (const [v, { corps }] of f.visages.entries()) { const b = formeTete(f === t ? 0 : RANGS.indexOf(corps!)), h = (p: number[]) => p[1] - b.y - BONNET.pente * (p[0] - b.cx);
+      let base = 0; for (const { n, k } of f.brins) { for (let i = 0; i < n; i++) { const pts = Array.from({ length: k }, (_, j) => base + i * k + j), F = famille(f, pts[0], v); if (F > 3) continue; const hauts = pts.map(j => h(brin(f, j, v)));
+          if (Math.max(...hauts) > 0) { if (f === g && F === 2) gris[corps!] = (gris[corps!] ?? 0) + 1; expect(F, `famille d'un brin sous la laine, ${corps}`).toBeLessThan(3); } else if (f === g && F === 2) bas.push(Math.max(...hauts));
+          for (const y of hauts) expect(cache(F, y > 0 ? 1 : 0), `${corps}, famille ${F}, ${(y * 1000).toFixed(1)} mm au-dessus du bord`).toBe(y > 0); }
+        base += n * k; } }
+    expect(gris).toEqual({ h4: 74 }); expect(bas, 'la barbe de h4, et ses cheveux gris nés sous le bord').toHaveLength(393);
+  });
+  it('T1234 : aucune dérivée dans une branche, où elle n’est pas définie', () => {
+    const d = vide(), m = matTete(g, d, d, { fiches: d, morphe: d, forme: d, brin: d }, scene), s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(s as never, null as never);
+    const code = s.fragmentShader, a = code.indexOf('brutA = fwidth('), fin = code.indexOf('BOUCLES'); expect(a).toBeGreaterThan(0); expect(fin).toBeGreaterThan(a);
+    const apres = code.slice(fin, code.indexOf('#include', fin)); expect(apres).toContain('textureGrad('); expect(apres).not.toMatch(/dFdx|dFdy|fwidth/);
+  });
   it('les têtes d’un même corps vont dans le même appel, rien ne porte d’ombre, tout est rendu à l’image suivante', () => {
     const h = new TetesSculptees(t, vide(), vide(), new THREE.Scene(), 'essai', 3, [0]), mats = new Float32Array(22 * 12), m: Mine = { sourire: 0, surprise: 0, peur: 0, colere: 0, clin: 0, lacet: 0, tangage: 0, code: 7, trame: 0, chev: [-1, 0, 0], peau: 1, simple: false };
     h.debut(); for (let i = 0; i < 3; i++) expect(h.poser(0, mats, 0, 2.8, P5, m, 1)).toBe(1); expect(h.poser(0, mats, 0, 2.8, P5, m, 1)).toBe(-1); h.fin();
@@ -171,4 +189,13 @@ describe('dans le jeu', () => {
     for (let i = 0; i < 60; i++) image(2, { emo: E_HEART, emoT: i / 60 }); expect(fiche()[0]).toBeGreaterThan(0.5);
     image(12, { emo: E_HEART, emoT: 1 }); expect(comptes()).toEqual([0, 0, 1]); expect(fiche()).toEqual([0, 0, 0, 0, 0]);
   });
+});
+
+describe('fichier du héros manquant', () => {
+  it('T1234 : le héros revenu à sa tête du paquet garde ses mèches ; avec sa tête sculptée, il n’en a pas', async () => {
+    const part = async (sculptee: true | 'sans-heros') => { const b = await banc(8); await chargerPaquet(b, false, true, sculptee); b.P.look(0, 0, 0x336699, GENRE_JOUEUR); b.P.places([0]);
+      const cam = new THREE.PerspectiveCamera(60, 2, 0.1, 500); cam.position.set(2, 1.6, 0); cam.lookAt(0, 1.6, 0); cam.updateMatrixWorld(); for (let i = 1; i < 120; i++) { b.P.pose(0, { phase: 0, speed: 0, h: 0, x: 0, y: 0 }, i / 60); b.P.commit(2, 0, cam); }
+      const q = b.S.children.find(o => o.name === 'proche-0-0-coupe') as THREE.InstancedMesh; return [q.count ? q.geometry.drawRange.count : 0, q.geometry.index!.count]; };
+    const [sans, tout] = await part('sans-heros'), [avec] = await part(true); expect(sans).toBe(tout); expect(avec).toBeLessThan(tout);
+  }, 60000);
 });

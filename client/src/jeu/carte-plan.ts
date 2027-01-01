@@ -40,7 +40,7 @@ function dansBoite([bx, by, w, h, a = 0]: readonly number[], x: number, y: numbe
   const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
   return Math.abs((x - bx) * c + (y - by) * s) <= w && Math.abs((y - by) * c - (x - bx) * s) <= h;
 }
-/** T721 (owner, 28 déc.) : les deux entrées secrètes montrées sur la carte, chacune devant SA porte. Rien d'autre du secret n'y est. */
+/** T721 (owner, 28 déc.) : les entrées secrètes montrées sur la carte, chacune devant SA porte ; leur nom ne s'écrit qu'une fois trouvées (T1289). Rien d'autre du secret n'y est. */
 export const ENTREES = [['playa', 'Concorde Playa', SECRETE], ['patin', 'Concorde on Ice', GIVREE], ['course', 'Grand Prix', COURSE]] as const;
 export const porteDe = (signe: string): { x: number; y: number; h: number } | null => {
   // T1289 : l'Arc n'a pas de porte ; on arrive au pied d'une voie de la face des Champs-Élysées, face au mur

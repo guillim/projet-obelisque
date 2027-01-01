@@ -12277,7 +12277,7 @@ Fusionnée dans `main` le 31 décembre (PR 479, 5ff83dda8), après l'accord du p
 - **Commissures** de f1 nettes. **Reste** : un éclat un peu plus clair au cou de f2, vu à 0,6 m ; la coiffure n'est pas touchée.
 - **Fichiers** : 1 504 199 octets (+ 240), triangles et mémoire inchangés.
 - **Mini-mesure** (rendu logiciel, paquet chargé, A = `origin/main` à `7caa8692e`) : 6 paires, `t1231-six` + 2,9 %, `t83-marcheurs` + 3,0 %, `t1161-six` + 1,7 %, `t1161-dos` + 1,9 %. Trois vues au-dessus de 5 % à 6 paires (`t1161-pres` 8,4, `t83-groupe` 5,5, `visage` 5,4), refaites seules à 16 paires comme le veut la règle : + 0,5, + 4,3 et + 3,2 %. Limite + 5 %.
-- **À numéroter** (B1673, prévu, est pris par une autre branche) : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
+- **B1716** : lire la couleur du visage des passants dans l'atlas de leur corps, déjà reçu, au lieu d'une carte à part : environ 1,2 Mo de moins à charger et 0,85 Mo sur la carte graphique.
 - **Non fait** : iPhone, vitest entier, `regression`, `multi`, `proches.mjs`, recompte des programmes et de leur texte.
 
 ## T1233 : cheveux en brins des huit passants proches (31 décembre)
@@ -12551,6 +12551,39 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1309 : boulevard de Courcelles, `monceau`, 14 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py monceau --rue`, une commande, aucune retouche, outil non modifié : 14 façades posées sur 19, 49 min 52 s de machine (trois rues en même temps sur quatre cœurs), dont environ 31 min à essayer douze garnitures chez Repar Phone.
+
+- **Lieu v2 → v3** : 1 632 340 → 1 636 212 octets, 36 526 → 36 299 triangles, textures 20,132 Mio inchangées, photos de loin à 17,9 texels/m. 14 paquets, 315 156 octets, le plus lourd 34 340.
+- **Voisin** : `villiers` v3 → v4, deux triangles de sa vue lointaine de `monceau` rangés ; aucun sommet perdu, photos toujours à 12,9 texels/m, ses 24 paquets de boutique identiques à l'octet.
+- **Laissées de côté, 5** (vitrine peinte intacte) : 4 sans garniture (voyages, laverie, épicerie, fleurs), `morepar` pour la clarté (0,115, borne 0,02, même valeur aux douze garnitures : B1712).
+- **Vu** (navigateur logiciel : deux vues du boulevard, `moloretto` et `molenotte` de part et d'autre de l'échange, `monicolao`, `banque`, `mocave` et `moclub` des deux biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 8 autres n'ont pas été regardées de près.
+- **B1727, pièce qui ne va pas avec l'enseigne** (même cause que B1718) : « Kaplan Retouches » (`mokapland`) est rangée sous le commerce `bazar` et reçoit jouets et ballons ; la garniture de couture existe. À traiter dans la PR dédiée.
+- **B1728, tableaux de fenêtres et de portes en plein soleil sur une façade à l'ombre** : au rez-de-chaussée, côté `monicolao`, le flanc de chaque baie sort crème vif. Déjà là avant la pose (les maillages des murs n'ont pas changé) ; cause non recherchée.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1308 : rue de Maubeuge, `maubeuge2`, 24 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py maubeuge2 --rue`, une commande, aucune retouche, outil non modifié : 24 façades posées sur 48, 58 min 28 s de machine (trois rues en même temps sur quatre cœurs), dont 38 min à essayer des garnitures de rechange.
+
+- **Lieu v16 → v17** : 1 585 996 → 1 588 592 octets, 40 370 → 39 920 triangles, textures 20,095 Mio inchangées, photos de loin à 14,0 texels/m. 24 paquets, 604 872 octets, le plus lourd 35 056.
+- **Voisin** : `maubeuge1` v18, deux triangles de sa vue lointaine de `maubeuge2` rangés ; aucun triangle perdu ni changé, ses 34 paquets de boutique identiques. `maubeuge3` n'est pas recoupé.
+- **Saleté de T1310 gardée** : dans les deux lieux, tous les triangles communs avec la version d'avant (38 467 et 55 260) ont la même couleur et la même place dans l'atlas, et l'atlas des façades est le même à l'octet ; seule la feuille des boutiques de `maubeuge2` change (les photos des pièces).
+- **Laissées de côté, 24** (vitrine peinte intacte, raison dans `devantures.json`) : 15 sans garniture (agence 5, emploi 4, épicerie 2, billard, primeur, fleurs, motos), 2 locaux vides, 2 coins de rue (`m2sepia`, `m2serrurerie`) ; 3 pour la clarté (`m2fringale` 0,03, `m2chou` 0,137, `m2multi` 0,115, borne 0,02 : B1712), 1 étoile de soleil (`m2pigeons`), chacune après douze garnitures ; 1 où la table de coupe traverse la paroi de la salle (`m2bobine`).
+- **Vu** (navigateur logiciel : deux vues de rue, `m2cerfvolant` et `m2coin` de part et d'autre de l'échange, `m2palet`, `m2lucette` et `m2yak` des deux biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 19 autres n'ont pas été regardées de près.
+- **B1725, pièce qui ne va pas avec l'enseigne** (même cause que B1718) : « Tibet Kitchen » (`m2yak`, vu) et « Phô Neuf » (`m2louche`) sont rangés sous le commerce `cuisine` et reçoivent un magasin de casseroles ; « Delices du Sahel » (`m2fennec`, vu) un bistrot à nappes vichy, « Sushi Boubou » (`m2maki`) aussi, lu dans la fiche. À traiter dans la PR dédiée.
+- **B1726, trait clair en pointillé** d'un pixel en haut des glaces, vu de près et de biais (`m2yak`, `m2palet`), déjà là chez `tamanoir` de `maubeuge3` et absent de `m2lucette` : sans doute le joint du linteau que `chassis` ajoute quand le bandeau monte plus haut que le plafond (cause non mesurée). Le corriger change des paquets livrés : non fait.
+## T1304 : boulevard Malesherbes, 36 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py malesherbes --rue`, aucune retouche par boutique, aucun code touché : 36 façades posées sur 67. 81 min de machine (trois rues en même temps sur quatre cœurs), puis deux recoupes d'environ 20 min, pour trois boutiques que refusaient des contrôles que l'outil ne lance pas. Passe finale : 1 123 s, tout vert.
+
+- **Lieu v16** : 1 845 300 octets (+5 632), 42 483 triangles (−1 041), textures inchangées (23,8 Mio), photos à 8,4 texels/m (Paulo, fait à la main : 42,0, contre 37,6) ; 36 paquets, 852 476 octets, le plus lourd 40 564. `augustin` v22 : murs cachés rangés. `pepiniere`, `royale` et `madeleine` inchangés.
+- **Laissées de côté, 31** (raison dans `devantures.json`) : 5 étoile de soleil, 4 mur, 3 « sommets lus », 2 arrêt du joueur, 1 verre devant la vitrine, 1 clarté, 1 garniture, 1 retour du mur ; au tri, 3 trop étroites ou trop larges, 3 locaux vides, 6 sans garniture (voyages 2, auto, envois, garage, plans de travail), et Paulo, déjà fait à la main.
+- **B1716, une banque à dix façades** : pour la garniture, l'outil ôte le chiffre du nom et donne un seul décor à `mgenereuse` et à ses sœurs (T1063) ; l'essai des doublons (`copies`, `pres-auto.mjs`) compare le nom entier et refuse ce même décor. Les baies changent donc de garniture à tour de rôle, environ 50 des 81 min, et trois sur dix restent peintes à côté de sept faites. « Sommets lus » n'est que le refus de leur première garniture. Dire « même maison » d'une seule façon des deux côtés.
+- **B1717, l'arrêt du joueur** : `mmallet` et `mgermain` passent tous les essais de l'outil, puis `marche-mur-invisible` y compte 4 cases. La photo de loin remplace la vitrine en relief par un plan à 1,2 ou 1,3 m du joueur ; la glace, à 0,8 m, est bien dessinée mais la règle ne la compte pas (matière rangée avec l'eau). Écartées, règle inchangée. `mgermain` portait aussi `pepiniere > malesherbes` de 127 à 131 points (`t715`) en coupant un mur de `pepiniere`. `mfrancpanier` (la supérette) tombe de la même façon à `t1028` : un panneau de verre du mobilier de la rue, à 2,4 m devant et déjà là avant la pose, y passe pour un reste de devanture. L'outil devrait lancer ces trois contrôles (`lieu.mjs`, `t715`, `t1028`) avant de finir.
+- **Relancer l'outil sur une rue dont toutes les boutiques ont déjà leur paquet tombe** (`intrus`, liste vide) : contourné en ôtant les paquets neufs, rebâtis identiques à l'octet.
+- **À l'image** (navigateur logiciel, 6 vues, 3 boutiques de près) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est nettement floue juste avant l'échange. « Compote », un bar à salades, reçoit un intérieur d'épicerie. Les autres n'ont pas été regardées de près.
 ## T1307 : haut de l'avenue des Champs-Élysées (`georgev`), 19 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py georgev --rue`, aucune retouche, outil non modifié : 19 façades posées sur 43, 40 min 15 s de machine (trois rues en même temps). Une première passe de 32 min a été perdue au redémarrage de la machine ; ses quatre refus, gardés dans `devantures.json`, n'ont pas été réessayés.
@@ -12595,7 +12628,7 @@ Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ress
 
 Seul autre retour au bord sans nouvelle montée, gardé (T1284, voulu) : page cachée pendant l'élan ou la chute, avant l'ouverture (`reprendreSaut`). Il permet de refaire un saut mal parti en changeant d'application.
 
-Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.
+Vue ensuite dans un navigateur, avant la fusion : la fiche n'a que QUITTER, rien n'est coupé, et l'on peut ré-escalader et ressauter. Pas vue sur un téléphone.
 
 ## T1289 : sur la carte, « ? » tant qu'une activité n'est pas trouvée (31 décembre)
 
@@ -12614,7 +12647,7 @@ Correction : la classe s'appelle `arc-vol`. L'écran de chargement n'est pas tou
 
 Essai `test/classes-body.test.ts`, sans navigateur : il relève les classes que `client/src` pose sur `<body>` et échoue si une feuille d'`index.html` en vise une sans nommer `body`. Rouge sur le code d'avant (`vol : .vol`, `vol : .vol svg`, `vol : .vol`), vert après. Aucune autre collision dans `index.html`. Il ne lit pas les feuilles que le code injecte.
 
-Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur un téléphone.
+Vue ensuite dans un navigateur, avant la fusion, avec « Réduire les animations » : le voile y est reproduit sur le code d'avant et n'y est plus après. Pas vue sur un téléphone.
 ## T1310 : la saleté des façades à `maubeuge2`, `maubeuge3` et `maubeuge4` (31 décembre)
 
 Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maubeuge1.md` à `maubeuge4.md`. Ici, ce qui a été appris.
@@ -12654,6 +12687,50 @@ Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tron
 - Les 19 boutiques laissées gardent leur vitrine peinte et leur raison (`devantures.json`) : le propriétaire veut une PR dédiée plus tard, aucun contrôle n'est assoupli pour elles.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1292 : Arc et carte, corrections de la relecture de la PR 492 (1er janvier)
+
+- Page cachée pendant l'élan ou la chute : une seule reprise au bord par montée (`arc.repris`, remise à zéro par une nouvelle escalade). La fois suivante, `sortir()` : debout à la sortie de l'escalier, sans fiche ni record, caméra du sol prise d'emblée et tournée comme lui. Voile ouverte : inchangé.
+- Joueurs d'avant (`activites.ts`) : un temps du Grand Prix en attente est reconnu à son préfixe `gp-` (tiré d'`EPREUVE_GP`, tracés d'avant compris ; la clé `gp` cherchée n'existait pas), un temps de patinage de vitesse aussi. L'essai lit la file écrite par `envois.ts`.
+- Vérifié sans navigateur seulement. Pas vu : le retour d'une page cachée dans le jeu, un téléphone.
+## T1232 : passants de loin ressemblant à leur tête sculptée (1er janvier)
+
+**Livré**
+- Cheveux : coque fermée posée sur l'enveloppe des cheveux sculptés, aux trois niveaux du corps de foule (`tools/humans/foule_tete.mjs`, `client/src/crowd-data.ts` refait : 123 730 → 121 962 octets). Écart moyen au contour sculpté 0,42 à 1,13 cm ; avant, 1,20 à 3,70 pour h1, f1, h3 et f3 aux niveaux 1 et 2. Têtes trouées : au plus 5 rayons sur 480, avant jusqu'à 373.
+- Couleur et lumière : `teinteLoin` (teinte de palette par modèle), `TETE_LOIN` (cheveux éclairés aussi à contre-jour, peau au ton de la tête sculptée), barbe grise de h4, contraste du public limité à ses vêtements.
+- Silhouettes : mêmes teinte et lumière ; le haut du devant de la tête prend les cheveux. Sans cela, une personne vue de face devenait chauve entre 50 et 56 m, et la peau éclaircie aggravait le saut (ΔE de la passante en bleu 18,8 → 30,0, vu sur la planche de la foule debout).
+- Noël : le bonnet en volume reste tant que le corps du paquet est dessiné. Avant, aucun bonnet entre 17 et 28 m, puis il revenait au relais. Sur le corps de foule, la laine est peinte par pixel sur la coque.
+
+**Écart de couleur au corps du paquet à 26 m** (moyenne des huit, ΔE cheveux / visage, puis erreur d'aire de la tête en %), avant → après, mesuré avant la correction du devant des silhouettes, qui ne touche pas ces vues :
+
+| vue | 34 m | 46 m | 56 m |
+|---|---|---|---|
+| soleil | 6,0 / 7,6 / 6,4 → 4,9 / 3,7 / 1,5 | 6,1 / 7,4 / 13,3 → 4,9 / 3,1 / 4,5 | 12,2 / 10,8 / 26,6 → 5,4 / 5,6 / 7,2 |
+| contre-jour | 9,1 / 13,4 / 6,6 → 3,9 / 2,9 / 1,6 | 7,5 / 13,4 / 13,5 → 3,6 / 3,0 / 3,9 | 5,7 / 11,0 / 25,5 → 4,3 / 2,6 / 6,1 |
+| nuit | 5,5 / 5,3 / 6,1 → 5,1 / 3,3 / 2,3 | aire 12,5 → 4,0 | 8,4 / 8,3 / 25,6 → 5,2 / 5,3 / 6,7 |
+
+Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe du jeu, tête entière) : ΔE moyen 18,1 → 13,3.
+
+**Temps d'image** (`ab.mjs`, rendu logiciel, build final contre `origin/main` 8e9fc2e37, limite +5 %). À 30 paires : `f-t1232-foule` −2,4 %, `t83-marcheurs` +2,1, `t155-loin` +0,2 (à 12 paires : 3,3, 3,3 et 4,8). À 12 paires : `n-t1232-concert` −5,5, `concert-dos` +3,1, `amas` −0,2, `t155-relais` −0,2. Vue d'hiver non mesurée.
+
+**Coût** : 127 programmes, texte 4 251 228 caractères (4 248 408 avant) ; appels inchangés sur sept vues du jeu (63 à 98) ; triangles de −512 à +1 434, au plus 259 791 (relevés avant la correction du devant des silhouettes, qui n'ajoute ni sommet ni triangle) ; page 5 262 406 → 5 262 183 octets.
+
+**Pièges**
+- `SANS_BARBE` doit valoir (0, 0, 0, 0) : un poids de 1 noircit le menton de tous.
+- Une laine peinte par sommet coule sur les pointes de la coque : par pixel seulement.
+- À 6 paires, `amas` et `concert-dos` ont dépassé 5 %, et pas à 16 : prendre 16 paires ou plus pour juger.
+- B1714 a été pris par T1310 sur `main` : la couleur du visage lue dans l'atlas est B1716.
+
+**Restent** : coque sans mèches ni reflet (cheveux sombres unis à 32 m), pointes sur les côtés de h3 et f3, visage en éclats de h3 et h4 au niveau 2 (déjà là avant), fente sombre dans le bonnet clair de h3 entre 34 et 46 m, tête carrée des silhouettes.
+
+**Non faits** : `regression`, `multi`, `perf`, `proches.mjs`, `npm run check`, vitest entier (GitHub), relais en mouvement image par image, iPhone.
+- **Suite (essai au navigateur)** : après l'arrêt en pleine chute, le champ restait à 72° au sol au lieu de 60°. La remise à zéro (champ, vue de l'Arc, ESCALADER d'avant la montée) est dans `sortie()`, par où passent tous les arrêts, avec ou sans fondu ; la reprise au bord pose corps et boutons sans attendre le premier pas. Essais rouges sur l'ancien code (4 sur 52), et chaque remise retirée seule fait rougir. Page cachée toujours simulée ; ni téléphone ni vraie mise en arrière-plan.
+## T1234 : corrections de la relecture de T1233 (31 décembre)
+
+- **Bonnet et cheveux gris** : le nuanceur des brins ne cachait sous la laine que les familles 0 et 1 ; les cheveux gris de h4 partagent la famille 2 avec sa barbe. 74 de ses 467 brins de famille 2 ont un point au-dessus du bord du bonnet. La règle prend maintenant les familles 0 à 2 : sa barbe reste au moins 49 mm sous le bord, les sourcils du héros 22 mm, les cils (famille 3) ne sont pas concernés. Aucun autre passant n'a de brin de famille 2.
+- **Fichier de tête du héros en échec** : h1 reprenait sa tête du paquet sans ses mèches découpées (T1161), 2 832 indices sur 4 392. Un joueur sans tête sculptée les garde toujours. Un fichier seulement trop lent n'était pas touché : `paquet.ts` abandonne alors les deux têtes ensemble.
+- **Dérivées** : celles du carreau des boucles sont prises avant toute branche. Rendu logiciel, h3 et f3 à 1 m, six vues : 8 pixels changés au plus sur 810 000, écart 30 sur 255 au plus. Les coutures redoutées sur un téléphone n'ont pas été observées ici, ni leur disparition.
+- **Mesure** (`ab.mjs`, rendu logiciel, avant contre après) : 6 paires, `visage` + 4,2 %, `t1231-six` + 3,8 %, `t1233-melees` − 0,5 %, pendant que des tests tournaient ; 16 paires au calme, `visage` + 1,3 %, `t1231-six` − 4,1 %.
+- **Tests** (`tete-heros.test.ts`) : trois ajoutés, chacun échoue sur l'ancien code.
 ## T1305 : boulevard des Batignolles côté Villiers, intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py villiers --rue`, une commande, aucune retouche : 24 façades posées sur 31, 45 min 48 s de machine (deux autres rues posées en même temps), dont environ 20 min pour les douze garnitures du Savoureux.
