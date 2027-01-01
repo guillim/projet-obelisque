@@ -21,7 +21,7 @@
     "annexes": [
       {
         "voisin": "malesherbes",
-        "version": 8,
+        "version": 9,
         "coupe": {
           "large": 19.5,
           "marge": 0
