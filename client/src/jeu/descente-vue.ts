@@ -21,7 +21,7 @@ import { arreterNeige, brancherNeige, enNeige, mettreSurEpaule, neigeButte, surE
 import { libre } from './neige-butte-vue';
 import { arreterPolice, figePolice, policeTient } from './police';
 import { montrerCarte, type Carte, type Resultat } from './carte-resultat';
-import { faceA, noter as inscrire } from './records';
+import { envois, faceA, noter as inscrire } from './records';
 import { mode, type UsageMonter } from './voiture';
 
 // ------------------------------------------------------------------ page
@@ -206,9 +206,10 @@ function filmer(dt: number): void {
 
 // ------------------------------------------------------------------ record, trace, note
 const trace = makeTrace();
-/** Le temps du tableau attend la sortie de la note : sa demande de pseudo couvrirait le ralenti et la note. */
-let attendu: { t: number; trace: ReturnType<typeof finirTrace> } | null = null;
-function envoyer(): void { if (attendu) inscrire('bosses', attendu.t, attendu.trace); attendu = null; }
+/** Le temps du tableau attend la sortie de la note. Il part sans demander le pseudo, dont la fiche couvrirait la descente suivante :
+ *  `pasDescente` le demande une fois le joueur sorti et lâché par la police (`dette`). */
+let dette = false, attendu: { t: number; trace: ReturnType<typeof finirTrace> } | null = null;
+function envoyer(): void { if (attendu) inscrire('bosses', attendu.t, attendu.trace, true); attendu = null; }
 const garde = (): Note | null => { try { return lireRecordBosses(localStorage.getItem(CLE_RECORD)); } catch { return null; } };
 /** Mon meilleur temps : le record gardé ci-dessus est celui de la meilleure note, pas du plus vite. */
 const CLE_TEMPS = 'obelisque.bosses.temps';
@@ -251,7 +252,7 @@ brancherSki({
     setAbri(false); setVerrou(figePolice()); document.body.classList.remove('descente'); tenu = vue = false; bVue.classList.remove('on'); finSonSki(); montrer(); filmer(0);
     if (materiel) materiel.visible = false;
     if (enNeige()) mettreSurEpaule(true);
-    pose = false; envoyer();
+    pose = false; envoyer(); dette = true;
   },
 });
 brancherNeige({
@@ -281,7 +282,7 @@ export const usageChausser: UsageMonter = { pret: pretAuPortillon, prend: prendr
 
 const entree: Entree = { x: 0, y: 0, absorber: false };
 export function pasDescente(): void {
-  if (!skiTient()) return;
+  if (!skiTient()) { if (dette && !figePolice()) { dette = false; envois.relancer(); } return; }
   // téléporté (carte, traîneau, autre quartier), ou plus à pied : tout s'arrête là où je suis
   if (mode !== 'foot' || !enNeige() || (pose && (Math.abs(walker.x - C.x) > 3 || Math.abs(walker.y - C.y) > 3))) { abandonner(); return; }
   const st = readStick(), e = ski.etape;

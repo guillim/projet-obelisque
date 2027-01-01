@@ -12863,6 +12863,19 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
 
+## T1343 : la saleté des façades à `clichy`, `batignolles`, `villiers` et `monceau` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1343 des fiches des quatre lieux. Ici, ce qui a été appris. `style.salete` et `pied_nu` dans les fiches, un rebâti, et une correction de `voisin._atlas_ici`.
+
+- **Témoin propre** : aucun des quatre rebâtis n'ôte ni ne déplace de borne, de feu ou de meuble ; ni `passages_tenus` ni `solidesVoisins` à ajouter.
+- **Lire un paquet pendant `--tours`** : entre l'assemblage et le retrait des photos, `batignolles` montre 557 triangles de trop. Ne comparer qu'après la fin du bâti.
+- **Un atlas sali deux fois** (trouvé à la relecture, corrigé avant publication) : `batignolles` vu de `clichy` perdait les fenêtres de 109 triangles de mur sur 604 (3 357 m² sur 8 285), aplatis en un seul point de l'atlas ; 0 dans la v15 en ligne. `clichy` reprend l'atlas déjà sali d'`amsterdam` (`facades`), et `_atlas_ici` le salissait encore avant de le comparer à celui de `batignolles`, sali une fois : écart moyen 4,0 et 4,7 sur 255, au lieu de 1,9 et 2,6 tel quel. L'atlas déjà sali n'est plus resali (`sali`), et un voisin propre est alors sali pour la comparaison. Clarté de la copie sur le vrai mur : 1,15 (pied 2,40) avant la correction, 1,00 après, comme en ligne.
+- **Leçon** : un écart entre une copie et le vrai lieu se compare à la version en ligne avant d'écrire « déjà ainsi » ; ici l'essai avait été réglé sur le défaut. Aplatis, avant la saleté puis aujourd'hui, mesurés dans les 27 lieux salis : seul `clichy` était touché. Ceux de la vue de `havre` chez `amsterdam` (323 puis 326) et ceux de `havre` (201, inchangés) sont d'avant la saleté : leurs atlas sont d'autres dessins (T668). Seul `clichy` a à la fois `atlas_ici` et un parent sali par `facades`.
+- **Essais** : égalité stricte de l'atlas d'`amsterdam` et de `clichy` remise (`t664-raccord`) ; les murs copiés lisent le point exact du vrai, sans décalage (`t666-raccord`) ; `lieu-raccord-avant` a `malesherbes` pour témoin propre ; quatre portes et quatre lieux de plus dans `t1270-salete`.
+- `vitest --disable-console-intercept <fichier>` prend le fichier pour la valeur de l'option et lance toute la série : écrire `--disableConsoleIntercept=true`.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.).
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit.
+
 ## T1357 : des expressions plus fortes et un visage jamais immobile (1er janvier)
 
 - **Expressions** (`cuit.py`, `EL`) : sourire, surprise, peur et colère resculptés, douleur et tristesse nouvelles. Déplacement de peau le plus grand (mm) : clin 9,6, sourire 20,1, surprise 13,9, peur 14,4, colère 13,4, douleur 18,0, tristesse 9,9. Forme du visage, peau et cheveux gardés ; la reprise ci-dessous change en plus les dents, quelques normales de lèvre et le trait des cils.
@@ -12934,6 +12947,7 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - **Essais adaptés** : `t620-etoile`, plafond de réserve 1 990 000 → 1 995 000 octets (la saleté en coûte 4 788) ; `lieu/exceptions.mjs` et `t1283-sommet`, 67 585 → 67 752 triangles à `etoile` (sol de `georgev` depuis T1307, pas la saleté). Étendus : `t1270-salete` et `lieu/empreintes.mjs`. T1340 avait pris `etoile` pour témoin propre dans `t1270-salete` et `lieu-raccord-avant` : c'est `malesherbes` maintenant, dont l'image des murs est, au point près, celle d'`etoile` v14. Le jour où `malesherbes` sera sali (B1738), il faudra un autre témoin. Aucun `solidesVoisins` à ajouter, `t996-voisins` passe.
 - **Appels à l'écran, sale contre témoin propre**, cinq vues de `georgev` (porte d'`elysees`, les deux rives, pied de mur) : 68, 78, 75, 53 et 43 des deux côtés ; triangles égaux sur trois, à 1 191 près sur les deux autres (foule non identique). Contre la version en ligne, 15 vues par lieu : jusqu'à 2 appels de plus à `georgev` (une seconde prise de la même version varie déjà de 1), jamais plus à `etoile`.
 - Temps d'image non mesuré, décision du propriétaire (1er janv.). Non faits : `regression`, `multi`, vitest entier, iPhone, la nuit.
+
 ## T1332 : gestes de bousculade figés, caméra après la foule (1er janvier)
 
 - Relecture de T1318 et T1319. Police : `marcher` n'avançait `bo` qu'en mouvement ; un agent arrêté en pleine poursuite (autour d'un collègue qui me tient, ou là où il m'a perdu) gardait son geste. Il passe par `pasBouscule` à l'arrêt, comme `peds.ts`, une fois par pas. Poursuite libre inchangée.
@@ -12969,3 +12983,11 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Décision (propriétaire)**, avant/après vu : « il faut les retirer, ça n'apporte rien ». Essai presque invisible à la caméra de jeu ; ne pas le refaire sans qu'il le demande.
 - **Retiré** : `client/src/zones/trottoirs.ts`, son appel et son étape `yield` au montage (`zones.ts`), `t1250-trottoirs.test.ts` (il ne portait que sur la fonction retirée), les vues `trottoir-nord` et `trottoir-sud` d'`ab-zones.mjs`, la section du moteur et celle de `haussmann`. B1530 abandonné. Aucun paquet touché, sol de la place inchangé.
 - **Vérifié** : `npm run types` propre ; 130 fichiers vitest (zones et ceux qui les lisent) verts, 3 219 essais, 19 déjà sautés ; `vite build` ; `docs.mjs`. Page 5 342 456 → 5 340 352 octets (- 2 104). Aucun essai de rendu, vitest entier non lancé, rien vu sur iPhone.
+## T1371 : cartes de résultat, corrections après relecture (1er janvier)
+
+- **Record battu sans preuve** : le tableau gardé d'une visite passée passait pour une réponse du serveur. `envois.connu()` veut dire maintenant « le serveur a répondu pendant cette visite » ; sans cela, un record que mon temps ne bat pas reste montré, le reste est « inconnu ». Ce qui part au serveur n'a pas changé. Le Grand Prix avait son propre chemin (`aBattre`, lu avant la course), corrigé aussi.
+- **Pseudo** : au stade, « Recommencer », « Autre épreuve » et QUITTER en course perdaient la demande. Un drapeau (`dette`) est lu à chaque pas et la pose une fois le joueur sorti ; même principe à la Butte, où elle arrivait au portillon de la descente suivante, et où elle attend aussi que la police lâche le joueur.
+- **Carte courte** : `#lap` est caché tant que la carte du tour se voit ; plan, téléportation et sortie de voiture la ferment, et le pseudo attend la fin du plan. Sans carte : deux tests de variable par image.
+- **Clic fantôme** : confirmé au doigt dans Chromium (page d'essai, appui de 0, 120 et 350 ms), pas à la souris : le clic du lever atteignait le menu ouvert par le bouton. `avaler()` le retient pour tous les jeux ; revérifié, le second toucher atteint bien le menu.
+- **Témoins** : 11 essais échouent sur le code d'avant ; les autres essais neufs (visite en ligne, ce qui part, FERMER, sortie de l'aire) gardent un comportement qui marchait. 76 fichiers vitest verts (983 essais, 6 déjà sautés). Vu dans le jeu, Chromium sous Linux : carte du tour à 667 × 375 et 844 × 390.
+- Pas lancé : essais de rendu, `test/stade.mjs`, vitest entier, temps d'image. Pas vérifié sur iPhone.

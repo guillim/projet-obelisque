@@ -83,7 +83,7 @@ Fichier : `commun/bourbon_decor.py`. Essai : `client/test/t783-decor.test.mjs`.
 - **Voisins** (3e brief) : `lieu.mjs` OK sur `royale`, `tuileries`, `champs`, `quai`, `rivoli` et `bourbon` ; nom « Pont de la Concorde » et « Quai d'Orsay » sur la carte (les noms de lieux ne se traduisent pas) ; crédits ajoutés à `README.md`.
 
 ## T1342 : la saleté des façades (1er janv. 2027), paquet v16
-`"salete": true`, même dosage et même image d'atlas que le boulevard (`docs/lieux/haussmann.md`, T1270). Salies : les maisons à l'est du palais (x ≥ 76 m). Le palais, le pont, les statues et les grilles n'ont pas bougé.
+`"salete": true`, même dosage et même image d'atlas que le boulevard (`docs/lieux/haussmann.md`, T1270). Salies : les maisons à l'est du palais (x ≥ 76 m), et quelques murs derrière lui (x < 75 m, environ 790 m²), hors de la zone où l'on marche. Le palais, le pont, les statues et les grilles n'ont pas bougé.
 
 | | v15 propre | v16 sale |
 |---|---|---|
