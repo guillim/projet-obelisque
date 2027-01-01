@@ -13149,6 +13149,19 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Défauts d'avant la tâche** : bande grise mouchetée à l'angle d'un immeuble de `notredame` (B1781) ; grandes vitres noires au rez-de-chaussée rue de Maubeuge.
 - **Mesure** (`ab-zones.mjs clichy 12`, rendu logiciel, une vue à la fois sous verrou) : `facades-ombre` 152 ms avant et après, +0,0 % (quartiles -0,2 à +0,6), témoin A/A -1,5 % ; `facades-soleil` 139 et 141 ms, +1,5 % (quartiles +0,9 à +1,8), témoin -0,2 %. Limite +5 %. Appels 60 et 33, triangles 95 338 et 65 522, identiques ; sur les captures de Clichy, 133 programmes et autant de textures avant et après. Deux planches d'images ont été montées (quelques secondes) pendant la mesure avant/après au soleil. Page : 5 463 469 à 5 463 818 octets (+349).
 - **Pas lancé** : vitest entier (il tourne sur GitHub), `regression`, `multi`, `--impact`. Nuit et iPhone non vérifiés.
+## T1330 : rue Royale (`royale`), 9 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py royale --rue`, aucune retouche, outil non modifié, départ neuf depuis `main` ; relevé par `zones.py royale --fetch`, qui marche.
+
+- **Posées, 9 sur 13 relevées** : `brosch`, `gucielli2`, `apcoton`, `diaurel` (côté ouest), `wemperle`, `ladorinette`, `dentelle`, `rinelli`, `boisnoir` (côté est, au soleil) ; 201 912 octets, le plus lourd 33 616. Toutes entre la rue Saint-Honoré et la Madeleine (y 366 à 443, 77 m).
+- **Laissées, 4** (vitrine peinte intacte) : 2 trop larges (`gucielli` 19,6 m, `chanterel` 14,6 m), `manivelle` sans garniture (bain), `duetti` après douze garnitures (`t995`).
+- **B1774** : les 20 commerces du sud (y 213 à 347, sous les arcades de l'ordonnance) ne sont pas relevés : `boutiques_luxe.py` les dessine par `baie`, l'outil ne lit que `boutique`. Ils gardent leur vitrine peinte.
+- **Lieu v31 → v32** : 1 629 432 → 1 629 400 octets, 36 102 → 35 496 triangles, textures 22,333 Mio inchangées, photos à 14,4 texels/m. Simulation et vie identiques.
+- **Voisins recoupés par l'outil** : `madeleine` v13 (-640 octets, -43 triangles ; 12 boutiques), `malesherbes` v18 (+884 octets, +32 triangles ; 37 boutiques). Listes de boutiques et paquets identiques à l'octet ; seuls changent la copie lointaine de la rue voisine et, à `madeleine`, des triangles de `porte`.
+- **Temps** : 35 min 38 s de la commande à la fin (2 114 s mesurées, 2 689 s de processeur), une autre rue posée en même temps : tri préalable 7 min 5 s, essais des boutiques 15 min 29 s.
+- **Vu** (navigateur logiciel, accord du propriétaire pour une petite planche) : les 9 boutiques de près d'un biais, trois de part et d'autre de l'échange, la rue des deux bouts, et depuis la place de la Madeleine. Ni trou, ni mur debout, ni lame grise, ni vitrine superposée, ni pièce trop sombre, ni pièce étrangère à son enseigne. La photo de loin est floue juste avant l'échange. Les deux Glucci voisins de `brosch` diffèrent : l'un a sa pièce, l'autre, trop large, reste peint.
+- **B1775** : de loin, la porte de `brosch` a des montants couleur pierre, noirs de près ; l'échange s'y voit (déjà vu à la Madeleine, T1313).
+- **Contrôles**, sur l'état fusionné avec `main` (f16713e5e) : types, construction, `docs.mjs`, `check --lieu` de `royale`, `madeleine`, `malesherbes`, et 133 fichiers d'essais (3225 passés, 22 sautés, 0 échec). Pas lancé : `regression`, vitest entier. Pas vérifié sur iPhone.
 ## T1331 : rue Le Peletier (`peletier`), 14 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py peletier --rue`, une seule commande, aucune retouche par boutique, aucune borne changée, outil non modifié. 26 min de machine, tri préalable compris (le refus `t758` d'avant T1351 a disparu).

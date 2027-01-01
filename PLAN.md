@@ -27,9 +27,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1301–T1331 | Intérieurs automatiques : reste `royale` | doing | builder-devanture | Branches `claude/t13*` |
+| T1390 | Fast-foods : un intérieur par chaîne (`McDonard's` d'abord), puis la pose | doing | builder-interieur | Image au propriétaire avant les 4 autres. B1780–B1784 |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
-| T1350–T1352 | Outil de pose : plus rapide, moins de refus | done | builder-gameplay | PR 529, 532, 533 |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Intérieurs : T1230b. Un dessinateur par numéro, `devantures.md` |
@@ -327,6 +326,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1762 | (T1370) `render.yaml` : dire que rien ne se déploie seul (`livraison/serveur.md`) |
 | B1770 | (T1314) Fil clair sous le haut du châssis, vu de biais. |
 | B1771 | (T1314) Pharmacies étroites refusées ; `garnitures.salle`. |
+| B1774 | (T1330) `royale` : 20 commerces sous les arcades, non relevés par l'outil |
+| B1775 | (T1330) Montants de porte clairs de loin, noirs de près |
 | B1776 | (T1331) Refus de clarté : arrêter les garnitures à la 2e mesure égale |
 | B1777 | (T1331) Photo de loin trop sombre au soleil (-33 %, `peletier`) |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
