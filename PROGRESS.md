@@ -12850,3 +12850,30 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Vu dans Chrome**, écran seul, mouvement réduit : 667 x 375, 390 x 844 et 320 x 568 pendant 29,5 s chacun (1 032 à 1 035 relevés), puis ouverture en portrait tournée en paysage, fil principal bloqué 4 s et rotation pendant le blocage (320 relevés) : jamais deux phrases, jamais une phrase hors de sa place. Dix langues, phrases, panne, réseau lent, temps restant et bouton à 320 x 568, 390 x 844, 568 x 250, 568 x 320 et 667 x 375 : rien de tranché ni hors de l'écran.
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
+## T1317 : bousculade (T1316), essais manquants et documents (1er janvier)
+
+- Aucun code du jeu changé. Sept cas ajoutés à `t1316.test.ts`, chacun rouge quand on retire sa garde, seul à rougir : `!hugWith.has` (`calins.ts`) ; `meBody.z` (`foule.ts`, ballon refusé, 22 pas libres au-dessus de 1 m) ; `!abri`, `stag`, `down` (`jeu/bousculade.ts`) ; `TREBUCHE_REPOS` à 0,96 (écarts mesurés 2,25 à 2,52 s) ; ligne `setShake`.
+- Gardes redondantes de `foule.ts`, retirées une à une sans rougir, donc sans essai : `mode === 'foot'` (au volant, `oublierBouscule` rend déjà `libre` faux), `meBody.sur <= 0` (debout sur quelque chose, `grimpe` est vrai et `courir` n'est pas libre), `meBody.fly.alt` (en vol, `!flying` ; sur un dessus, `grimpe`). Laissées en place.
+- `!abri` ne sert seul que pendant le banc de mesure guidé ; à la foire, au train et pendant un passage, une autre garde l'arrête avant.
+- Documents : genres 15 et 16 dans `reactions.md`, dont les sources et mesures passent dans `histoire/reactions.md` ; cas sans bousculade et boucle sur la foule corrigés dans `a-pied.md`.
+- Pas lancé : essais de rendu, vitest entier.
+
+## T1318 : les passants et les policiers qui courent sont freinés (1er janvier)
+
+- Même règle et mêmes réglages que T1316 (`shared/bousculade.ts`). Qui court et qui se touche sans se bousculer : `shared/comportements/bousculade-pnj.ts` ; le jeu s'y branche par `BRANCHE` (`calins.ts`). Seuls les coureurs cherchent leurs contacts (passants, joueurs ; figurants par `pushOut`). Rien sur le réseau.
+- Face à un passant immobile, allure gardée et reprise : trot 2,6 m/s 70 % et 0,30 s ; fuite 3,6 : 65 % et 0,65 s ; poursuite 5 : 51 % et 0,88 s ; ami 4,6 : 55 % et 0,80 s ; ami 6,4 : 37 % et 1,20 s ; police 7 : 31 % et 1,38 s. Traversée de 10 m de fuite parmi 24 figurants : 4,57 s contre 3,03 s. Groupe de 8 en fuite : aucun heurt entre eux.
+- Pas complet en node (36 passants, branchement final, 8 passages alternés, médiane des passages) : calme 656 µs avant, 682 après (+4 %, les passages se recouvrent : 635 à 691 avant, 629 à 706 après) ; grande fuite 627 avant, 660 après (+5 %).
+- Décidé : dans `t315.test.ts`, « peureux : tous fuient » demande `+ 3` m au lieu de `+ 4`. Les fuyards traversent un autre groupe de figurants et y sont freinés, ce que la règle demande (gains mesurés : +4,12 et +3,36 m). Essai toujours rouge si personne ne fuit.
+- Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+
+## T1319 : se frayer un passage avec les bras, tant qu'il y a des gens (1er janvier)
+
+- Cause mesurée : dans la foule les chocs de T1316 repartent encore, mais les bras ne jouaient que 41 % du temps de contact au pas, 46 % en courant ou au sprint, avec des trous de 1,50, 1,07 et 1,42 s. Après : 99,7 %, 100 % et 100 %, plus long trou 0,03 s.
+- Sur le vrai squelette, part du temps de contact où une main levée (moins de 0,3 m sous l'épaule) a sa main ou son coude à plus de 0,15 m hors de l'épaule : 0 puis 72 % au pas, 4 puis 72 % en courant. Le reste, ce sont les chocs, prioritaires, aux bras plus bas.
+- Règle `FRAYE` de `shared/bousculade.ts` : `croiser` compte les gens dans les boucles de contact déjà là, élargies de 0,45 m, `pasFraye` en tire force, main et cap. Allure, chocs et durée de traversée identiques (641 pas des deux côtés). Un passant frôlé : 0,98 s, force 0,47. Sortie : bras baissés après 0,38 s. Fuyard parmi 24 passants : 91 % du temps ; au pas ou seul : 0.
+- Pose `REAC_FRAYE` de `reaction.ts`. Les bras se mêlent maintenant os par os, chacun dans le repère de celui qui le porte : mêlé dans le repère du monde, un avant-bras ramené devant le buste passait le demi-tour et la main sautait (plus de 25 m/s en une image). Cela vaut pour toutes les réactions ; `t1231-reaction.test.ts` passe sans changement. Main la plus rapide à 120 Hz : 5,5 m/s de plus que la marche.
+- Coût en node, 3 passages alternés, médianes : pas complet dans le public 962 µs avant, 977 après ; `stepCrowd` 30,7 et 31,5 ; pose d'un corps 25,6 et 35,2 pendant le geste (rien sans lui). Aucun objet créé, aucun appel de dessin.
+- Chaque essai de `t1319.test.ts` et `t1319-pose.test.ts` a rougi quand on a retiré ce qu'il surveille (20 retraits).
+- Limites : les mains visent un côté, pas une épaule précise, elles peuvent entrer un peu dans un corps collé ; les gens écartés n'ont pas de geste en réponse ; un autre joueur ne voit pas ce geste (protocole).
+- Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
