@@ -64,9 +64,12 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 
 ## Plans, ralenti, carte (`jeu/match-vue.ts`, `match-entree.ts`)
 
-- Entrée : le tunnel puis les rangs, de trois quarts dos, pour les noms et numéros. But : 1,1 s de jeu, le buteur de trois quarts dos, puis le ralenti (à 0,8). Un toucher passe chaque plan.
+- Entrée (8 s) : plan large de face, les deux équipes marchent vers nous, puis trois visages de 1,6 s (`ENTREE`). But : 1,1 s de jeu, le buteur de face (buste, puis visage), puis le ralenti à 3,9 s. Fin : à 1 s, le dernier buteur du PSG, sinon le joueur dirigé, puis la carte à 2,9 s. Un toucher passe chaque séquence entière. Instants : `MOMENTS`.
+- **Visages** (`jeu/match-visages.ts`) : la règle joue l'entrée et la joie dos à nous ou à l'ombre des tribunes. Le faux match du ralenti porte une mise en scène que seul le dessin lit : cap `FACE` à 30° du soleil, loin de l'ombre, couloir vidé jusqu'à la caméra (`ecarter`). Une coupe l'encadre de chaque côté. Caméra à 1,45 m du visage (1,9 m au buste), à hauteur des yeux, sur la tête dessinée (`corps.tete`) ; à la coupe, on cadre deux fois, sinon la deuxième image saute.
+- **`VISAGES`** (exporté par `match-vue.ts`) : `rangs` et `n` (un à trois corps visés), `vu` (celui à l'écran, -1 sinon), `dans` (secondes avant le prochain visage, 0 pendant, Infinity sinon). Un but ou la fin ne prévient que 1,1 s et 1 s avant ; l'entrée, 3,2 s.
+- `viserSujet(..., false)` à chaque image du match : sinon la règle de Paris (T398) efface en trame qui est à moins de 2,6 m de l'objectif.
 - **Ralenti** : 190 pas gardés dans des tableaux réservés à l'entrée, rejoués dans un faux match par les mêmes corps. Pas de ralenti si le but vient avant que le tampon ait de quoi montrer.
-- Le plan du buteur recule de 4,4 m, moins si un coéquipier accourt dans le champ (`reculLibre`). Un joueur qui attend ballon en main, sans geste, est dessiné dans `GESTE.capte` tenu à sa fin (`poserCorps`) : la règle n'en sait rien.
+- Un joueur qui attend ballon en main, sans geste, est dessiné dans `GESTE.capte` tenu à sa fin (`poserCorps`) : la règle n'en sait rien.
 - Fin : carte commune, score = écart de buts contre le record du téléphone. Une défaite ne fait pas de record. Rejouer repart sans recharger le stade.
 
 ## Sons (`audio-match.ts`)
@@ -92,7 +95,7 @@ Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volu
 
 - `shared/` : `match-types.ts` (contrat), `match.ts` et voisins (règles).
 - `client/src/match/` : `types.ts` (contrat), `corps.ts`, `ballon.ts`.
-- `client/src/jeu/` : `match-etat.ts` (contrat), `match-entree.ts` (entrée, sortie), `match-paris.ts` (Paris caché puis remis), `match-vue.ts` (plans, ralenti, boucle), `match-camera.ts`, `match-hud.ts`, `match-traits.ts`, `match-marques.ts` (repères au sol), `match-lecon.ts`, `actions/match.ts`.
+- `client/src/jeu/` : `match-etat.ts` (contrat), `match-entree.ts` (entrée, sortie), `match-paris.ts` (Paris caché puis remis), `match-vue.ts` (plans, ralenti, boucle), `match-visages.ts` (visages : mise en scène, cadre, annonce), `match-camera.ts`, `match-hud.ts`, `match-traits.ts`, `match-marques.ts` (repères au sol), `match-lecon.ts`, `actions/match.ts`.
 - `client/src/decor/parc.ts`, `audio-match.ts`.
 - Chaque partie ajoute ici ses nouveaux fichiers. La partie B ajoute aussi `tools/parc/` et `client/public/match/` au tableau de `docs/regles/domaines.md` en les créant : un chemin encore absent y est refusé.
 
@@ -100,6 +103,6 @@ Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volu
 
 - `match-jeu.test.ts` : le jeu entier sans navigateur ; rien au chargement, entrée, pannes, silence de 20 s, envoi en ligne, sortie objet par objet, et toute garde `enGp()` qui oublierait le match.
 - `carte.test.ts` (le point), `teleport.test.ts` (toucher bref), `sons.test.ts` (sortie commune).
-- `match-partie.test.ts` : un match entier joué par de vrais événements du doigt, la carte, le record, rejouer, deux doigts, doigt annulé, trace, portrait, but passé d'un toucher.
+- `match-partie.test.ts` : un match entier joué par de vrais événements du doigt, la carte, le record, rejouer, deux doigts, doigt annulé, trace, portrait, but passé d'un toucher ; les visages (taille, distance, soleil, couloir libre, annonce, sans à-coup).
 - `match-camera.test.ts` : taille des joueurs, place de la tribune, ballon toujours dans l'image, aucun à-coup sur 2 min à 60 et 120 images par seconde.
 - `alloc-match.test.ts` (aucun objet par image), `match-sons.test.ts` (sons sur un faux contexte).

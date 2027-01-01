@@ -65,6 +65,7 @@ async function toutConstruire(): Promise<void> {
     monterCorps(M.SLOT_SPEC); scene.add(coudre(people, M.SLOT_SPEC, ALLURES.slice(0, 2)).maille); }
   // le ballon du match, monté à l'entrée au Parc
   scene.add((await import('../src/match/ballon')).monterBallon().groupe);
+  scene.add((await import('../src/jeu/match-marques')).monterMarques().groupe);
   // les policiers de la Butte, faits au premier départ à skis
   (await import('../src/jeu/police-habits')).preparerHabits();
   compiler();

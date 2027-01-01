@@ -6,6 +6,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { EV, EV_N, GESTE, ORDRE, PHASE, SITE, type Match, type Trait } from '@shared/match-types';
 import type { Options, Resultat } from '../src/jeu/carte-resultat';
+import { Vector3 } from 'three';
+import { SH } from '../src/soleil';
 import { chargerPaquet } from './banc-tenue';
 
 const faux = vi.hoisted(() => ({ doigt: null as null | ((m: Match, t: Trait) => number), graine: 11, pouce: { x: 0, y: 0 }, cartes: [] as { r: Resultat; o: Options; fermee: boolean }[] }));
@@ -31,13 +33,15 @@ await import('../src/jeu/crochets');
 const M = await import('../src/jeu/monde'), { step } = await import('../src/jeu/pas'), { render } = await import('../src/jeu/rendu'), etat = await import('../src/jeu/etat');
 const { hoteMatch, fermerMatch } = await import('../src/jeu/match-entree'), { leMatch, enMatch } = await import('../src/jeu/match-etat'), { P, versEcran } = await import('../src/jeu/match-camera');
 const { passerEntree, jouerTrait } = await import('@shared/match'), { joueurMoyen } = await import('./match-banc');
-M.renderer.render = () => {};
+M.renderer.render = () => {}; const { VISAGES } = await import('../src/jeu/match-vue');
 
 const el = (id: string) => document.getElementById(id) as unknown as El;
 let now = 10_000; const pas = (n = 1) => { for (let i = 0; i < n; i++) { etat.setNowMs(now += 1000 / 60); step(); } }, image = () => render(1, 1 / 60);
 globalThis.requestAnimationFrame = ((f: () => void) => setTimeout(() => { pas(); image(); f(); }, 0)) as never;
 const HOTE = { refuse: () => false, noir: async () => {}, geler: (on: boolean) => { etat.setVerrou(on); etat.setAbri(on); }, ici: () => ({ x: 0, y: 0, h: 0 }), depart: () => ({ x: 0, y: 0, h: 0 }), descendre() {}, charger: async () => {}, arrivee: () => null, poser() {}, annuler() {} };
 const entrer = async () => { const h = hoteMatch(HOTE as never, () => {}), ou = { x: SITE.x, y: SITE.y, h: 0 }; h.geler(true); expect(await h.charger(ou as never, ou as never)).toBe(null); h.poser(ou as never); h.geler(false); };
+/** La règle sait qui fête le but : sans lui, ceux qui le rejoignent n'ont nulle part où aller. */
+const fete = (m: Match, i: number) => { (m as Match & { fete: number }).fete = i; };
 /** Le doigt `id` trace sur l'écran, à partir de (x, y), par `n` points, en `ms`. */
 function tracer(points: readonly (readonly [number, number])[], ms = 150, id = 5, fin = 'pointerup'): void {
   const z = el('match-traits'), e = (i: number) => ({ pointerId: id, clientX: points[i][0], clientY: points[i][1], timeStamp: now + ms * i / (points.length - 1) });
@@ -57,17 +61,17 @@ describe('le match, du doigt à la carte de fin', () => {
     await entrer(); let m = leMatch()!; pas(); image(); expect(el('match-passer').classes.has('on')).toBe(true); expect(el('match-traits').classes.has('plein')).toBe(true);
     // un toucher n'importe où passe l'entrée
     pas(3); expect(m.phase).toBe(PHASE.entree); tracer([[200, 200], [202, 201]]); pas(); image(); expect(m.phase).toBe(PHASE.engagement); expect(el('match-passer').classes.has('on')).toBe(false);
-    const q = joueurMoyen(faux.graine * 7919 + 13), recu = [0, 0, 0, 0, 0, 0], faits = { n: 0 }, lus = new Set<string>(); let n = 0, buts = 0, filets = 0;
+    const q = joueurMoyen(faux.graine * 7919 + 13), recu = [0, 0, 0, 0, 0, 0], faits = { n: 0 }, lus = new Set<string>(); let n = 0, buts = 0, filets = 0, horsJeu = 0;
     const vraiTrait = (mm: Match, t: Trait) => { const d = faux.doigt; faux.doigt = null; const o = jouerTrait(mm, t); faux.doigt = d; recu[o]++; return o; };
     while (!faux.cartes.length && n++ < 60 * 900) {
       let trace: Trait | null = null; faux.doigt = (_m, t) => { trace = t; return 0; }; q.jouer(m); faux.doigt = vraiTrait;
       if (trace && !el('match-traits').classes.has('plein')) { if (auDoigt(m, trace)) faits.n++; }
-      faux.pouce.x = q.manche.x; faux.pouce.y = q.manche.y; pas(); if (n % 3 === 0) { image(); lus.add(el('match-actif').textContent); }
+      faux.pouce.x = q.manche.x; faux.pouce.y = q.manche.y; pas(); if (n % 3 === 0) { image(); if (m.phase !== PHASE.but && m.phase !== PHASE.fin && (VISAGES.vu >= 0 || VISAGES.dans < 9)) horsJeu++; lus.add(el('match-actif').textContent); }
       for (let i = 0; i < m.nEv; i++) { const e = m.ev[i * EV_N]; if (e === EV.but) buts++; if (e === EV.filet) filets++; }
     }
     faux.doigt = null; faux.pouce.x = faux.pouce.y = 0; image();
     console.log(`match au doigt : ${m.score.join(' - ')} en ${(n / 60).toFixed(0)} s, ${faits.n} traits, compris ${recu}, filets ${filets}`);
-    expect(m.phase).toBe(PHASE.fin); expect(faits.n).toBeGreaterThan(30); expect(recu.reduce((a, b) => a + b)).toBe(faits.n); expect(recu[ORDRE.rien] / faits.n).toBeLessThan(0.15);
+    expect(horsJeu).toBe(0); expect(m.phase).toBe(PHASE.fin); expect(faits.n).toBeGreaterThan(30); expect(recu.reduce((a, b) => a + b)).toBe(faits.n); expect(recu[ORDRE.rien] / faits.n).toBeLessThan(0.15);
     for (const o of [ORDRE.passe, ORDRE.tir, ORDRE.tacle]) expect(recu[o], `ordre ${o}`).toBeGreaterThan(0);
     expect(buts).toBe(m.score[0] + m.score[1]); expect(filets).toBeGreaterThanOrEqual(buts); expect(lus.size).toBeGreaterThan(5);
     expect(JSON.parse(memoire.get('obelisque.match')!).vus).toBe(7);
@@ -118,16 +122,61 @@ describe('le match, du doigt à la carte de fin', () => {
     it('une leçon montrée s\'efface au pas même du but', async () => {
       memoire.clear(); const m = await jouer(), i = m.actif, l = el('match-lecon').classes;
       for (let k = 0; k < 60; k++) { m.balle.porteur = i; m.phase = PHASE.jeu; m.balle.x = m.x[i]; m.balle.y = m.y[i]; pas(); } expect(l.has('on')).toBe(true);
-      m.phase = PHASE.but; m.phaseT = 0; m.nButs = 1; m.buts[0] = 9; m.butsCamp[0] = 0; pas(); expect(l.has('on')).toBe(false); fermerMatch();
-    });
-    it('le buteur de près : aucun coéquipier entre la caméra et lui, même s\'il accourt derrière', async () => {
-      const m = await jouer(); m.phase = PHASE.but; m.phaseT = 1.3; m.nButs = 1; m.buts[0] = 9; m.butsCamp[0] = 0; for (let k = 0; k < 23; k++) if (k !== 9) m.x[k] = m.px[k] = -40;
-      m.x[9] = m.px[9] = 30; m.y[9] = m.py[9] = 5; m.h[9] = 0; image(); const c = M.camera.position, recul = () => Math.hypot(c.x - SITE.x - 30, -c.z - SITE.y - 5), loin = recul(); expect(loin).toBeCloseTo(4.4, 1);
-      const ux = (c.x - SITE.x - 30) / loin, uy = (-c.z - SITE.y - 5) / loin; m.x[8] = m.px[8] = 30 + ux * 3.6; m.y[8] = m.py[8] = 5 + uy * 3.6; for (let i = 0; i < 60; i++) image(); expect(recul()).toBeLessThan(3); expect(recul()).toBeGreaterThan(2); fermerMatch();
+      m.phase = PHASE.but; m.phaseT = 0; m.nButs = 1; m.buts[0] = 9; fete(m, 9); m.butsCamp[0] = 0; pas(); expect(l.has('on')).toBe(false); fermerMatch();
     });
     it('après un but, un toucher rend la main en un pas ; sans lui, six secondes', async () => {
-      const m = await jouer(); const but = () => { m.phase = PHASE.but; m.phaseT = 1.2; m.nButs = 1; m.buts[0] = 9; m.butsCamp[0] = 0; m.remise.camp = 1; }; but();
+      const m = await jouer(); const but = () => { m.phase = PHASE.but; m.phaseT = 1.2; m.nButs = 1; m.buts[0] = 9; fete(m, 9); m.butsCamp[0] = 0; m.remise.camp = 1; }; but();
       pas(60); image(); expect(m.phase).toBe(PHASE.but); tracer([[200, 200], [201, 201]]); pas(); expect(m.phase).not.toBe(PHASE.but); fermerMatch();
+    });
+  });
+
+  describe('les visages', () => {
+    const slot = M.SLOT_SPEC, oeil = new Vector3(), cam = M.camera, V = VISAGES;
+    /** Joue et dessine, deux images par pas comme un écran à 120 Hz, tant que `tant` ; mesure chaque image où un visage est montré. */
+    function filmer(m: Match, tant: () => boolean) {
+      const poses = new Map<number, { x: number; y: number; h: number }>(), vrai = M.people.pose.bind(M.people);
+      const suivi = vi.spyOn(M.people, 'pose').mockImplementation(((s: number, p: { x: number; y: number; h: number }, t: number) => { poses.set(s - slot, { x: p.x, y: p.y, h: p.h }); vrai(s, p as never, t); }) as never);
+      const o = { vus: new Map<number, number>(), serre: [9, 0], loin: [9, 0], ecart: 0, niveau: 0, face: 0, soleil: 1, libre: 9, saut: 0, avis: new Map<number, number>() }; let avant = -1, ax = 0, ay = 0;
+      for (let n = 0; n < 1200 && tant(); n++) {
+        pas(); for (const a of [0.5, 1]) {
+          render(a, 1 / 120); for (let k = 0; k < V.n; k++) if (V.dans <= 1 && V.dans > 0) o.avis.set(V.rangs[k], Math.max(o.avis.get(V.rangs[k]) ?? 0, V.dans));
+          const i = V.vu; if (i < 0) { avant = -1; continue; }
+          expect([PHASE.entree, PHASE.but, PHASE.fin]).toContain(m.phase); expect([...V.rangs.slice(0, V.n)]).toContain(i);
+          expect(M.people.hand(slot + i, new Vector3(), oeil)).toBe(true); cam.updateMatrixWorld(); const P0 = poses.get(i)!, dx = cam.position.x - oeil.x, dy = oeil.z - cam.position.z, d = Math.hypot(dx, dy), q = oeil.clone().project(cam);
+          const tete = 0.25 / (2 * d * Math.tan(cam.fov * Math.PI / 360)), buste = m.phase === PHASE.but && m.phaseT < 2.6; if (!buste) o.serre = [Math.min(o.serre[0], tete), Math.max(o.serre[1], tete)];
+          o.vus.set(i, (o.vus.get(i) ?? 0) + 1 / 120); o.loin = [Math.min(o.loin[0], d), Math.max(o.loin[1], d)]; o.ecart = Math.max(o.ecart, Math.abs(q.x), Math.abs(q.y)); o.niveau = Math.max(o.niveau, Math.abs(cam.position.y - oeil.y));
+          o.face = Math.max(o.face, Math.acos(Math.min(1, (Math.cos(P0.h) * dx + Math.sin(P0.h) * dy) / d))); o.soleil = Math.min(o.soleil, (-SH.dx * Math.cos(P0.h) - SH.dy * Math.sin(P0.h)) / Math.hypot(SH.dx, SH.dy));
+          for (const [k, p] of poses) { if (k === i || k < 0 || k > 22) continue; const u = p.x - oeil.x, v = p.y + oeil.z, s = Math.max(0, Math.min(1, (u * dx + v * dy) / (d * d))); if (s > 0) o.libre = Math.min(o.libre, Math.hypot(u - s * dx, v - s * dy)); }
+          if (avant === i) o.saut = Math.max(o.saut, Math.abs(q.x - ax), Math.abs(q.y - ay)); avant = i; ax = q.x; ay = q.y;
+        }
+      }
+      suivi.mockRestore(); return o;
+    }
+    function juger(o: ReturnType<typeof filmer>, nom: string): void {
+      console.log(nom, JSON.stringify({ ...o, vus: [...o.vus], avis: [...o.avis] }, (_, v) => typeof v === 'number' ? +v.toFixed(3) : v));
+      // la tête de 25 cm sur la hauteur de l'écran, et la caméra à 1 à 2 m, à hauteur des yeux
+      expect(o.serre[0], nom).toBeGreaterThan(0.45); expect(o.serre[1], nom).toBeLessThan(0.7); expect(o.loin[0], nom).toBeGreaterThan(1); expect(o.loin[1], nom).toBeLessThan(2.1); expect(o.niveau, nom).toBeLessThan(0.15);
+      // tourné vers la caméra et vers le soleil, au milieu de l'image, personne devant, sans à-coup d'une image à l'autre
+      expect(o.face, nom).toBeLessThan(0.5); expect(o.soleil, nom).toBeGreaterThan(0.8); expect(o.ecart, nom).toBeLessThan(0.6); expect(o.libre, nom).toBeGreaterThan(0.8); expect(o.saut, nom).toBeLessThan(0.08);
+      for (const i of o.vus.keys()) expect(o.avis.get(i), `${nom} : ${i} annoncé`).toBeGreaterThan(0.95);
+    }
+    it('à l\'entrée : les deux équipes, puis trois visages des deux camps, annoncés une seconde avant', async () => {
+      await entrer(); const m = leMatch()!; pas(); render(1, 1 / 60); expect(V.vu).toBe(-1); expect(V.n).toBe(3); const o = filmer(m, () => m.phase === PHASE.entree); juger(o, 'entrée');
+      expect([...o.vus.keys()].map(i => +(i > 10)).sort()).toEqual([0, 0, 1]); for (const s of o.vus.values()) expect(s).toBeCloseTo(1.6, 1);
+      pas(); image(); expect([V.vu, V.n, V.dans]).toEqual([-1, 0, Infinity]); expect(el('match-mot').classes.has('visage')).toBe(false); fermerMatch();
+    });
+    it('après un but : le buteur de face, quel que soit le camp, l\'endroit et la foule autour ; son nom à l\'écran', async () => {
+      for (const [i, x, y] of [[9, 47, 2], [8, 38, -25], [20, -45, 20], [3, 50, -3]] as const) {
+        await entrer(); const m = leMatch()!; passerEntree(m); pas(60); m.phase = PHASE.but; m.phaseT = 0; m.nButs = 1; m.buts[0] = i; fete(m, i); m.butsCamp[0] = i > 10 ? 1 : 0; m.remise.camp = i > 10 ? 0 : 1;
+        for (let k = 0; k < 22; k++) { m.x[k] = m.px[k] = x + 0.3 * (k % 5); m.y[k] = m.py[k] = y + 0.3 * (k % 4); } const o = filmer(m, () => m.phase === PHASE.but && m.phaseT < 3.8); juger(o, `but de ${i}`); expect([...o.vus.keys()]).toEqual([i]);
+        expect(el('match-mot').classes.has('visage')).toBe(true); pas(20); image(); expect(V.vu).toBe(-1); fermerMatch();
+      }
+    });
+    it('au dernier sifflet : le buteur du PSG, sinon le joueur dirigé ; un toucher mène à la carte', async () => {
+      for (const buteur of [7, -1]) {
+        await entrer(); const m = leMatch()!; passerEntree(m); pas(60); if (buteur >= 0) { m.nButs = 1; m.buts[0] = buteur; m.butsCamp[0] = 0; } m.phase = PHASE.fin; m.phaseT = 0; const n = faux.cartes.length, o = filmer(m, () => m.phaseT < 2.5); juger(o, `fin ${buteur}`);
+        expect([...o.vus.keys()]).toEqual([buteur < 0 ? m.actif : buteur]); expect(faux.cartes).toHaveLength(n); tracer([[200, 200], [201, 201]]); pas(); image(); expect(faux.cartes).toHaveLength(n + 1); expect(V.vu).toBe(-1); pas(120); expect(faux.cartes).toHaveLength(n + 1); fermerMatch();
+      }
     });
   });
 });
