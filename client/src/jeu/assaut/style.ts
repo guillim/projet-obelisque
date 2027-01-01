@@ -58,7 +58,7 @@ ${AS} .plein{position:absolute;inset:0;pointer-events:none}
 #as-tact [data-b=utiliser]{right:calc(var(--sr,0px) + 180px);bottom:calc(var(--sb,0px) + 136px);width:74px;height:74px;border-color:var(--gold);background:conic-gradient(rgba(233,181,72,.85) calc(var(--k,0)*1turn),var(--verre) 0)}
 #as-tact button[hidden]{display:none}
 #as-tact.clavier button{display:none}
-#as-boutons button{border-radius:10px}
+#as-boutons #as-pause{border-radius:10px}
 #as-pause{right:calc(var(--sr,0px) + 8px);top:calc(var(--st,0px) + 8px);width:44px;height:44px;font-size:14px!important}
 #as-tact #as-score{left:calc(50% - 90px);top:calc(var(--st,0px) + 2px);width:180px;height:38px;border:0;background:none;border-radius:8px}
 #as-tact #as-achats{left:50%;top:calc(var(--st,0px) + 46px);transform:translateX(-50%);height:44px;min-width:110px;padding:0 16px;border-radius:22px;font-size:14px;border-color:var(--gold)}
