@@ -27,11 +27,13 @@ export interface Boite { x: number; y: number; hw: number; hh: number; z: number
 /** Rectangle où l'on marche, à `ARC.haut` : jusqu'à 0,5 m du bord. */
 export const TERRASSE = { x: ARC.x, y: ARC.y, hw: ARC.demiX - 0.5, hh: ARC.demiY - 0.5, z: ARC.haut } as const;
 /** Le présentoir du parachute (centre, demi-cotes, hauteur) : on s'équipe à moins de `portee`. */
-export const SAC = { x: ARC.x, y: ARC.y + 6, hw: 0.6, hh: 0.4, z: 1.5, portee: 2.6 } as const;
-/** L'édicule de l'escalier ; sa porte est au nord, on descend à moins de `portee` de (`px`, `py`) et l'on ressort au sol en (`bx`, `by`). */
-export const ESCALIER = { x: ARC.x, y: ARC.y - 12, hw: 1.5, hh: 2, z: 2.4, portee: 1.6, px: ARC.x, py: ARC.y - 9.4, bx: ARC.x + 15.5, by: ARC.y + 5 } as const;
+export const SAC = { x: ARC.x + 4, y: ARC.y + 12.5, hw: 0.6, hh: 0.4, z: 1.5, portee: 2.6 } as const;
+/** L'édicule de l'escalier ; sa porte est au sud, on descend à moins de `portee` de (`px`, `py`) et l'on ressort au sol en (`bx`, `by`). */
+export const ESCALIER = { x: ARC.x - 5, y: ARC.y - 12.6, hw: 1.5, hh: 2, z: 2.4, portee: 1.6, px: ARC.x - 5, py: ARC.y - 15.2, bx: ARC.x + 15.5, by: ARC.y + 5 } as const;
+/** Le bloc central et sa coupole basse (T1294) : un chemin de ronde de 4,7 m au moins en fait le tour, plus que l'élan d'un saut. */
+export const BLOC = { x: ARC.x, y: ARC.y, hw: 5.9, hh: 8.5, z: 1.95 } as const;
 /** Tout ce qui arrête un marcheur là-haut : T1283 n'y dessine aucun autre obstacle de plus de 0,3 m sans l'ajouter ici. */
-export const OBSTACLES: readonly Boite[] = [SAC, ESCALIER];
+export const OBSTACLES: readonly Boite[] = [SAC, ESCALIER, BLOC];
 /** Point du dessus de l'Arc où l'on peut se tenir : dans le rectangle, hors des obstacles. */
 export function surTerrasse(x: number, y: number): boolean {
   if (Math.abs(x - TERRASSE.x) > TERRASSE.hw + 1e-6 || Math.abs(y - TERRASSE.y) > TERRASSE.hh + 1e-6) return false;

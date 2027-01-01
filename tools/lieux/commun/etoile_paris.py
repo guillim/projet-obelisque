@@ -15,17 +15,28 @@ from copies import modele
 from jardin import Volumes
 
 ARC = (-2124.7, -3.5)
-SEUIL, LEVE, FINES = 12.0, (12.0, 24.0), 42.0              # dessiné au-dessus de cette hauteur de caméra ; se lève entre ces deux-là ; petites pièces ôtées au-dessus
+SEUIL, LEVE, FINES, SOMMET = 12.0, (16.0, 28.0), 42.0, 38.0              # dessiné au-dessus de cette hauteur de caméra ; se lève entre ces deux-là ; petites pièces ôtées au-dessus ; l'intérieur de la terrasse, caché par sa crête, ôté au-dessous
 REPLATS = 5.5                                              # le dessus des saillies de l'Arc : le plus bas, un piédestal, est à 5,9 m
 VOUTE = (299.0, 868.0)                                     # la voûte du ciel suit la caméra avec du retard (`decalageCiel`) : son centre, vu de l'Arc, et ce qu'elle laisse voir
+ANNEAU = (106.5, 640.0)                                    # l'anneau de toits peints de la page suit la caméra : son centre est à tant de mètres à l'est d'elle, son rayon (`lointain.ts`, `PLACE`)
+DEMI = 1.05                                                # demi-ouverture (rad), de part et d'autre de l'ouest, de ce qui se dessine devant cet anneau
 FIN, PRES = 660.0, 285.0                                   # bord du tissu bâti ; en deçà, les modèles de près
 GRILLE = 720                                               # demi-côté (m) de la carte d'occupation, une case par mètre
 OEIL = 51.0                                                # hauteur de l'œil pour laquelle les repères du lointain sont posés
-PIERRES = ((208, 198, 176), (218, 208, 188), (199, 190, 170))
-ARDOISE, ARDOISE_B, ZINC, ZINC_B, ZINC_C = (92, 100, 112), (104, 110, 120), (150, 160, 170), (164, 172, 180), (138, 149, 162)
+PIERRES = ((220, 211, 190), (229, 220, 202), (211, 203, 184))
+ARDOISE, ARDOISE_B, ZINC, ZINC_B, ZINC_C = (98, 106, 118), (108, 114, 124), (164, 172, 181), (180, 185, 190), (150, 159, 170)
 SOUCHE, POTS, VITRE, LUCARNE = (196, 180, 156), (186, 112, 74), (66, 74, 86), (214, 206, 190)
-RUES, PAVE, TROTTOIR, PELOUSE = (104, 106, 92), (101, 109, 87), (166, 160, 148), (92, 108, 66)
-VERTS = ((78, 98, 54), (92, 112, 62), (68, 88, 50))
+RUES, PAVE, TROTTOIR, PELOUSE = (104, 106, 92), (151, 146, 139), (166, 160, 148), (92, 108, 66)
+VERTS = ((98, 122, 22), (124, 148, 34), (72, 92, 16))      # le flanc, le dessus et le pied d'un houppier : le vert jaune des platanes de la place, vu dans la même lumière
+
+
+def devant_anneau(a, recul=0.0):
+    """Distance de l'Arc, à `a` rad de l'ouest, où un décor reste devant l'anneau peint d'où que l'on regarde sur la terrasse et en tombant (T1294 :
+    posés derrière lui, les rideaux laissaient ses immeubles pâles flotter devant le Bois)."""
+    return 0.996 * (math.sqrt(ANNEAU[1] ** 2 - (ANNEAU[0] * math.sin(a)) ** 2) - ANNEAU[0] * math.cos(a)) - 16 - 20 * abs(math.sin(a)) - recul
+
+
+VILLE = 22.0                                               # la ville s'arrête tant de mètres avant la limite de `devant_anneau`, les rideaux de l'ouest tiennent entre les deux
 
 
 # ------------------------------------------------------------------ modèles : la façade regarde vers -y, hauteur 0 à l'égout du toit
@@ -56,7 +67,8 @@ def ilot(m):
     for x0, x1, dz, z, a in ((-21, -6, 0.0, ZINC_B, ARDOISE), (-6, 9, 1.8, ZINC, ARDOISE_B), (9, 21, -1.2, ZINC_C, ARDOISE)):
         m.plan([(x0, 0, -13), (x1, 0, -13), (x1, 0, dz), (x0, 0, dz)], PIERRES[int(x0) % 3], (0, -1, 0)); m.plan([(x0, 0, dz), (x1, 0, dz), (x1, 1.6, dz + 2.8), (x0, 1.6, dz + 2.8)], a, (0, -1, 0.5))
         if x0 != 9: m.plan([(x0 + 1, -0.06, dz - 3.0), (x1 - 1, -0.06, dz - 3.0), (x1 - 1, -0.06, dz - 1.4), (x0 + 1, -0.06, dz - 1.4)], VITRE, (0, -1, 0), 1.5)
-        m.plan([(x0, 1.6, dz + 2.8), (x1, 1.6, dz + 2.8), (x1, 26, dz + 5.0), (x0, 26, dz + 5.0)], z, (0, 0, 1)); x = x1 - 1.2; m.plan([(x, 5, dz + 3), (x + 1.2, 5, dz + 3), (x + 1.2, 5, dz + 6.0), (x, 5, dz + 6.0)], SOUCHE, (0, -1, 0), 0.92)
+        m.plan([(x0, 1.6, dz + 2.8), (x1, 1.6, dz + 2.8), (x1, 26, dz + 5.0), (x0, 26, dz + 5.0)], z, (0, 0, 1))
+        x, y, l, h = (x0 + 2.5, 10, 3.6, 6.5) if x0 == -6 else (x1 - 3.2, 6, 3.2, 6.3); m.plan([(x, y, dz + 3), (x + l, y, dz + 3), (x + l, y, dz + h), (x, y, dz + h)], PIERRES[(int(x0) + y) % 3], (0, -1, 0), 0.96)      # son mur de cheminées, clair sur le zinc
 
 
 def front(m):
@@ -67,13 +79,16 @@ def front(m):
     for x, s in ((-18, -1), (18, 1)): m.plan([(x, 0, -21), (x, 13, -21), (x, 13, 3.5), (x, 1.4, 2.4), (x, 0, 0)], PIERRES[2], (s, 0, 0))
 
 
-def houppier(m):
-    """Un arbre d'avenue vu de loin et de haut : cinq pans et une pointe ronde, bosselés."""
-    B, H = [], []
-    for k in range(5): t = 2 * math.pi * k / 5; r = 3.6 + 0.5 * (k % 2); B.append((r * math.cos(t), r * math.sin(t), 3.0 + 0.5 * (k % 3))); H.append((r * 0.72 * math.cos(t + 0.3), r * 0.72 * math.sin(t + 0.3), 8.2 + 0.7 * ((k * 2) % 3)))
-    for k in range(5):
-        a, b, c, d = B[k], B[(k + 1) % 5], H[(k + 1) % 5], H[k]; v = (a[0] + b[0], a[1] + b[1], 0.5)
-        m.plan([a, b, c], VERTS[2], v); m.plan([a, c, d], VERTS[0], v); m.plan([d, c, (0.3, 0.2, 10.6)], VERTS[1], (0, 0, 1))
+RANG = 30.0                                                 # longueur d'un rang d'arbres
+def rang(m):
+    """Trente mètres d'un rang d'arbres d'avenue : trois houppiers séparés, chacun de taille, de hauteur et de ton différents, en facettes claires au sommet et
+    sombres au pied comme les platanes proches. x le long de l'avenue."""
+    for i, (x, r, h, n0, ton) in enumerate(((-10.2, 5.7, 11.4, 0.5, 1.0), (0.2, 5.1, 12.9, 1.2, 0.86), (10.0, 6.0, 10.6, 0.1, 1.12))):
+        P = [[(x + r * k * (1 + 0.16 * math.sin(i * 2.1 + q * 2.4 + e)) * math.cos(t), r * k * (1 + 0.16 * math.sin(i * 1.7 + q * 3.1 + e)) * math.sin(t), z + 0.9 * math.sin(i + q * 2.7 + e)) for q in range(4) for t in (n0 + e * 0.7 + q * math.pi / 2,)]
+             for e, (k, z) in enumerate(((1.0, 3.9), (0.72, h - 2.1)))]; c = (x + 0.5 * math.sin(i * 3.0), 0.4, h)
+        for q in range(4):
+            b = (q + 1) % 4; g = ton * (1 + 0.07 * ((q * 3 + i) % 4 - 1.5)); v = (math.cos(n0 + (q + 0.7) * math.pi / 2), math.sin(n0 + (q + 0.7) * math.pi / 2), 0.4)
+            m.plan((P[0][q], P[0][b], P[1][q]), VERTS[2], v, g); m.plan((P[0][b], P[1][b], P[1][q]), VERTS[0], v, g); m.plan((P[1][q], P[1][b], c), VERTS[1], (v[0] * 0.3, v[1] * 0.3, 1), g)
 
 
 # ------------------------------------------------------------------ carte d'occupation
@@ -164,6 +179,7 @@ def tissu(e, H, lots):
     ax = np.arange(-GRILLE, GRILLE) + 0.5; X, Y = np.meshgrid(ax, ax); R = np.hypot(X, Y); pris = (H > 3) | (np.hypot(X - VOUTE[0], Y) > VOUTE[1]) | _plein([[(234.7 - y, x + 0.5) for x, y in c] for c, _ in e.p.immeubles]) | (R < 150)
     for q in e.avenues:
         t = math.radians(q['cap']); c, s = math.cos(t), math.sin(t); l, d = X * c + Y * s, np.abs(Y * c - X * s); pris |= (l > 0) & (d < q['large'] / 2 + 13.0)
+    pris |= (X < 0) & (np.abs(np.arctan2(Y, -X)) < DEMI) & (R > np.vectorize(devant_anneau)(np.arctan2(Y, -X), VILLE))
     pris |= (X > 100) & (np.abs(Y) < 52)                                            # les Champs-Élysées : leurs façades sont celles du lieu voisin
     from PIL import ImageFilter
     pris = np.array(Image.fromarray((pris * 255).astype('u1')).filter(ImageFilter.MaxFilter(3))) > 0; C = sorted([q['cap'] for q in e.avenues] + [0]); nb = [0, 0, 0]
@@ -186,30 +202,32 @@ def pose(o, z, rot, ech): return [round(ARC[0] + o[0], 2), round(z, 2), round(-(
 
 
 def avenues(e, A, lots):
-    """Chaque avenue au-delà de son bout dessiné : façades, sol, et ses rangs d'arbres depuis le dernier planté jusqu'au bord du tissu."""
+    """Chaque avenue au-delà de son bout dessiné : façades, sol, et ses rangs d'arbres joints de houppier à houppier, du début de l'avenue au bord du tissu."""
     na = nf = 0
     for q in e.avenues:
         t = math.radians(q['cap']); u, g = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t)); s = secteur(t + 0.02); P = []
         for (x, y), _ in q['bords']: o = (234.7 - y, x + 0.5); P.append((o[0] * u[0] + o[1] * u[1], o[0] * g[0] + o[1] * g[1]))      # (le long, en travers) des deux bouts de front
-        d0, d1 = max(p[1] for p in P), min(p[1] for p in P); fin = q['fin']; bout = min(FIN, VOUTE[0] * u[0] + math.sqrt(VOUTE[1] ** 2 - (VOUTE[0] * u[1]) ** 2) - 12); W = lambda l, d, z=0.0: (u[0] * l + g[0] * d, u[1] * l + g[1] * d, z); wt = max(4.0, q['large'] * 0.17); f = [d1, d1 + wt, d0 - wt, d0]
+        d0, d1 = max(p[1] for p in P), min(p[1] for p in P); fin = q['fin']; bout = min(FIN, VOUTE[0] * u[0] + math.sqrt(VOUTE[1] ** 2 - (VOUTE[0] * u[1]) ** 2) - 12, *([devant_anneau(math.atan2(u[1], -u[0]), VILLE)] if u[0] < -math.cos(DEMI) else [])); W = lambda l, d, z=0.0: (u[0] * l + g[0] * d, u[1] * l + g[1] * d, z); wt = max(4.0, q['large'] * 0.17); f = [d1, d1 + wt, d0 - wt, d0]
         bandes = [(d1, d1 + 10, TROTTOIR), (d1 + 10, d1 + 40, PELOUSE), (d1 + 40, d0 - 40, PAVE), (d0 - 40, d0 - 10, PELOUSE), (d0 - 10, d0, TROTTOIR)] if q['jardins'] else [(f[0], f[1], TROTTOIR), (f[1], f[2], PAVE), (f[2], f[3], TROTTOIR)]
-        for a, b, c in bandes: A.plan([W(fin + 20, a, -0.07), W(fin + 20, b, -0.07), W(FIN + 30, b, -0.07), W(FIN + 30, a, -0.07)], c, (0, 0, 1))
+        l0 = min(fin + 20, 395.0) if u[0] < -0.3 else fin + 20
+        z0, z1 = ((-0.07 + 0.39 * max(0.0, (l - 300.0) / 400.0) if u[0] < -0.3 else -0.07) for l in (l0, FIN + 30))      # à l'ouest, 7 cm au-dessus de la nappe, qui monte elle-même par-dessus le raccord peint de l'horizon (-5 cm dès 465 m) : l'un puis l'autre barraient l'avenue d'un trait pâle
+        for a, b, c in bandes: A.plan([W(l0, a, z0), W(l0, b, z0), W(FIN + 30, b, z1), W(FIN + 30, a, z1)], c, (0, 0, 1))
         if not q['jardins'] and abs(q['cap']) < 175:      # l'avenue tourne : deux façades en travers ferment la perspective
             for d in (-18.2, 18.2): lots.setdefault(('i-fronts', s), []).extend(pose(W(bout + 6, (d0 + d1) / 2 + d)[:2], 20.0, math.atan2(u[0], -u[1]), 1.0))
         for d, sg in ((d0, 1), (d1, -1)):
             n = max(1, round((bout - fin) / 36.5))
             for k in range(n): l = fin + 18.2 + 36.5 * k; nf += 1; lots.setdefault(('i-fronts', s), []).extend(pose(W(l, d)[:2], (21.0, 19.6, 22.0)[(k + int(q['cap'])) % 3], math.atan2(g[0] * sg, -g[1] * sg), 1.0))
-            for ec in ((13.0, 27.0) if q['jardins'] else (min(7.0, q['large'] * 0.14),)):
-                l = min(p[0] for p in P) + 7 + 16 * 8.6 + (5 if sg > 0 else 0)
-                while l < bout: h = (int(l * 7.3) * 31 + int(d * 5.1) * 17) % 100 / 100; lots.setdefault(('i-cimes', s), []).extend(pose(W(l, d - sg * ec)[:2], 0.0, h * 6.28, 0.95 + 0.4 * ((h * 7.3) % 1))); l += 13.0 if l < 420 else 17.0; na += 1
-    print('  avenues prolongées : %d fronts, %d arbres' % (nf, na))
+            for ec in ((18.0, 27.0, 36.0) if q['jardins'] else (min(7.0, q['large'] * 0.14),)):
+                l = min(p[0] for p in P) + 42 + (5 if sg > 0 else 0) + RANG / 2 + ec % 7
+                while l < bout + 8: h = (int(l * 7.3) * 31 + int(d * 5.1) * 17 + int(ec)) % 100 / 100; lots.setdefault(('i-cimes', s), []).extend(pose(W(l, d - sg * ec)[:2], 0.0, t + (math.pi if h > 0.5 else 0.0), 0.94 + 0.16 * h)); l += RANG * (0.94 + 0.16 * h); na += 1
+    print('  avenues prolongées : %d fronts, %d rangs d\'arbres' % (nf, na))
 
 
 def nappe(A):
     """Le sol de la ville sous le tissu (rues et cours), puis, au-delà, une nappe de toits que le voile efface."""
     for r0, r1, z, c in ((148.0, 300.0, -0.14, RUES), (300.0, 700.0, -0.14, RUES)):
         for k in range(24):
-            t0, t1 = 2 * math.pi * k / 24, 2 * math.pi * (k + 1) / 24; A.plan([(r * math.cos(t), r * math.sin(t), z) for r, t in ((r0, t0), (r1, t0), (r1, t1), (r0, t1))], c, (0, 0, 1))
+            t0, t1 = 2 * math.pi * k / 24, 2 * math.pi * (k + 1) / 24; A.plan([(r * math.cos(t), r * math.sin(t), 0.25 if r == 700.0 and math.cos((t0 + t1) / 2) < -0.3 else z) for r, t in ((r0, t0), (r1, t0), (r1, t1), (r0, t1))], c, (0, 0, 1))
 
 
 # ------------------------------------------------------------------ repères du lointain
@@ -236,25 +254,40 @@ class Loin:
 def bouchon(L, d, demi, z0, vert, route):
     """Au bout d'une avenue que rien ne ferme : le rideau d'arbres de la suite, et sa chaussée qui file en pointe vers l'horizon. Cotes à la distance `d`."""
     s = 1 if d > 0 else -1; q = lambda *p: [(d - s * e, n, OEIL + (z - OEIL)) for e, n, z in p]
-    L.plan(q((0, -demi, z0), (0, demi, z0), (0, demi, OEIL - 6), (0, -demi, OEIL - 6)), vert, (-s, 0, 0)); L.plan(q((0, -demi, OEIL - 6), (0, demi, OEIL - 6), (0, demi * 0.6, OEIL + 3), (0, -demi * 0.6, OEIL + 3)), vert, (-s, 0, 0), 1.08)
-    L.plan(q((2, -demi * 0.62, z0), (2, demi * 0.62, z0), (2, 1.2, OEIL - 8)), route, (-s, 0, 0))
+    for a, b in ((-1, -0.42), (0.42, 1), (-0.42, 0.42)):    # deux masses d'arbres, et entre elles, plus bas, ce qui ferme la chaussée
+        z = OEIL - (26 if a == -0.42 else 17); L.plan(q((0, a * demi, z0), (0, b * demi, z0), (0, b * demi, z), (0, (a + b) / 2 * demi, z + 4), (0, a * demi, z)), vert, (-s, 0, 0), 1.0 if a == -0.42 else 0.9)
+    L.plan(q((2, -demi * 0.42, z0), (2, demi * 0.42, z0), (2, demi * 0.12, OEIL - 27), (2, -demi * 0.12, OEIL - 27)), route, (-s, 0, 0))
+
+
+BRUME = (170, 199, 236)                                    # ce que l'air fait des lointains, en couleur de sommet : la part croît avec la distance, chaque plan plus bleu et plus clair que celui de devant
+def brume(c, part): return tuple(round(v + (b - v) * part) for v, b in zip(c, BRUME))
 
 
 def ouest(A):
     """La Défense, à 4 km dans l'axe de la Grande Armée : des prismes nus, sans dessin d'aucun architecte, et la grande arche, un cadre blanc.
-    L'anneau peint de la page s'interrompt de ce côté : deux rideaux de collines ferment l'horizon. Tout tient devant la voûte du ciel (`VOUTE`),
-    et le voile, plus dense vers le soleil, est compté dans les couleurs."""
-    L = Loin(A, 4600.0, 552.0); T = ((92, 104, 122), (76, 88, 108), (108, 118, 134), (62, 74, 96))
+    Devant l'anneau peint de la page, des rideaux, du plus proche au plus loin : Bois de Boulogne au sud, toits de Neuilly au nord, faubourgs, collines bleutées. Chacun
+    commence au ras du précédent : deux surfaces ne se recouvrent nulle part (T1294 : empilés jusqu'à 400 m sous terre, ils coûtaient 10 % de l'image)."""
+    T = ((92, 104, 122), (76, 88, 108), (108, 118, 134), (62, 74, 96)); D = devant_anneau(0.0, 6.0)
+    def bloc(e, n, w, p, z0, z1, c): Loin(A, math.hypot(e, n), D).bloc(e, n, w, p, z0, z1, brume(c, 0.86))
     for i, (n, e, w, p, h) in enumerate(((-610, 4350, 46, 40, 118), (-520, 4100, 40, 40, 165), (-430, 4500, 60, 36, 142), (-335, 4000, 44, 44, 187), (-250, 4400, 62, 40, 156), (-165, 4200, 38, 38, 128), (165, 4150, 48, 36, 178), (240, 4450, 44, 44, 231),
-                                          (320, 4050, 66, 34, 151), (405, 4350, 42, 42, 194), (490, 4150, 56, 40, 136), (590, 4500, 46, 46, 168), (690, 4200, 60, 36, 104), (-700, 4550, 54, 40, 96))): L.bloc(-e, n, w, p, -20, h, T[i % 4])
+                                          (320, 4050, 66, 34, 151), (405, 4350, 42, 42, 194), (490, 4150, 56, 40, 136), (590, 4500, 46, 46, 168), (690, 4200, 60, 36, 104), (-700, 4550, 54, 40, 96))): bloc(-e, n, w, p, -20, h, T[i % 4])
     c = (232, 232, 228)
-    for n in (-45.5, 45.5): L.bloc(-4710, n, 19, 40, -10, 112, c)
-    L.bloc(-4708, 0, 112, 40, 92, 112, c)
-    f = lambda a: 34 + 26 * math.sin(a * 21) + 16 * math.sin(a * 47 + 1) + 58 * math.exp(-((a - 0.23) / 0.09) ** 2)
-    for lo, vu, dz, col in ((5600.0, 572.0, 4.0, (150, 158, 158)), (3700.0, 470.0, -34.0, (132, 142, 124))):
-        C = Loin(A, lo, vu); h = lambda a: -270 + (f(a) + dz + 270) * min(1.0, max(0.0, (0.86 - abs(a)) / 0.62))      # les deux bouts plongent derrière les toits de l'anneau
-        for k in range(30): a, b = math.pi - 0.86 + 1.72 * k / 30, math.pi - 0.86 + 1.72 * (k + 1) / 30; C.plan([(lo * math.cos(q), lo * math.sin(q), z) for q, z in ((a, -400), (b, -400), (b, h(b - math.pi)), (a, h(a - math.pi)))], col, (1, 0, 0))
-    bouchon(Loin(A, 1.0, 1.0), -500.0, 52.0, -0.05, (118, 130, 100), (158, 154, 144))
+    for n in (-45.5, 45.5): bloc(-4710, n, 19, 40, -10, 112, c)
+    bloc(-4708, 0, 112, 40, 92, 112, c)
+    N = 36; da = 2 * DEMI / N; bas = [-(OEIL + 1.5) / devant_anneau(-DEMI + da * k, 14.0) for k in range(N + 1)]      # `bas` : pente (hauteur sur distance) où commence le rideau suivant ; le premier, 1,5 m sous le sol
+    def rideau(recul, lo, haut, ton, bosse=0.0):
+        """Un rideau vu à sa vraie hauteur pour la distance `lo` ; ses deux bouts plongent, et l'anneau reprend."""
+        pt = lambda a, t: (-devant_anneau(a, recul) * math.cos(a), -devant_anneau(a, recul) * math.sin(a), OEIL + t * devant_anneau(a, recul)); A_ = [-DEMI + da * k for k in range(N + 1)]
+        H = [b + max(0.0, (haut(a) - OEIL) / lo - b) * min(1.0, (DEMI - abs(a)) / 0.3) for a, b in zip(A_, bas)]
+        for k in range(N):
+            a, b = A_[k], A_[k + 1]; j = 0.35 + 0.3 * (k * 7 % 5) / 4; A.plan([pt(a, bas[k]), pt(b, bas[k + 1]), pt(b, H[k + 1]), *([pt(a + da * j, H[k] + (H[k + 1] - H[k]) * j + bosse * (0.6 + 0.4 * (k * 11 % 7) / 6) / lo)] if bosse else []), pt(a, H[k])], ton(a, k), (1, 0, 0))
+        bas[:] = [h - 0.0005 for h in H]
+    sud = lambda a, r=0: a > (-0.1, -0.24, -0.38)[r] and not (a < 0.1 and int(a * 90) % 4 == 0)      # a : vers le sud ; plus loin le Bois passe derrière Neuilly, leur limite est mêlée
+    for r, (recul, lo, z, part) in enumerate(((14.0, 2000.0, -18.0, 0.12), (11.0, 2900.0, -14.0, 0.3), (8.5, 3900.0, -9.0, 0.46))):
+        rideau(recul, lo, lambda a: z if sud(a, r) else z + 5 * math.sin(a * 71 + r) + 4 * math.sin(a * 163), lambda a, k: brume(tuple(v * (0.94 + 0.04 * (k * 5 % 4)) for v in (74, 100, 50)) if sud(a + da / 2, r) else ((150, 152, 156), (140, 146, 154), (146, 150, 158), (154, 155, 157))[(k * 5 + r) % 4], part), 7.0)
+    rideau(3.0, 4700.0, lambda a: -2 + 9 * math.sin(a * 90) * math.sin(a * 37), lambda a, k: brume(((170, 168, 160), (150, 156, 160), (178, 172, 162), (136, 150, 142))[k * 7 % 4], 0.7))
+    rideau(0.0, 6500.0, lambda a: 20 + 16 * math.sin(a * 21) + 11 * math.sin(a * 47 + 1) + 82 * math.exp(-((a - 0.23) / 0.07) ** 2), lambda a, k: brume((112, 134, 130), 0.88))
+    bouchon(Loin(A, 1.0, 1.0), -devant_anneau(0.0, 17.0), 52.0, -0.05, brume((90, 112, 66), 0.15), (158, 154, 144))
 
 
 def est(A):
@@ -304,15 +337,16 @@ def poser(e, r):
     """Ajoute les pièces du haut à ce que `Etoile.rendre` a rendu : elles ne doivent rien à son élagage, fait pour l'œil du piéton."""
     mailles, copies = r[2], r[6]; H = _releve(e, mailles); lots, neuves = {}, []
     def piece(nom, fab, **haut): V = Volumes(); fab(SO.Atelier(V)); neuves.append(dict(nom=nom, m=V, haut=haut))
-    neuves.append(dict(nom='sommet', m=SO.construire(), haut=dict(dessus=SEUIL)))
+    S, bas = SO.construire(); neuves.append(dict(nom='sommet', m=S, ordre=-1, haut=dict(dessus=SEUIL, suite=[bas, SOMMET])))
     piece('toits', lambda A: (nappe(A), toits(e, A, H), avenues(e, A, lots)), dessus=SEUIL); tissu(e, H, lots)
     neuves.append(dict(nom='fonds', m=e.fonds, haut=dict(leve=LEVE[::-1])))
-    for nom, fab, k in (('horizon-ouest', ouest, 552 / 4600), ('horizon-est', est, 700 / 3802)): piece(nom, fab, leve=LEVE, suit=[round(k, 4), ARC[0], ARC[1], OEIL])
-    for q in neuves: e.rl.maille(q['m']); _arrondir(q['m']); mailles.append(dict(nom=e.nom + '-' + q['nom'], mat='vcFlat', m=q['m'], plans=1, haut=q['haut']))
+    for nom, fab, k in (('horizon-ouest', ouest, 552 / 4600), ('horizon-est', est, 700 / 3802)): piece(nom, fab, leve=LEVE, suit=[round(k, 4), ARC[0], ARC[1], OEIL]); neuves[-1]['ordre'] = 1
+    for q in neuves: e.rl.maille(q['m']); _arrondir(q['m']); mailles.append(dict(nom=e.nom + '-' + q['nom'], mat='vcFlat', m=q['m'], plans=1, haut=q['haut'], **({'ordre': q['ordre']} if 'ordre' in q else {})))      # T1294 : la terrasse d'abord, l'horizon en dernier : ce qu'ils cachent, ou ce qui les cache, n'est peint qu'une fois
     for m in mailles:
         if m['nom'] in (e.nom + '-arc', e.nom + '-arc-dos'): m['haut'] = dict(hors=[ARC[0] - 9.9, ARC[1] - 21.2, ARC[0] + 9.9, ARC[1] + 21.2, SO.Z + 0.3, SO.Z + 4.0], suite=[e.arc.tete[id(m['m'])], REPLATS])
         elif '-mobilier' in m['nom'] or m['nom'].endswith(('-pierre', '-murs', '-murs-dos')): _ranger(m['m'], m)
-    for nom, fab in (('toits-a', immeuble_a), ('toits-b', immeuble_b), ('ilots', ilot), ('fronts', front), ('cimes', houppier)): mailles.append(modele(nom, 'vcFlat', fab))
-    for (nom, s), P in sorted(lots.items()): copies.append(dict(nom='%s-%02d' % (nom, s), modele=nom[2:], mat='vcFlat', poses=P, haut=dict(leve=LEVE) if nom in ('i-fronts', 'i-cimes', 'i-ilots') else dict(dessus=SEUIL)))
+    for nom, fab in (('toits-a', immeuble_a), ('toits-b', immeuble_b), ('ilots', ilot), ('fronts', front), ('cimes', rang), ('pointes', SO.pointe)): mailles.append(modele(nom, 'vcFlat', fab))
+    lots['i-pointes', 0] = [v for a, b, z, t in SO.crete() for v in pose((a, b), z, t, 1.0)]
+    for (nom, s), P in sorted(lots.items()): copies.append(dict(nom='%s-%02d' % (nom, s), modele=nom[2:], mat='vcFlat', poses=P, haut=dict(leve=LEVE) if nom in ('i-fronts', 'i-cimes', 'i-ilots') else dict(dessus=20.0 if nom == 'i-pointes' else SEUIL)))
     print('  vu du haut : ' + ', '.join('%s %d' % (q['nom'], q['m'].tri()) for q in neuves) + ' ; copies : ' + ', '.join('%s %d × %d' % (n, sum(len(P) // 5 for (k, _), P in lots.items() if k == 'i-' + n), m['m'].tri()) for m in mailles if m.get('modele') for n in [m['nom']] if any(k == 'i-' + n for k, _ in lots)))
     return r

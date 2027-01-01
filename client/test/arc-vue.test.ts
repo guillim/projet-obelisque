@@ -1,7 +1,7 @@
 // T1284 : le jeu de l'Arc entier par ses vrais boutons, et toutes les façons d'en sortir : personne ne reste en l'air, verrouillé ou sans
 // boutons. Aucun navigateur : page et jeu factices autour de jeu/arc.ts et jeu/arc-vue.ts ; la règle est la vraie.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ARC, CLE_RECORD_ARC, ESCALIER, FACES, lireRecordArc, REPLATS, VOIES } from '@shared/arc';
+import { ARC, CLE_RECORD_ARC, ESCALIER, FACES, lireRecordArc, REPLATS, SAC, VOIES } from '@shared/arc';
 import { bon, pied } from './arc-robot';
 import { placeArc } from './arc-place';
 import { EPREUVE_SAUT } from '@shared/records';
@@ -57,8 +57,10 @@ function auMur(voie = 1): void { Object.assign(moi(), pied(voie), { vx: 0, vy: 0
 function grimper(fin = () => arc.etape === 'terrasse'): void { const r = bon(1), e = { x: 0, y: 0, saut: false, lacher: false }; jusqua(fin, undefined, () => { r(arc.g!, e); h.stick.x = e.x; h.stick.y = e.y; if (e.saut) h.pages.get('arc-prise').appuyer(); }); h.stick.x = h.stick.y = 0; }
 /** Marche vers un point de la terrasse, caméra vers l'est. */
 function aller(x: number, y: number, fin = () => Math.hypot(x - marcheur.x, y - marcheur.y) < 0.4): void { h.jeu.cap = 0; jusqua(fin, 3000, () => { const dx = x - marcheur.x, dy = y - marcheur.y, d = Math.hypot(dx, dy) || 1; h.stick.y = dx / d; h.stick.x = -dy / d; }); h.stick.x = h.stick.y = 0; pas(); }
-function equipe(): void { aller(ARC.x, ARC.y + 5.2); appuyer('arc-agir'); jusqua(() => arc.sac); }
-function auBord(): void { aller(ARC.x + ARC.demiX + 5, marcheur.y, () => marcheur.x > ARC.x + ARC.demiX - 1.2); pas(20); }
+/** Par le chemin de ronde, du côté où l'on est : le bloc central (T1294) barre le milieu. */
+function versLeSac(): void { const c = marcheur.x < ARC.x ? -1 : 1; aller(ARC.x + c * 8, marcheur.y); aller(ARC.x + c * 8, SAC.y); aller(SAC.x + c * 1.2, SAC.y); }
+function equipe(): void { versLeSac(); appuyer('arc-agir'); jusqua(() => arc.sac); }
+function auBord(): void { if (marcheur.x < SAC.x) aller(marcheur.x, SAC.y + 1.5); aller(ARC.x + ARC.demiX + 5, marcheur.y, () => marcheur.x > ARC.x + ARC.demiX - 1.2); pas(20); }
 function auSaut(): void { auBord(); appuyer('arc-agir'); expect(arc.etape).toBe('saut'); }
 /** Au sol, libre, avec ses boutons, et rien de l'Arc à l'écran. */
 function rendu(ou = true): void {
@@ -131,7 +133,7 @@ const MOMENTS: [string, () => void][] = [
   ['mur', () => { auMur(); grimper(() => arc.g!.geste === 'saut' && corps().fly.alt > 9); }],
   ['rebord', () => { auMur(); grimper(() => arc.g!.geste === 'repos' && corps().fly.alt > REPLATS.socle); }],
   ['terrasse', () => { auMur(); grimper(); }],
-  ['équipement', () => { auMur(); grimper(); aller(ARC.x, ARC.y + 5.2); appuyer('arc-agir'); }],
+  ['équipement', () => { auMur(); grimper(); versLeSac(); appuyer('arc-agir'); }],
   ['élan', () => { auMur(); grimper(); equipe(); auSaut(); }],
   ['chute', () => { auMur(); grimper(); equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute' && arc.s!.z < 25); }],
   ['voile', () => { auMur(); grimper(); equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute'); appuyer('arc-ouvrir'); jusqua(() => arc.s!.etape === 'voile'); }],
@@ -224,7 +226,7 @@ describe('les autres fins', () => {
   it('lâcher en bas, renoncer sur un rebord, prendre l’escalier : au sol, dehors', () => {
     auMur(); jusqua(() => vu('arc-bas'), 300); appuyer('arc-bas'); jusqua(() => arc.etape === 'non', 600); rendu(); corps().down = 0;
     MOMENTS[1][1](); jusqua(() => vu('arc-bas'), 60); appuyer('arc-bas'); pas(); expect(h.fade.classList.contains('on')).toBe(true); jusqua(() => arc.etape === 'non', 60); rendu();
-    MOMENTS[2][1](); aller(ARC.x + 5, ARC.y - 15); aller(ARC.x + 5, ARC.y - 8); aller(ARC.x, ARC.y - 9.4, () => vu('arc-agir')); appuyer('arc-agir'); jusqua(() => arc.etape === 'non', 60); rendu();
+    MOMENTS[2][1](); aller(ARC.x + 8, marcheur.y); aller(ARC.x + 8, ARC.y - 17); aller(ESCALIER.px, ESCALIER.py, () => vu('arc-agir')); appuyer('arc-agir'); jusqua(() => arc.etape === 'non', 60); rendu();
   });
   it('à bout de souffle au premier étage : il tombe, dehors, et se relèvera', () => {
     auMur(); jusqua(() => corps().fly.alt > 3.4, 900, () => { h.stick.y = 1; }); h.stick.y = 0; const f = FACES[VOIES[1].face];
@@ -263,7 +265,7 @@ describe('T1285 : ce que le jeu dessine de la place', () => {
     for (const aspect of [844 / 390, 390 / 844]) for (let voie = 0; voie < VOIES.length; voie++) for (bord of [0, 0.9, -0.9]) {
       cam.aspect = aspect; cam.updateProjectionMatrix(); look.active = false; auMur(voie); image(); h.jeu.cap += bord; const r = bon(1), e = { x: 0, y: 0, saut: false, lacher: false };
       jusqua(() => arc.etape === 'terrasse', undefined, () => { image(); r(arc.g!, e); h.stick.x = e.x; h.stick.y = e.y; if (e.saut) h.pages.get('arc-prise').appuyer(); }); h.stick.x = h.stick.y = 0;
-      if (!bord) { for (let i = 0; i < 240; i++) { h.jeu.cap += Math.PI / 120; pas(); image(); } aller(ARC.x + 6, marcheur.y); aller(ARC.x + 6, ARC.y + 5.2); equipe(); auSaut(); jusqua(() => arc.s?.etape === 'chute', 600, image); jusqua(() => vu('arc-note'), undefined, () => { image(); if (corps().fly.alt < 12 && vu('arc-ouvrir')) h.pages.get('arc-ouvrir').appuyer(); }); }
+      if (!bord) { for (let i = 0; i < 240; i++) { h.jeu.cap += Math.PI / 120; pas(); image(); } equipe(); auSaut(); jusqua(() => arc.s?.etape === 'chute', 600, image); jusqua(() => vu('arc-note'), undefined, () => { image(); if (corps().fly.alt < 12 && vu('arc-ouvrir')) h.pages.get('arc-ouvrir').appuyer(); }); }
       V.quitterArc(); corps().down = 0;
     }
     const l = [...pire].sort(([a], [b]) => (a < b ? -1 : 1)); console.info(l.map(([k, [t, a]]) => `${k} m : ${t} triangles, ${a} appels`).join('\n'));
@@ -325,5 +327,19 @@ describe('T1293 : posé, il reste là, range sa voile et repart', () => {
     h.garde.clear(); sauter(0, 8); jusqua(() => arc.etape === 'range'); const ici = [moi().x, moi().y];
     expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null).hauteur).toBeCloseTo(arc.note.hauteur, 1);
     corps().down = 2; pas(2); corps().down = 0; rendu(); expect([moi().x, moi().y]).toEqual(ici);
+  });
+  it.each(['pose', 'range'])('la carte ouverte pendant %s : la fiche attend qu’on la ferme, puis reste ses 6 s', etape => {
+    sauter(0, 20); jusqua(() => arc.etape === etape);
+    const carte = (globalThis as any).document.createElement(); carte.classList.add('on'); h.pages.set('carte', carte);
+    jusqua(() => arc.etape === 'non'); pas(600); expect(vu('arc-note'), 'sous la carte').toBe(false);
+    carte.classList.remove('on'); pas(); expect(vu('arc-note'), 'carte fermée').toBe(true);
+    pas(350); expect(vu('arc-note'), 'à 5,8 s').toBe(true); pas(20); expect(vu('arc-note'), 'à 6,2 s').toBe(false); h.pages.delete('carte');
+  });
+  it('emporté ailleurs sous la carte ouverte : la fiche ne vient plus, et la carte du pseudo n’attend pas pour rien', () => {
+    sauter(0, 20); jusqua(() => arc.etape === 'range');
+    const carte = (globalThis as any).document.createElement(); carte.classList.add('on'); h.pages.set('carte', carte);
+    jusqua(() => arc.etape === 'non'); pas(); const avant = envoi.relances;
+    moi().x += 40; pas(); expect(envoi.relances).toBe(avant + 1);
+    h.pages.delete('carte'); pas(10); expect(vu('arc-note')).toBe(false);
   });
 });

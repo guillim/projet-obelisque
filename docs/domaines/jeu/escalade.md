@@ -19,6 +19,7 @@ Getting over or onto obstacles on foot, standing on tops, gestures up there. Dra
 - **Solids on the stage (T532; `SUR_SCENE` in `shared/concert.ts`, added to `STATICS_UP`):** drum kit and riser, keyboard, amp, light bars, front wedges. **Anything new drawn on the deck at body height needs its box** (`scene-solide.test.ts` checks every vertex of `stageGeo`). Not solid: cables, the back strip, hung speakers, flight cases under the deck.
 - **Metal's shape for the drawing (T246; `TOLES`, `tole`, `Forme.pp`):** the rule keeps one flat height on a bonnet or roof, the drawing follows the slope.
 - **Cost:** nearby shapes are built in reused objects (fixed ones stored by 16 m cell).
+- **While the Arc holds the player (T1293):** `escalader()` (`jeu/escalade.ts`) is closed as long as `arcTient()`, otherwise the crossing reads the Arc's height as a roof and arms a way back down.
 
 ## Limits
 

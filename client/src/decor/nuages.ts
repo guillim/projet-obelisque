@@ -72,7 +72,7 @@ const ECLAIRE = '#if defined( STANDARD ) || defined( LAMBERT )';
  *  bordures, la peinture, par `ombreUniquePars`) lit la texture par pixel à la place, ses triangles étant trop grands. */
 export function poserNuages(blocs: Record<string, string> = THREE.ShaderChunk as unknown as Record<string, string>, lib: Record<string, { uniforms: Record<string, unknown> }> = THREE.ShaderLib as never): void {
   const pose = (k: string, avant: string, apres: string) => { if (blocs[k].includes(apres)) return; if (!blocs[k].includes(avant)) throw new Error(`nuages : le bloc ${k} de Three.js a changé`); blocs[k] = blocs[k].replace(avant, apres); };
-  pose('fog_pars_vertex', 'varying vec3 vAir;', `varying vec3 vAir;\n\t${ECLAIRE}\n\t${NUAGE_PARS}\t#endif`);
+  pose('fog_pars_vertex', 'varying vec4 vAir;', `varying vec4 vAir;\n\t${ECLAIRE}\n\t${NUAGE_PARS}\t#endif`);
   pose('fog_vertex', 'vAir.z = 1.0;', `vAir.z = 1.0;\n\t${ECLAIRE}\n\t{ vec3 pN = cameraPosition + mvPosition.xyz * mat3( viewMatrix ); if ( pN.y > 0.005 ) vAir.z = ${nuageEnHaut('pN')}; }\n\t#endif`);
   const lu = 'getDirectionalLightInfo( directionalLight, directLight );';
   pose('lights_fragment_begin', lu, `${lu}
