@@ -13282,4 +13282,4 @@ Réglages principaux et leur effet :
 - **Les noms disparaissaient** : `match-paris.ts` cachait le groupe des dos, ajouté après l'entrée ; il le garde maintenant par son nom (`match-dos`).
 - **Carte** : sur 568 × 320 et 667 × 375, le nom dépassait de 32,02 et 25,04 px ; il cherche d'abord une place dans le cadre de l'écran (`carte-plan.ts`).
 - **Difficulté**, joueur simulé qui trace au doigt, 16 graines, niveau d'office : 8 victoires, 5 nuls, 3 défaites ; 2,1 buts contre 1,4 ; environ 5 tirs et 62 passes ; 265 à 304 s par match ; 0 à 3 traits non compris.
-- **Mesuré dans la sonde** (844 × 390, rendu logiciel) : 14 à 28 appels, 33 898 à 86 084 triangles, 134 à 137 programmes au match contre 133 à 153 à Paris juste avant l'entrée. Aucun temps d'image mesuré, aucun essai sur iPhone.
+- **Mesuré dans la sonde** (844 × 390, rendu logiciel) : 14 à 30 appels, 33 898 à 88 966 triangles, 134 à 137 programmes au match contre 133 à 153 à Paris juste avant l'entrée. Aucun temps d'image mesuré, aucun essai sur iPhone.

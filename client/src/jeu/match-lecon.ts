@@ -44,6 +44,8 @@ function montrer(m: Match, k: number): void {
 /** Après chaque pas, hors plan rapproché. */
 export function pasDeLecon(m: Match, dt: number): void {
   if (vus === 7) return;
+  // but, mi-temps, fin : la leçon laisse la place au mot du match
+  if (m.phase >= PHASE.but) { if (montree >= 0) fermerLecon(); return; }
   let k = 0; while (vus >> k & 1) k++;
   // le tacle n'attend pas les deux autres : Arsenal peut avoir le ballon d'abord ; le tir si l'on est devant la cage
   if (k < 2 && !(vus & 4) && moment(m, 2, montree === 2 ? MARGE : 0)) k = 2; else if (k === 0 && !(vus & 2) && moment(m, 1, montree === 1 ? MARGE : 0)) k = 1;

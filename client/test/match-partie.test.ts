@@ -115,6 +115,11 @@ describe('le match, du doigt à la carte de fin', () => {
       const i = m.balle.porteur = m.actif; m.geste[i] = 0; m.balle.z = 1.2; image(); expect(vus[i]).toEqual([GESTE.capte, 0.5, 0.5]); expect(m.geste[i]).toBe(0);
       m.balle.z = 0.11; image(); expect(vus[i][0]).toBe(0); suivi.mockRestore(); fermerMatch();
     });
+    it('une leçon montrée s\'efface au pas même du but', async () => {
+      memoire.clear(); const m = await jouer(), i = m.actif, l = el('match-lecon').classes;
+      for (let k = 0; k < 60; k++) { m.balle.porteur = i; m.phase = PHASE.jeu; m.balle.x = m.x[i]; m.balle.y = m.y[i]; pas(); } expect(l.has('on')).toBe(true);
+      m.phase = PHASE.but; m.phaseT = 0; m.nButs = 1; m.buts[0] = 9; m.butsCamp[0] = 0; pas(); expect(l.has('on')).toBe(false); fermerMatch();
+    });
     it('le buteur de près : aucun coéquipier entre la caméra et lui, même s\'il accourt derrière', async () => {
       const m = await jouer(); m.phase = PHASE.but; m.phaseT = 1.3; m.nButs = 1; m.buts[0] = 9; m.butsCamp[0] = 0; for (let k = 0; k < 23; k++) if (k !== 9) m.x[k] = m.px[k] = -40;
       m.x[9] = m.px[9] = 30; m.y[9] = m.py[9] = 5; m.h[9] = 0; image(); const c = M.camera.position, recul = () => Math.hypot(c.x - SITE.x - 30, -c.z - SITE.y - 5), loin = recul(); expect(loin).toBeCloseTo(4.4, 1);
