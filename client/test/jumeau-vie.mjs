@@ -13,20 +13,24 @@ export const jumeau = glsl => {
     const genre = d.lames ? 'lames' : d.store < 1.5 ? 'store' : d.bas > 0 ? 'voilage' : d.pans > 1.5 ? 'avant' : d.h.x > 0.5 ? 'rideaux' : 'voilage';
     return { ...d, genre, lampe: genre !== 'avant' && d.g > lampe }; };
 };
-/** Les croisées des murs semés d'un paquet, une par endroit du monde : { p, garde (bas vu dans la bande d'un garde-corps), d : décor }. `a`, `b` : deux passages en désaccord. */
+/** Les croisées des murs semés d'un paquet, une par endroit du monde : { p, garde (bas vu dans la bande d'un garde-corps), d : décor }. `conflits` : deux passages en désaccord ; `bas` : les mêmes, lues en bas de croisée. `mixtes` : triangles à fenêtre dont les trois sommets n'ont pas la même graine. */
 export function croisees(p, lieux, DESSINS, glsl = VIE_GLSL) {
   const tirer = jumeau(glsl), A = ATLAS, l = [], conflits = [], vues = new Map();
-  const rangs = [...Array(A.etages).keys()].map(k => [A.rdc + k * A.etage + 1.4, DESSINS]).concat([[A.lucarnes[0] + 1.2, [[0, 6, 23 / 6]]], [A.balcon + 0.6, DESSINS]]);
+  const rangs = [...Array(A.etages).keys()].map(k => [A.rdc + k * A.etage + 1.4, DESSINS]).concat([[A.lucarnes[0] + 1.2, [[0, 6, 23 / 6]]], [A.balcon + 0.6, DESSINS]]), bas = [], mixtes = [];
+  // le bas des croisées : une pièce basse posée devant la vitre n'atteint pas le rang du dessus
+  for (let k = 0; k < A.etages; k++) rangs.push([A.rdc + k * A.etage + 0.7, DESSINS, true]);
   for (const m of p.mailles) if (lieux.test(m.nom)) for (let t = 0; t < m.idx.length; t += 3) {
     const I = [0, 1, 2].map(k => m.idx[t + k]), s = m.att.aFen.a[4 * I[0] + 2], u = I.map(i => m.att.uv.a[2 * i] * A.l), v = I.map(i => m.att.uv.a[2 * i + 1] * A.h);
     const det = (u[1] - u[0]) * (v[2] - v[0]) - (u[2] - u[0]) * (v[1] - v[0]); if (Math.abs(det) < 1e-6) continue;
-    for (const [V, d] of rangs) if (V > Math.min(...v) && V < Math.max(...v)) for (const [x, n, b] of d) for (let T = Math.floor(Math.min(...u) / A.l); T <= Math.floor(Math.max(...u) / A.l); T++) for (let c = 0; c < n; c++) {
+    for (const [V, d, pied] of rangs) if (V > Math.min(...v) && V < Math.max(...v)) for (const [x, n, b] of d) for (let T = Math.floor(Math.min(...u) / A.l); T <= Math.floor(Math.max(...u) / A.l); T++) for (let c = 0; c < n; c++) {
       const U = T * A.l + x + (c + 0.5) * b, q = ((U - u[0]) * (v[2] - v[0]) - (u[2] - u[0]) * (V - v[0])) / det, r = ((u[1] - u[0]) * (V - v[0]) - (U - u[0]) * (v[1] - v[0])) / det; if (q < -1e-4 || r < -1e-4 || q + r > 1.0001) continue;
       const P = [0, 1, 2].map(k => { const f = i => m.att.position.a[3 * i + k]; return f(I[0]) + q * (f(I[1]) - f(I[0])) + r * (f(I[2]) - f(I[0])); }), garde = V > A.balcon;
       const w = { p: P, garde, graine: s, d: s ? tirer(U / A.l, V / A.h, s) : null }, h = `${garde} ${P.map(Math.round)}`;
+      if (I.some(i => m.att.aFen.a[4 * i + 2] !== s)) mixtes.push(`${m.nom} ${t / 3}`);
+      if (pied) { bas.push(w); continue; }
       let o; for (let k = 0; k < 27 && !o; k++) o = vues.get(`${garde} ${P.map((x, j) => Math.round(x) + Math.floor(k / 3 ** j) % 3 - 1)}`)?.find(f => Math.hypot(...f.p.map((x, j) => x - P[j])) < 0.3);
       if (!o) { (vues.get(h) ?? vues.set(h, []).get(h)).push(w); l.push(w); } else if (o.graine !== s || o.d?.no !== w.d?.no) conflits.push([o, w]);
     }
   }
-  return { l, conflits };
+  return { l, conflits, bas, mixtes };
 }

@@ -654,3 +654,53 @@ print(json.dumps(r))`);
   }, 600000);
 });
 }
+
+// T1390 : les chaînes de restauration rapide, des réglages sur une seule base (docs/lieux/devantures-hd.md, « Les chaînes de restauration rapide »).
+{
+const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, math, contextlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G, chaine_rapide as CH, metier_mcdonard as M, metier_quik as QK\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
+
+describe.skipIf(!python)('T1390 : les chaînes de restauration rapide', () => {
+  it('un « McDonard\'s » reçoit sa chaîne, jamais le comptoir rapide commun', () => {
+    const r = lancer(`print(json.dumps([G.ranger({'boutique': b, 'commerce': c}) for b in ('wa-donard', 'macadams-g') for c in ('grill',)]))`);
+    for (const q of r) expect(JSON.stringify(q)).toContain('mcdonard');
+  });
+  it('une autre chaîne est un jeu de réglages : mêmes pièces de base, ses couleurs, aucun module touché', () => {
+    const r = lancer(`
+H = {}; CH.installer(H, {**M.REGLAGES, 'nom': 'essai', 'couleurs': {**M.REGLAGES['couleurs'], 'c-fond': (120, 30, 30)}, 'menus': M.REGLAGES['menus'][:2]})
+print(json.dumps({'nom': [M.NOM, H['NOM']], 'menus': [sum(n.startswith('menu-') for n in P) for P in (M.PIECES, H['PIECES'])], 'reste': sorted(n for n in set(M.PIECES) ^ set(H['PIECES']))}))`);
+    expect(r.nom).toEqual(['mcdonard', 'essai']); expect(r.menus).toEqual([4, 2]); expect(r.reste).toEqual(['menu-2', 'menu-3']);
+  });
+  it('T1391 : un « Quik » reçoit la sienne, qui ne ressemble pas à l\'autre : murs, chaises, lampe, tabouret et menus à elle', () => {
+    const r = lancer(`
+R, S = M.REGLAGES, QK.REGLAGES; pieces = [{p[0] for p in X.disposer(6.0, (2.4, 3.6))['pieces']} for X in (M, QK)]; zones = [{z[2] for z in X.disposer(6.0, (2.4, 3.6))['salle']['zones']} for X in (M, QK)]
+print(json.dumps({'quik': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b in ('cy-burger', 'vif', 'ita27-rapide')], 'pareils': [k for k in ('cuisine', 'salon', 'bas', 'comptoir', 'tabouret', 'lampe', 'affiche') if R[k] == S[k]], 'chaises': sorted(set(R['chaises']) & set(S['chaises'])),
+    'titres': sorted({m[2] for m in R['menus']} & {m[2] for m in S['menus']} - {'BURGERS', 'BOISSONS'}), 'lampe': [R['lampe'] in pieces[0], 'globe' in pieces[1], R['lampe'] in pieces[1]], 'murs': ['mural' in z for z in zones]}))`);
+    expect(r.quik).toHaveLength(3); for (const q of r.quik) expect(JSON.stringify(q)).toContain('quik');
+    expect(r.pareils).toEqual([]); expect(r.chaises).toEqual([]); expect(r.titres).toEqual([]); expect(r.lampe).toEqual([true, true, false]); expect(r.murs).toEqual([false, true]);
+  });
+  it.each(['M', 'QK'])('de 3,5 à 14 m, porte à gauche, au milieu ou à droite : rien ne sort du mur, rien ne se chevauche, les signes de la chaîne sont là (%s)', M => {
+    const r = lancer(`
+LARGE = {'menu': CH.LM, 'borne': 0.6, 'banquette': CH.MODULE}; fautes = []; n = 0
+class Faux:
+    part = ''; cle = 'essai'; n = 0
+    def dedans(self, *a): return contextlib.nullcontext()
+    def __getattr__(self, k): return self.un
+    def un(self, *a, **o):
+        self.n += 1
+        if self.n > 20000: raise SystemExit('salle sans fin')
+for L10 in range(35, 141, 3):
+    L = L10 / 10
+    for c in (0.9, L / 2, L - 0.9):
+        q = ${M}.disposer(L, (c - 0.6, c + 0.6)); n += 1; ou = '%.1f m, porte à %.1f' % (L, c); noms = [p[0] for p in q['pieces']]
+        fautes += ['%s : %s hors du mur' % (ou, p[0]) for p in q['pieces'] if not 0 <= p[1] <= L]
+        for k, l in LARGE.items():
+            s = sorted(p[1] for p in q['pieces'] if p[0].startswith(k)); fautes += ['%s : %s se chevauchent' % (ou, k) for a, b in zip(s, s[1:]) if b - a < l - 0.005]
+        fautes += ['%s : sans %s' % (ou, k) for k in ('menu-', 'caisse', 'borne-') if not any(x.startswith(k) for x in noms)]
+        fautes += ['%s : %s tournée de %d degrés, elle sortirait orangée' % (ou, p[0], p[4]) for p in q['pieces'] if len(p) > 4 and abs(p[4]) > 45 and p[0] != 'affiche']
+        z = q['salle']['zones']; fautes += ['%s : trou dans le mur du fond' % ou] * (abs(z[0][0]) > 1e-6 or abs(z[-1][1] - L) > 1e-6 or any(abs(a[1] - b[0]) > 1e-6 for a, b in zip(z, z[1:])))
+        A = Faux(); A.L = L; ${M}.salle(A, **q['salle'])
+print(json.dumps({'n': n, 'fautes': fautes}))`);
+    expect(r.fautes).toEqual([]); expect(r.n).toBe(108);
+  }, 110000);
+});
+}

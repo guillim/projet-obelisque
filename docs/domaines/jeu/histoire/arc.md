@@ -6,6 +6,13 @@
 - **Figures moved out of `jeu/arc.md` (T1292, size cap).** Change from the climb camera to the terrace one: 0.18 m a frame at most, 0.54 before the slowing (T1285).
 - **QUITTER removed (T1293, owner on the live version).** "Brought back to the start of the climb" after a jump. Main cause, found by the browser run: the obstacle crossing of `shared/escalade.ts` ran while the Arc held the player. It read the Arc's height as a roof, called `lacher()` and armed a way down to the ground where the climb began; the Arc rewrote the place at each step, so it played once free (18 m in 2 s, stick ignored). Second cause, smaller: `sortie()` left `footYaw` at its terrace value. The first diagnosis (view only) was wrong: 200 simulated jumps did not go through `jeu/pas.ts`. Now `escalader()` is closed and emptied while `arcTient()`.
 
+- **Summit moved (T1294).** Block and dome on the terrace, walkway around it; positions in `shared/arc.ts` changed with it, and the walk to the stand goes round the block.
+- **Terrace eye and card (T1384, review of PR 539).** The eye, 4.2 m behind, could go down to 0.86 m and sat 1.22 m under 1.53 m of stone 8 m east of the centre. First floor: `plancherToit`, widened for a lowered view (`baisse`). The card waiting behind the map showed between the map closing and the teleport's move.
+- **Stair pavilion again (T1385, review of PR 540).** The widening of T1384 was full only at -0.1 rad: near plane in the roof around the rest view (1,763 of 562,192 rest poses, flag included), and the floor jumped 0.63 m in one frame on a quick gesture, 82 m/s on a half-turn against the block. Now the floor ignores the pitch, the 3.4 m target over the hut is gone (a step of 2.5 m in the target when the view was low), and `horsPierre` limits the vertical speed: at most 12 m/s on the gesture itself, 6 m/s on a half-turn, no pose in the stone.
+- **Holes closed (moved out of `jeu/arc.md`, T1283, pack `etoile` v13):** tops of the four pedestals (5.9), of the impost (22.25), of the architrave (34.9), of the cornice (40.75 to 41) and of the crown moulding (49.0), drawn above a camera height of 5.5 m.
+
+- **Shader programs (moved out of `jeu/arc.md`, T1285):** instanced marks and bags because the scenery has its smooth vertex-colour program in instances only; a plain mesh linked three more.
+
 **Task table (moved out of `jeu/arc.md`, T1293, size cap).**
 
 | Task | What | Files |

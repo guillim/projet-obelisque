@@ -161,7 +161,7 @@ describe.each(MOMENTS)('sortir à tout moment : %s', (nom, aller_) => {
     V.quitterArc(); rendu();
   });
 });
-describe('T1384 : sur la terrasse, l’œil reste hors de la pierre', () => {
+describe('T1384, T1385 : sur la terrasse, l’œil reste hors de la pierre', () => {
   const cam = h.monde.camera;
   /** La pierre dessinée (tools/lieux/commun/etoile_sommet.py), en mètres au-dessus de la terrasse : massif, ses trois anneaux, pavillon, présentoir. */
   const PROFIL = [[0, 1.95], [1.75, 1.84], [1.75, 1.79], [3.45, 1.64], [3.45, 1.58], [4.4, 1.48], [5.08, 1.34]];
@@ -180,12 +180,29 @@ describe('T1384 : sur la terrasse, l’œil reste hors de la pierre', () => {
     if (dans(x, y, SAC, SAC.hw, SAC.hh)) z = Math.max(z, SAC.z);
     return z;
   }
+  /** Le pieu et le fanion, minces : des points le long d'eux (à l'est et au nord du centre de leur support, hauteur). Le fanion et le mât du
+   *  présentoir (z 1,5 à 2,7) ; le mât de la manche à air sur le pavillon (2,41 à 9,96 m), que l'œil peut encore traverser (`MAT` de etoile_sommet.py). */
+  const FIN: number[][] = [], MAT: number[][] = [];
+  for (let z = 1.5; z <= 2.7; z += 0.05) FIN.push([SAC.x + SAC.hw - 0.035, SAC.y, z]);
+  for (let i = 0; i <= 15; i++) for (let j = 0; j <= 8; j++) { const u = i / 15; FIN.push([SAC.x + SAC.hw - 0.035 + 0.75 * u, SAC.y, 2.2 + 0.2 * u + (0.48 * (1 - u) * j) / 8]); }
+  for (let z = 2.41; z <= 9.96; z += 0.05) MAT.push([ESCALIER.x, ESCALIER.y - 0.3, z]);
   const coin = cam.position.clone(); let pourquoi = '';
+  /** Un de ces points est entre l'œil et le plan proche, dans le champ : il serait coupé. */
+  function coupe(points: number[][]): boolean {
+    const h = cam.near * Math.tan((cam.fov * Math.PI) / 360), w = h * cam.aspect;
+    for (const q of points) {
+      if (Math.abs(q[0] - cam.position.x) > 1.2 || Math.abs(q[1] + cam.position.z) > 1.2) continue;
+      coin.set(q[0], ARC.haut + q[2], -q[1]).applyMatrix4(cam.matrixWorldInverse);
+      if (-coin.z > -0.05 && -coin.z < cam.near && Math.abs(coin.x) < w && Math.abs(coin.y) < h) { pourquoi = `pieu en ${q.map(v => v.toFixed(2))}, œil ${(cam.position.y - ARC.haut).toFixed(2)}`; return true; }
+    }
+    return false;
+  }
   /** L'œil à 25 cm au moins de la pierre sous lui et autour, et aucun point du plan proche dedans. */
   function touche(): boolean {
     const p = cam.position, z = p.y - ARC.haut;
     for (const dx of [-0.25, 0, 0.25]) for (const dy of [-0.25, 0, 0.25]) if (pierre(p.x + dx, -p.z + dy) > z - 0.25 + 1e-9) { pourquoi = `œil ${z.toFixed(2)} sur ${pierre(p.x + dx, -p.z + dy).toFixed(2)}`; return true; }
     cam.updateMatrixWorld();
+    if (coupe(FIN)) return true;
     for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { coin.set(u, v, -1).unproject(cam); if (pierre(coin.x, -coin.z) > coin.y - ARC.haut) { pourquoi = `coin ${u} ${v} ${(coin.y - ARC.haut).toFixed(2)} sur ${pierre(coin.x, -coin.z).toFixed(2)} œil ${z.toFixed(2)}`; return true; } }
     return false;
   }
@@ -202,18 +219,100 @@ describe('T1384 : sur la terrasse, l’œil reste hors de la pierre', () => {
     monter(); surLeToit(ARC.x + 8, ARC.y); image(0, -0.26, 10);
     expect(Math.abs(cam.position.x - BLOC.x)).toBeLessThan(BLOC.hw); expect(cam.position.y - ARC.haut).toBeGreaterThanOrEqual(2.25); expect(touche()).toBe(false);
   });
-  it('partout où l’on marche, à tout cap et tout tangage ; au repos, la vue d’avant', () => {
-    monter(); let essais = 0; const dedans: string[] = [], repos: string[] = [];
-    for (let x = ARC.x - 10.6; x <= ARC.x + 10.6; x += 0.53) for (let y = ARC.y - 21.9; y <= ARC.y + 21.9; y += 0.73) {
-      if (!surTerrasse(x, y)) continue; surLeToit(x, y);
-      for (let c = 0; c < 16; c++) for (const t of [-0.35, -0.26, -0.15, -0.05, 0]) {
-        image(c * Math.PI / 8, t, 10); essais++; const ou = `${(x - ARC.x).toFixed(1)} ${(y - ARC.y).toFixed(1)} cap ${c} tangage ${t}`;
-        if (touche()) dedans.push(`${ou} : ${pourquoi}`);
-        const avant = dans(cam.position.x, -cam.position.z, ESCALIER, ESCALIER.hw + 0.5, ESCALIER.hh + 0.5) ? 3.4 : 2.3;
-        if (t === 0 && Math.abs(cam.position.y - ARC.haut - avant) > 1e-6) repos.push(ou);
+  const ASPECTS = [844 / 390, 844 / 340];
+  const ecran = (a: number) => { cam.aspect = a; cam.updateProjectionMatrix(); };
+  const ecart = (x: number, y: number, b: { x: number; y: number }, hw: number, hh: number) => Math.hypot(Math.max(0, Math.abs(x - b.x) - hw), Math.max(0, Math.abs(y - b.y) - hh));
+  /** Loin du toit du pavillon et du fanion : là où la vue au repos est celle d'avant. */
+  const loin = () => ecart(cam.position.x, -cam.position.z, { x: ESCALIER.x, y: ESCALIER.y - 0.24 }, 1.18, 1.74) > 2.17 && ecart(cam.position.x, -cam.position.z, { x: SAC.x + 0.94, y: SAC.y }, 0.38, 0) > 2.34;
+  it('les deux poses prouvées au pavillon, au repos : le plan proche passait dans le toit', () => {
+    monter();
+    for (const a of ASPECTS) for (const [x, y, c] of [[ARC.x - 9.6, ARC.y - 13.5, 7], [-2133.7, -15.9, 6]]) { ecran(a); surLeToit(x, y); image(c * Math.PI / 8, 0, 10); expect(touche(), `${x} ${y} ${a.toFixed(2)} ${pourquoi}`).toBe(false); }
+    ecran(ASPECTS[0]);
+  });
+  it('à l’arrêt (pas de 0,53 × 0,73 m, serré à 0,23 m près du pavillon et du sac ; 16 caps, 9 tangages de -0,35 à 0,7, deux écrans) : ni pierre ni fanion ; loin d’eux la vue au repos est celle d’avant', () => {
+    monter(); let essais = 0, mat = 0; const dedans: string[] = [], repos: string[] = [];
+    const essai = (x: number, y: number, tangages: number[]) => {
+      if (!surTerrasse(x, y)) return; surLeToit(x, y);
+      for (let c = 0; c < 16; c++) for (const t of tangages) {
+        image(c * Math.PI / 8, t, 10); essais++; const ou = `${(x - ARC.x).toFixed(2)} ${(y - ARC.y).toFixed(2)} cap ${c} tangage ${t} écran ${cam.aspect.toFixed(2)}`;
+        if (touche()) dedans.push(`${ou} : ${pourquoi}`); if (coupe(MAT)) mat++;
+        if (t !== 0) continue;
+        const z = cam.position.y - ARC.haut;
+        if (loin() ? Math.abs(z - 2.3) > 1e-6 : z < 2.3 - 1e-6 || z > 3.27 + 1e-6) repos.push(`${ou} : ${z.toFixed(2)}`);
+      }
+    };
+    for (const a of ASPECTS) {
+      ecran(a);
+      for (let x = ARC.x - 10.6; x <= ARC.x + 10.6; x += 0.53) for (let y = ARC.y - 21.9; y <= ARC.y + 21.9; y += 0.73) essai(x, y, a === ASPECTS[0] ? [-0.35, -0.15, -0.05, 0, 0.1, 0.7] : [0]);
+      for (const b of [ESCALIER, SAC]) for (let x = b.x - 6; x <= b.x + 6; x += 0.23) for (let y = b.y - 6.5; y <= b.y + 6.5; y += 0.23) {
+        // la couronne d'où l'œil, 4,2 m derrière, tombe au ras d'eux
+        const d = Math.hypot(x - b.x, y - b.y); if (d > 2.5 && d < 6.5) essai(x, y, b === ESCALIER ? [-0.26, -0.06, 0, 0.05, 0.3] : [0]);
       }
     }
-    expect(essais).toBeGreaterThan(100000); expect([dedans.length, dedans.slice(0, 3)]).toEqual([0, []]); expect([repos.length, repos.slice(0, 3)]).toEqual([0, []]);
+    ecran(ASPECTS[0]);
+    expect(essais).toBeGreaterThan(400000); expect([dedans.length, dedans.slice(0, 3)]).toEqual([0, []]); expect([repos.length, repos.slice(0, 3)]).toEqual([0, []]);
+    // le mât de la manche à air reste traversé en quelques poses, toutes vue au-dessus du pavillon : signalé (docs/domaines/jeu/arc.md)
+    expect(mat).toBeLessThan(essais / 100);
+  }, 120000);
+  /** Le plus grand déplacement vertical de l'œil d'une image à l'autre, à `ips` images par seconde, et les images dans la pierre. */
+  function suite(ips: number, gestes: (jouer: (cap: number, tangage: number, images: number) => void) => void): { pas: number; dedans: string[] } {
+    const r = { pas: 0, dedans: [] as string[] }; let mesure = false, avant = 0;
+    gestes((cap, t, images) => {
+      if (!images) { image(cap, t, 10); mesure = true; avant = cam.position.y; return; }
+      for (let i = 0; i < images; i++) { image(cap, t, 1 / ips); if (mesure) r.pas = Math.max(r.pas, Math.abs(cam.position.y - avant)); avant = cam.position.y; if (touche()) r.dedans.push(pourquoi); }
+    });
+    return r;
+  }
+  it.each([30, 60, 120])('à %i images/s, vue baissée puis relevée en deux images près du pavillon : jamais dedans, l’œil glisse', ips => {
+    monter(); let pas = 0; const dedans: string[] = [];
+    for (let x = ARC.x - 10.6; x <= ARC.x; x += 0.9) for (let y = ARC.y - 19; y <= ARC.y - 7; y += 0.9) {
+      if (!surTerrasse(x, y)) continue; surLeToit(x, y);
+      for (let c = 0; c < 16; c++) {
+        const cap = c * Math.PI / 8, r = suite(ips, jouer => { jouer(cap, 0, 0); jouer(cap, -0.175, 1); jouer(cap, -0.35, 1); jouer(cap, -0.35, ips / 2); jouer(cap, -0.175, 1); jouer(cap, 0, 1); jouer(cap, 0, ips); });
+        pas = Math.max(pas, r.pas); dedans.push(...r.dedans);
+      }
+    }
+    expect([dedans.length, dedans.slice(0, 3)]).toEqual([0, []]);
+    // au plus le geste lui-même (13 m/s au départ)
+    expect(pas * ips).toBeLessThan(13.5);
+  }, 60000);
+  /** Pire pas de l'œil d'une image à l'autre, à plat (`h`) et en hauteur (`v`), sur les images jouées après la pose de départ. */
+  function pire(ips: number, depart: () => void, images: number, jouer: (i: number) => [number, number], r: { h: number; v: number; dedans: string[] }): void {
+    depart(); const avant = cam.position.clone();
+    for (let i = 1; i <= images; i++) {
+      const [cap, t] = jouer(i); image(cap, t, 1 / ips);
+      r.h = Math.max(r.h, Math.hypot(cam.position.x - avant.x, cam.position.z - avant.z)); r.v = Math.max(r.v, Math.abs(cam.position.y - avant.y)); avant.copy(cam.position);
+      if (touche()) r.dedans.push(pourquoi);
+    }
+  }
+  // T1386 : à plat, jamais plus que le pas de la rotation (4,2 m derrière lui) ; en hauteur, la pente du plancher traversé : celle du toit au repos,
+  // celle du massif vue baissée (mesuré avant T1385 au repos à 30 images/s : 0,29 m à 2 et 3 rad/s, 0,55 à 6 ; baissée : 0,47, 0,49, 0,87)
+  it.each([30, 60, 120])('à %i images/s, en tournant sur place (2, 3 et 6 rad/s, vue à plat et baissée) : ni saut à plat ni pierre', ips => {
+    monter();
+    for (const w of [2, 3, 6]) for (const t of [0, -0.35]) {
+      const r = { h: 0, v: 0, dedans: [] as string[] };
+      for (let x = ARC.x - 10.5; x <= ARC.x + 10.6; x += 1.05) for (let y = ARC.y - 21.8; y <= ARC.y + 21.9; y += 1.15) {
+        if (!surTerrasse(x, y)) continue; surLeToit(x, y);
+        pire(ips, () => image(0, t, 10), Math.ceil((2.4 * Math.PI / w) * ips), i => [(i * w) / ips, t], r);
+      }
+      const nominal = (4.2 * Math.cos(t) * w) / ips, ou = `${w} rad/s, tangage ${t}`;
+      expect([r.dedans.length, r.dedans.slice(0, 3)], ou).toEqual([0, []]);
+      expect(r.h, ou).toBeLessThan(nominal); expect(r.v, ou).toBeLessThan((t ? 1.3 : 0.7) * nominal);
+    }
+  }, 120000);
+  // T1386 : bornes d'avant T1385, mesurées ici (à plat 2,05 / 1,10 / 0,57 m ; en hauteur 2,06 / 1,39 / 0,73 m à 30, 60, 120 images/s). La borne
+  // « 6 m/s à la montée » de T1385 ne tenait qu'en retenant l'œil à plat, d'où des sauts de 5,7 m.
+  it.each([[30, 2.1, 1.35], [60, 1.15, 1.15], [120, 0.6, 0.6]])('à %i images/s, collé au massif ou au pavillon, vue basse, demi-tour d’un coup : jamais dedans, pas au plus %f m à plat et %f m en hauteur', (ips, plat, haut) => {
+    monter(); const r = { h: 0, v: 0, dedans: [] as string[] };
+    for (const b of [BLOC, ESCALIER]) for (let k = 0; k < 24; k++) {
+      const a = k * Math.PI / 12, x = b.x + Math.max(-b.hw - 0.3, Math.min(b.hw + 0.3, 20 * Math.cos(a))), y = b.y + Math.max(-b.hh - 0.3, Math.min(b.hh + 0.3, 20 * Math.sin(a)));
+      if (!surTerrasse(x, y)) continue; surLeToit(x, y);
+      for (let c = 0; c < 16; c++) {
+        const cap = c * Math.PI / 8;
+        pire(ips, () => image(cap, -0.35, 10), 2 * ips, i => [cap + (i <= ips ? Math.PI : Math.PI / 2), -0.35], r);
+      }
+    }
+    expect([r.dedans.length, r.dedans.slice(0, 3)]).toEqual([0, []]); expect(r.h).toBeLessThan(plat); expect(r.v).toBeLessThan(haut);
   }, 60000);
   it('en marchant et en tournant, vue basse : jamais dedans, et l’œil ne monte pas plus vite qu’il n’avance', () => {
     monter(); surLeToit(ARC.x + 9, ARC.y - 18); for (let i = 0; i < 240; i++) image(Math.PI / 2, -0.35, 1 / 60);
@@ -229,9 +328,50 @@ describe('T1384 : sur la terrasse, l’œil reste hors de la pierre', () => {
       pires.push(pire);
     }
     expect(dedans).toBe(0); expect(haut - bas).toBeGreaterThan(1);
-    // à l'est, le massif seul : rien de plus que la pente ; à l'ouest, le pavillon garde sa montée d'avant (le but passe à 3,4 m, adouci)
-    expect(pires[0]).toBeLessThan(1e-6); expect(pires[1]).toBeLessThan(0.16);
+    // à l'est le massif, à l'ouest le massif et le pavillon : rien de plus que la pente
+    expect(pires[0]).toBeLessThan(1e-6); expect(pires[1]).toBeLessThan(1e-6);
   });
+});
+describe('T1387 : les planchers de la terrasse ne jouent que là-haut', () => {
+  const cam = h.monde.camera;
+  /** Une image du jeu : le pas puis le dessin. */
+  const image = (i: number) => { V.pasVueArc(); V.poserArc({} as never, 1); V.imageArc(i / 60, 1 / 60); };
+  /** La caméra ordinaire en (`x`, `y`) qui regarde le joueur, puis ESCALADER : pire pas de l'œil à plat et en hauteur, plus haut atteint. */
+  function depart(jx: number, jy: number, cap: number, cx: number, cy: number): { h: number; v: number; haut: number } | null {
+    // le retour à la caméra ordinaire dure 0,45 s : il doit être fini avant de la reposer
+    if (arc.etape !== 'non') V.quitterArc(); for (let i = 0; i < 40; i++) image(i);
+    Object.assign(moi(), { x: jx, y: jy, h: cap, vx: 0, vy: 0 });
+    const poser = () => { cam.position.set(cx, 1.92, -cy); cam.lookAt(jx, 1.07, -jy); cam.updateMatrixWorld(); };
+    poser(); image(0); poser(); image(1);
+    if (!V.usageEscalader.pret()) return null;
+    V.usageEscalader.prend(); const r = { h: 0, v: 0, haut: 0 }, avant = cam.position.set(cx, 1.92, -cy).clone();
+    for (let i = 0; i < 30; i++) {
+      image(i + 2); r.h = Math.max(r.h, Math.hypot(cam.position.x - avant.x, cam.position.z - avant.z)); r.v = Math.max(r.v, Math.abs(cam.position.y - avant.y)); r.haut = Math.max(r.haut, cam.position.y); avant.copy(cam.position);
+    }
+    return r;
+  }
+  it('le cas prouvé : à la bouche ouest de la grande arche, caméra sous la voûte, l’œil reste au sol', () => {
+    const r = depart(ARC.x - 11.4, ARC.y - 7, 0, ARC.x - 8.8, ARC.y - 6.7)!;
+    expect(arc.etape).toBe('grimpe'); expect(r.haut).toBeLessThan(2.5); expect(r.v).toBeLessThan(0.1);
+  });
+  it('de tous les départs (8 voies, arches comprises), caméra devant, derrière et de côté à 1,2, 2,6 et 3 m : aucun bond de l’œil', () => {
+    const pire = { h: 0, v: 0, haut: 0 }; let departs = 0, ou = '';
+    for (const v of VOIES) {
+      const f = FACES[v.face], face = Math.atan2(-f.ny, -f.nx), n = Math.ceil((2 * (v.large + 0.4)) / 0.9);
+      for (let i = 0; i <= n; i++) for (const d of [0.3, 1.3, 2.4, 3.9]) {
+        const s = v.s0 - v.large - 0.4 + (2 * (v.large + 0.4) * i) / n, x = ARC.x + f.nx * (f.fond + d) + f.tx * s, y = ARC.y + f.ny * (f.fond + d) + f.ty * s;
+        for (const biais of [-0.95, 0, 0.95]) for (const recul of [1.2, 2.6, 3]) for (let q = 0; q < 4; q++) {
+          const cap = face + biais, a = cap + q * Math.PI / 2, r = depart(x, y, cap, x + Math.cos(a) * recul, y + Math.sin(a) * recul);
+          if (!r) continue;
+          departs++; if (r.v > pire.v) ou = `voie ${VOIES.indexOf(v)}, s ${s.toFixed(1)}, d ${d}, cap ${biais}, caméra ${recul} m côté ${q}`;
+          pire.h = Math.max(pire.h, r.h); pire.v = Math.max(pire.v, r.v); pire.haut = Math.max(pire.haut, r.haut);
+        }
+      }
+    }
+    expect(departs).toBeGreaterThan(5000);
+    // mesuré ici sans plancher : 0,058 m en hauteur, 0,53 m à plat, 1,86 m au plus haut ; avec la zone du toit ou du fanion : 49 m
+    expect(pire.v, ou).toBeLessThan(0.1); expect(pire.h, ou).toBeLessThan(0.6); expect(pire.haut, ou).toBeLessThan(2);
+  }, 170000);
 });
 describe('T1292 : une seule reprise au bord par montée', () => {
   const cacher = () => { const d = (globalThis as any).document; for (const v of [true, false]) { d.hidden = v; h.ecoute.visibilitychange.forEach(f => f()); } };

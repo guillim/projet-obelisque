@@ -57,9 +57,9 @@ def relever(nom):
     with jour_du_lieu(fiches.fiches()[nom]['paquet'].get('style', {})): return _relever(nom)
 def _relever(nom):
     import boutiques
-    f = fiches.fiches()[nom]; style = f['paquet'].get('style', {}); vues = {}; origine = boutiques.Devanture.boutique; faire = constructeur(nom, f); siennes = {tuple(q) for q in style.get('commerces', []) if len(q) == 4}
+    f = fiches.fiches()[nom]; style = f['paquet'].get('style', {}); vues = {}; origine = boutiques.Devanture.boutique; faire = constructeur(nom, f); ailleurs = {tuple(q) for n, g in fiches.fiches().items() if n != nom for q in g['paquet'].get('style', {}).get('commerces', []) if len(q) == 4} - {tuple(q) for q in style.get('commerces', []) if len(q) == 4}
     def boutique(self, s0, s1, H, cle, pierre):
-        if (l := getattr(self.R, 'liste', None)) and not {*map(tuple, l)} <= siennes: return origine(self, s0, s1, H, cle, pierre)      # `royale` et `madeleine` se bâtissent d'un seul tenant : à chacune les siennes
+        if {*map(tuple, getattr(self.R, 'liste', None) or [])} & ailleurs: return origine(self, s0, s1, H, cle, pierre)      # `royale` et `madeleine` se bâtissent d'un seul tenant : à chacune les siennes. Celles que le constructeur ajoute lui-même à la fiche (`clichy`, T1391) sont bien à lui
         b = boutiques.BOUTIQUES[cle]; glace = getattr(self.R, 'glace', 3.1); zh, hf, zf, av, lp, i0, i1, p0, vides = boutiques.partage(b, s0, s1, H, glace); a, c = (np.array(self.q(s, 0, 0)[:2]) for s in (s0, s1)); t = (c - a) / np.linalg.norm(c - a); n = np.array([t[1], -t[0]])
         lum = {}; verser = self.E._verser; m = np.array([*((a + c) / 2 + n * 0.05), 1.4])
         for d, v in (('n', (*n, 0)), ('g', (*-t, 0)), ('d', (*t, 0)), ('h', (0, 0, 1)), ('b', (0, 0, -1))):
@@ -304,6 +304,22 @@ def percer(A, reste, salles, entieres=()):
         if v: plans = lambda q: np.stack([q[..., 2] - v[0]['zh'], v[0]['piles'][0] - q[..., 0], q[..., 0] - v[0]['piles'][1], q[..., 1] - 0.14, -0.07 - q[..., 1]], -1)
         A, dedans, dehors_ = PP.tailler(A, [f for f, v in zip(reste, vus) if v], lambda P: au_mur(P[:, :3], r), plans, 0.04 if v else 0.3); reste = [f for f, v in zip(reste, vus) if not v] + dehors_; pris.setdefault(cle, []).extend(dedans)
     return A, reste, {k: f for k, f in pris.items() if f}
+PETITE = 5.0      # m : une pièce de la fin des indices (`haut.fin`) n'a pas de côté plus long
+def menues(A, pris):
+    """T1390 : un pan cédé se range à la fin des indices, derrière la borne de hauteur : ses triangles {clé: [trois sommets]} coupés au milieu du plus long côté, jusqu'à `PETITE`, comme toute pièce de cette fin.
+    En jeu le mur cédé reste dessiné de haut : autour d'un monument, le moteur met les bouts coupés dans un maillage à eux, sans borne (`boutsAPart`)."""
+    A, milieux, r = {k: list(v) for k, v in A.items()}, {}, {}
+    for cle, l in pris.items():
+        l, r[cle] = [list(map(int, t)) for t in l], []
+        while l:
+            t = l.pop(); d = [float(np.linalg.norm(A['position'][t[k]][:3] - A['position'][t[k - 2]][:3])) for k in range(3)]; k = int(np.argmax(d))
+            if d[k] <= PETITE: r[cle].append(t); continue
+            a, b, c = t[k], t[k - 2], t[k - 1]; q = (min(a, b), max(a, b))
+            if q not in milieux:
+                milieux[q] = len(A['position'])
+                for v in A.values(): v.append((v[a] + v[b]) / 2)
+            l += [[a, milieux[q], c], [milieux[q], b, c]]
+    return {k: np.array(v, np.float32) for k, v in A.items()}, r
 def ouvrir_maille(m, b, salles, entieres=()):
     """`percer` sur un maillage entier : range ce qui est dedans sous la clé de sa salle ; un bout déjà rangé le reste, sauf une face rangée entière qui traverse aussi la salle d'une autre rue (T1300). Rend (attributs, indices), ou None si rien ne traverse."""
     A, I = tableaux(m, b); tete, l = bouts(m, I); reprises = []
@@ -313,9 +329,13 @@ def ouvrir_maille(m, b, salles, entieres=()):
             for autre, *s in salles:
                 if autre != q[0]: deux |= traversent(A, q[1], *s)
             if deux.any(): reprises += q[1][deux].tolist(); q[1] = q[1][~deux]
-    l = [q for q in l if len(q[1])]; A, reste, pris = percer(A, [*map(list, tete), *reprises], salles, entieres)
+    fin = (m.get('haut') or {}).get('fin'); k = fin[0] // 3 if fin else len(tete)      # T1390 : au-delà de la borne, rien n'est dessiné de haut ; chaque morceau reste du côté de la face dont il vient
+    l = [q for q in l if len(q[1])]; A, reste, pris = percer(A, [*map(list, tete[:k]), *reprises], salles, entieres); A, petites, autres = percer(A, [*map(list, tete[k:])], salles, entieres)
+    for cle, f in autres.items(): pris.setdefault(cle, []).extend(f)
     if not pris: return None
     eventail = lambda l: np.array([(f[0], a, c) for f in l for a, c in zip(f[1:], f[2:])], int).reshape(-1, 3)
+    if fin: fin[0] = 3 * len(eventail(reste)); A, pris = menues(A, {c: eventail(f) for c, f in pris.items()})
+    reste = reste + petites
     for cle, f in pris.items():
         ici = next((q for q in l if q[0] == cle), None)
         if ici: ici[1] = np.concatenate([ici[1], eventail(f)])
