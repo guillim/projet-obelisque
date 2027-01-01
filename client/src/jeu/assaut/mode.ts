@@ -12,6 +12,7 @@ import { prechauffer } from '../../prechauffe';
 import { bloc, t } from '../langue';
 import { DT, PR_MAX, PR_MIN, pixelRatio, renderer, resize } from '../monde';
 import { creerActeurs, creerDecor, creerSons, type Acteurs, type Decor, type Sons } from './branchements';
+import { picto } from './pictos';
 import { creerManettes, type Manettes, type Suites, type Touche } from './commandes';
 import { bouton, creerEcrans, type Ecrans } from './ecrans';
 import { carteDeFin } from './fin';
@@ -57,18 +58,26 @@ function avis(texte: string): void {
 }
 
 function boutonsDeJeu(dans: HTMLElement): Record<Touche, HTMLButtonElement> {
-  const textes: Record<Touche, string> = { feu: t('asFeu'), feug: t('asFeu'), viser: t('asViser'), saut: t('asSaut'), bas: t('asBas'), recharger: t('asRecharger'), utiliser: '', arme: '⇄', explosive: t('asExplosive'), fumigene: t('asFumigene'), aveuglante: t('asAveuglante') };
+  const noms: Record<Touche, string> = { feu: t('asFeu'), feug: t('asFeu'), viser: t('asViser'), saut: t('asSaut'), bas: t('asBas'), recharger: t('asRecharger'), utiliser: '', arme: t('asChanger'), explosive: t('asExplosive'), fumigene: t('asFumigene'), aveuglante: t('asAveuglante') };
   const out = {} as Record<Touche, HTMLButtonElement>;
-  for (const k of Object.keys(textes) as Touche[]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.b = k; b.textContent = textes[k]; dans.append(b); out[k] = b; }
+  for (const k of Object.keys(noms) as Touche[]) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.b = k;
+    // « utiliser » garde son mot, qui change avec le geste ; les autres montrent leur pictogramme
+    if (k !== 'utiliser') { b.innerHTML = picto(k === 'feug' ? 'feu' : k); b.setAttribute('aria-label', noms[k]); }
+    dans.append(b); out[k] = b;
+  }
   return out;
 }
 
 async function preparer(n: number): Promise<void> {
   style();
-  const [decor, acteurs] = await Promise.all([creerDecor(renderer), creerActeurs(renderer)]);
-  if (n !== numero) { decor.liberer(); acteurs.liberer(); return; }
+  const decor = await creerDecor(renderer);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(CHAMP, innerWidth / innerHeight, 0.05, 400);
-  decor.installer(scene); camera.add(acteurs.enMain); scene.add(decor.groupe, acteurs.groupe, camera);
+  // le brouillard du décor posé avant les acteurs : sans quoi leurs programmes se recompilent en pleine partie
+  decor.installer(scene);
+  const acteurs = await creerActeurs(renderer);
+  if (n !== numero) { decor.liberer(); acteurs.liberer(); return; }
+  camera.add(acteurs.enMain); scene.add(decor.groupe, acteurs.groupe, camera);
   const reglages = chargerReglages(), source = partieLocale(reglages.niveau, Date.now() | 0);
   const racine = document.createElement('div'); racine.id = 'assaut'; racine.innerHTML = HUD; document.body.append(racine);
   const tact = racine.querySelector<HTMLElement>('#as-tact')!, boutonsE = racine.querySelector<HTMLElement>('#as-boutons')!;
@@ -90,6 +99,8 @@ async function preparer(n: number): Promise<void> {
       if (q.ecrans.ouvert === 'achats') q.ecrans.ouvrir(null);
       else if (q.joue && q.source.etat.phase === 'achat' && moi().vivant && q.ecrans.ouvert === null) { q.ecrans.ouvrir('achats'); q.manettes.lacher(); document.exitPointerLock?.(); }
     },
+    // Échap : ferme le panneau ouvert, sinon met en pause
+    echap: () => { const q = session!; if (q.ecrans.ouvert === 'achats' || q.ecrans.ouvert === 'scores') q.ecrans.ouvrir(null); else suites.pause(); },
     tableau: on => { const q = session!; if (on && q.joue && q.ecrans.ouvert === null) q.ecrans.ouvrir('scores'); else if (!on && q.ecrans.ouvert === 'scores') q.ecrans.ouvrir(null); },
     toucher: () => { unlockAudio(); const q = session!; if (q.joue && !moi().vivant) q.vue.suivant(); },
   };
@@ -137,7 +148,7 @@ function commencer(ligne: SourceEnLigne | null = null): void {
   q.carte?.fermer(); q.carte = null;
   q.source = ligne ?? partieLocale(q.reglages.niveau, Date.now() | 0);
   q.joue = true; q.acc = 0; q.finDans = 0;
-  q.hud.vider(); q.acteurs.vider(); q.manettes.lacher(); q.ecrans.ouvrir(null);
+  q.hud.vider(); q.manettes.lacher(); q.ecrans.ouvrir(null);
   q.vue.noter(q.source.etat.soldats[q.source.moi], true);
   nouvelleManche(q);
   q.hud.evenement({ type: 'debutManche', manche: q.source.etat.manche }, q.source.etat, q.source.moi, q.manettes.regard.yaw);
@@ -161,6 +172,8 @@ function nouvelleManche(q: Session): void {
   r.yaw = s.yaw; r.pitch = 0; r.viser = false;
   q.vue.noter(s, true);
   q.ecrans.nouvelleManche();
+  // les morts et les armes au sol de la manche passée s'en vont
+  q.acteurs.vider();
   if (q.source.etat.phase === 'achat' && q.ecrans.ouvert !== 'pause') { q.ecrans.ouvrir(null); q.ecrans.ouvrir('achats'); q.manettes.lacher(); document.exitPointerLock?.(); }
 }
 

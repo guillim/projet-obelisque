@@ -1,6 +1,7 @@
 // La partie jouée sur le serveur (T1436), vue par le téléphone : il déplace son soldat tout de suite (mêmes collisions), montre ses
 // propres coups sans attendre, dessine les autres environ 120 ms en retard et prend du serveur tout le reste (dégâts, morts, argent,
 // manches). Messages : shared/assaut/enligne.ts.
+import * as det from '@shared/maths';
 import { net, sendAs } from '../../net';
 import { ARMES } from '@shared/assaut/armes';
 import { manier } from '@shared/assaut/armement';
@@ -144,7 +145,7 @@ export function partieEnLigne(bienvenue: Record<string, unknown>): SourceEnLigne
     if (etat.phase === 'achat') return;
     for (const a of etat.soldats) {
       if (a === q || !a.vivant || Math.abs(a.z - q.z) > 1.3) continue;
-      const dx = q.x - a.x, dy = q.y - a.y, d = Math.hypot(dx, dy);
+      const dx = q.x - a.x, dy = q.y - a.y, d = det.hypot(dx, dy);
       if (d >= 0.7 || d < 1e-3) continue;
       const k = Math.min(0.04, (0.7 - d) / 2) / d, ex = (dx - dy * 0.6) * k, ey = (dy + dx * 0.6) * k;
       if (!chevauche(monde, q.x + ex, q.y + ey, q.z, q.hauteur)) { q.x += ex; q.y += ey; }

@@ -5,6 +5,7 @@ import { bloc, t, type Cle } from '../langue';
 import { conseil, possede } from './conseil';
 import { ecrire } from './hud';
 import { heure, nomObjet, nomSoldat } from './noms';
+import { picto } from './pictos';
 import type { Reglages } from './reglages';
 
 export type Panneau = 'avant' | 'achats' | 'pause' | 'scores' | null;
@@ -25,7 +26,8 @@ export interface Ecrans {
 }
 
 const NIVEAUX: readonly [Niveau, Cle][] = [['facile', 'asFacile'], ['normal', 'asNormal'], ['difficile', 'asDifficile']];
-const ARTICLES: readonly ArticleId[] = ['pistolet', 'pistolet_lourd', 'pm', 'pompe', 'assaut', 'carabine', 'precision', 'explosive', 'fumigene', 'aveuglante', 'armure', 'casque', 'kit'];
+const RAYONS: readonly [Cle, readonly ArticleId[]][] = [['asRayonPistolets', ['pistolet', 'pistolet_lourd']], ['asRayonLongues', ['pm', 'pompe', 'assaut', 'carabine', 'precision']],
+  ['asRayonGrenades', ['explosive', 'fumigene', 'aveuglante']], ['asRayonMateriel', ['armure', 'casque', 'kit']]];
 
 function el<K extends keyof HTMLElementTagNameMap>(nom: K, dans: HTMLElement, texte = '', classe = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(nom); if (texte) e.textContent = texte; if (classe) e.className = classe; dans.append(e); return e;
@@ -41,9 +43,10 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
   fond.hidden = true;
   // la page annule les glissés (input.ts) : un panneau trop haut doit pouvoir défiler
   p.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
-  fond.addEventListener('pointerdown', e => e.stopPropagation());
+  // un toucher hors du panneau des achats le referme
+  fond.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === fond && ouvert === 'achats') ordres.fermer(); });
   let ouvert: Panneau = null;
-  let tuiles: { a: ArticleId; b: HTMLButtonElement }[] = [], argent: HTMLElement | null = null, temps: HTMLElement | null = null, rachat: HTMLButtonElement | null = null, conseille: HTMLButtonElement | null = null;
+  let tuiles: { a: ArticleId; b: HTMLButtonElement; note: HTMLElement }[] = [], argent: HTMLElement | null = null, temps: HTMLElement | null = null, rachat: HTMLButtonElement | null = null, conseille: HTMLButtonElement | null = null;
   let seul: HTMLButtonElement | null = null, enLigne: HTMLButtonElement | null = null;
   let achetes: ArticleId[] = [], dernier: ArticleId[] = [], etatVu: EtatPartie | null = null, moiVu = 0, cleScores = '';
 
@@ -63,15 +66,21 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
     const ligne = rang(''); temps = el('b', ligne); argent = el('b', ligne);
     tete.style.marginBottom = '0';
     const grille = el('div', p, '', 'as-articles');
-    for (const a of ARTICLES) {
-      if ((a === 'kit' && s.camp !== 'defense') || (a === 'assaut' && s.camp !== 'attaque') || (a === 'carabine' && s.camp !== 'defense')) continue;
-      const b = bouton(grille, nomObjet(a), () => acheter(a));
-      el('small', b, `${prixArticle(a)} $`);
-      tuiles.push({ a, b });
+    for (const [titre, articles] of RAYONS) {
+      const colonne = el('div', grille);
+      el('p', colonne, t(titre));
+      for (const a of articles) {
+        if ((a === 'kit' && s.camp !== 'defense') || (a === 'assaut' && s.camp !== 'attaque') || (a === 'carabine' && s.camp !== 'defense')) continue;
+        const b = bouton(colonne, '', () => acheter(a));
+        b.innerHTML = picto(a);
+        const texte = el('span', b);
+        el('b', texte, nomObjet(a));
+        tuiles.push({ a, b, note: el('small', texte, `${prixArticle(a)} €`) });
+      }
     }
     const bas = rang('');
     rachat = bouton(bas, t('asRacheter'), () => { for (const a of dernier) acheter(a); });
-    conseille = bouton(bas, t('asConseille'), () => { for (const a of conseil(etatVu!.soldats[moiVu])) acheter(a); }, 'principal');
+    conseille = bouton(bas, t('asConseille'), () => { for (const a of conseil(etatVu!.soldats[moiVu])) acheter(a); ordres.fermer(); }, 'principal');
     bouton(bas, t('asFermer'), () => ordres.fermer());
   }
 
@@ -99,7 +108,7 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
     const camp = etat.soldats[moi].equipe;
     el('h2', p, `${t('asScores')} · ${bloc(`${etat.score[camp]} – ${etat.score[1 - camp]}`)}`);
     const table = el('table', p), tete = el('tr', table);
-    for (const x of ['', t('asTues'), t('asMorts'), '$']) el('th', tete, x);
+    for (const x of ['', t('asTues'), t('asMorts'), '€']) el('th', tete, x);
     for (const e of [camp, 1 - camp]) for (const s of etat.soldats.filter(o => o.equipe === e).sort((a, b) => b.tues - a.tues)) {
       const tr = el('tr', table, '', s.id === moi ? 'moi' : s.vivant ? '' : 'mort');
       for (const x of [nomSoldat(s.id, moi), s.tues, s.morts, s.equipe === camp ? s.argent : '']) el('td', tr, String(x));
@@ -137,8 +146,13 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
       if (ouvert === 'scores') scores(etat, moi);
       if (ouvert !== 'achats' || !argent || !temps) return;
       const s = etat.soldats[moi];
-      ecrire(argent, `${s.argent} $`); ecrire(temps, heure(etat.restant));
-      for (const { a, b } of tuiles) { const a_ = possede(s, a); b.disabled = a_ || prixArticle(a) > s.argent; b.classList.toggle('choisi', a_); }
+      ecrire(argent, `${s.argent} €`); ecrire(temps, heure(etat.restant));
+      for (const { a, b, note } of tuiles) {
+        const eu = possede(s, a), cher = !eu && prixArticle(a) > s.argent;
+        b.disabled = eu || cher; b.classList.toggle('choisi', eu);
+        // pourquoi la tuile est éteinte
+        ecrire(note, eu ? t('asDeja') : cher ? `${prixArticle(a)} € · ${t('asCher')}` : `${prixArticle(a)} €`);
+      }
       rachat!.disabled = !dernier.some(a => !possede(s, a) && prixArticle(a) <= s.argent);
       conseille!.disabled = conseil(s).length === 0;
     },

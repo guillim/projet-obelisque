@@ -7,7 +7,7 @@ import type { Reglages } from './reglages';
 export type Touche = 'feu' | 'feug' | 'viser' | 'saut' | 'bas' | 'recharger' | 'utiliser' | 'arme' | 'explosive' | 'fumigene' | 'aveuglante';
 export interface Regard { yaw: number; pitch: number; viser: boolean; lunette: boolean }
 /** Ce que le mode fait des appuis qui ne sont pas des commandes. */
-export interface Suites { pause(): void; boutique(): void; tableau(on: boolean): void; arme(): ObjetId | null; cran(c: number): ObjetId | null; grenade(): GrenadeId | null; toucher(): void }
+export interface Suites { pause(): void; echap(): void; boutique(): void; tableau(on: boolean): void; arme(): ObjetId | null; cran(c: number): ObjetId | null; grenade(): GrenadeId | null; toucher(): void }
 
 export interface Manettes {
   readonly regard: Regard;
@@ -115,7 +115,7 @@ export function creerManettes(r: () => Reglages, suites: Suites): Manettes {
       case 'Digit1': case 'Digit2': case 'Digit3': arme = suites.cran(+e.code.slice(5) - 1); break;
       case 'Digit4': lancer = suites.grenade(); break;
       case 'Tab': suites.tableau(true); break;
-      case 'Escape': suites.pause(); break;
+      case 'Escape': suites.echap(); break;
     }
   }
   function releve(e: KeyboardEvent): void {

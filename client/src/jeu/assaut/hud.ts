@@ -5,6 +5,7 @@ import type { EtatPartie, Evenement, Soldat } from '@shared/assaut/types';
 import * as det from '@shared/maths';
 import { bloc, t } from '../langue';
 import { heure, nomObjet, nomSoldat } from './noms';
+import { picto } from './pictos';
 import { creerRadar } from './radar';
 import { tour } from './visee';
 
@@ -65,7 +66,7 @@ export function creerHud(racine: HTMLElement): Hud {
         }
       } else if (e.type === 'mort') {
         const l = document.createElement('div'), em = document.createElement('em');
-        em.textContent = `${e.cause === 'charge' ? '' : nomObjet(e.cause)}${e.tete ? ' ◎' : ''}`;
+        em.innerHTML = picto(e.cause) + (e.tete ? picto('tete') : ''); em.title = nomObjet(e.cause);
         l.append(e.tueur === null || e.tueur === e.victime ? '' : nomSoldat(e.tueur, moi), em, nomSoldat(e.victime, moi));
         fil.append(l); lignes.push({ el: l, t: 5 });
         if (lignes.length > 4) lignes.shift()!.el.remove();
@@ -85,7 +86,7 @@ export function creerHud(racine: HTMLElement): Hud {
       const v = suivi >= 0 && !s.vivant ? etat.soldats[suivi] : s;
       ecrire(pv, `✚ ${bloc(String(Math.max(0, Math.ceil(v.pv))))}`);
       ecrire(armure, v.armure > 0 ? `${t(v.casque ? 'asCasque' : 'asArmure')} ${Math.ceil(v.armure)}` : '—');
-      ecrire(argent, `${s.argent} $`);
+      ecrire(argent, `${s.argent} €`);
       const m = v.enMain === v.principale?.id ? v.principale : v.enMain === v.secondaire?.id ? v.secondaire : null;
       ecrire(balles, m ? `${m.chargeur} / ${m.reserve}` : v.enMain in ARMES ? '—' : String(v.grenades[v.enMain as keyof typeof v.grenades]));
       ecrire(arme, v.recharge > 0 ? `${nomObjet(v.enMain)} …` : nomObjet(v.enMain));
