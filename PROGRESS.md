@@ -13227,3 +13227,29 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Comptes, 23 corps à la caméra du match** : 26 221 triangles de corps, tous au niveau le plus léger, et 2 112 de dos.
 - **Allures** (`match/allures.ts`) : une ligne par joueur ; tailles, teints et coupes viennent de la culture générale, **non vérifiés** sur une source.
 - **Limites** : deux visages pour 23 personnes ; col et fines côtes du polo visibles à moins de 4 m ; bord de manche un peu cranté de près ; yeux encore clairs sur les teints foncés en gros plan (moins de 2 m). Ni temps d'image, ni iPhone, ni `regression` : non vérifiés.
+## T1396 : le match PSG – Arsenal, simulation : règles, ballon, joueurs, traits (1er janv. 2027)
+
+- **Fichiers** : `shared/match.ts` (entrées du contrat), `match-balle.ts` (ballon, cages), `match-trait.ts` (lecture et coups), `match-ia.ts` (joueurs), `match-regles.ts` (règle, contacts), `match-effectif.ts` (données). `match-types.ts` est la section 6 de l'architecture, mot pour mot.
+- **200 matchs du joueur simulé** (`match-banc.ts`, graines 1 à 200, niveau 0,5) : 2,04 buts PSG, 1,57 Arsenal (3,6 en tout) ; 90 victoires, 53 nuls, 57 défaites (45 / 26,5 / 28,5 %). Tirs 5,9 / 4,6, cadrés 4,5 / 3,6, passes réussies 84 / 83 %. 1,0 corner, 0,3 touche, 0,45 renvoi par match. Durée réelle moyenne 4 min 53. Sur 100 matchs : niveau 0, 81 % de victoires (2,86 à 1,17) ; niveau 1, 2 % (0,71 à 3,48).
+- **Ce joueur est une hypothèse** : il décide toutes les 0,25 à 0,5 s, vise avec 0,1 rad et 20 % d'erreur, et préfère les passes de moins de 16 m. Ce dernier goût a été ajouté pendant le réglage, en même temps que l'écran du receveur et l'aide au défenseur : leurs effets ne sont pas séparés. Un vrai pouce peut gagner plus ou moins.
+- **Coût** : 13,5 à 16,5 µs par pas dans Node (12 matchs rejoués sans le banc, machine partagée), soit moins de 1 ms par seconde de jeu. Aucun temps d'iPhone.
+- **Bornes vues** : 0,160 m par pas et 0,250 rad par pas au plus, 0,711 m entre deux corps au moins. Deux coupes seulement, où tout le monde change de place (places d'avant comprises, rien à interpoler) : l'engagement et le ballon posé pour une remise.
+
+Réglages principaux et leur effet :
+
+| Réglage | Où | Effet |
+|---|---|---|
+| courbe `n × (0,2 + 0,8 n)` | `creerMatch` | le 0,5 public vaut 0,3 dedans ; sans elle, 29 victoires, 25 nuls, 46 défaites sur 100 |
+| `ecran` | `rencontres` | à moins de 2,5 m du receveur, un adversaire prend ou dévie bien moins la passe |
+| attente de l'adversaire sur une passe | `penser` | Arsenal lit la passe après 0,7 - 0,45 n s, le PSG après 0,2 s |
+| `serre` | `bloc` | marquage : plus serré, moins de passes devant la cage |
+| `envie`, erreur de tir | `porteurArsenal` | nombre et précision des tirs d'Arsenal |
+| `IA.reaction`, `glisse`, `plongeon`, `REGLES.arret`, `allonge` | gardiens | part des tirs arrêtés |
+| `REGLES.vol`, `tacle`, `tacleDos` | duels | ballons chipés par seconde au contact, tacles réussis |
+| `TRAIT.cone` 25°, `tirMax` 35 m, `tirDemi` 6,7 m, `ami` 8° | `lireTrait` | indulgence d'une passe ; quand un trait est un tir |
+| `TRAIT.garde` 0,5 s ; `prise` 0,35 s ; 0,6 s entre deux changements | traits, `designer` | ordre gardé ; prise en main douce du joueur ; pas de va-et-vient |
+
+- **Comportements à connaître** : le receveur va au ballon presque seul (le pouce y compte pour 10 %) ; en défense, un pouce à peu près vers le ballon laisse 60 % de la course au défenseur ; l'horloge ne court qu'en jeu et attend 3 s au plus la fin d'une action ; sans trait, une remise du PSG part seule après 5 s, le gardien relance après 4 s ; `capte` reste à sa fin tant que le gardien tient le ballon ; une remise dont le preneur n'arrive pas part à 8 s (jamais vu en 200 matchs).
+- **Contrat** : `Trait.duree` ne sert pas ; `vise` ne vaut que pour les passes du PSG.
+- **Essais** : `match.test.ts`, `match-lot1` à `4` (50 matchs chacun, match assemblé par esbuild : sous vitest les imports le rendaient près de quatre fois plus lent), `alloc-match-pas.test.ts`. Vingt altérations du code : dix-neuf rougissent ; la vingtième (pouce entier au receveur) a fait corriger son essai, qui rougit depuis.
+- **Limites** : ni faute, ni hors-jeu, ni remplacement. L'avant-centre marque la plupart des buts du joueur simulé. Aucun rendu, aucun navigateur, aucun iPhone ; lisibilité des gestes et plaisir de jeu à juger à l'écran.

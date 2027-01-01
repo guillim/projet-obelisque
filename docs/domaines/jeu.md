@@ -71,6 +71,8 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 
 The file map is in the "Files" section of each topic file (`docs/domaines/jeu/*.md`); `node test/docs.mjs` reads them all. The files of `client/src/jeu/` whose rules belong to another domain are listed with that domain's name in `docs/domaines/jeu/boucle.md`. The police of the Butte (`police.ts`, `police-chasse.ts`, `police-habits.ts`, `actions/esquiver.ts`) belong to `docs/domaines/comportements/police.md`.
 
+Football match, simulation (T1396; decisions in the topic file of the match): `match.ts` (entry point), `match-types.ts` (contract), `match-effectif.ts` (squads), `match-balle.ts` (ball, goals), `match-trait.ts` (reading strokes), `match-ia.ts` (players, `IA`), `match-regles.ts` (rules, contacts, `REGLES`). Tests: `match.test.ts`, `match-lot1` to `match-lot4`, `alloc-match-pas.test.ts`.
+
 ## Checks
 
 Each topic file lists its tests under "Checks". For any change: `npm run types`, the vitest files named for the files touched, `node test/docs.mjs`. Browser steps (`hud.mjs`, `emote.mjs`, `passage.mjs`, `mosaique.mjs`, `ballon.mjs`, `noel.mjs`, `parc`, `multi`) only after the owner's yes (`CLAUDE.md` §7); `multi` is recommended for anything between players.
