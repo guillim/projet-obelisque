@@ -12541,7 +12541,7 @@ Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ress
 
 Seul autre retour au bord sans nouvelle montée, gardé (T1284, voulu) : page cachée pendant l'élan ou la chute, avant l'ouverture (`reprendreSaut`). Il permet de refaire un saut mal parti en changeant d'application.
 
-Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.
+Vue ensuite dans un navigateur, avant la fusion : la fiche n'a que QUITTER, rien n'est coupé, et l'on peut ré-escalader et ressauter. Pas vue sur un téléphone.
 
 ## T1289 : sur la carte, « ? » tant qu'une activité n'est pas trouvée (31 décembre)
 
@@ -12560,7 +12560,7 @@ Correction : la classe s'appelle `arc-vol`. L'écran de chargement n'est pas tou
 
 Essai `test/classes-body.test.ts`, sans navigateur : il relève les classes que `client/src` pose sur `<body>` et échoue si une feuille d'`index.html` en vise une sans nommer `body`. Rouge sur le code d'avant (`vol : .vol`, `vol : .vol svg`, `vol : .vol`), vert après. Aucune autre collision dans `index.html`. Il ne lit pas les feuilles que le code injecte.
 
-Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur un téléphone.
+Vue ensuite dans un navigateur, avant la fusion, avec « Réduire les animations » : le voile y est reproduit sur le code d'avant et n'y est plus après. Pas vue sur un téléphone.
 ## T1310 : la saleté des façades à `maubeuge2`, `maubeuge3` et `maubeuge4` (31 décembre)
 
 Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maubeuge1.md` à `maubeuge4.md`. Ici, ce qui a été appris.
