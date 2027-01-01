@@ -12602,8 +12602,8 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Défauts de l'outil corrigés** : (1) le lieu, déjà à 1 864 octets de son plafond, le passait une fois coupé, et `t743` accusait toutes les boutiques : `pres_coupe.serre`, sans perte, posé par l'outil au besoin ; (2) les photos pouvaient coûter plus de triangles qu'elles n'en ôtent (56 morceaux, +36) : elles cèdent alors comme pour les octets. Sans la clé `serre`, l'écriture est la même ; les autres lieux n'ont pas été rebâtis.
 - **Décor de `t743` complété** : `rondpoint` copie les arbres de la place, absents de la scène de l'essai, et tout le lieu était refusé. Les mêmes faux arbres que dans `zones-paquet.mjs` ; aucune assertion ni borne changée.
 - **Vu** (navigateur logiciel, les 5 boutiques, trois vues de rue, trois de ces poses comparées à la v19) : ni trou neuf, ni mur debout, ni vitrine superposée. `audition` vend des lunettes sous une enseigne d'audition (B1718).
-- À numéroter (numéro prévu pris par une autre tâche) : fentes claires au bout de deux devantures vertes sans enseigne, à gauche de `candide` et à droite de `sakura`, et bande claire sur la façade près de `candide` ; déjà là en v19.
-- À numéroter (numéro prévu pris par une autre tâche) : des haies cachent le bas des vitrines de `candide`, `corolle` et `sakura` vues de la chaussée ; déjà là en v19.
+- B1743 : fentes claires au bout de deux devantures vertes sans enseigne, à gauche de `candide` et à droite de `sakura`, et bande claire sur la façade près de `candide` ; déjà là en v19.
+- B1744 : des haies cachent le bas des vitrines de `candide`, `corolle` et `sakura` vues de la chaussée ; déjà là en v19.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
 ## T1303 : avenue des Champs-Élysées, 16 intérieurs posés par l'outil (1er janvier)

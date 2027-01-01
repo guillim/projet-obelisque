@@ -1597,6 +1597,6 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1680 : (T1290) hand-made shops: the simple front is a little darker than the HD (Land&Donkeys: L +6.1); measure a gain like `CLARTE`
 - B1681 : (T1290, ex-B1478) streets already posed without it (`tronchet`, `mathurins`): `pres_coupe.autos`, then `--pres`; `tronchet` has little texture room. New streets: `--rue` does it (T1300)
 - B1685 (T1300), réglé par T1312 : `lieu.py augustin` se rebâtit (`docs/lieux/augustin.md`, section T1312) ; aucune boutique n'y a encore été posée
-- To be numbered (`rondpoint` interiors; B1731 and B1732, planned, were taken by another task): `rondpoint`: light slits at the ends of two unnamed green fronts (left of `candide`, right of `sakura`) and a light strip on the façade near `candide`; already there in v19
-- To be numbered (`rondpoint` interiors; B1731 and B1732, planned, were taken by another task): `rondpoint`: hedges hide the lower half of `candide`, `corolle` and `sakura` from the road; already there in v19
+- B1743 : `rondpoint`: light slits at the ends of two unnamed green fronts (left of `candide`, right of `sakura`) and a light strip on the façade near `candide`; already there in v19
+- B1744 : `rondpoint`: hedges hide the lower half of `candide`, `corolle` and `sakura` from the road; already there in v19
 - B1686 : (T1300) `t995` counts as standing the walls ranged under `<rue>` or `<rue>-<porte>/voisin`, which the game removes: 8 shops of `pepiniere` set aside for that. Owner, 31 Dec: not now; the refused shops keep their painted window, the test does not change, and one PR for the problem shops of all streets comes later
