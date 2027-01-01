@@ -6,6 +6,7 @@ import type { PorteBarree } from '@shared/portes';
 import { AIRES, dansAire, zoneOuverte, ZONES } from '@shared/zones';
 import { hypot } from '@shared/maths';
 import { GRILLE } from '@shared/world';
+import { enMatch } from './match-etat';
 import type { Object3D } from 'three';
 import { animerGrille, animerPont } from '../decor/portail';
 import { net } from '../net';
@@ -63,6 +64,7 @@ export const barrieres = (): readonly PorteBarree[] => (branchees && !GEL.ailleu
  *  zone passe alors son tour). Une zone ne coûte rien à un téléphone qui peine. */
 export function imageDesZones(paquets: boolean, finesseMin: boolean, envoi: boolean, tranche?: number): void {
   paquetsFinis = paquets;
+  if (enMatch()) return;   // T1400 : aucun chantier, la voûte suit la caméra du match
   animerPont(); animerGrille(GRILLE.levee);   // même zones coupées : le stade d'hiver ouvre aussi ce portail
   if (coupees) return;
   if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); inscrirePlaceLoin(scene); }

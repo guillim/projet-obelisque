@@ -2,6 +2,7 @@
 // d'être dessinés, et règle la rumeur d'après le monde alentour. Appelé après le rendu de l'image.
 import { hypot } from '@shared/maths';
 import { surfaceAt } from '@shared/world';
+import { enMatch } from './match-etat';
 import { SPEC_N } from '@shared/concert';
 import { cars, concertView, crowd, meBody, PED_N, peds, pedSt, people, shown, SLOT_MAX, SLOT_ME, SLOT_PED, walker } from './monde';
 import { driving, mode } from './voiture';
@@ -31,7 +32,7 @@ function gens(x: number, y: number): number {
 
 export function sonner(now: number): void {
   const dt = (now - avant) / 1000; avant = now;
-  if (!corpsPret() || dt <= 0) return;
+  if (!corpsPret() || dt <= 0 || enMatch()) return;
   const pied = mode === 'foot', f = pied ? walker : cars[driving].s;
   guet.debut(dt, f.x, f.y);
   if (pied) guet.voir(SLOT_ME, walker.x, walker.y, people.foulee(SLOT_ME), meBody.tilt, (meBody.fly.alt < 0.05 || meBody.sur > 0) && meBody.z < 0.05, meBody.tk === 1 || !!duoOf(K_ME), true);

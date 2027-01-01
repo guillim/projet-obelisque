@@ -403,9 +403,9 @@ function dresse(o: THREE.Mesh): number {
 }
 /** Met hors de la règle tout ce que le constructeur `f` ajoute à la scène, pendant sa construction et plus tard (le paquet des
  *  personnes arrive après le départ) : `f` reçoit la scène, vue à travers un relais qui marque ce qu'on lui ajoute. On ne voit
- *  jamais à travers les personnes ni les voitures. */
-export function horsDevant<T>(scene: THREE.Scene, f: (scene: THREE.Scene) => T): T {
-  const ajouter = (...o: THREE.Object3D[]) => { for (const x of o) x.userData.devant = false; scene.add(...o); return relais; };
+ *  jamais à travers les personnes ni les voitures. `marque` (T1400) : un `userData` de plus, à vrai. */
+export function horsDevant<T>(scene: THREE.Scene, f: (scene: THREE.Scene) => T, marque?: string): T {
+  const ajouter = (...o: THREE.Object3D[]) => { for (const x of o) { x.userData.devant = false; if (marque) x.userData[marque] = true; } scene.add(...o); return relais; };
   const relais: THREE.Scene = new Proxy(scene, {
     get: (t, k) => { if (k === 'add') return ajouter; const v = Reflect.get(t, k) as unknown; return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(t) : v; },
     set: (t, k, v) => Reflect.set(t, k, v),

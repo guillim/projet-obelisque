@@ -9,6 +9,7 @@ import { LOOP } from '@shared/looping';
 import { ARRET, COURSE, devantPorte, GIVREE, PIGEON, SECRETE, TOUTES_CABINES } from '@shared/passage';
 import { nouveauGrimpeur, piedVoie, VOIES, FACES } from '@shared/arc';
 import { hypot } from '@shared/maths';
+import { SITE } from '@shared/match-types';
 import { ALPHABET, FOND, REPERES } from './carte-data';
 import { estActivite } from './activites';
 
@@ -42,14 +43,18 @@ function dansBoite([bx, by, w, h, a = 0]: readonly number[], x: number, y: numbe
 }
 /** T721 (owner, 28 déc.) : les entrées secrètes montrées sur la carte, chacune devant SA porte ; leur nom ne s'écrit qu'une fois trouvées (T1289). Rien d'autre du secret n'y est. */
 export const ENTREES = [['playa', 'Concorde Playa', SECRETE], ['patin', 'Concorde on Ice', GIVREE], ['course', 'Grand Prix', COURSE], ['pigeon', 'Pigeon parisien', PIGEON]] as const;
+/** T1400 (propriétaire) : le Parc des Princes, à sa vraie place (est, nord), toujours montré et nommé ; un simple toucher propose le match. Aucun lieu
+ *  n'y est : on arrive sur la pelouse du match (`SITE`). */
+export const PARC: Nom = { t: 'Parc des Princes', p: [-4990, -2677], demi: 0, signe: 'parc', tenu: true };
 export const porteDe = (signe: string): { x: number; y: number; h: number } | null => {
+  if (signe === PARC.signe) return { x: SITE.x, y: SITE.y, h: 0 };
   // T1289 : l'Arc n'a pas de porte ; on arrive au pied d'une voie de la face des Champs-Élysées, face au mur
   if (signe === 'parachute') { const p = { x: 0, y: 0 }, f = FACES[VOIES[0].face]; piedVoie(nouveauGrimpeur(0, 0, 0), p); return { ...p, h: Math.atan2(-f.ny, -f.nx) }; }
   const e = ENTREES.find(q => q[0] === signe); if (!e) return null;
   const c = TOUTES_CABINES[e[2]]; return { ...devantPorte(c, ARRET), h: c.h + Math.PI };
 };
 /** Teinte du rond d'un repère (les autres : encre). */
-export const TEINTES: Record<string, string> = { playa: '#c2491d', patin: '#1f6fb5', course: '#b3262a', parachute: '#6d3fa0', pigeon: '#5a6d8c' };
+export const TEINTES: Record<string, string> = { playa: '#c2491d', patin: '#1f6fb5', course: '#b3262a', parachute: '#6d3fa0', pigeon: '#5a6d8c', parc: '#1c7a3e' };
 /** T1289 : ce que porte le rond d'une activité pas encore trouvée, à l'encre et sans nom. */
 export const INCONNU = 'M8 8.5a4 4 0 1 1 6 3.5c-1.4.8-2 1.6-2 3.5M12 20v.5';
 /** Signes des repères : tracés sur une grille de 24, comme jeu/icones.ts. */
@@ -65,6 +70,7 @@ export const SIGNES: Record<string, string> = {
   patin: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4 12 6.5 14.5 4M9.5 20l2.5-2.5 2.5 2.5',
   course: 'M6 21V3M6 4h13l-3 4.5 3 4.5H6M10.3 4v9M14.6 4v9M6 8.5h10',
   pigeon: 'M17.2 7.2a3 3 0 0 0-5.8 1.1c0 2.7-2.9 3.7-5.4 5.7L2.5 17l6 .6c5.5 0 9-3.1 8.9-8.1zM17.2 7.2l3.3 1.4-3.1.9M14.6 7v.1M11 17.4V21M14 16.2V21M9.5 21h6',
+  parc: 'M3 5.5h18v13H3zM12 5.5v13M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 9h3v6H3M21 9h-3v6h3',
   parachute: 'M3 11a9 8 0 0 1 18 0q-3-2.5-6 0q-3-2.5-6 0q-3-2.5-6 0zM3 11l9 7 9-7M10.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
 };
 export interface Lieu { boites: BoiteCat[]; jardin: boolean; ouvert: boolean; /** T1241 : lieu sans rue, loin des autres. */ seul?: boolean; noms: Nom[]; dessin: [string, ...number[]][] }
@@ -92,7 +98,7 @@ export function nomsCarte(L: readonly Lieu[], trouve: (signe: string) => boolean
   const reperes = des(n => !!n.signe).filter(n => !(n.gris && estActivite(n.signe)))
     .map(n => estActivite(n.signe) && !trouve(n.signe) ? { ...n, t: '', tenu: false } : n);
   const apres = (n: Nom) => n.signe === 'parachute';
-  return [...des((n, i) => !n.signe && i === 0), ...des((n, i) => !n.signe && i > 0), ...reperes.filter(n => !apres(n)), ...reperes.filter(apres),
+  return [...des((n, i) => !n.signe && i === 0), ...des((n, i) => !n.signe && i > 0), ...reperes.filter(n => !apres(n)), ...reperes.filter(apres), { ...PARC },
     ...REPERES.map(([t, e, n]): Nom => ({ t, p: [e, n], demi: 0, gris: true }))];
 }
 
@@ -229,6 +235,21 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
         // la place prise va jusqu'au milieu : les traits y passent
         pris.push([Math.min(x, 0), y - 8, Math.max(x + w, 0), y + 8]); out.push({ nom, x, y, w, c: 1 });
       });
+    }
+    // T1400 : le Parc des Princes s'y voit et s'y touche aussi, loin à l'ouest : rond et nom ensemble, au plus près de son point, hors des noms écrits
+    const parc = signes.find(n => n.signe === PARC.signe);
+    if (parc) {
+      const x = parc.p[0] * k, y = -parc.p[1] * k, w = large(parc), h = corps(parc) * 0.62, d = ROND + 4;
+      const vide = (X: number, Y: number, Z: number, T: number) => out.every(p => { const H = corps(p.nom) * 0.62; return Z < p.x || X > p.x + p.w || T < p.y - H || Y > p.y + H; });
+      const poser = (i: number, c: number, force = false): boolean => {
+        const r = i && 17 + 9 * Math.ceil(i / 16), u = x + r * Math.cos(i * Math.PI / 8), v = y + r * Math.sin(i * Math.PI / 8), X = [u + d, u - w / 2, u - w / 2, u - d - w][c], Y = [v, v + d + h, v - d - h, v][c];
+        if (!force && !(vide(u - ROND, v - ROND, u + ROND, v + ROND) && vide(X, Y - h, X + w, Y + h))) return false;
+        out.push({ nom: parc, x: X, y: Y, w, c: 1, r: [u, v] }); return true;
+      };
+      let mis = false;
+      // à gauche en dernier : tout Paris vu, l'écran s'arrête vite de ce côté
+      for (const cotes of [[0, 1, 2], [3]]) for (let i = 0; i < 81 && !mis; i++) for (const c of cotes) if (!mis) mis = poser(i, c);
+      if (!mis) poser(0, 1, true);
     }
   } else {
     // T788 : un nom effacé par un rond (T504) reprenait son côté à l'appel suivant, puis le reperdait : il clignotait sous un doigt qui tremble.

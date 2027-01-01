@@ -139,6 +139,8 @@ export interface ConcertView {
   update(t: number, cam: THREE.Camera, shown: number, poseT: number, ambShown?: number): void;
   /** Garde-fou de fluidité (T89) : nombre de places de détail utilisables (toutes au départ) ; les occupants de trop rendent la leur peu à peu. */
   quota(n: number): void;
+  /** T1400 : rend toutes les places de détail et vide la foule dessinée ; `update` les reprend. */
+  vider(): void;
   /** Tests : spectateur porté par chaque place de détail (-1 aucune). */
   near: Int16Array;
   /** Donne à la place `slot` de people l'apparence de la personne i de la foule (son modèle, sa tenue ; profil de repli sans le paquet). */
@@ -345,6 +347,7 @@ export function buildConcertView(people: People, crowd: Crowd, mesh: CrowdMesh, 
     near, look, tenues: tn, cercles: parlent, enfants: mesh.enfants, etat: () => mesh.etat(),
     sol(seul) { for (let i = seul ?? fin; i < (seul === undefined ? crowd.n : seul + 1); i++) gh[i] = solFoule(crowd.hx[i], crowd.hy[i]); },
     reactions(f) { reagir = f; },
+    vider() { for (let k = 0; k < nNear; k++) { const i = near[k]; if (i >= 0) { lacher(k); depuis[i] = -99999; } } mesh.begin(); mesh.end(false); },
     quota(n) { quota = Math.max(0, Math.min(nNear, n)); },
     pas: i => { const k = near.indexOf(i); return k >= 0 ? people.foulee(slotNear + k) : foulee(i); },
     montre: i => montre[i] === 1,

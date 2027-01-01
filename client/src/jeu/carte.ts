@@ -49,7 +49,7 @@ function mesurer(): void {
 }
 
 // Le passage secret, un autre monde et un manège n'ont pas de carte (leur bouton est caché par index.html et actions/foire.ts)
-const interdite = () => ['passage', 'ailleurs', 'manege', 'saut'].some(c => document.body.classList.contains(c));
+const interdite = () => ['passage', 'ailleurs', 'manege', 'saut', 'match'].some(c => document.body.classList.contains(c));
 /** Les noms et repères à écrire, et leur largeur. */
 function composer(): void {
   noms = nomsCarte(L, aTrouve); largeurs.clear(); cotes.clear();

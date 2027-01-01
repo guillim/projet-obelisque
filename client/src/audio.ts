@@ -2,6 +2,8 @@
 import { brancherCorps, couperCorps } from './audio-corps';
 import { brancherMoteur, couperMoteur, sonnerMoteur } from './audio-moteur';
 let ctx: AudioContext | null = null;
+// T1400 : tout ce que ce fichier fait entendre passe par ici ; fermé pendant le match, ville comprise
+let sortie: GainNode, villeMuette = false;
 let cityGain: GainNode, fountainGain: GainNode;
 let sifOsc: OscillatorNode, sifGain: GainNode, sifV = 0;
 let skidGain: GainNode, noiseBuf: AudioBuffer;
@@ -11,23 +13,24 @@ export function unlockAudio(): void {
   try {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     ctx = new AC();
+    sortie = ctx.createGain(); sortie.gain.value = villeMuette ? 0 : 1; sortie.connect(ctx.destination);
     const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     noiseBuf = buf;
     const noise = ctx.createBufferSource(); noise.buffer = buf; noise.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.5;
     skidGain = ctx.createGain(); skidGain.gain.value = 0;
-    noise.connect(bp).connect(skidGain).connect(ctx.destination); noise.start();
+    noise.connect(bp).connect(skidGain).connect(sortie); noise.start();
     // Rumeur de ville (grave et continue) et bruissement des fontaines (selon la distance)
     const city = ctx.createBiquadFilter(); city.type = 'lowpass'; city.frequency.value = 260;
-    cityGain = ctx.createGain(); cityGain.gain.value = 0.06; noise.connect(city).connect(cityGain).connect(ctx.destination);
+    cityGain = ctx.createGain(); cityGain.gain.value = 0.06; noise.connect(city).connect(cityGain).connect(sortie);
     const fo = ctx.createBiquadFilter(); fo.type = 'highpass'; fo.frequency.value = 2200;
-    fountainGain = ctx.createGain(); fountainGain.gain.value = 0; noise.connect(fo).connect(fountainGain).connect(ctx.destination);
+    fountainGain = ctx.createGain(); fountainGain.gain.value = 0; noise.connect(fo).connect(fountainGain).connect(sortie);
     // T116 : voix des pas, des chutes et de la rumeur, créées ici (dans le geste qui ouvre le son sur iOS)
     brancherCorps(ctx, noiseBuf);
     brancherMoteur(ctx, noiseBuf);
     // T326 : le sifflement discret d'une trottinette électrique, créé ici et muet tant qu'on ne roule pas
-    const so = ctx.createOscillator(); so.type = 'triangle'; so.frequency.value = 420; sifGain = ctx.createGain(); sifGain.gain.value = 0; so.connect(sifGain).connect(ctx.destination); so.start(); sifOsc = so;
+    const so = ctx.createOscillator(); so.type = 'triangle'; so.frequency.value = 420; sifGain = ctx.createGain(); sifGain.gain.value = 0; so.connect(sifGain).connect(sortie); so.start(); sifOsc = so;
   } catch { ctx = null; }
 }
 
@@ -50,6 +53,8 @@ export function updateAudio(speed: number, throttle: number, slip: number, engin
 }
 
 export function muteAudio(): void { if (ctx) { sifGain.gain.value = 0; sifV = 0; couperMoteur(true); skidGain.gain.value = 0; fountainGain.gain.value = 0; if (musBus) musBus.gain.value = 0; couperCorps(); for (const f of coupures) f(); } }
+/** T1400 : au match, plus rien de la ville ; les sons qui lui sont propres vont droit à `ctx.destination` (`sonCommun`). */
+export function couperVille(on: boolean): void { villeMuette = on; if (!ctx) return; if (on) muteAudio(); sortie.gain.value = on ? 0 : 1; }
 // T64d : ce que la techno de la nuit (techno.ts) partage avec le reste du son : le contexte et le bruit, la sourdine, et la part
 // du concert quand elle joue plus près que lui (1 : concert seul)
 export const sonCommun = () => (ctx ? { ctx: ctx as BaseAudioContext, bruit: noiseBuf } : null);
@@ -69,7 +74,7 @@ export function ding(final = false): void {
   const t = ctx.currentTime;
   (final ? [660, 880, 1320] : [990, 1480]).forEach((hz, i) => { const o = ctx!.createOscillator(), g = ctx!.createGain(), at = t + i * (final ? 0.11 : 0.06);
     o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.16, at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, at + 0.35);
-    o.connect(g).connect(ctx!.destination); o.start(at); o.stop(at + 0.4); });
+    o.connect(g).connect(sortie); o.start(at); o.stop(at + 0.4); });
 }
 
 // Choc sourd (percussion grave) ; volume de 0 à 1.
@@ -78,7 +83,7 @@ export function thud(volume = 1): void {
   const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.16);
   g.gain.setValueAtTime(0.5 * volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
+  o.connect(g).connect(sortie); o.start(t); o.stop(t + 0.25);
 }
 
 // T64e : note brève de jeu en pixels, une par chevron de la mosaïque (gamme pentatonique montante, carré adouci).
@@ -87,7 +92,7 @@ export function pixel(i: number): void {
   const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
   o.type = 'square'; o.frequency.value = [523, 587, 659, 784, 880][i % 5]; f.type = 'lowpass'; f.frequency.value = 1800;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-  o.connect(f).connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.18);
+  o.connect(f).connect(g).connect(sortie); o.start(t); o.stop(t + 0.18);
 }
 
 // Tôle froissée d'un choc entre voitures : bruit bref et mat dont le filtre descend ; volume de 0 à 1.
@@ -97,7 +102,7 @@ export function tole(volume = 1): void {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
   const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
   bp.type = 'bandpass'; bp.Q.value = 0.8; bp.frequency.setValueAtTime(1400, t); bp.frequency.exponentialRampToValueAtTime(260, t + 0.22); g.gain.value = 0.8 * volume;
-  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+  src.connect(bp).connect(g).connect(sortie); src.start(t);
 }
 
 // Vitre qui éclate : claquement clair, puis tintement de grains de verre qui tombent en pluie ; volume de 0 à 1.
@@ -110,13 +115,13 @@ export function verre(volume = 1): void {
     for (let i = 0; i < l; i++) d[s + i] += a * Math.sin(6.2832 * hz * i / sr) * Math.exp(-i / (sr * 0.011));
   }
   const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
-  hp.type = 'highpass'; hp.frequency.value = 1500; g.gain.value = 0.55 * volume; src.connect(hp).connect(g).connect(ctx.destination); src.start(t);
+  hp.type = 'highpass'; hp.frequency.value = 1500; g.gain.value = 0.55 * volume; src.connect(hp).connect(g).connect(sortie); src.start(t);
 }
 
 // Coup de batte sur la tôle : partiels d'une plaque qui sonne puis s'étouffe, sur un choc sourd ; volume de 0 à 1.
 export function cogne(volume = 1): void {
   if (!ctx || volume <= 0.02) return;
-  const t = ctx.currentTime, k = 0.9 + Math.random() * 0.25, g = ctx.createGain(); g.gain.value = volume; g.connect(ctx.destination);
+  const t = ctx.currentTime, k = 0.9 + Math.random() * 0.25, g = ctx.createGain(); g.gain.value = volume; g.connect(sortie);
   for (const [hz, a, s] of [[187, 0.3, 0.26], [312, 0.2, 0.2], [523, 0.13, 0.15], [881, 0.07, 0.1]]) {
     const o = ctx.createOscillator(), e = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(hz * k * 1.06, t); o.frequency.exponentialRampToValueAtTime(hz * k, t + 0.05);
     e.gain.setValueAtTime(a, t); e.gain.exponentialRampToValueAtTime(0.001, t + s); o.connect(e).connect(g); o.start(t); o.stop(t + s + 0.02);
@@ -131,7 +136,7 @@ export function eclate(volume = 1): void {
   for (let i = 0; i < n; i++) { const u = i / n; d[i] = (Math.random() * 2 - 1) * ((u < 0.06 ? 1 - u / 0.06 : 0) + 0.16 * (1 - u) ** 2); }
   const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
   bp.type = 'bandpass'; bp.Q.value = 0.5; bp.frequency.setValueAtTime(700, t); bp.frequency.linearRampToValueAtTime(3400, t + 0.12); g.gain.value = 0.9 * volume;
-  src.connect(bp).connect(g).connect(ctx.destination); src.start(t); thud(volume);
+  src.connect(bp).connect(g).connect(sortie); src.start(t); thud(volume);
 }
 
 // Explosion (T1225) : claquement sec, souffle qui sature et se referme, coup grave qui descend, puis un roulement renvoyé par les
@@ -159,7 +164,7 @@ export function boom(volume = 1): void {
   if (!detonation || detonation.sampleRate !== ctx.sampleRate) { const d = onde(ctx.sampleRate); detonation = ctx.createBuffer(1, d.length, ctx.sampleRate); detonation.getChannelData(0).set(d); }
   // loin, l'air mange les aigus : il ne reste que le grondement
   const t = ctx.currentTime, src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = detonation; src.playbackRate.value = 0.93 + Math.random() * 0.14;
-  lp.type = 'lowpass'; lp.frequency.value = 300 + 9000 * volume ** 1.5; g.gain.value = 0.72 * volume; src.connect(lp).connect(g).connect(ctx.destination); src.start(t);
+  lp.type = 'lowpass'; lp.frequency.value = 300 + 9000 * volume ** 1.5; g.gain.value = 0.72 * volume; src.connect(lp).connect(g).connect(sortie); src.start(t);
 }
 
 // Klaxon deux tons ; volume de 0 à 1.
@@ -168,7 +173,7 @@ export function honk(volume = 1, pitch = 1): void {
   const t = ctx.currentTime, g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11 * volume, t + 0.02); g.gain.setValueAtTime(0.11 * volume, t + 0.28); g.gain.linearRampToValueAtTime(0, t + 0.36);
   for (const hz of [415, 523]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz * pitch; o.connect(f); o.start(t); o.stop(t + 0.4); }
-  f.connect(g).connect(ctx.destination);
+  f.connect(g).connect(sortie);
 }
 
 // Coup de poing qui porte : claquement bref (bruit filtré) sur un petit choc grave ; volume de 0 à 1.
@@ -178,7 +183,7 @@ export function smack(volume = 1): void {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
   const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
   bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 0.9; g.gain.value = 0.55 * volume;
-  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+  src.connect(bp).connect(g).connect(sortie); src.start(t);
   thud(0.6 * volume);
 }
 
@@ -190,10 +195,10 @@ export function slap(volume = 1): void {
   const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), og = ctx.createGain(); src.buffer = buf;
   bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.7;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5 * volume, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+  src.connect(bp).connect(g).connect(sortie); src.start(t);
   o.type = 'sine'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.07);
   og.gain.setValueAtTime(0.22 * volume, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-  o.connect(og).connect(ctx.destination); o.start(t); o.stop(t + 0.1);
+  o.connect(og).connect(sortie); o.start(t); o.stop(t + 0.1);
 }
 
 // Coup dans le vide : souffle court.
@@ -203,7 +208,7 @@ export function whoosh(volume = 1): void {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n);
   const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
   bp.type = 'bandpass'; bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(1600, t + 0.15); bp.Q.value = 1.4; g.gain.value = 0.12 * volume;
-  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+  src.connect(bp).connect(g).connect(sortie); src.start(t);
 }
 
 // Envol d'une volée de pigeons (T39) : une seconde de battements d'ailes serrés (bruit filtré haché à 13 Hz) qui s'éloigne.
@@ -213,7 +218,7 @@ export function flap(volume = 1): void {
   for (let i = 0; i < n; i++) { const u = i / n, s = i / ctx.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.max(0, Math.sin(s * 2 * Math.PI * 13 + ph) * 0.6 + Math.sin(s * 2 * Math.PI * 9.5) * 0.4) ** 2 * Math.min(1, u * 12) * (1 - u) ** 1.5; }
   const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
   bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.8; g.gain.value = 0.2 * volume;
-  src.connect(bp).connect(g).connect(ctx.destination); src.start(t);
+  src.connect(bp).connect(g).connect(sortie); src.start(t);
 }
 
 // Plaquage : froissement de vêtements à la saisie, puis choc sourd et mat quand la cible touche le sol (delay s plus tard).
@@ -223,11 +228,11 @@ export function tumble(volume = 1, delay = 0.38): void {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / n) ** 2;
   const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buf;
   lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.value = 0.3 * volume;
-  src.connect(lp).connect(g).connect(ctx.destination); src.start(t);
+  src.connect(lp).connect(g).connect(sortie); src.start(t);
   const at = t + delay, o = ctx.createOscillator(), h = ctx.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(110, at); o.frequency.exponentialRampToValueAtTime(36, at + 0.2);
   h.gain.setValueAtTime(0, t); h.gain.setValueAtTime(0.55 * volume, at); h.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
-  o.connect(h).connect(ctx.destination); o.start(at); o.stop(at + 0.32);
+  o.connect(h).connect(sortie); o.start(at); o.stop(at + 0.32);
 }
 
 // --- Concert (T24) : boucle originale synthétisée, jouée sur l'horloge partagée des boucles de danse (shared/concert.ts : 120 battements
@@ -261,9 +266,9 @@ function musStep(k: number, at: number): void {
 }
 /** dist : distance de l'auditeur à la scène (m) ; t : horloge des boucles de danse (s). */
 export function updateConcert(dist: number, t: number): void {
-  if (!ctx) return;
+  if (!ctx || villeMuette) { musNext = -1; return; }
   const k = Math.max(0, 1 - dist / 60), vol = 0.32 * k ** 1.7 * partConcert;
-  if (!musBus) { musBus = ctx.createGain(); musBus.gain.value = 0; musLp = ctx.createBiquadFilter(); musLp.type = 'lowpass'; musLp.frequency.value = 2000; musBus.connect(musLp).connect(ctx.destination); }
+  if (!musBus) { musBus = ctx.createGain(); musBus.gain.value = 0; musLp = ctx.createBiquadFilter(); musLp.type = 'lowpass'; musLp.frequency.value = 2000; musBus.connect(musLp).connect(sortie); }
   musBus.gain.setTargetAtTime(vol, ctx.currentTime, 0.3); musLp.frequency.setTargetAtTime(700 + 11000 * k * k, ctx.currentTime, 0.3);   // de loin, les aigus se perdent
   if (vol < 0.002) { musNext = -1; return; }
   const end = Math.floor((t + 0.3) / STEP16);
@@ -295,7 +300,7 @@ function bruit(s: number, env: (u: number, i: number) => number, type: BiquadFil
   const t = ctx!.currentTime + retard, n = Math.floor(ctx!.sampleRate * s), buf = ctx!.createBuffer(1, n, ctx!.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * env(i / n, i);
   const src = ctx!.createBufferSource(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(); src.buffer = buf;
-  f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + s); g.gain.value = vol; src.connect(f).connect(g).connect(ctx!.destination); src.start(t);
+  f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + s); g.gain.value = vol; src.connect(f).connect(g).connect(sortie); src.start(t);
 }
 // Jet de feu des éléphants de la nuit : grondement soufflé de deux secondes ; volume de 0 à 1.
 export function souffle(volume = 1): void {
@@ -309,7 +314,7 @@ export function barrit(volume = 1, h = 1): void {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32 * volume, t + 0.08); g.gain.setValueAtTime(0.32 * volume, t + 0.55); g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
   lfo.frequency.value = 27; lg.gain.value = 38 * h; lfo.connect(lg); lfo.start(t); lfo.stop(t + 1);
   for (const k of [1, 1.503]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(330 * h * k, t); o.frequency.exponentialRampToValueAtTime(760 * h * k, t + 0.18); o.frequency.linearRampToValueAtTime(690 * h * k, t + 0.55); o.frequency.exponentialRampToValueAtTime(380 * h * k, t + 0.95); lg.connect(o.frequency); o.connect(f); o.start(t); o.stop(t + 1); }
-  f.connect(g).connect(ctx.destination);
+  f.connect(g).connect(sortie);
 }
 // Fusée qui éclate au loin : coup sourd, et pour les saules un long crépitement.
 export function petard(volume = 1, crepite = false): void {
@@ -322,7 +327,7 @@ export function petard(volume = 1, crepite = false): void {
 export function crisse(volume = 1): void { if (ctx && volume > 0.03) bruit(0.16 + 0.16 * volume, u => Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u), 'bandpass', 2600, 4600, 0.5 * volume); }
 /** Note de cloche : partiels inharmoniques qui s'éteignent. */
 function cloche(f: number, vol: number, duree: number, retard = 0): void {
-  const t = ctx!.currentTime + retard; for (const [r, a, d] of [[1, 1, 1], [2.76, 0.5, 0.6], [5.4, 0.25, 0.35]]) { const o = ctx!.createOscillator(), g = ctx!.createGain(); o.frequency.value = f * r; g.gain.setValueAtTime(vol * a, t); g.gain.exponentialRampToValueAtTime(0.0001, t + duree * d); o.connect(g).connect(ctx!.destination); o.start(t); o.stop(t + duree * d); }
+  const t = ctx!.currentTime + retard; for (const [r, a, d] of [[1, 1, 1], [2.76, 0.5, 0.6], [5.4, 0.25, 0.35]]) { const o = ctx!.createOscillator(), g = ctx!.createGain(); o.frequency.value = f * r; g.gain.setValueAtTime(vol * a, t); g.gain.exponentialRampToValueAtTime(0.0001, t + duree * d); o.connect(g).connect(sortie); o.start(t); o.stop(t + duree * d); }
 }
 /** Grelots du traîneau. */
 export function grelots(volume = 1): void { if (!ctx || volume <= 0.04) return; for (let k = 0; k < 4; k++) cloche(2350 + 420 * Math.random(), 0.035 * volume, 0.16, k * 0.035 + 0.02 * Math.random()); }

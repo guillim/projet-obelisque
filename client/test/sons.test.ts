@@ -65,6 +65,14 @@ describe('voix (audio-corps.ts, ouvert par audio.ts)', () => {
     expect(toutes().sort((x, y) => x - y)).toEqual([c.PAS_VOL * 1.25, c.CHUTE_VOL, (c.PAS_VOL + c.PAS_COURSE) * 1.25]);
     expect(c.CHUTE_VOL).toBeLessThan(0.5);
   });
+  it('T1400 : au match, tout ce que fait entendre audio.ts se tait à sa sortie, et revient ; coupé avant le déblocage aussi', async () => {
+    const { a } = await ouvrir(); a.couperVille(true); a.unlockAudio();
+    const dehors = a.sonCommun()!.ctx.destination, directs = () => noeuds.filter(n => n.vers.includes(dehors)), n0 = directs().length, avant = noeuds.length;
+    // un klaxon crée des nœuds, aucun branché droit dehors : il passe par la sortie commune
+    a.honk(); expect(noeuds.length).toBeGreaterThan(avant); expect(directs().length).toBe(n0);
+    const sortie = directs().filter(d => noeuds.slice(avant).some(n => n.vers.includes(d))); expect(sortie.length).toBe(1);
+    const v = [sortie[0].gain.value]; for (const on of [false, true, false]) { a.couperVille(on); v.push(sortie[0].gain.value); } expect(v).toEqual([0, 1, 0, 1]);
+  });
   it('le timbre suit le sol', async () => {
     const { a, c } = await ouvrir(); a.unlockAudio();
     const hz = () => noeuds.filter(n => n.genre === 'filtre').flatMap(n => n.frequency.ev).filter(e => e.quoi === 'set').map(e => e.v);
