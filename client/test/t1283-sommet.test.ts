@@ -1,10 +1,11 @@
 // T1283 : ce que l'Étoile montre du haut de l'Arc. Le moteur (`hauteur.ts`) : seuils avec retour, levée continue, repères du lointain vus sous
 // leur vraie direction. Le paquet : la terrasse dessinée là où la règle (`shared/arc.ts`) la met, des replats fermés, rien de neuf au sol.
 import * as THREE from 'three';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ARC, ESCALIER, OBSTACLES, REPLATS, SAC, TERRASSE } from '@shared/arc';
 import { auDessus, dansBoite, etatHaut, leveeDe, MARGE, reglerHaut, type Haut } from '../src/zones/hauteur';
 import { horsChamp } from '../src/zones/inst';
+import { placeArc } from './arc-place';
 // @ts-expect-error module JavaScript sans types
 import { charger, controler, preparer } from './lieu/index.mjs';
 // @ts-expect-error module JavaScript sans types
@@ -94,6 +95,18 @@ describe('T1283, le paquet', () => {
       for (const t of F) { const h = t.map(q => q[2]); expect(Math.max(...h) - Math.min(...h)).toBeLessThan(0.3); expect([5.9, 22.25, 33.3, 34.9, 40.875, 49].some(r => Math.abs((Math.max(...h) + Math.min(...h)) / 2 - r) < 0.02), `${h}`).toBe(true); expect(z).toBeLessThan(5.9); }
     }
   });
+  it('à l’image, contre chaque mur et à chaque hauteur : 60 000 triangles et 48 appels au plus', async () => {
+    const cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.1, 5000), p = await placeArc(cam); vi.unstubAllGlobals(); vi.restoreAllMocks(); const lignes: string[] = [];
+    for (const z of [3, 13, 25, 41, 51]) {
+      const brut = controler(preparer(lieu.cat, aHauteur(lieu.paquet, z)), ['budget-triangles', 'budget-appels']); let t = 0, n = 0;
+      for (const [nx, ny, fond, demi] of [[1, 0, ARC.demiX, ARC.demiY], [-1, 0, ARC.demiX, ARC.demiY], [0, 1, ARC.demiY, ARC.demiX], [0, -1, ARC.demiY, ARC.demiX]]) for (const s of [-0.6, 0.6]) for (const a of [-0.9, 0, 0.9]) {
+        const x = ARC.x + nx * (fond + 5) - ny * s * demi, y = ARC.y + ny * (fond + 5) + nx * s * demi, c = Math.atan2(-ny, -nx) + a; cam.position.set(x, z, -y); cam.lookAt(x + Math.cos(c) * 5, z + 1.6, -y - Math.sin(c) * 5); cam.updateMatrixWorld(true);
+        const v = p.compter(); t = Math.max(t, v.triangles); n = Math.max(n, v.appels);
+      }
+      lignes.push(`${z} m : ${t} triangles et ${n} appels à l'image, ${brut['budget-triangles'].valeur} et ${brut['budget-appels'].valeur} sans le cadrage`); expect(t, `${z} m`).toBeLessThanOrEqual(60_000); expect(n, `${z} m`).toBeLessThanOrEqual(48);
+    }
+    console.info(lignes.join('\n'));
+  }, 60_000);
   it('tout ce qui se dessine d’en haut, sans compter le cadrage : 80 000 triangles et 78 appels du lieu à 51 m, et au sol pas plus qu’avant', () => {
     const a = (z: number) => { const r = controler(preparer(lieu.cat, aHauteur(lieu.paquet, z)), ['budget-triangles', 'budget-appels']); return [r['budget-triangles'].valeur, r['budget-appels'].valeur]; };
     const [t, n] = a(51), [ts, ns] = a(3); expect(t).toBeLessThanOrEqual(80000); expect(t).toBeGreaterThan(ts); expect(n).toBeLessThanOrEqual(78);   // 74, plus les quatre maillages de la porte de Wagram (T1299)
