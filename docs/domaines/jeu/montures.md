@@ -1,4 +1,4 @@
-# Game: rides — kick scooters, park rides, street bikes, parked scooters and motorbikes (`shared/trottinette.ts`, `shared/montures.ts`, `jeu/trottinette.ts`, `jeu/trottinettes.ts`, `jeu/montures-geo.ts`)
+# Game: rides — kick scooters, park rides, street bikes, parked scooters and motorbikes (`shared/trottinette.ts`, `shared/montures.ts`, `jeu/trottinette.ts`, `jeu/trottinettes.ts`, `jeu/montures-geo.ts`, `client/src/guidon.ts`)
 
 Everything one rides that is not a car. Cars: `voitures.md`. Slopes, jumps and the rider's tilt: `docs/domaines/jeu/pentes.md`. Seated pose `personnages/selle.ts`: `personnages.md`. Where a place lists its bikes: `zones.md`, `docs/lieux/fiche.md`.
 
@@ -17,13 +17,14 @@ Everything one rides that is not a car. Cars: `voitures.md`. Slopes, jumps and t
 - **A ride is where it was left** (every kind): on ground not open on this phone it waits there, neither solid nor drawn. It goes home only once the player is more than `LOIN_RACK` (105 m, past the 90 m it is drawn) from its home, so it never pops into its rack in view. A closing garden removes the rides parked inside; one left on the square stays.
 - **Online, no server or protocol change:** a rider sends `fy` = `FY_TROTT` (0.02 m) or 0.03 to 0.08 m by kind (`genreDe`); no index is sent: the ride is matched by kind and nearest free place (within 2.5 m for kick scooters), closed places included; if none matches one is borrowed when they get off (`emprunter`), so it is never in two places on one phone. An older page sees someone running a few centimetres high.
 - **Pose (`selle.ts`):** hips on the saddle, hands on the bar or wheel, feet by IK on turning pedals (`trottPhase`) or pegs; the rosalie is driven from its left seat, nobody rides along.
+- **The front steers (T1315, owner, 1 Jan; `guidon.ts`, display only, every kind):** the angle comes from the heading change and the speed (`braque`: wheelbase × turn rate / speed, soft stop at `DIRECTIONS[kind].max`, 0.34 to 0.46 rad), so nothing is sent: another player's bar is read from his heading, as is the angry cyclist's. Filtered twice, per step (`T_PAS`) and per image (`T_IMAGE`); straight while getting on or off and when parked. The steering wheel of the rosalie turns 2.2 times more than its wheels. **A new ride marks what turns with `Engin.avant(axis, f)`** (wheel, fork, mudguard, bar, what is fixed to it) and gets a row in `DIRECTIONS`; the hands follow by `avecGuidon`, the same rotation as the shader (`GLSL_GUIDON`), and the test refuses a part that crosses the frame at full lock. No extra draw call: one attribute per vertex (`aAxe`), one float per instance (`aBraq`, sent when it changes).
 - **Drawing and cost:** original shapes, no brand. Kick scooters: one instanced mesh (152 triangles each) and one of contact spots, only for those in view. Park rides and bikes: one instanced mesh a kind (bikes up to `PLACES_VELO` 48), within 90 m and in view, shrinking to nothing over the last `FONDU_M` (8 m): at most 4 more draw calls. Street scooters and motos taken more than 8 m away (back under 6 m) move to their own mesh `t325-emmenes` (`userData.mobile`): one more draw call while one is away. Highest measured in the garden by `parc`: 88 calls, 235,000 triangles.
 
 ## Limits
 
 - Not shared online: where rides were left (a phone joining later sees them at home; a borrowed one may not be the one taken; phones can disagree by a metre or two). A rider does not knock another player down; a concert spectator hit by a kick scooter is only pushed.
 - A taken square two-wheeler keeps its baked shadow at the old place; another player's one that cannot be matched is drawn as a motocross.
-- Emotes on a ride show their bubble but no gesture; the selfie camera can move round a stopped rider without a phone in hand (B673). Wheels, bars and pedals do not turn.
+- Emotes on a ride show their bubble but no gesture; the selfie camera can move round a stopped rider without a phone in hand (B673). Pedals do not turn on the mesh, wheels do not roll. At full lock the shortest-armed bodies miss a grip by up to 7 cm on the kick scooter, 9 cm on scooter and motorbike.
 - Zone scooters use one matte material; rue du Havre: one rack (−249.5 ; 1104.6) has no room for its bike; a chained street shows its racks before its bikes; riderless bikes of the night festival are not these.
 - Nobody has listened to the whine or the engine voices; draw calls and frame time of T326 not measured in a browser; never on an iPhone.
 
@@ -31,11 +32,13 @@ Everything one rides that is not a car. Cars: `voitures.md`. Slopes, jumps and t
 
 - kick scooters (T326): `trottinette.ts` (in `shared/`: rules; in `jeu/`: the game side), `jeu/trottinettes.ts` (their mesh), `jeu/actions/trottinette.ts` (the MONTER use)
 - street and square bikes, zone scooters (T563): `makeVelos`, `makeScooters` in `trottinette.ts`, test `velos-banc.mjs`
+- steering (T1315): `guidon.ts` in `client/src/` (angle, axes, hands), marked vertices in `montures-geo.ts` and `trottinettes.ts`, rewritten range of `decor/deux-roues.ts`
 - park rides: `montures.ts` in `shared/` (kinds and places), `jeu/montures-geo.ts` (their meshes), `personnages/selle.ts` (seated pose)
 
 ## Checks
 
 - `trottinette.test.ts` (rules, walls with controls, map edge, no room, car), `trottinette-jeu.test.ts` (game side, other players, hands and feet on the ten bodies, 120 Hz mount, closed place, borrowed ride), `bouton-monter.test.ts` (T564).
+- `t1315-guidon.test.ts` (each kind: side, rear unmoved, clearance at full lock, straight when parked, other player, 120 Hz, hands on ten bodies).
 - `montures.test.ts` (places against the real pack and the funfair, closed garden, ride, wall, getting off, pose), `velos-banc.mjs` (every bike and scooter of every place mounted and ridden away, close and reopen, fade); browser step `parc` (`test/parc.mjs`).
 
 History, measurements and replaced versions: `histoire/montures.md` (search it, do not read it whole).

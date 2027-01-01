@@ -12712,3 +12712,15 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **À l'image** (navigateur logiciel, six vues : deux de la rue, Pages Blanches avant et après l'échange, Suzane et la pharmacie de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est nettement floue ; une voiture garée cache le bas de Pages Blanches. Les 21 autres boutiques n'ont pas été regardées.
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1315 : les roues avant des engins tournent (1er janvier)
+
+- **Constat, lu dans le code puis vu à l'image** : aucun engin ne braquait. Un maillage d'un bloc par genre (`jeu/trottinettes.ts`), sans angle ; les scooters et motos de la place, même roulés, sont dessinés par `decor/deux-roues.ts` (`world.deuxRoue`) ; les scooters des lieux par `trottinettes.ts` (genre 5).
+- **Angle** (`client/src/guidon.ts`) : tiré du changement de cap et de la vitesse, filtré par pas (0,13 s) puis par image (0,07 s). Butées, en rad : trottinette 0,46, vélo et cross 0,42, quad, scooter et moto 0,36, rosalie 0,34 (volant 2,2 fois plus). Rien de nouveau sur le réseau.
+- **Dessin** : sommets marqués (`aAxe`) et un flottant par instance (`aBraq`) dans le nuanceur de trottinettes.ts ; pour la place, la plage de sommets déjà réécrite l'est avec deux matrices.
+- **Mains** : elles tournent avec le guidon, les épaules suivent, le buste se penche de ce qui manque aux bras. Écart mesuré en butée, pire des dix corps : 1,5 cm au plus pour vélo, rosalie, cross et quad, 7 cm au plus pour la trottinette, 9,1 cm pour scooter et moto. Tout droit, l'écart d'avant (jusqu'à 23 cm sur le scooter, 18 cm sur la moto) tombe à 5,4 et 1,2 cm.
+- **Retouches de forme pour laisser passer la roue** : châssis et poteaux avant de la rosalie, marchepieds du quad, ouïes et réservoir du cross, garde-boue du scooter, tubes de la moto.
+- **Coût** : aucun maillage ni matériau en plus ; page 5 277 389 → 5 282 706 octets (+5 317), 2 628 098 → 2 629 943 compressée (+1 845). Rosalie 1 286 → 1 306 triangles. Dans les captures, mêmes comptes d'appels avant et après, à un près (foule non identique).
+- **Tests** : `t1315-guidon.test.ts`, 35 cas, vus tomber en retirant les autres joueurs, en inversant le signe, en rendant `avant` inerte, en figeant la place, en gardant le guidon braqué à la descente.
+- **À l'image** (navigateur logiciel, gauche et droite, avant et après, caméra de jeu et de près) : bon côté partout. Non couvert par le test d'encombrement : trottinette et scooter, dont la roue rentrait déjà dans le tablier tout droit ; rien de choquant à l'image.
+- Non faits : temps d'image, `regression`, `multi`, iPhone. Le vitest entier est parti une fois par erreur (chemin avalé par une option) et a été coupé.
