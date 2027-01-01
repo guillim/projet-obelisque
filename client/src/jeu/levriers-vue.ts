@@ -139,7 +139,7 @@ function commenter(): void {
 }
 
 // ------------------------------------------------------------------ réalisation
-type Plan = '' | 'sortie' | 'rentree' | 'defile' | 'boites' | 'cote' | 'haut' | 'devant' | 'incident' | 'ligne' | 'vainqueur' | 'chien' | 'heros';
+type Plan = '' | 'sortie' | 'rentree' | 'defile' | 'boites' | 'cote' | 'haut' | 'devant' | 'incident' | 'ligne' | 'vainqueur' | 'chien' | 'heros' | 'tribune';
 let plan: Plan = '', depuis = 0;
 const A = { x: 0, y: 0, h: 0 }, oeil = new THREE.Vector3(), vise = new THREE.Vector3(), oeilV = new THREE.Vector3(), viseV = new THREE.Vector3(), droite = new THREE.Vector3();
 const lieu = (s: number, lat: number, h: number, o: THREE.Vector3): THREE.Vector3 => { surPiste(s, lat, A); return o.set(A.x, SOL + h, -A.y); };
@@ -149,6 +149,7 @@ const LIGNE = instantCycle(T_LIGNE);
 /** Le plan voulu à cet instant ; il ne change pas plus d'une fois toutes les deux secondes, sauf à la ligne. */
 function choisirPlan(): Plan {
   const cy = piste.cy, tt = piste.t, k = piste.course!;
+  if (cy >= HORAIRE.ferme && cy < HORAIRE.ferme + 3.6) return 'tribune';   // le tifo se déploie
   if (cy >= HORAIRE.depart - 8 && cy < HORAIRE.depart) return 'boites';
   if (cy < HORAIRE.depart) { const c = choix.length ? choix[choix.length - 1] : Math.floor(cy / 5) % N_CHIENS, e = piste.etats[c]; return e.allure === 'boite' ? 'boites' : e.allure === 'pas' && e.s - BOITES + DEFILE > 5.5 ? 'defile' : 'sortie'; }
   // la caméra ne suit personne dans la tente : elle regarde la meute y rentrer
@@ -175,7 +176,8 @@ function filmer(dt: number): void {
   else if (plan === 'defile') { const c = choix.length ? choix[choix.length - 1] : Math.floor(piste.cy / 5) % N_CHIENS, e = E[c]; lieu(e.s + 1.9, e.lat - 3.1, 1.15, oeil); lieu(e.s + 0.15, e.lat, 0.62, vise); f = 48; decal = 0.64; vite = 5; }
   else if (plan === 'boites') { const a = Math.min(1, u / 9); lieu(BOITES + 8.5 - 2.6 * a, -2.2 + 0.7 * a, 1.5 - 0.35 * a, oeil); lieu(BOITES, 3.4, 0.55, vise); f = 50 - 6 * a; if (ecran === 'paris') { decal = 0.5; f = 58; } if (piste.t > 0) { vise.lerp(lieu(groupe, 2.6, 0.6, viseV), 0.5); vite = 30; } }
   else if (plan === 'cote') { const pres = piste.t > 21 ? 1 : 0; lieu(groupe + 2.4 + 1.5 * pres, -5.6 + 0.6 * pres, 2.1 - 0.5 * pres, oeil); lieu(groupe - 0.6, 2, 0.5, vise); f = 36 - 2 * pres; }
-  else if (plan === 'heros') { const e = E[Math.max(0, k.heros)]; lieu(e.s + 3.4, e.lat > 3.6 ? 0.2 : 6.6, 1.7, oeil); lieu(e.s + 0.9, e.lat, 0.5, vise); f = 46; vite = 12; }
+  else if (plan === 'tribune') { const a = Math.min(1, u / 4); lieu(112 - 16 * a, -11 - 2 * a, 2.6 + 0.8 * a, oeil); lieu(92, 11, 2.9, vise); f = 52; }
+  else if (plan === 'heros') { const e = E[Math.max(0, k.heros)]; lieu(e.s + 3.2, e.lat - 6.6, 1.5, oeil); lieu(e.s + 0.9, e.lat, 0.85, vise); f = 44; vite = 12; }
   else if (plan === 'haut') { lieu(groupe - 10.5, 1.5, 4.6, oeil); lieu(groupe - 1.6, 2.4, 0, vise); f = 42; }
   else if (plan === 'devant') { lieu(tete + 6, 2.6, 0.95, oeil); lieu(groupe - 1, 2.3, 0.4, vise); f = 34; }
   else if (plan === 'incident') { let x = k.incidents[0]; for (const y of k.incidents) if (y.quoi !== 'trebuche' && piste.t > y.t0 - 0.2 && piste.t < y.t0 + 2.7) x = y; const e = E[x.chien]; const r = Math.abs(((e.s - BOITES + TOUR * 3.5) % TOUR) - TOUR / 2) < 7; if (r) lieu(e.s + 6.5, 2.2, 1.1, oeil); else lieu(e.s + 3, Math.min(e.lat, 4) - 4.2, 1.35, oeil); lieu(e.s, e.lat, 0.5, vise); f = 44; vite = 6; }

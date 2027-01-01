@@ -5,10 +5,11 @@ import * as THREE from 'three';
 import { BOITES, dansCycle, DISTANCE, ecrireCourse, ECURIE, etatChien, etatNeuf, HORAIRE, instantCycle, LICE_DEDANS, N_CHIENS, numeroCourse, rangees, rideaux, RESULTAT, solidesLevriers, surPiste, T_LIGNE, tempsCourse, TOUR, type Course, type Etat } from '@shared/levriers';
 import { hypot } from '@shared/maths';
 import type { SolidShape } from '@shared/world';
-import { aboiement, clameurPublic, foulee as bruitFoulee, ouverture } from '../audio-levriers';
+import { aboiement, clameurPublic, foulee as bruitFoulee, corne, ouverture, tambour } from '../audio-levriers';
 import { petard, tumble } from '../audio';
 import { CASAQUES, foulee, poseNeuve, type PoseChien } from '../decor/levrier';
 import { GRAINS, monterCynodrome, poserBoites, poserRideaux, SOL, type Cynodrome } from '../decor/levriers';
+import { animerTribune } from '../decor/tribune';
 import { completerZone } from '../zones/zones';
 import { heureCommune } from './horloge';
 import { camera, walker } from './monde';
@@ -83,6 +84,7 @@ function poser(c: number, e: Etat, p: PoseChien, t: number, dt: number): void {
   // la foulée avance avec le sol parcouru : le pied posé ne glisse pas
   phases[c] += dt * (vus[c] / foulee(p.galop) * 2 * Math.PI * (1 - p.mou) + 13 * p.mou); if (phases[c] > 1e4) phases[c] -= Math.floor(1e4 / (2 * Math.PI)) * 2 * Math.PI; p.phase = phases[c];
 }
+let temps = -1;
 const cotes = new Float64Array(N_CHIENS), PRES = 28;
 
 /** Chaque image, l'esplanade ouverte : écrit la course, pose les chiens, fait le bruit. */
@@ -103,12 +105,21 @@ export function imageLevriers(dt: number): void {
   const d = t < -1.5 ? 0 : t < 0 ? (t + 1.5) * 5 : 0, tete = piste.etats[piste.rang[0]].s, s = t < 0 ? BOITES + 6 + d : Math.min(TOUR * 0.18, Math.max(BOITES + 13.5, tete + 11)); surPiste(s, LICE_DEDANS, P); c.meute.leurre(P.x, SOL + 0.36, -P.y, P.h, h); c.meute.finir();
   poserBoites(c, rangees(cy), t < 0 ? Math.max(0, 1 - Math.max(0, cy - 1) / 3) : Math.min(1, t / 0.16));
   c.portes.visible = t < 0.16; poserRideaux(c, rideaux(cy));
+  // la tribune : calme aux paris, une ola de temps en temps, debout aux boîtes, folle quand la meute passe devant et à l'arrivée
+  const sTete = ((tete % TOUR) + TOUR) % TOUR, passage = t > 0 && t < T_LIGNE ? Math.max(pres2(sTete, 94, 34), pres2(sTete, TOUR - 40, 30)) : 0;
+  const voulu = cy < 34 ? 0.12 : cy < HORAIRE.depart ? 0.3 + 0.35 * doux((cy - 40) / 8) : t < T_LIGNE - 5 ? 0.55 + 0.45 * passage : t < T_LIGNE + 6 ? 1 : Math.max(0.15, 1 - (t - T_LIGNE - 6) / 9); feu = Math.abs(voulu - feu) > 0.9 ? voulu : vers(feu, voulu, dt, 0.5);
+  const o = cy % 17, ola = cy < 40 || cy > 92 ? 58 + o * 9 : -99, tifo = cy < 41 || cy > HORAIRE.depart + 1 ? 0 : Math.min(doux((cy - 41) / 1.6), doux((HORAIRE.depart + 1 - cy) / 1.2));
+  const jet = (a: number, b: number): number => cy > a && cy < b ? Math.min(1, (cy - a) * 5, (b - cy) * 3) : 0, gaz = Math.max(jet(HORAIRE.depart, HORAIRE.depart + 2.2), passage > 0.8 && t > 8 ? 1 : 0, jet(FIN, FIN + 1.4), jet(FIN + 2, FIN + 3.4), jet(FIN + 4, FIN + 6));
+  animerTribune(c.tribune, h, feu, ola, ola > 0 ? 1 : 0, tifo, gaz, Math.min(doux((cy - HORAIRE.depart + 6) / 4), doux((94 - cy) / 6)));
   // poussière sous les pattes, confettis pour le vainqueur
   if (t > 0 && avantT <= t && t < 40) for (let i = 0; i < N_CHIENS; i++) { const e = piste.etats[i], p = piste.poses[i]; if (e.v > 7 && Math.random() < pas * (e.allure === 'chute' ? 60 : 7)) grain(p.x - Math.cos(p.h) * 0.5, SOL + 0.06, p.z + Math.sin(p.h) * 0.5, -Math.cos(p.h) * 1.6 + Math.random() - 0.5, 0.9 + Math.random(), Math.sin(p.h) * 1.6 + Math.random() - 0.5, 0.05 + 0.07 * Math.random(), POUDRE); }
   avantT = t; poserGrains(pas); sonner(k, cy, t);
 }
 /** `a` est-il devant `b` ? À la ligne, l'heure de passage départage. */
 function devant(a: number, b: number, k: Course, t: number): boolean { const p = k.temps[a] <= t, q = k.temps[b] <= t; return p && q ? k.temps[a] < k.temps[b] : p !== q ? p : piste.etats[a].s > piste.etats[b].s; }
+/** À quel point `s` est près de `m`, à `l` m près : 1 dedans, 0 au-delà. */
+const pres2 = (s: number, m: number, l: number): number => doux(2 - Math.abs(s - m) / (l * 0.6));
+let feu = 0;
 const FIN = instantCycle(T_LIGNE);
 function sonner(k: Course, cy: number, t: number): void {
   surPiste(piste.etats[piste.rang[0]].s, 3, P); const ouie = presse || Math.max(0, 1 - hypot(P.x - walker.x, P.y - walker.y) / 75) * 0.8, passe = (x: number): boolean => cyAvant < x && cy >= x && cy - cyAvant < 1;
@@ -116,6 +127,9 @@ function sonner(k: Course, cy: number, t: number): void {
   if (cy < HORAIRE.depart && Math.floor(cy / 3.7) !== Math.floor(cyAvant / 3.7)) aboiement(ouie * 0.5, 0.8 + (Math.floor(cy * 7) % 5) * 0.14);
   if (t > 0 && t < T_LIGNE + 1 && Math.floor(t * 6.4) !== Math.floor(tempsCourse(cyAvant) * 6.4)) bruitFoulee(ouie * 0.8);
   for (let i = 0; i < k.incidents.length; i++) { const x = k.incidents[i]; if (passe(instantCycle(x.t0 + 0.1))) { if (x.quoi === 'chute') tumble(0.7 * ouie, 0.1); else aboiement(ouie, 1.2); } }
+  // boum, boum, clap-clap-clap : plus vite quand ça chauffe ; la corne aux grands moments
+  if (feu > 0.28 && ouie > 0.03) { const b = 2.6 + 1.6 * feu, x = Math.floor(cy * b) % 8; if (x !== temps) { temps = x; const w = ouie * (0.25 + 0.5 * feu); if (x === 0 || x === 2) tambour(w); else if (x > 3 && x < 7) { tambour(w * 0.9, true); if (x === 6) tambour(w * 0.7, false, 0.5 / b); } } }
+  for (const x of [HORAIRE.depart - 7, HORAIRE.depart + 15, FIN + 0.6, FIN + 2.2]) if (passe(x)) corne(ouie, x > FIN + 1 ? 1.19 : 1);
   const v = k.arrivee[0]; for (let i = 0; i < 3; i++) if (passe(FIN + 3.2 + i * 1.5)) { petard(0.35 * ouie); confettis(piste.etats[v].s, piste.etats[v].lat); if (!i) aboiement(ouie, 1.05); }
   clameurPublic(ouie * (cy < HORAIRE.depart || t > T_LIGNE + 7 ? 0 : t < T_LIGNE - 5 ? 0.35 : t < T_LIGNE + 2.5 ? 1 : 0.6)); cyAvant = cy;
 }
