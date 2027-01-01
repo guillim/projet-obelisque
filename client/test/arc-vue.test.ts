@@ -332,6 +332,47 @@ describe('T1384, T1385 : sur la terrasse, l’œil reste hors de la pierre', () 
     expect(pires[0]).toBeLessThan(1e-6); expect(pires[1]).toBeLessThan(1e-6);
   });
 });
+describe('T1387 : les planchers de la terrasse ne jouent que là-haut', () => {
+  const cam = h.monde.camera;
+  /** Une image du jeu : le pas puis le dessin. */
+  const image = (i: number) => { V.pasVueArc(); V.poserArc({} as never, 1); V.imageArc(i / 60, 1 / 60); };
+  /** La caméra ordinaire en (`x`, `y`) qui regarde le joueur, puis ESCALADER : pire pas de l'œil à plat et en hauteur, plus haut atteint. */
+  function depart(jx: number, jy: number, cap: number, cx: number, cy: number): { h: number; v: number; haut: number } | null {
+    // le retour à la caméra ordinaire dure 0,45 s : il doit être fini avant de la reposer
+    if (arc.etape !== 'non') V.quitterArc(); for (let i = 0; i < 40; i++) image(i);
+    Object.assign(moi(), { x: jx, y: jy, h: cap, vx: 0, vy: 0 });
+    const poser = () => { cam.position.set(cx, 1.92, -cy); cam.lookAt(jx, 1.07, -jy); cam.updateMatrixWorld(); };
+    poser(); image(0); poser(); image(1);
+    if (!V.usageEscalader.pret()) return null;
+    V.usageEscalader.prend(); const r = { h: 0, v: 0, haut: 0 }, avant = cam.position.set(cx, 1.92, -cy).clone();
+    for (let i = 0; i < 30; i++) {
+      image(i + 2); r.h = Math.max(r.h, Math.hypot(cam.position.x - avant.x, cam.position.z - avant.z)); r.v = Math.max(r.v, Math.abs(cam.position.y - avant.y)); r.haut = Math.max(r.haut, cam.position.y); avant.copy(cam.position);
+    }
+    return r;
+  }
+  it('le cas prouvé : à la bouche ouest de la grande arche, caméra sous la voûte, l’œil reste au sol', () => {
+    const r = depart(ARC.x - 11.4, ARC.y - 7, 0, ARC.x - 8.8, ARC.y - 6.7)!;
+    expect(arc.etape).toBe('grimpe'); expect(r.haut).toBeLessThan(2.5); expect(r.v).toBeLessThan(0.1);
+  });
+  it('de tous les départs (8 voies, arches comprises), caméra devant, derrière et de côté à 1,2, 2,6 et 3 m : aucun bond de l’œil', () => {
+    const pire = { h: 0, v: 0, haut: 0 }; let departs = 0, ou = '';
+    for (const v of VOIES) {
+      const f = FACES[v.face], face = Math.atan2(-f.ny, -f.nx), n = Math.ceil((2 * (v.large + 0.4)) / 0.9);
+      for (let i = 0; i <= n; i++) for (const d of [0.3, 1.3, 2.4, 3.9]) {
+        const s = v.s0 - v.large - 0.4 + (2 * (v.large + 0.4) * i) / n, x = ARC.x + f.nx * (f.fond + d) + f.tx * s, y = ARC.y + f.ny * (f.fond + d) + f.ty * s;
+        for (const biais of [-0.95, 0, 0.95]) for (const recul of [1.2, 2.6, 3]) for (let q = 0; q < 4; q++) {
+          const cap = face + biais, a = cap + q * Math.PI / 2, r = depart(x, y, cap, x + Math.cos(a) * recul, y + Math.sin(a) * recul);
+          if (!r) continue;
+          departs++; if (r.v > pire.v) ou = `voie ${VOIES.indexOf(v)}, s ${s.toFixed(1)}, d ${d}, cap ${biais}, caméra ${recul} m côté ${q}`;
+          pire.h = Math.max(pire.h, r.h); pire.v = Math.max(pire.v, r.v); pire.haut = Math.max(pire.haut, r.haut);
+        }
+      }
+    }
+    expect(departs).toBeGreaterThan(5000);
+    // mesuré ici sans plancher : 0,058 m en hauteur, 0,53 m à plat, 1,86 m au plus haut ; avec la zone du toit ou du fanion : 49 m
+    expect(pire.v, ou).toBeLessThan(0.1); expect(pire.h, ou).toBeLessThan(0.6); expect(pire.haut, ou).toBeLessThan(2);
+  }, 170000);
+});
 describe('T1292 : une seule reprise au bord par montée', () => {
   const cacher = () => { const d = (globalThis as any).document; for (const v of [true, false]) { d.hidden = v; h.ecoute.visibilitychange.forEach(f => f()); } };
   const images = (n = 1) => { for (let i = 0; i < n; i++) { V.poserArc({} as never, 1); V.imageArc(i / 60, 1 / 60); } };

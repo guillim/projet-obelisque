@@ -13219,6 +13219,16 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Correction** : la pierre ne fait plus que lever l'œil (descente à 2,5 m/s gardée). Pentes du toit et du fanion ramenées de 1,3 à 0,7 : à 1,3, la vue au repos montait plus vite qu'avant T1385. La vue au repos se lève donc à partir de 2,2 m du toit et 2,35 m du fanion (1,6 et 1,7 m avant).
 - **Pas vertical par image, avant T1385 → après**, vue à plat, 2 / 3 / 6 rad/s : 30 i/s 0,29 / 0,29 / 0,55 → 0,19 / 0,28 / 0,50 ; 60 i/s 0,15 / 0,19 / 0,39 → 0,10 / 0,14 / 0,25. Vue baissée : égal ou moindre partout. Demi-tour : 2,06 / 1,39 / 0,73 → 1,32 / 1,14 / 0,59 m (30 / 60 / 120 i/s). À plat : le pas de la caméra seule, comme avant T1385.
 - **Bornes de test remplacées** : « 6 m/s à la montée » ne tenait qu'en retenant l'œil à plat ; les bornes sont celles d'avant T1385.
-- **Escalade, chute, voile, pose** : 52 trajets scriptés, positions de l'œil identiques à T1385 ; seul l'élan près du fanion diffère (0,39 m au plus).
+- **Escalade, chute, voile, pose** : 52 trajets scriptés, positions de l'œil identiques à T1385 ; seul l'élan près du fanion diffère (0,41 m au plus).
 - **Pavillon** (`decor/devant.ts`, `EDICULE`) : obstacle de la règle commune quand le joueur est sur la terrasse ; rien ne s'ouvre sous le niveau des dalles. Sur 8 032 poses à moins de 5 m (modèle de l'œil au repos), 1 097 s’ouvrent, dont 707 en plein cadre. Aucun appel de dessin ajouté.
 - **Restes** : ouverture vérifiée par le jumeau du calcul de pixel seulement (le maillage de l'Arc suit-il la règle, à quoi ressemble le plein cadre : à voir au navigateur). Aucun iPhone, aucun temps d'image.
+
+## T1387 : les planchers de la terrasse de l'Arc ne jouent plus d'en bas (1er janv. 2027)
+
+- **Cause, prouvée par test** : `plancherToit` ne regardait que la place de l'œil à plat. Depuis T1386 la zone du toit (5,45 m) atteint la grande arche. ESCALADER à la bouche ouest, jambage sud, caméra 2,6 m devant : œil de 1,92 à 49,66 m en une image.
+- **Correction** (`jeu/arc-vue.ts`, `partPlancher`) : planchers entiers quand le corps est à 49,04 m ou plus, nuls sous 46,54 m, fondus entre les deux. Terrasse et élan : part 1.
+- **Balayage des départs** (13 824 : 8 voies, caméra devant, derrière, de côté à 1,2, 2,6, 3 m, 30 images) : pas vertical le plus fort 49,56 m avant, 0,06 m après ; à plat 0,53 m avant et après ; œil à 1,86 m au plus après. Une zone à la fois, avant : toit et fanion font un bond, sac et massif aucun.
+- **Rien d'autre ne bouge** : 6 trajets scriptés (20 967 images) avant et après, positions de l'œil identiques sur la terrasse, à l'élan, en chute, sous la voile et au sol ; diffèrent seulement les images d'escalade où une caméra restée de l'autre côté de l'Arc traversait les zones.
+- **Dalles** (`decor/devant.ts`) : leur niveau est gardé jusqu'au bout du fondu quand il quitte la terrasse, la caméra encore au-dessus. En test : part tramée la plus forte 0,94 sans, 0 avec.
+- **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
+- **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
