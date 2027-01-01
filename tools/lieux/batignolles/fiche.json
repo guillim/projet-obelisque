@@ -2,7 +2,7 @@
   "//": "Boulevard des Batignolles, de la place de Clichy au métro Rome (docs/details-batignolles.md). `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e. Enfant de `clichy`.",
   "rang": 47,
   "paquet": {
-    "version": 4,
+    "version": 5,
     "constructeur": "batignolles",
     "releve": {
       "bbox": [
@@ -240,6 +240,8 @@
       "sans_mitoyens": true,
       "portee": 125.0,
       "clarte": 1.24,
+      "salete": true,
+      "pied_nu": true,
       "grain_route": [
         0.06,
         0.03
@@ -1611,7 +1613,18 @@
         "haut": 2.78
       }
     ],
-    "pres_coupe": {"entiers": ["batignolles-boutiques-ombre", "batignolles-boutiques-verre", "batignolles-boutiques-relief"], "tailles": [], "fonds": ["batignolles-sol"], "autos": true}
+    "pres_coupe": {
+      "entiers": [
+        "batignolles-boutiques-ombre",
+        "batignolles-boutiques-verre",
+        "batignolles-boutiques-relief"
+      ],
+      "tailles": [],
+      "fonds": [
+        "batignolles-sol"
+      ],
+      "autos": true
+    }
   },
   "catalogue": {
     "octetsMax": 2097152,

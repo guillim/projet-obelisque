@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 4,
+  "version": 5,
   "constructeur": "batignolles",
   "releve": {
    "bbox": [
@@ -238,6 +238,8 @@
    "sans_mitoyens": true,
    "portee": 125.0,
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
    "grain_route": [
     0.06,
     0.03
@@ -1622,7 +1624,7 @@
    "autos": true
   }
  },
- "sha256": "2d94854729bdef2cd56ea937ae31c69e8703332fa8684e0be53ad945d5cf0821",
+ "sha256": "27305e77c76e58782fadf112a3f2080ff76d09f2464b2acf868c886e7ff73d90",
  "pres": {
   "batignolles-pres-bgvinicolas-v1.txt": "767988a873fce798fd1c5449ce984148fb3e492cb96619f6dc33ba435bca985c",
   "batignolles-pres-bgjulia-v1.txt": "25fb7a10355a6d7aa83c60f100753b6b6ecb745ac3da02369d8df62f2f9845fa",

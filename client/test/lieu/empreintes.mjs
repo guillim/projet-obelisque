@@ -9,4 +9,5 @@ export const SALIS = { haussmann: { ...RUE, magasins: '7b90bb479e' }, opera: { f
   havre: { ...RUE, magasins: 'd040b8caf1' }, augustin: { facade: 'cd823cac93', magasins: 'a62c2b3b3d' },
   bourbon: BOULEVARD, notredame: { facade: '7cf5713010' },
   amsterdam: { facade: 'f6e7eda6b1' }, pepiniere: RUE,
-  georgev: BOULEVARD, etoile: RUE };
+  georgev: BOULEVARD, etoile: RUE,
+  clichy: { facade: 'f6e7eda6b1' }, batignolles: BOULEVARD, villiers: BOULEVARD, monceau: BOULEVARD };
