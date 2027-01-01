@@ -265,6 +265,31 @@ print(json.dumps({'tableaux': [len(B.mur(L / 10, m * L / 100)[1]) for L in range
     expect(q.status, q.stderr || 'boucle sans fin').toBe(0); const r = JSON.parse(q.stdout.trim().split('\n').pop()); expect([...new Set(r.tableaux)]).toEqual([1]); expect(r.cas).toBeGreaterThan(20);
     for (const [m, n] of Object.entries(r.metiers)) expect(n, m).toBeGreaterThan(3);
   }, 70000);
+  // T1314 : avant, c'est `salle` qui arrêtait l'outil, et toute la rue avec lui.
+  it('une pharmacie entre deux nombres de rayons est refusée par la garniture, aux bornes de sa salle (T1314)', () => {
+    const q = spawnSync('python3', ['-c', `import sys, json, collections; sys.path[:0] = ['tools/lieux/commun', 'tools/map']
+import garnitures as G, garnir_pharmacie as P, metier_pharmacie as M
+class Faux:
+    part = ''
+    def plat(self, *a, **o): pass
+    face = pan = plat
+    def dedans(self, *a): import contextlib; return contextlib.nullcontext()
+def essai(L, r):
+    A = Faux(); A.L = L; A.retrait = r
+    v = dict(a=[0, 0], b=[L, 0], baies=[[0.2, L / 2 - 0.75], [L / 2 + 0.75, L - 0.2]], porte=[L / 2 - 0.65, L / 2 + 0.65], zs=0.25, retrait=r)
+    vu = []; M.salle, garde = (lambda A, style, fond, *a, **o: vu.append((A.L - 0.12) / len(fond) / M.TRAVEE)), M.salle
+    try: P.garnir(G.Plan(v, 0, 'moderne', collections.defaultdict(int), 6000))[1](A)
+    except G.Refus: return None
+    finally: M.salle = garde
+    return vu[0]
+print(json.dumps([{'%.2f' % (x / 20): essai(x / 20, r) for x in range(60, 280)} for r in ((0.05, 0.05), (0.22, 0.17))]))      # cloisons à leur place, puis poussées`], { cwd: DEPOT, encoding: 'utf8' }); expect(q.status, q.stderr.slice(-800)).toBe(0);
+    const [r, poussee] = JSON.parse(q.stdout.trim().split('\n').pop());
+    expect(r['4.00']).toBeNull(); expect(r['5.00']).toBeNull(); expect(r['6.00']).not.toBeNull(); expect(r['7.50']).not.toBeNull();
+    for (const l of [r, poussee]) {
+      const posees = Object.values(l).filter(x => x !== null); expect(posees.length).toBeGreaterThan(150);
+      for (const x of posees) { expect(x).toBeGreaterThanOrEqual(0.93); expect(x).toBeLessThanOrEqual(1.13); }      // les bornes de `salle`, qui arrête l'outil au-delà
+    }
+  });
 });
 }
 
