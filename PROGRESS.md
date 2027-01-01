@@ -13306,3 +13306,11 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - `docs/domaines/jeu/histoire/interface.md` : ce que prouvent les cinq essais de `b1820.test.mjs`, et ce qu'ils ne couvrent pas.
 - `PLAN.md` : T1410, T1420 et B1820 archivées (PR 553, 555, 556).
 - Contrôles : `node test/docs.mjs`, `node test/garde-base.mjs`. Non lancés : `npm run types` et vitest (rien de compilé ni d'essayé n'a changé), tout essai qui ouvre un navigateur, `multi`, iPhone. Les neuf sabotages de B1820 et les quatorze de T1420 sont cités, pas refaits.
+
+## T1431 : l'Assaut des Invalides, socle de la simulation
+
+- `shared/assaut/` : types communs, carte (350 boîtes), collisions, parcours (environ 36 000 nœuds, construits en 75 à 110 ms sur la machine), points tactiques.
+- Carte : écrans hauts de 3,4 m placés par recherche gloutonne des vues longues, puis bâches en créneau sur le plateau de la cour. Vues de plus de 60 m hors couloir : 0,017 % des paires (un point tous les 2 m), 92 m au plus.
+- Délais à 5,2 m/s : attaque A 19,5–19,9 s, B 27,7–28,2 s ; défense A 11,4–13,8 s, B 8,5–10,9 s.
+- Coût mesuré (vitest, cette machine) : 10 µs le pas de 8 corps, 0,5 µs le rayon, 2,5 ms le chemin moyen.
+- Non vérifié : rien dans un navigateur ni sur iPhone ; équilibre du jeu à éprouver avec les bots.

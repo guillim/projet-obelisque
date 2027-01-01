@@ -34,7 +34,7 @@ Metres, `x` right, `y` forward (towards the Dôme), `z` up; origin at the centre
 | Church | x ±14, y 55…82 | solid, closed |
 | Foot of the Dôme | x ±37, y 82…97 | defenders' spawn; the Dôme rises behind, out of reach |
 
-Targets at 5.2 m/s: attackers reach A or B in 16–20 s, defenders in 7–11 s; no straight line of sight over 60 m except one lane meant for the sniper; each site has three entrances; spawns never see each other.
+Measured at 5.2 m/s (T1431): attackers reach A in 19.5–20 s and B in 28 s, defenders A in 11–14 s and B in 8.5–11 s (the targets 16–20 and 7–11 s cannot all be met with these extents: B is at least 125 m from the porch). Sight over 60 m: the sniper lane (x −10…−6, up to 106 m), elsewhere 0.017 % of the pairs of walkable points, 92 m at most. Spawns never see each other.
 
 ## Rules
 
@@ -51,3 +51,17 @@ Targets at 5.2 m/s: attackers reach A or B in 16–20 s, defenders in 7–11 s; 
 - Alone, the phone runs the `Partie`. Online, the **server** runs the same `Partie` with its bots; each phone moves its own soldier (client-authoritative, as everywhere), sends position, aim and shots, and draws the others with a delay. The server checks cadence, ammunition and line of sight, and alone decides damage, deaths, money and rounds.
 - Online level `ASSAUT_PROTO`, announced in `welcome`, apart from `PROTO`: an older server or page stays playable, the mode is then alone with bots.
 - End of the match: the common result card (`client/src/jeu/carte-resultat.ts`) with the personal record.
+
+## Files
+
+- `shared/assaut/types.ts`: boxes, `Commande`, `Soldat`, `EtatPartie`, `Evenement`, `InterfacePartie` (class `Partie`: T1432).
+- `shared/assaut/carte.ts`: `BOITES` (shell = complement of the free areas), `DEPARTS`, `SITES`, `ACHAT`, `ZONES`/`zoneDe`, `COULOIR_TIREUR`. The ground is the plane z = 0, not a box; `toit` and `facade` boxes above 2.5 m are overhead.
+- `shared/assaut/collision.ts`: body (half-width 0.35, 1.8 or 1.3 m), `piloter`, `bouger`, `rayon` (`fines` false: bullets cross thin boxes), `visible`, `chevauche`. Crouching in the air lifts the feet (1.1 m jump).
+- `shared/assaut/chemins.ts`: `navigation()` (0.5 m nodes, stairs and decks, no jumps), `chemin`, `droit`. `points.ts`: `POINTS`.
+
+## Checks
+
+- `test/assaut-carte.test.ts`: airtight shell, spawns, travel times, headroom, long sight lines (with a control without the tall screens).
+- `test/assaut-parcours.test.ts`: collisions, rays, each tactical point walked along its path, determinism, cost (logged).
+
+Limits: nothing drawn nor played yet; gaps of 0.5–1.4 m remain behind some cover (none is the only way through).

@@ -1,0 +1,109 @@
+// T1431 : la carte de l'Assaut des Invalides : coque étanche, départs, délais, vues longues.
+import { describe, expect, it } from 'vitest';
+import { BOITES, COULOIR_TIREUR, DEPARTS, EMPRISE, SITES, zoneDe } from '../../shared/assaut/carte';
+import { HAUT_DEBOUT, SOUS_YEUX, chevauche, creerMonde, mondeAssaut, visible } from '../../shared/assaut/collision';
+import { creerChemin, navigation } from '../../shared/assaut/chemins';
+import type { Boite, Camp, NomSite, Vec3 } from '../../shared/assaut/types';
+
+const m = mondeAssaut(), nav = navigation(), YEUX = HAUT_DEBOUT - SOUS_YEUX;
+
+// Remplissage d'une tranche horizontale depuis un départ : atteint-on le bord de l'emprise ?
+function fuit(boites: readonly Boite[], z: number): boolean {
+  const P = 0.4, nx = Math.ceil((EMPRISE.x1 - EMPRISE.x0) / P), ny = Math.ceil((EMPRISE.y1 - EMPRISE.y0) / P);
+  const plein = new Uint8Array(nx * ny);
+  for (const b of boites) {
+    if (b.z0 > z || b.z1 < z) continue;
+    for (let j = Math.max(0, Math.ceil((b.y0 - EMPRISE.y0) / P - 0.5)); j < ny && EMPRISE.y0 + (j + 0.5) * P <= b.y1; j++)
+      for (let i = Math.max(0, Math.ceil((b.x0 - EMPRISE.x0) / P - 0.5)); i < nx && EMPRISE.x0 + (i + 0.5) * P <= b.x1; i++) plein[j * nx + i] = 1;
+  }
+  const d = DEPARTS.attaque[0], file = [Math.floor((d.y - EMPRISE.y0) / P) * nx + Math.floor((d.x - EMPRISE.x0) / P)];
+  plein[file[0]] = 1;
+  for (let t = 0; t < file.length; t++) {
+    const c = file[t], i = c % nx, j = (c / nx) | 0;
+    if (i === 0 || j === 0 || i === nx - 1 || j === ny - 1) return true;
+    for (const v of [c - 1, c + 1, c - nx, c + nx]) if (!plein[v]) { plein[v] = 1; file.push(v); }
+  }
+  return false;
+}
+
+describe('carte de l\'Assaut', () => {
+  it('coque étanche jusqu\'à 12 m', () => {
+    for (let z = 0.2; z <= 12; z += 0.5) expect(fuit(BOITES, z), `z ${z}`).toBe(false);
+    // Témoin : sans le mur qui borde la galerie ouest, la fuite se voit.
+    expect(fuit(BOITES.filter(b => !(b.genre === 'mur' && b.x0 === EMPRISE.x0 && b.y0 < 0 && b.y1 > 0)), 1)).toBe(true);
+  });
+
+  it('au plus 450 boîtes, toutes bien formées', () => {
+    expect(BOITES.length).toBeLessThanOrEqual(450);
+    for (const b of BOITES) expect(b.x0 < b.x1 && b.y0 < b.y1 && b.z0 < b.z1).toBe(true);
+  });
+
+  it('cinq départs libres au moins par camp, sites nommés', () => {
+    for (const camp of ['attaque', 'defense'] as Camp[]) {
+      expect(DEPARTS[camp].length).toBeGreaterThanOrEqual(5);
+      for (const d of DEPARTS[camp]) expect(chevauche(m, d.x, d.y, 0, HAUT_DEBOUT)).toBe(false);
+    }
+    for (const s of ['A', 'B'] as NomSite[]) expect(zoneDe((SITES[s].x0 + SITES[s].x1) / 2, (SITES[s].y0 + SITES[s].y1) / 2)).toBe(`SITE ${s}`);
+  });
+
+  it('aucun départ ne voit un départ adverse', () => {
+    for (const a of DEPARTS.attaque) for (const d of DEPARTS.defense) expect(visible(m, { x: a.x, y: a.y, z: YEUX }, { x: d.x, y: d.y, z: YEUX })).toBe(false);
+  });
+
+  it('les deux sites sont atteints des deux camps dans les délais (5,2 m/s)', () => {
+    const bornes = { attaque: { A: [16, 20.5], B: [25, 29] }, defense: { A: [9, 14.5], B: [7, 11.5] } } as const;
+    const ch = creerChemin();
+    for (const camp of ['attaque', 'defense'] as const) for (const s of ['A', 'B'] as const) {
+      const q = SITES[s], temps: number[] = [];
+      for (const d of DEPARTS[camp]) {
+        let court = Infinity;
+        for (let x = q.x0 + 0.5; x < q.x1; x += 2) for (let y = q.y0 + 0.5; y < q.y1; y += 2)
+          if (nav.chemin({ x: d.x, y: d.y, z: 0 }, { x, y, z: 0 }, ch)) court = Math.min(court, ch.longueur);
+        temps.push(court / 5.2);
+      }
+      console.log(`${camp} → ${s} : ${Math.min(...temps).toFixed(1)} à ${Math.max(...temps).toFixed(1)} s`);
+      expect(Math.min(...temps)).toBeGreaterThanOrEqual(bornes[camp][s][0]);
+      expect(Math.max(...temps)).toBeLessThanOrEqual(bornes[camp][s][1]);
+    }
+  });
+
+  it('hauteur libre de 2,4 m partout où l\'on marche', () => {
+    const p: Vec3 = { x: 0, y: 0, z: 0 };
+    let bas = 0;
+    for (let k = 0; k < nav.haut.length; k++) {
+      if (nav.haut[k] !== nav.haut[k]) continue;
+      nav.position(k, p);
+      if (chevauche(m, p.x, p.y, p.z, 2.4)) bas++;
+    }
+    expect(bas).toBe(0);
+  });
+
+  it('hors du couloir du tireur, les vues de plus de 60 m sont rares et bornées', () => {
+    // Un point tous les 2 m sur tout ce qui se marche.
+    const pts: Vec3[] = [], p: Vec3 = { x: 0, y: 0, z: 0 };
+    for (let k = 0; k < nav.haut.length; k++) {
+      if (nav.haut[k] !== nav.haut[k]) continue;
+      nav.position(k, p);
+      if (Math.floor((p.x - EMPRISE.x0) / 0.5) % 4 === 0 && Math.floor((p.y - EMPRISE.y0) / 0.5) % 4 === 0) pts.push({ x: p.x, y: p.y, z: p.z + YEUX });
+    }
+    const couloir = (q: Vec3) => q.x >= COULOIR_TIREUR.x0 && q.x <= COULOIR_TIREUR.x1;
+    const compte = (monde: typeof m) => {
+      let longues = 0, paires = 0, max = 0, ligne = 0;
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+        const a = pts[i], b = pts[j], d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+        paires++;
+        if (d <= 3600 || !visible(monde, a, b)) continue;
+        if (couloir(a) && couloir(b)) { ligne = Math.max(ligne, Math.sqrt(d)); continue; }
+        longues++; max = Math.max(max, Math.sqrt(d));
+      }
+      return { part: longues / paires, max, ligne };
+    };
+    const r = compte(m);
+    console.log(`vues > 60 m hors couloir : ${(r.part * 100).toFixed(3)} % des paires, la plus longue ${r.max.toFixed(0)} m ; couloir ${r.ligne.toFixed(0)} m`);
+    expect(r.part).toBeLessThan(0.0004);
+    expect(r.max).toBeLessThan(95);
+    expect(r.ligne).toBeGreaterThan(80);
+    // Témoin : sans les écrans hauts, les vues longues reviennent en masse.
+    expect(compte(creerMonde(BOITES.filter(b => b.z1 < 3.3 || b.genre === 'mur' || b.genre === 'facade'))).part).toBeGreaterThan(0.002);
+  });
+});
