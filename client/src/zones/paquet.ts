@@ -88,7 +88,8 @@ export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version
     const att: MailleZone['att'] = {}; for (const k in m.att) { const a = f32([m.att[k][0], m.att[k][1]]); att[k] = { a: m.plans ? new Float32Array(remettre(a, 4 * m.att[k][2])) : a, t: m.att[k][2] }; }
     if (m.coupes && !(m.coupes.every(c => c[1] > 0) && m.coupes.reduce((n, c) => n + c[1] * 3, 0) <= idx.length)) throw new Error('paquet de zone : coupes');
     const lue: MailleZone = { modele: !!m.modele, nom: m.nom, mat: m.mat, att, idx, tri: m.tri, ombre: !!m.ombre, ordre: m.ordre, haut: m.haut, portee: m.portee, ...m.coupes && { coupes: m.coupes } };
-    if (!m.modele) { affinerSol(lue); redresserMaisons(lue.att.position.a, lue.idx); }   // T1396 : la pente de Clichy, avant tout montage
+    const meuble = m.nom.includes('mobilier');
+    if (!m.modele) { affinerSol(lue, meuble ? 12 : 0); redresserMaisons(lue.att.position.a, lue.idx, meuble ? 1.6 : 0); }   // T1396 : la pente de Clichy, avant tout montage
     return rendre(lue, cat.rendus);
   });
   const inst = (doc.inst ?? []).map((d): InstZone => {

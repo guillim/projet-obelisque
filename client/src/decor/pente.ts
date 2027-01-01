@@ -92,8 +92,9 @@ export const penteVue = (x: number, y: number, camera: THREE.Camera): number => 
 const COUPES: readonly number[] = [...Array.from({ length: 9 }, (_, k) => S0 + k * 15), ...Array.from({ length: 6 }, (_, k) => S2 + k * 20)], MUR = 1;
 type Maille = { att: Record<string, { a: Float32Array; t: number }>; idx: Uint16Array | Uint32Array; tri: number; coupes?: [string, number][]; haut?: { fin?: [number, number]; suite?: [number, number] } };
 /** Coupe un maillage lu d'un paquet le long de ces lignes. Une arête partagée est coupée au même point des deux côtés : pas de fente. L'ordre
- *  des triangles est gardé (`coupes`, `haut` en comptent). Loin des arrondis, rien ne change. */
-export function affinerSol(m: Maille): void {
+ *  des triangles est gardé (`coupes`, `haut` en comptent). Loin des arrondis, rien ne change.
+ *  `court` : un triangle moins long (m, dans la pente) reste entier, le mobilier que `travees.ts` reconnaît à ses pièces. */
+export function affinerSol(m: Maille, court = 0): void {
   const p0 = m.att.position.a, n0 = p0.length / 3, pente = (x: number, z: number) => (x - PENTE.x) * PENTE.ax + (-z - PENTE.y) * PENTE.ay;
   const s: number[] = new Array(n0); let bas = Infinity, haut = -Infinity;
   for (let i = 0; i < n0; i++) { const v = s[i] = pente(p0[i * 3], p0[i * 3 + 2]); if (p0[i * 3 + 1] < MUR && (p0[i * 3] - PENTE.x) * PENTE.ay + (p0[i * 3 + 2] + PENTE.y) * PENTE.ax < T1) { if (v < bas) bas = v; if (v > haut) haut = v; } }
@@ -110,7 +111,7 @@ export function affinerSol(m: Maille): void {
     };
     for (let t = 0; t < idx.length; t += 3) {
       let u = idx[t], v = idx[t + 1], w = idx[t + 2], a = cote(u), b = cote(v), d = cote(w); const o = suite.length;
-      if (Math.min(a, b, d) >= 0 || Math.max(a, b, d) <= 0 || Math.min(P[u * 3 + 1], P[v * 3 + 1], P[w * 3 + 1]) >= MUR) suite.push(u, v, w);
+      if (Math.max(s[u], s[v], s[w]) - Math.min(s[u], s[v], s[w]) < court || Math.min(a, b, d) >= 0 || Math.max(a, b, d) <= 0 || Math.min(P[u * 3 + 1], P[v * 3 + 1], P[w * 3 + 1]) >= MUR) suite.push(u, v, w);
       else {
         // on tourne le triangle : `u` est seul de son côté, ou sur la ligne
         while (a * b * d === 0 ? a !== 0 : b !== d) [u, v, w, a, b, d] = [v, w, u, b, d, a];
@@ -156,16 +157,16 @@ export function niveauMaison(x: number, y: number): number {
 }
 /** Redresse sur place les immeubles d'un maillage lu d'un paquet (positions du rendu) : ce que la pente penchera, ôté d'avance. Un sommet partagé
  *  par deux maisons suit la première ; un sommet au bord d'une maison est cherché un peu vers le milieu de son triangle. */
-export function redresserMaisons(pos: Float32Array, idx: Uint16Array | Uint32Array): void {
+export function redresserMaisons(pos: Float32Array, idx: Uint16Array | Uint32Array, debut = 0): void {
   let touche = false; for (let i = 0; i < pos.length && !touche; i += 30) touche = denivele(pos[i], -pos[i + 2]) > 0;
   if (!touche) return;
   const fait = new Uint8Array(pos.length / 3);
   for (let t = 0; t + 2 < idx.length; t += 3) {
     const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, mx = (pos[a] + pos[b] + pos[c]) / 3, mz = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3;
     for (let k = 0; k < 3; k++) {
-      const v = idx[t + k], o = v * 3, h = pos[o + 1]; if (fait[v]) continue; fait[v] = 1; if (h < 0.2) continue;
+      const v = idx[t + k], o = v * 3, h = pos[o + 1]; if (fait[v]) continue; fait[v] = 1; if (h < Math.max(0.2, debut)) continue;
       const x = pos[o], z = pos[o + 2], n = niveauMaison(x + (mx - x) * 0.05, -z - (mz - z) * 0.05);
-      if (n === n) pos[o + 1] = h + Math.min(ECART, Math.max(-ECART, n - denivele(x, -z))) * Math.min(1, h / DROIT);
+      if (n === n) pos[o + 1] = h + Math.min(ECART, Math.max(-ECART, n - denivele(x, -z))) * Math.min(1, (h - debut) / (DROIT - debut));
     }
   }
 }
