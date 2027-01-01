@@ -2,7 +2,7 @@
 // collègues, un seul plaquage à la fois, saisie, menottes, carton et reprise, esquive du joueur. La DÉCISION seule : corps reçus en entrée
 // (n'importe lesquels), temps (`dt`) et tirages en argument, rien de rendu, aucune allocation par pas. La comédie reste sans arme, blessure
 // ni insigne réel (strictes.md) ; le plaquage est celui de tout le monde (duo.ts), le coup de poing et de pied aussi (punch.ts, kick.ts).
-import { bousculeNeuf, razBouscule, type Bouscule } from '../bousculade';
+import { bousculeNeuf, pasBouscule, razBouscule, type Bouscule } from '../bousculade';
 import { freinerCoureur } from './bousculade-pnj';
 import * as det from '../maths';
 import { collideStatics, horsVoitures, sightBlocked, stepWalker, WALKER_R, type WalkerConfig, type WalkerState } from '../walker';
@@ -180,11 +180,17 @@ function viser(p: Police, a: Agent, x: number, y: number): void {
     if (dist(s.x, s.y, qx, qy) > 0.8 && voieLibre(s.x, s.y, qx, qy)) { a.bx = qx; a.by = qy; return; }
   }
 }
+/** Ce que `pasBouscule` rend à l'arrêt : personne ne le lit. */
+const FIN = { x: 0, y: 0 };
 function marcher(a: Agent, x: number, y: number, c: WalkerConfig, cars: readonly CarState[], dt: number): number {
   const s = a.corps, dx = x - s.x, dy = y - s.y, d = det.hypot(dx, dy), k = d > 0.25 ? 1 / d : 0;
   // T1318 : à la course, les gens heurtés le freinent et le dévient, à la règle de tout le monde
   if (c === COURSE && k > 0) { const v = freinerCoureur(FREINE, a.bo, s.vx, s.vy, dx * k, dy * k, c.speed, c.accel, dt); stepWalker(s, v.x, v.y, FREINE, cars, dt); }
-  else stepWalker(s, dx * k, dy * k, c, cars, dt);
+  else {
+    // T1332 : arrêté en pleine poursuite, il finit son geste et sa reprise, comme un promeneur (peds.ts)
+    if (c === COURSE) pasBouscule(a.bo, 0, 0, FIN, dt);
+    stepWalker(s, dx * k, dy * k, c, cars, dt);
+  }
   return d;
 }
 function tourner(s: WalkerState, cap: number, dt: number): void { const d = det.atan2(det.sin(cap - s.h), det.cos(cap - s.h)); s.h += d * Math.min(1, 8 * dt); }

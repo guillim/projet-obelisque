@@ -1,5 +1,6 @@
 // T1260 : la distance de la caméra à pied suit ce que fait le héros. Arrêté, elle s'approche ; en marche, sa place ordinaire ; au sprint, elle recule.
 // Règle seule, sans rendu ; les distances sont dans `cadrePied` (tuning.ts). Un seul nombre `k` : −1 tout près, 0 en marche, 1 au sprint.
+import { REAC_FRAYE } from '@shared/comportements/reaction-genres';
 import type { Pose } from '../people';
 
 /** `v` : vitesse de `k` (1/s) ; `arret` : durée (s) passée immobile ; `repos` : ce qui reste (s) à attendre après un geste ; `bloque` : un mur ou une voiture a gêné,
@@ -13,8 +14,9 @@ export const ALLURE = { immobile: 0.25, part: 0.6, attend: 0.8, repos: 3.5, pas:
 
 /** Bulles et cœurs : à moins de `entre` m du héros ils sortent du cadre à 1,2 m (au-delà ils y tiennent) ; une fois la caméra revenue, ils comptent jusqu'à `sort` m. */
 export const BULLES = { entre: 2, sort: 2.5 } as const;
-/** Mon personnage fait-il ou subit-il un geste, d'après sa pose complète ? Une crêpe en main n'en est pas un. */
-export const enGeste = (q: Partial<Pose>): boolean => q.act !== undefined || q.emo !== undefined || !!q.hug || !!q.lull || !!q.batte || !!q.reac || !!q.selfie || !!q.huddle || !!q.grimpe || !!q.elan || !!q.hang || !!q.assise || !!q.appui;
+/** Mon personnage fait-il ou subit-il un geste, d'après sa pose complète ? Une crêpe en main n'en est pas un, ni les bras qui écartent les
+ *  gens (T1332) : ils durent tant qu'il y a du monde. */
+export const enGeste = (q: Partial<Pose>): boolean => q.act !== undefined || q.emo !== undefined || !!q.hug || !!q.lull || !!q.batte || (!!q.reac && q.reac !== REAC_FRAYE) || !!q.selfie || !!q.huddle || !!q.grimpe || !!q.elan || !!q.hang || !!q.assise || !!q.appui;
 
 /** Une image. (x, y) et `vitesse` du héros (m, m/s) ; `sprint` : part de l'élan (0 à 1) ; `libre` : la vue à pied ordinaire (sinon retour à sa place) ; `pose` : debout au sol,
  *  sans geste, bulle ni cœur (sinon elle ne s'approche pas) ; `court` : un mur raccourcit le recul, ou une voiture tient la place. Ressort sans rebond, résolu exactement : même trajet à 30, 60 ou 120 images par seconde. */
