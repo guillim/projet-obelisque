@@ -24,6 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
+| T1410 | **Page PSEUDO à l'accueil** (propriétaire, 1er janv.) : sous JOUER et SE CONNECTER, un bouton ouvre une page pour changer son pseudo, voir et copier son code, et reprendre un pseudo sur un second téléphone, avec le mode d'emploi | doing | builder-visual | `reseau/classement.md`, `jeu/interface.md` |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
