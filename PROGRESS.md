@@ -13258,3 +13258,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Caméra** : `filmer` non touchée ; l'œil reste à 4,2 m au moins devant la pierre (4,1 m avant).
 - **Coût** : table des places 71 ms au chargement, `epouser` 0,06 ms par pas en moyenne, 2 ms au pire (début de geste), sur la machine de test. Aucun triangle ni appel de dessin ajouté.
 - **Restes** : prise 25 de la voie 0, sous un surplomb, mains à 33 cm de la prise (les autres : 9 cm au plus) ; en plein geste une main peut s'écarter de sa trajectoire de 1,39 m au pire (saut au hasard ; 0,12 m pour 95 % des images). Aucune voie sous les arches. Non vérifié : navigateur, iPhone, temps d'image.
+## T1410 : la page PSEUDO à l'accueil (1er janv. 2027)
+
+- **Accueil** : sous JOUER et SE CONNECTER, un bouton PSEUDO discret avec le pseudo actuel ; caché là où aucun serveur n'est possible. Il ouvre l'étape `nom` (`jeu/page-pseudo.ts`) : changer de pseudo, code en grand, Copier, « J'ai un code ». Rien n'est fait au démarrage, aucune requête de plus.
+- **Un code par pseudo** (`jeu/envois.ts`) : `obelisque.code` devient `{n, code, tous}`, l'ancien format est relu. `sc: 1` (qui fait émettre un code neuf et annule l'ancien) ne part plus que si ce téléphone n'a aucun code pour ce pseudo.
+- **Coller un code** : `lireCode` ôte espaces et tirets et met en capitales ; champ porté de 12 à 60 caractères. Le mode d'emploi est dans la carte `demanderCode`, donc partout où l'on demande un code.
+- **Défaut trouvé au passage** : la police des champs de la carte était écrite en CSS invalide (`inherit` dans `font`), donc petite, ce qui fait zoomer iOS. Corrigé.
+- **Secret** : le rapport de bug et le comptage ne lisent pas le stockage local (relu, et test sur les sources) ; le code ne part que vers `/pseudo`.
+- **Essais** : `test/t1410.test.mjs`, 13 essais ; six sabotages (codes écrasés, ancien format ignoré, code collé coupé à 12, copie refusée annoncée réussie, bouton montré sans serveur, double envoi) le font chacun échouer.
+- **Poids** : page 5 493 655 → 5 510 231 octets (+16 576), compressée +4 726.
+- **Sonde** (Chromium, dix langues, 568 × 320, 667 × 375, 844 × 390 avec encoches, avec et sans code) : rien ne sort de l'écran, boutons et champs d'au moins 44 px, bas du champ du pseudo à 90 px au plus du haut. En portrait au doigt, l'écran « Tourne ton téléphone » couvre la page, comme le reste de l'accueil.
+- **Non vérifié** : iPhone (presse-papiers, clavier, appui long), traductions non relues par un natif, temps d'image, `accueil.mjs`.
