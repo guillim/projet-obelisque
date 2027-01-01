@@ -13199,6 +13199,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
 - **Pas vérifié** : iPhone, temps d'image.
 
+## T1392 : l'intérieur de la chaîne « Burger Kinq » (1er janv. 2027)
+
+- **Fait** : `metier_kinq.py` et `garnir_kinq.py` sur la base `chaine_rapide.py` : brique, bois foncé, métal noir, orange ; foyer peint au mur, grill allumé en cuisine, lampes d'atelier. La base gagne trois réglages facultatifs ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `wa-burger` (`wagram` v3), 3 105 triangles, 21 148 octets ; lieu 1 364 264 octets, 38 742 triangles, textures +0. `etoile` v20 suit, comme voisin. La photo de loin du lieu passe de 14,7 à 9,6 texels/m, `wa-donard` compris.
+- **Mur d'`etoile` cédé à `wagram`** : avec la seconde boutique, 3 triangles de trop au sol (67 755 pour 67 752, `t1283`). Borne gardée : `au_plus_court` (`pres_auto.py`) découpe ce que cède un mur à borne de hauteur par ses diagonales les plus courtes, 13 triangles au lieu de 17, soit 67 751. `etoile` v20 est la v19 de T1389, mur non coupé de la v17 remis avant la cession : aucun autre maillage ne change.
+- **Refusés** : cinq façades refaites par numéro, absentes du relevé (`marquis`, `marquisangle`, `marquisretour`, `am-marquisam`, `italiens_036`) ; détail dans `devantures-hd.md`.
+- **Pas vérifié** : iPhone, temps d'image ; façade large vue seulement par le banc chiffré.
+- **Sauté à la demande du propriétaire** : la mesure du temps d'image et, après la dernière fusion de `main` (`etoile` v20), les essais de poids de `t758`. Deux essais B1161 de `t758` ont dépassé leur délai (240 et 300 s) sur la machine chargée ; ils passent avec un délai allongé hors dépôt, et l'outil rend `amsterdam` à l'octet comme `main`, en autant de temps.
 ## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
 
 - **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
@@ -13332,3 +13340,19 @@ dits, le joueur trouve seul.
 ### Suite : l'offre du Grand Prix (commit séparé)
 
 Après les lignes, « Envie d'un Grand Prix sur les Champs-Élysées ? » (J'y vais / Plus tard, 10 s sans réponse = plus tard), seulement si son lieu peut se charger. Accepté : chevrons orange sur la chaussée, ligne avec cap et mètres, jusqu'à la porte de la cabine orange. Route faite à la main (`jeu/guide-plan.ts`, arbre de points enraciné à la porte), trouvée d'abord par une recherche sur grille puis vérifiée contre les vrais paquets : par la voie sud de la porte des Champs-Élysées, le bas de l'avenue au milieu (les voitures garées serrent le bord sud), l'avenue Winston-Churchill, puis à pied autour de la cabine (sa porte tourne le dos à la chaussée). 760 m ; pilote simulé simple : 55 s du départ au stationnement (pas une mesure de joueur). Premiers essais : les chevrons derrière le joueur au départ (d'où le cap dans la ligne) et trop fins vus de la caméra (élargis). Sonde en rendu logiciel, page servie en local avec `?zones=1` (en rendu logiciel la finesse tombe au minimum, qui ne propose rien) : offre, guidage, prise du volant, « Arrêter », aucune erreur ; la sonde n'a pas roulé jusqu'à la cabine. Page : 5 537 673 o (2 730 921 gzip), soit +15 885 o (+7 029) sur le parent pour toute la tâche. Non vu : iPhone, traductions non relues, en ligne.
+## T1431 : le jeu des pièces de la Concorde retiré (1er janv. 2027)
+
+Demande du propriétaire : « Personne n'y joue ».
+
+- Retiré : les 14 pièces (maillage, lueur, effacement vu d'une zone), le ramassage, la pastille « ★ 0/14 », le record local, la carte de fin, l'épreuve `etoiles` (bornes, relecture de trace). La ligne du chrono prend la place de la pastille.
+- Compatibilité : `RETIREES` (`shared/records.ts`). Une page d'avant qui envoie un temps reçoit 200 et rien n'est écrit ; les lignes en base restent, hors du tableau ; un temps resté en file sur un téléphone ne part jamais. Essais : `jeux-classes-serveur.test.mjs` (celui du serveur échoue sans la ligne de `deposer`).
+- Rapport iPhone (T60) : les cinq touchers se font sur `#rapportZone`, invisible, à l'ancienne place de la pastille ; le titre de l'accueil marche toujours.
+- Placements : sans les pièces dans `world.ts`, mobilier et solides sont identiques (96 exports comparés, dont 270 meubles et 374 solides, et la foule au départ puis après 3 600 pas). Sans le disque de `ambiance.ts`, la foule est rebattue (3 356 valeurs) : gardé, nommé `PLACES_LIBRES`.
+- Page : 5 521 846 → 5 516 565 octets (−5 281 ; gzip −2,3 ko).
+- Non vérifié : essais navigateur (`demarrage`, `hud`), Postgres, iPhone. Coup d'œil en rendu logiciel : le jeu démarre sans erreur, cinq touchers ouvrent le rapport.
+
+## T1431 : marge de l'essai de mémoire de l'Arc (1er janv. 2027)
+
+- `maintiens.ts` : boucle à indice à la place d'un `for…of` qui créait un itérateur par image au lâcher d'un maintien. Poses identiques bit à bit sur 11 730 000 valeurs. Ce correctif seul ne change pas le chiffre de l'essai.
+- `arc-dessin`, « rien de créé par image » : fenêtres de 1344 images au lieu de 336, pour diluer les objets du profileur et de V8. Seuil inchangé (0,5) ; lancé seul dix fois, au pire 0,23 au lieu de 0,41. Une allocation par image ajoutée exprès le fait toujours échouer (1,04).
+- Nouvel essai `maintiens-alloc`, rouge sur l'ancien code. Non vérifié : navigateur, iPhone.

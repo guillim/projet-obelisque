@@ -5,7 +5,7 @@ import { approche, centre, entre, G, guide, LOOP, LOOP_DEMI, LOOP_PANNEAUX, LOOP
 import { SCOOTER } from '@shared/glisse';
 import { addAmbient } from '@shared/ambiance';
 import { makeCrowd } from '@shared/concert';
-import { CAR_SPAWNS, COINS, MOTO_SLOT } from '@shared/proto';
+import { CAR_SPAWNS, MOTO_SLOT } from '@shared/proto';
 import { carVsProps } from '@shared/car';
 import { LANES, makeProps, PARKED, PED_ZONES, STATICS, surfaceAt } from '@shared/world';
 
@@ -66,7 +66,6 @@ describe('looping', () => {
     for (const l of LANES) for (let i = 0; i < l.n; i++) expect(surLooping(l.x[i], l.y[i], 1.5)).toBe(false);
     for (const q of [...makeProps(), ...PARKED]) expect(surLooping(q.x, q.y, 0.5)).toBe(false);
     for (const c of CAR_SPAWNS) expect(surLooping(c[0], c[1], 2)).toBe(false);
-    for (const [x, y] of COINS) { const a = Math.abs(y - LOOP.y); if (a < LOOP_DEMI && a > LOOP.e / 2 - LOOP.r) expect(Math.abs(x - voie(0))).toBeGreaterThan(2); }   // une pièce est à côté de la voie, pas dessus
     for (const [x0, x1, y0, y1] of PED_ZONES) expect(x1 < LOOP.x - 4.2 || x0 > LOOP.x + 4.2 || y1 < LOOP.y - LOOP_DEMI || y0 > LOOP.y + LOOP_DEMI).toBe(true);
     const c = addAmbient(makeCrowd(), makeProps()); for (let i = c.n0; i < c.n; i++) expect(surLooping(c.hx[i], c.hy[i], 0.3)).toBe(false);
     expect(STATICS.filter(s => surLooping(s.x, s.y, 0) && !['looping', 'bequille', 'panneau'].includes(s.tag))).toEqual([]);

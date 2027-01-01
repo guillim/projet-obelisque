@@ -1,6 +1,5 @@
-// Courses honnêtes jouées avec les règles du jeu (T706), pour les traces du leaderboard : tour en voiture, étoiles, épreuves du stade et patinage.
+// Courses honnêtes jouées avec les règles du jeu (T706), pour les traces du leaderboard : tour en voiture, épreuves du stade et patinage.
 import { F1_CAR, makeCar, MOTO_CAR, stepCar, type CarConfig } from '@shared/car';
-import { COINS } from '@shared/proto';
 import { ANNEAU, avancer, coureur, ecart, EPREUVES, finirTir, longer, mettreEnPiste, projeter, sortieAnneau, sortieTir, sur, surCouloir, TIR, traceDe, S_SORTIE, S_TIR, type Epreuve, type Pt, type Trace as Piste } from '@shared/stade';
 import { grilleGlace, VITESSE } from '@shared/vitesse';
 import { makeLap, stepLap } from '@shared/lap';
@@ -33,27 +32,6 @@ export function tourEnVoiture(c: CarConfig = F1_CAR, v = 24, R = 40, choc = 0): 
 }
 export const TOURS: [string, CarConfig][] = [['monoplace', F1_CAR], ['moto', MOTO_CAR]];
 
-/** Les étoiles, d'une ligne droite à l'autre à `v` m/s, avec la prise du jeu (jeu/pas.ts) ; `pause` : page cachée à mi-course. */
-export function courseEtoiles(v = 30, reach = 2.4, pause = 0): Course {
-  const trace = makeTrace(), pris = COINS.map(() => false);
-  let x = COINS[0][0] - 5, y = COINS[0][1], t = 0, n = 0;
-  for (let cible = 0; cible < COINS.length;) {
-    const d = Math.hypot(COINS[cible][0] - x, COINS[cible][1] - y), p = Math.min(d, v * DT);
-    if (d > 0) { x += (COINS[cible][0] - x) / d * p; y += (COINS[cible][1] - y) / d * p; }
-    t += DT; if (pause && n === 6) { t += pause; pause = 0; }
-    if (n) noter(trace, t, x, y);
-    for (let i = 0; i < COINS.length; i++) {
-      if (pris[i] || Math.abs(COINS[i][0] - x) > reach || Math.abs(COINS[i][1] - y) > reach) continue;
-      pris[i] = true; if (!n++) { t = 0; debut(trace, x, y); } else noter(trace, t, x, y, true);
-      if (n === COINS.length) return { s: Math.round(t * 100) / 100, tr: finir(trace, t, x, y)! };
-    }
-    if (pris[cible]) cible++;
-  }
-  throw new Error('étoiles non finies');
-}
-
-/** Une épreuve du stade ou de la glace, avec les sauts que le jeu fait (tapis, couloirs, retour en piste) ; `fautes` : plaques manquées par tir ;
- *  `egares` : sorties de piste par tour, chacune jusqu'à ce que le jeu y remette (jeu/stade.ts). */
 export function courseStade(e: Epreuve, v = 9, fautes = 1, egares = 0): Course {
   const c = coureur(), trace = makeTrace(), t: Piste = traceDe(e), Q: Pt = { x: 0, y: 0, h: 0 };
   const recul = e.piste ? grilleGlace(0).recul : 2;

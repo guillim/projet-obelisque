@@ -28,7 +28,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik faits | doing | builder-interieur | 4 McDonard's, Kinq, KFD, Five Gars |
+| T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik, Kinq faits | doing | builder-interieur | 4 McDonard's, KFD, Five Gars |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
@@ -49,6 +49,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1430 | Arc : mémoire du dessin, essai instable | review | | essai navigateur non fait |
 | T1440 | Premiers pas d'un joueur neuf, puis guide Grand Prix | review | builder-gameplay | Vu en rendu logiciel. Reste : iPhone, traductions, temps d'image. |
+| T1431 | Arc : marge de l'essai de mémoire | review | | |
+| T1431 | Retirer les 14 pièces de la Concorde | review | builder-gameplay | Fait. Serveur à redéployer. Essais navigateur non faits. |
 
 ## Rues en cours
 

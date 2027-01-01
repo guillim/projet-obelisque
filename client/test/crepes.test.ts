@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { serviceTendu, SERT_AVANT, SERT_APRES, SERT_ATTENTE, COUNTER, HOLD_T, inTruck, makeCrepes, PAT_MAX, seedCrepes, Q_MAX, Q_MIN, slot, stepCrepes, STAY_MAX, STAY_MIN, TRUCK, truckFloor, VENDOR, V_LOST, type Crepes } from '@shared/crepes';
 import { knockPed, makePeds, stepPeds, type Ped, type PedGo } from '@shared/peds';
-import { COINS, CAR_SPAWNS, spawnPoint } from '@shared/proto';
+import { CAR_SPAWNS, spawnPoint } from '@shared/proto';
 import { staticGap, makeProps, STATICS, START_LINE, surfaceAt } from '@shared/world';
 import { collideStatics, makeWalker } from '@shared/walker';
 
@@ -24,7 +24,6 @@ describe('camion à crêpes', () => {
     const boxes = STATICS.filter(s => s.tag === 'truck'); expect(boxes.length).toBe(4);
     for (let x = TRUCK.x0; x <= TRUCK.x1; x += 0.25) for (let y = TRUCK.y0; y <= TRUCK.y1; y += 0.25) expect(surfaceAt(x, y)).not.toBe('road');
     const d = (x: number, y: number) => Math.max(0, Math.abs(x - TRUCK.x) - (TRUCK.x1 - TRUCK.x0) / 2, Math.abs(y - (TRUCK.y0 + TRUCK.y1) / 2) - (TRUCK.y1 - TRUCK.y0) / 2);
-    for (const [x, y] of COINS) expect(d(x, y)).toBeGreaterThan(8);
     for (const [x, y] of CAR_SPAWNS) expect(d(x, y)).toBeGreaterThan(8);
     for (let id = 0; id < 18; id++) { const [x, y] = spawnPoint(id); expect(d(x, y)).toBeGreaterThan(8); }
     expect(TRUCK.y1).toBeLessThan(START_LINE.y - 20);

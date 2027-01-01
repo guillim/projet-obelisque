@@ -19,7 +19,7 @@ import { busy } from './plaquage';
 import { enEntree, mode, type UsageMonter } from './voiture';
 
 const style = document.createElement('style');
-style.textContent = `body.levriers .pedal,body.levriers #joy,body.levriers #joyhint,body.levriers #emote,body.levriers #plan,body.levriers #enter,body.levriers #coins{display:none!important}
+style.textContent = `body.levriers .pedal,body.levriers #joy,body.levriers #joyhint,body.levriers #emote,body.levriers #plan,body.levriers #enter{display:none!important}
 #lev{position:fixed;inset:0;z-index:6;display:none;color:#fff;font-weight:700;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none}body.levriers #lev{display:block}
 #lev button{border:0;color:#fff;font:inherit;font-weight:800;touch-action:none;border-radius:10px;background:#33463c;padding:0 12px}
 #lev .lv-f{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + var(--sr));height:38px;background:#9c2630}

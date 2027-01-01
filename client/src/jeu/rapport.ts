@@ -1,4 +1,4 @@
-// Rapport à copier-coller (T60) : ce que l'iPhone a mesuré, en quelques ko de texte. Cinq touchers rapides sur le compteur de pièces
+// Rapport à copier-coller (T60) : ce que l'iPhone a mesuré, en quelques ko de texte. Cinq touchers rapides sur la zone vide en haut à gauche (`#rapportZone`)
 // en jeu, ou sur le titre de l'écran d'accueil. Rien n'est envoyé nulle part : le texte s'affiche et se copie.
 // Le même panneau lance le banc de mesure guidé (banc.ts).
 import { hypot } from '@shared/maths';
@@ -153,8 +153,8 @@ export function ouvrirRapport(figures?: string): void {
   const boutons = panneau.querySelectorAll('button'), copie = boutons[0], lance = boutons[2];
   copie.textContent = 'COPIER LE RAPPORT'; lance.textContent = 'LANCER LE BANC';
 }
-// Cinq touchers rapides : un pouce qui marche glisse ou reste posé, il ne tape pas cinq fois. Écouté au document : le compteur est
-// sous la zone du joystick et ne prend pas les touchers (aucune mise en page changée).
+// Cinq touchers rapides : un pouce qui marche glisse ou reste posé, il ne tape pas cinq fois. Écouté au document : la zone est
+// sous le joystick et ne prend pas les touchers.
 function touchers(cibles: HTMLElement[]): void {
   let instants: number[] = [], x = 0, y = 0, t0 = 0;
   const dedans = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
@@ -168,5 +168,5 @@ function touchers(cibles: HTMLElement[]): void {
     if (instants.length >= TOUCHERS) { instants = []; ouvrirRapport(); }
   }, true);
 }
-// le titre de l'écran d'accueil (avant la partie), le compteur de pièces (en jeu : l'écran d'accueil caché n'a plus de boîte)
-touchers([el('coins'), document.querySelector('#start h1') as HTMLElement]);
+// le titre de l'écran d'accueil (avant la partie), un coin invisible sous les boutons ronds (en jeu : l'écran d'accueil caché n'a plus de boîte)
+touchers([el('rapportZone'), document.querySelector('#start h1') as HTMLElement]);

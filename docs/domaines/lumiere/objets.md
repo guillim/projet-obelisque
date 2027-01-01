@@ -14,7 +14,7 @@ How a thing that is neither ground, wall nor person is lit without a material or
 - **Images of the street furniture (T321; `decor/mobilier-pres.ts`):** one Lambert material with a texture and vertex colours, wrapped in `aoSol`; by day it only reflects the scene's lights; at night it adds its own colour per vertex (`LUEUR`: 0.3 for posters, 1.1 for the metro sign and plan since B668), driven by `ECRAN` minus its day value. Baked shades: the awning's on the top of the drum, a gradient by depth in the stairwells (`fond` in `boucheMetro`), which the snow does not follow.
 - **Metro stairwells at night (B668): a fifth class of night stone, `bouche`** (`soleil.ts`): ambient cut on the kerb and in the pit and replaced by an emission of the stone's own colour (`pierreNuitB`, `PLAFONNIER` 0.8), from the night-stone uniforms, so exactly zero by day and at Christmas. **The class is chosen per vertex** (`vPnY` forced from the vertex alpha), not by height: the three entrances' pavements are not at one height.
 - **Bus shelter panes are opaque** (T252: vertex gradient `ABRI.vitre`, no reflection); pedestal moulding shade `PIEDESTAL.ombre` (`pierre.md`).
-- **Coins and cast iron (T163, T183).** The coins' own glow is multiplied by the vertex tint and the facet's facing: 0.62 by day (`PIECE_LUEUR` in `scene.ts`, read in the code on 30 Dec; the T159 note that speaks of 0.3 is in the history and no longer true), 1.5 at night (`PIECE_LUEUR_NUIT`), 1 at Christmas (`NOEL.piece`), set by `eclairer` (`decor/nuit.ts`), which every world switch calls; the day value is kept at the first call and given back (`peinture-mondes.test.ts`). The sun lobe on manhole covers is 0.055 × the sun and follows the studs.
+- **Cast iron (T163).** The sun lobe on manhole covers is 0.055 × the sun and follows the studs.
 - **Carried things (T158, T299; `personnages/accessoires.ts`):** one `MeshStandardMaterial` (roughness 0.82, two-sided) lit by the scene like the pack people, so it follows the night; reads the baked shade once per vertex (same lookup as `ombreRecue`), no cast shadow. Polished parts (fourth component of the vertex colour: lenses, buckles, bottle) take roughness 0.22 and a sky reflection scaled on the frame's ambient irradiance, so it dims at night. Fabric rule of bags and tops: `docs/domaines/personnages/tenues.md`.
 - **Crash smoke follows the scene's lights (T251; `explosion.ts`):** it reads `LUM` (sun, sky and ground, refreshed each frame), sun and ambient half desaturated, ground share 12 % of the underside (the night's pink ground light and blue sky gave a salmon, then a blue cloud). Never a day constant in an effect that exists in every world.
 - **Cars of the fleet:** lit materials wrapped in `ombreCuite` (`ombres.md`); paint and worlds through `VERNIS` (`reflets.md`).
@@ -31,13 +31,12 @@ How a thing that is neither ground, wall nor person is lit without a material or
 ## Files
 
 - `vcMetal` is in `ornements.ts` (map in `decor.md`).
-- `decor/reverberes.ts` (near and far lantern), `decor/mobilier-pres.ts` (furniture, metro stairwells), `decor/camion-caisse.ts` (T294), `decor/engins.ts`, `decor/pelle.ts` (T297), `personnages/accessoires.ts` (carried things), `explosion.ts` (smoke, T251), `zones/pres-lumiere.ts` (baked shop fronts), `scene.ts` (coins: `PIECE_LUEUR`, `PIECE_GLSL`), `decor/nuit.ts` (`PIECE_LUEUR_NUIT`).
+- `decor/reverberes.ts` (near and far lantern), `decor/mobilier-pres.ts` (furniture, metro stairwells), `decor/camion-caisse.ts` (T294), `decor/engins.ts`, `decor/pelle.ts` (T297), `personnages/accessoires.ts` (carried things), `explosion.ts` (smoke, T251), `zones/pres-lumiere.ts` (baked shop fronts), `decor/nuit.ts`.
 
 ## Checks
 
 One line per test; what each proves in full: `histoire/objets.md`, "Checks".
 - `lanternes-loin.test.ts` in vitest (T118, B217: far and near lantern have the same height, roof width and materials above the glass; the far glass carries the tuned share of the uprights' colour).
-- `peinture-mondes.test.ts` in vitest (the coins' glow per world, the day value given back).
 - `t294.test.ts`, `t297.test.ts`, `t321.test.ts`, `t251.test.ts` in vitest, `t743-sans-eclairage.test.mjs`, `t767-salle-figee.test.mjs`: found by task number in `client/test/` on 30 Dec (T1131); the old document did not describe them, read the test's header.
 
 History, measurements and replaced versions: `histoire/objets.md` (search it, do not read it whole).
