@@ -21,6 +21,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'map')]
 import numpy as np
 
+import atlas_serre as AS
 import bande as BA
 import fiches
 import maisons as MA
@@ -298,6 +299,17 @@ def _atlas_d_ici(doc, binaire, t):
     print('atlas du voisin, sali : écart %.2f en moyenne, %.2f %% des points à plus de 40' % (e.mean(), 100 * (e > 40).mean())); return ici['nom'] if e.mean() < 2 and (e > 40).mean() < 0.01 else None
 
 
+def _atlas_coupe(doc, binaire, t, vide):
+    """T1323 : le voisin est sali comme le lieu d'ici, mais son atlas est coupé (`atlas_serre`) et souvent réduit (`demi`). Rend le nom de celui d'ici quand, coupé aux mêmes rangs
+    et mis à la même taille, c'est le même dessin : ses murs relus (`rendre`) y tombent juste, plus nets, et l'annexe n'en porte pas. Sinon rien : `serrer` recoupe alors leurs coordonnées."""
+    ici = next((e for e in doc['tex'] if e['nom'] == 'facade'), None)
+    if not ici or ici['h'] != AS.H: return None
+    o, n = ici['o']; m = VS._image(ici, bytes(binaire[o:o + n])); m = np.concatenate([m[:vide[0]], m[vide[1]:]]); k = m.shape[0] // t['h']
+    if m.shape[:2] != (t['h'] * k, t['l'] * k): return None
+    e = np.abs(m.reshape(t['h'], k, t['l'], k, -1).mean((1, 3)) - VS._image(t, bytes(t['data']))).mean(2)
+    print('atlas coupé du voisin : écart %.2f en moyenne, %.2f %% des points à plus de 40' % (e.mean(), 100 * (e > 40).mean())); return ici['nom'] if e.mean() < 4 and (e > 40).mean() < 0.01 else None
+
+
 def annexe(nom, fiche, F, a, principal):
     doc, binaire = principal; k = cle(a); q = _Porte(*passage(nom, a, F)); pre = 'loin-' + k
     enfant = F[a['voisin']]['catalogue'].get('parent') == nom or any(l['avec'] == nom for l in F[a['voisin']]['catalogue'].get('liens', []))
@@ -322,6 +334,11 @@ def annexe(nom, fiche, F, a, principal):
             if n in pas and not e['nom'].endswith('-sol'): e['m'].a[n] = (np.round(np.asarray(v) * pas[n]) / pas[n]).tolist()
     # textures partagées par leur contenu avec le paquet principal : l'annexe les nomme comme lui et ne les porte pas
     la = {empreinte_tex(doc, binaire, t): t['nom'] for t in doc['tex']}; nom_de, gardees = {}, []
+    vide, tex = VS.Paquet(a['voisin']).vide, {t['nom']: t for t in textures}
+    if vide and 'facade' in tex:                                                  # T1323 : les murs relus visent l'atlas entier, celui du voisin est coupé : ils lisaient un autre étage
+        ici = _atlas_coupe(doc, binaire, tex['facade'], vide)
+        if ici: nom_de |= {n: n for n in ('facade', 'facade-m') if n in tex}; textures = [t for t in textures if t['nom'] not in nom_de]
+        else: AS.serrer(mailles, [], vide)
     for t in textures:
         data = b''.join(t['data'][i::t['c']] for i in range(t['c'])) if t.get('plans') else bytes(t['data'])
         deja = la.get((t['l'], t['h'], t['c'], t.get('plans', 0), data))
