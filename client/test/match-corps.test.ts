@@ -65,7 +65,7 @@ describe('T1398 : les corps du match', () => {
     const vrai = M.people.pose, vus: Record<string, number>[] = []; M.people.pose = (i, p, s) => { vus.push({ ...(p as unknown as Record<string, number>) }); vrai(i, p, s); };
     match.geste[4] = 4; match.gesteT[4] = 0.2; match.gesteD[4] = 0.9; match.gesteK[4] = -1; match.px[4] = 2; match.x[4] = 4; match.ph[4] = 3; match.h[4] = -3;
     c.poser(match, 0.5, 1 / 60, t.n += 1 / 60); M.people.pose = vrai;
-    expect(vus).toHaveLength(N_CORPS); expect(vus[4]).toMatchObject({ foot: 4, footD: match.gesteD[4], footT: match.gesteT[4], footK: -1, x: SITE.x + 3, floor: 0, loin: true });
+    expect(vus).toHaveLength(N_CORPS); expect(vus[4]).toMatchObject({ foot: 4, footD: match.gesteD[4], footT: match.gesteT[4], footK: -1, footV: 1, x: SITE.x + 3, floor: 0, loin: true });
     // de 3 à -3 rad au plus court : par pi, jamais par 0
     expect(Math.cos(vus[4].h)).toBeCloseTo(-1, 5);
   });
@@ -112,15 +112,25 @@ describe('T1398 : allures et tenues', () => {
     const v = (...a: (number | number[])[]) => { const l = a.flat(); return l.length === 1 ? [l[0], l[0], l[0]] : l; };
     const mix = (a: number | number[], b: number | number[], k: number): number | number[] => Array.isArray(a) ? a.map((x, j) => x + ((b as number[])[j] - x) * k) : a + ((b as number) - a) * k;
     const env = { abs: Math.abs, max: Math.max, floor: Math.floor, mix, vec3: v, vec4: v, fract: (x: number) => x - Math.floor(x), step: (e: number, x: number) => x < e ? 0 : 1, smoothstep: (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); } };
-    const corpsG = FOOT_GLSL.slice(FOOT_GLSL.indexOf('){') + 2, FOOT_GLSL.lastIndexOf('}')).replace(/\b(?:const )?(?:float|bool|vec3|int) (?=\w+=)/g, 'let ').replace(/p\.x/g, 'p[0]').replace(/p\.y/g, 'p[1]').replace(/p\.z/g, 'p[2]').replace(/\bint\(/g, '(')
+    const corpsG = FOOT_GLSL.slice(FOOT_GLSL.indexOf('){') + 2, FOOT_GLSL.lastIndexOf('}')).replace(/\b(?:const )?(?:float|bool|vec3|int) (?=\w+=)/g, 'let ').replace('H*=0.7', 'H=H.map(v=>v*0.7)').replace(/p\.x/g, 'p[0]').replace(/p\.y/g, 'p[1]').replace(/p\.z/g, 'p[2]').replace(/\bint\(/g, '(')
       // l'ombre de la taille sur le short n'est pas dans le jumeau : il rend la teinte de base
       .replace(/vec4\(S\*\([^;]*\),1\.0\);/, 'vec4( S, 1.0 );');
-    const glsl = new Function(...Object.keys(env), 'p', 'code', 'H', 'S', 'corps', 'bras', 'px', 'peau', corpsG.replace(/corps\.x/g, 'corps[0]').replace(/corps\.y/g, 'corps[1]')) as (...a: unknown[]) => number[];
+    const glsl = new Function(...Object.keys(env), 'p', 'code', 'H', 'S', 'corps', 'bras', 'px', corpsG.replace(/corps\.x/g, 'corps[0]').replace(/corps\.y/g, 'corps[1]')) as (...a: unknown[]) => number[];
     const H = [0.2, 0.01, 0.02], S = [0.7, 0.71, 0.69]; let n = 0; const matieres = new Set<number>();
-    for (const code of [0, 1].flatMap(k => [false, true].map(u => codeFoot(k, u, 2, 1, 3)))) for (let y = 0.0213; y < 1.75; y += 0.031) for (let z = -0.6217; z < 0.63; z += 0.0231) for (const x of [-0.1, 0.1]) for (const peau of [0, 1]) {
-      const a = glsl(...Object.values(env), [x, y, z], code, H, S, [0.21, 1.428], 0.5, 1e-6, peau), [b, m] = tenueFoot([x, y, z], code, H, S, { x: 0.21, y: 1.428 }, 0.5, peau);
+    for (const code of [0, 1].flatMap(k => [false, true].map(u => codeFoot(k, u, 2, 1, 3)))) for (let y = 0.0213; y < 1.75; y += 0.031) for (let z = -0.6217; z < 0.63; z += 0.0231) for (const x of [-0.1, 0.1]) {
+      const a = glsl(...Object.values(env), [x, y, z], code, H, S, [0.21, 1.428], 0.5, 1e-6), [b, m] = tenueFoot([x, y, z], code, H, S, { x: 0.21, y: 1.428 }, 0.5);
       expect(a[3], `${code} ${x} ${y} ${z}`).toBe(m); if (m === PEINT.tissu || m === PEINT.chaussure) b.forEach((q, j) => expect(a[j], `${code} ${x} ${y} ${z}`).toBeCloseTo(q, 2)); matieres.add(m); n++;
     }
-    expect(n).toBeGreaterThan(20000); expect(matieres.size).toBe(4);
+    expect(n).toBeGreaterThan(10000); expect(matieres.size).toBe(3);
+  });
+  it('col rond et sans capuche ; mains, montre et col d’origine peints en peau', () => {
+    const en = (x: number, y: number, z: number) => tenueFoot([x, y, z], codeFoot(1, false, 0, 0, 0), [0.5, 0, 0], [1, 1, 1], { x: 0.21, y: 1.428 }, 0.5);
+    // hauteur du bord : le plus haut point de tissu, tous les millimètres
+    const bord = (x: number, z: number) => { let y = 1.6; while (en(x, y, z)[1] !== PEINT.tissu) y -= 0.001; return y; };
+    // plus bas devant que derrière, et montant vers l'épaule : un arrondi, pas un V ni un trait droit
+    expect(bord(-0.08, 0)).toBeGreaterThan(bord(0.1, 0) + 0.05); expect(bord(0.1, 0.04) - bord(0.1, 0)).toBeGreaterThan(0.008); expect(bord(0.1, 0.08) - bord(0.1, 0.04)).toBeGreaterThan(bord(0.1, 0.04) - bord(0.1, 0));
+    // la côte du col, plus sombre que le maillot
+    expect(en(0.1, bord(0.1, 0) - 0.005, 0)[0][0]).toBeCloseTo(0.35, 5); expect(en(0.1, bord(0.1, 0) - 0.03, 0)[0][0]).toBe(0.5);
+    for (const [x, y, z] of [[0, 1.0, 0.6], [0.02, 1.08, 0.58], [0, 0.95, -0.64]]) expect(en(x, y, z)[1]).toBe(PEINT.peau);
   });
 });

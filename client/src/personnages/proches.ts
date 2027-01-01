@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { B, NB } from './squelette';
 import { HIVER_GLSL, HIVER_U, TASSER_GLSL, uniformesBonnet } from './hiver';
 import { sansNotes } from './lots';
-import { FOOT, FOOT_GLSL, FOOT_JAMBE_GLSL, MOTIF_GLSL, TENUE, TETE_FOOT_GLSL, TENUE_GLSL, coupeTenue, corpsMotif, moyMotif } from './motifs';
+import { FOOT, FOOT_GLSL, FOOT_JAMBE_GLSL, MOTIF_GLSL, TENUE, TETE_FOOT_GLSL, TENUE_GLSL, coupeTenue, corpsMotif, moyMotif, serre } from './motifs';
 import { RENTRER_GLSL, uniformesTenue } from './tenue-heros';
 import { YEUX_GLSL, uniformesYeux } from './yeux';
 import { POING_NUL, poingNuanceur } from './poing';
@@ -141,7 +141,7 @@ const CARTE = `float roughnessFactor = roughness;
 	if ( uHiver > 0.5 ) { diffuseColor.rgb = hiver( diffuseColor.rgb, vRepos, vMotif.a, uCorps, uCoupe.x, pxM, hautM, vBas.rgb, lumT * uCoupe.y, max( hautW, texelRoughness.a ), gPeau ); roughnessFactor = mix( 0.85, roughnessFactor, step( texelRoughness.b, gPeau ) );
 		float laineB = sousBonnet( vRepos, vMotif.a, pxM ); gChev *= 1.0 - laineB; roughnessFactor = mix( roughnessFactor, 0.92, laineB ); }
 	// T1398 : tenue de football peinte sur tout le corps (motifs.ts). Le relief du vêtement d'origine est resserré, celui d'un pantalon ne reste pas sur la peau
-	if ( vMotif.a >= 9.0 && tete > 0.5 ) {
+${serre(`	if ( vMotif.a >= 9.0 && tete > 0.5 ) {
 		// la teinte d'origine des cheveux (vChev.r négatif) ne se demande pas ici : chaque joueur a la sienne
 		// yeux bruns, sauf ceux notés clairs : dans le globe, ce qui n'est ni le blanc ni la pupille
 		float crep = uCoiffe.z, globe = max( oeilV, 1.0 - smoothstep( 0.8, 1.0, length( ( vMapUv - vec2( 0.1325, 0.975 ) ) / vec2( 0.035, 0.0233 ) ) ) ), lumI = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -158,13 +158,13 @@ const CARTE = `float roughnessFactor = roughness;
 		// bas du cou : les bouts de col du vêtement d'origine deviennent de la peau
 		diffuseColor.rgb = mix( diffuseColor.rgb, uPeau, ( 1.0 - gPeau ) * step( vRepos.y, 1.55 ) );
 		// tempe : au-dessous de la coupe peinte, la mèche sombre de l'atlas laisse la peau
-		if ( mat > 0.5 ) diffuseColor.rgb = max( diffuseColor.rgb, uPeau * 0.75 * smoothstep( 0.05, 0.06, abs( vRepos.z ) ) * smoothstep( 1.68, 1.7, vRepos.y ) * smoothstep( 0.02, 0.035, vRepos.x ) * ( 1.0 - tf.y ) );
+		if ( mat > 0.5 && abs( vRepos.z ) > 0.055 && vRepos.y > 1.69 && vRepos.x > 0.03 ) diffuseColor.rgb = max( diffuseColor.rgb, uPeau * ( 0.75 - 0.75 * tf.y ) );
 		// toute la tête suit le gain de la peau : lèvres et paupières, hors du masque de l'atlas, resteraient claires sur une peau foncée
 		gPeau = max( gPeau, 1.0 - max( gChev, globe ) );
 		float ajout = tf.y * ( 1.0 - gChev ), poil = max( ajout, tf.x * gPeau );
 		diffuseColor.rgb = mix( diffuseColor.rgb, ( poilC * 0.9 + 0.018 * mat ) * ( 1.0 + 0.9 * tf.z ), poil ); gPeau *= 1.0 - poil; roughnessFactor = mix( roughnessFactor, 0.95, max( poil, tf.y ) );
 	} else if ( vMotif.a >= 9.0 ) {
-		vec4 kit = tenueFoot( vRepos, vMotif.a, vShirt, vBas.rgb, uCorps, uCoupe.x, pxM, gPeau );
+		vec4 kit = tenueFoot( vRepos, vMotif.a, vShirt, vBas.rgb, uCorps, uCoupe.x, pxM );
 		{
 			// peau d'origine gardée aux bras seulement : au cou ce serait le col blanc d'origine ; sur les jambes, l'atlas d'un pantalon ou d'un genou ombré ferait des taches
 			float peauO = gPeau * step( 0.25, abs( vRepos.z ) ), relief = texelRoughness.r > 0.5 ? pliM : texelRoughness.a > 0.5 ? pow( lumT * uTissu.z, uTissu.w ) : 1.0;
@@ -172,7 +172,7 @@ const CARTE = `float roughnessFactor = roughness;
 			diffuseColor.rgb = gPeau > 0.5 ? mix( uPeau * ( vRepos.y < 0.86 ? 0.66 + 0.34 * smoothstep( 0.0, 0.06, ${FOOT.short.toFixed(3)} - vRepos.y ) : 1.0 ), diffuseColor.rgb, peauO ) : kit.rgb * clamp( mix( 1.0, relief, vRepos.y > 0.86 ? 0.15 : 0.38 ), 0.74, 1.08 );
 		}
 	}
-	// T272 : volume peint dans la pose de repos, pour tout le monde (quelques opérations, ni carte ni passe) : l'intérieur des jambes
+`)}	// T272 : volume peint dans la pose de repos, pour tout le monde (quelques opérations, ni carte ni passe) : l'intérieur des jambes
 	// est dans l'ombre de l'autre jambe, le bas sous l'ourlet du haut dans celle du haut, le flanc dans celle du bras qui pend.
 	// uJambes : |z| de la hanche, hauteur de l'entrejambe, hauteur et |z| de la cheville (articulations au repos).
 	float azV = abs( vRepos.z ), axeV = mix( uJambes.w, uJambes.x, saturate( ( vRepos.y - uJambes.z ) / ( uJambes.y - uJambes.z ) ) );

@@ -24,8 +24,8 @@ export const habitDe = (i: number, a: Allure): Habit => {
   return { corps: m.rang, profil: m.profil, coiffure: 0, haut: rvb(t.haut), bas: rvb(t.bas), motif: codeFoot(i === N_CORPS - 1 || i < N_J / 2 ? 0 : 1, t.uni, a.chaussures, a.barbe, a.coupe, a.visage, a.clairs) };
 };
 
-// Champs du geste de football, que la couche T1400 ajoute à `Pose`
-type PoseMatch = Pose & { foot: number; footT: number; footD: number; footK: number };
+/** Champs de football de `Pose` (personnages/football.ts), ici toujours remplis ; `footV` à 1 : le buste penche dans les virages. */
+type PoseMatch = Pose & Required<Pick<Pose, 'foot' | 'footT' | 'footD' | 'footK' | 'footV'>>;
 const TOUR = Math.PI * 2, REBUT = new THREE.Vector3();
 
 export const monterCorps: MonterCorps = (place0): CorpsMatch | null => {
@@ -35,7 +35,7 @@ export const monterCorps: MonterCorps = (place0): CorpsMatch | null => {
   for (let i = 0; i < N_CORPS; i++) {
     const s = place0 + i, a = ALLURES[i], m = MODELES[a.corps];
     people.ailleurs(s, false); people.hide(s); people.look(s, m.profil, tenueDe(i).haut, GENRE_FOULE, { rang: m.rang, t: nombres(i, a), o: 0 }); people.habiller(s, habitDe(i, a)); people.entree(s, i * 0.381966 % 1);
-    poses.push({ x: 0, y: 0, h: 0, phase: 0, speed: 0, loin: true, floor: 0, foot: 0, footT: 0, footD: 0, footK: 0 });
+    poses.push({ x: 0, y: 0, h: 0, phase: 0, speed: 0, loin: true, floor: 0, foot: 0, footT: 0, footD: 0, footK: 0, footV: 1 });
   }
   let dos: Cousu | null = null;
   return {
