@@ -3,14 +3,13 @@
 import * as det from '../maths';
 import { DEFAULT_CAR, F1_CAR, MOTO_CAR } from '../car';
 import { POINTE_SKI } from '../glisse';
-import { COINS } from '../proto';
 import { ANNEAU, EPREUVES, projeter, sur, TIR, traceDe, type Epreuve, type Pt, type Trace as Piste } from '../stade';
 import { VITESSE } from '../vitesse';
 import { EPREUVE_GP, EPREUVE_PIGEON, EPREUVE_SAUT, PLANCHERS, type EpreuveRec } from '../records';
 import { rejouerPigeon, rejouerSaut } from './jeux';
 import { BORD, courbure, demi, DEPART_S, grille, LONGUEUR, PILOTES, projeter as projeterGp, type Projection } from '../gp';
 import { ASPI, F1_DRS, ZONES_DRS } from '../drs';
-import { CLE, lire, SAUT, type Point } from './trace';
+import { lire, SAUT, type Point } from './trace';
 import { START_LINE } from '../world';
 import { PISTE, versLieu } from '../bosses';
 
@@ -18,8 +17,6 @@ import { PISTE, versLieu } from '../bosses';
 export const V_ROUTE = 1.35 * Math.max(DEFAULT_CAR.maxSpeed, F1_CAR.maxSpeed, MOTO_CAR.maxSpeed), V_GLISSE = 2.5 * POINTE_SKI;
 /** La vitesse se juge sur des fenêtres de cette durée, avec ces mètres en plus (voiture reposée hors d'un obstacle, arrondis). */
 const FENETRE_S = 4, JEU_M = 8;
-/** Portée d'une étoile en voiture (jeu/pas.ts) et ce qu'on lui ajoute. */
-const ETOILE = 2.4 + 1;
 /** Stade : saut voulu le plus long (retour en piste à 26 m, du tapis à la piste) et jalons à passer dans l'ordre à chaque tour. */
 const SAUT_M = 45, JALONS = 8;
 /** Retours en piste : nombre admis, temps d'un saut au suivant (sortir de 9 m pendant 1,6 s, ou de 26 m) et avance tolérée à l'arrondi (m). */
@@ -55,12 +52,6 @@ function tour(l: Point[], s: number): string | null {
     tourne += d;
   }
   return Math.abs(tourne) > Math.PI * 1.8 ? null : 'tour';
-}
-/** Les étoiles : toutes approchées, de la première à la dernière dans le temps annoncé. */
-function etoiles(l: Point[], s: number): string | null {
-  if (Math.abs(l[l.length - 1].t - s) > 0.06) return 'duree';
-  if (l.some(q => q.k === SAUT) || vite(l, V_ROUTE)) return 'vitesse';
-  return COINS.every(([x, y]) => l.some(q => q.k === CLE && Math.abs(q.x - x) <= ETOILE && Math.abs(q.y - y) <= ETOILE)) ? null : 'etoile';
 }
 /** Une course sur piste : départ, jalons dans l'ordre à chaque tour, tirs au tapis, arrivée, durée (pénalités à part). */
 function course(e: Epreuve, l: Point[], s: number): string | null {
@@ -183,5 +174,5 @@ export function verifier(id: EpreuveRec, secondes: number, trace: unknown): stri
   const l = lire(trace);
   if (!l || l.length < 3 || l[0].t !== 0) return 'trace';
   if (!(secondes >= PLANCHERS[id])) return 'plancher';
-  return id === EPREUVE_GP ? tourGp(l, secondes) : id === 'tour' ? tour(l, secondes) : id === 'etoiles' ? etoiles(l, secondes) : id === 'bosses' ? descente(l, secondes) : course(COURSES[id], l, secondes);
+  return id === EPREUVE_GP ? tourGp(l, secondes) : id === 'tour' ? tour(l, secondes) : id === 'bosses' ? descente(l, secondes) : course(COURSES[id], l, secondes);
 }

@@ -19,7 +19,7 @@ A clear summer afternoon (owner, 19 Dec: strong warm sun, crisp long shadows, le
 | `decor/sol.ts`, `decor/nuages.ts`, `decor/sol-vivant.ts`, `decor/peinture.ts`, `sol-vie.ts`; the ground's tone, sheen, grain, cloud shadows, road paint, puddles | `docs/domaines/lumiere/sol.md` |
 | `decor/ciel.ts`, `decor/ciel-photo.ts`, `decor/air.ts`, `tools/tex/ciel.py`; the day sky, haze and fog | `docs/domaines/lumiere/ciel.md` |
 | `decor/reflets-ciel.ts`, `decor/sud.ts`, `cars-vernis.ts`, `zones/rives.ts`; environment map, car paint and glass, the Seine, mirrors | `docs/domaines/lumiere/reflets.md` |
-| `ornements.ts` (`vcMetal`), `decor/reverberes.ts`, `decor/mobilier-pres.ts`, `decor/engins.ts`, `zones/pres-lumiere.ts`; metalwork, lit screens (`MAT.ecran`), scenery vehicles, furniture images, coins, carried things, smoke, baked shop interiors | `docs/domaines/lumiere/objets.md` |
+| `ornements.ts` (`vcMetal`), `decor/reverberes.ts`, `decor/mobilier-pres.ts`, `decor/engins.ts`, `zones/pres-lumiere.ts`; metalwork, lit screens (`MAT.ecran`), scenery vehicles, furniture images, carried things, smoke, baked shop interiors | `docs/domaines/lumiere/objets.md` |
 | `personnages/materiaux.ts`, `gens-nuit.ts`, `lampes.ts`, `feux.ts`, `gens-dores.ts`; how people take sun, shade, night, lamps and fires | `docs/domaines/lumiere/gens.md` |
 | `decor/feuillage.ts`, `decor/arbres-loin.ts`, `decor/allure.ts`; foliage light, far tree masses, greenery on the wall | `docs/domaines/lumiere/arbres.md` |
 | `decor/nuit.ts` (`eclairer`, `basculerNuit`), `shared/nuit.ts`, `decor/fenetres-nuit.ts`, `decor/lampes-pierre.ts`, `decor/ciel-nuit.ts`, `decor/cube.ts`; a world switch, night stone, lit windows, night skies, the cube's light | `docs/domaines/lumiere/nuit.md` |

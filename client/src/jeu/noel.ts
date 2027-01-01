@@ -1,7 +1,7 @@
 // Monde de Noël, côté jeu (Paul, 23 déc. ; règles : shared/noel.ts, shared/glisse.ts ; décor : decor/noel.ts ; matériel : equipement.ts) : patins ou
 // skis aux pieds, promeneurs devenus patineurs, voitures prises dans la glace, scooter des neiges à la place de la moto. Propre à chaque téléphone.
 import * as THREE from 'three';
-import { COINS, MOTO_SLOT } from '@shared/proto';
+import { MOTO_SLOT } from '@shared/proto';
 import { A_PIED, cycle, elan, foulee, GLISSES, JUSTE, PATINS, SEMELLES, SKIS, stepFoulee, taper, type Equip, type Glisse } from '@shared/glisse';
 import { depart, occupe, patineur, traineau } from '@shared/noel';
 import { hauteur, tapis, TIR } from '@shared/stade';
@@ -28,9 +28,9 @@ import { hypot } from '@shared/maths';   // et non Math.hypot, qui crée un tabl
 import { groundAt } from '@shared/world';
 import { mainsSelfie } from './emoticones';
 import { remoteVisuals, type RemoteVisual } from './calins';
-import { fleet, ai, balloons, camera, cars, coinGot, coins, concertView, crepes, crowd, DT, fx, goals, meBody, minds, PED_AMB, PED_N, pedGo, peds, NEAR_SPEC, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, SLOT_SINGER, SLOT_SPEC, walker } from './monde';
+import { fleet, ai, balloons, camera, cars, concertView, crepes, crowd, DT, fx, goals, meBody, minds, PED_AMB, PED_N, pedGo, peds, NEAR_SPEC, pedSt, people, scene, shown, SLOT_ME, SLOT_PED, SLOT_SINGER, SLOT_SPEC, walker } from './monde';
 import { abri, nowMs } from './etat';
-import { piecesCachees, roues } from './partage';
+import { roues } from './partage';
 import { ecarterFoule, nAbsents } from './foule';
 
 /** Ce que j'ai aux pieds. */
@@ -87,8 +87,6 @@ function rendrePlaces(): void {
     p.st.x = q.x; p.st.y = q.y; p.st.h = q.h; p.st.vx = p.st.vy = 0;
   }
 }
-/** Pièces d'or sur la piste de vitesse : ni montrées ni ramassées pendant Noël. */
-const PIECES = COINS.map(([x, y]) => surPiste(x, y));
 export function entrerNoel(): void {
   if (!mat) { const g = construireEquipement(vcSmooth); for (;;) { const r = g.next(); if (r.done) { mat = r.value; break; } } scene.add(...mat.objets); }
   setHiver(true); equip = A_PIED; choixFin = 0; for (let i = 0; i < goals.n; i++) goals.kind[i] = K_NONE;
@@ -98,10 +96,9 @@ export function entrerNoel(): void {
     const d = depart(i); Object.assign(p.st, { x: d.x, y: d.y, h: d.h, vx: 0, vy: 0 });
   }
   ecarterFoule(occupe);
-  PIECES.forEach((p, i) => { if (p) { piecesCachees.add(i); coins.show(i, false); } });
   fleet.figees(true); people.detaillees(1); people.hiver(true); gel.length = 0; cars.forEach((c, i) => { if (i !== MOTO_SLOT) gel.push({ i, x: c.s.x, y: c.s.y, h: c.s.h }); });
 }
-export function sortirNoel(): void { piecesCachees.clear(); PIECES.forEach((p, i) => { if (p) coins.show(i, !coinGot[i]); }); ecarterFoule(null); rendrePlaces(); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
+export function sortirNoel(): void { ecarterFoule(null); rendrePlaces(); for (let i = 0; i < goals.n; i++) drop(goals, i, peds[i], 1); setHiver(false);   // de retour à Paris, qui patinait sur la chaussée regagne un trottoir
   equip = A_PIED; epaulee = false; fleet.figees(false); people.detaillees(); people.hiver(false); gel.length = 0; if (mat) { mat.debut(); mat.fin(); } }
 
 /** La circulation ne roule pas sur la glace : hors du monde le temps du séjour. */

@@ -13334,3 +13334,39 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - L'essai « rien de créé par image » d'`arc-dessin` échouait par moments : `chute.ts` créait une fermeture par personne et par image, que V8 n'élimine qu'une fois le code chaud. Seuil inchangé (0,5), mesuré vers 0,41 seul.
 - `arc-pierre.ts` : plus de fermeture ni d'itérateur, recherche élaguée par `surfaceMax` (`shared/arc.ts`). Dessin identique bit à bit sur 743 296 comparaisons ; pas au changement de prise, p99 de 1,65 à 2,7 ms avant, 0,64 ms après (Node).
 - Non vérifié : navigateur, iPhone.
+
+## T1440 : premiers pas d'un joueur neuf (1er janv. 2027)
+
+Demande du propriétaire (1er janv.) : « un onboarding de 30 secondes » qui dise ce que l'on peut faire et comment explorer la carte ; « très
+simple, très rapide ». Deux options montrées : il choisit B, **la téléportation par appui long reste secrète** ; les « ? » de la carte sont
+dits, le joueur trouve seul.
+
+- Quatre lignes, une à la fois (marcher et regarder, MONTER, la carte, les « ? ») ; règles : `docs/domaines/jeu/interface.md`.
+- Choix : la ligne des « ? » n'est dite que carte ouverte ; jamais ouverte, elle attend en silence 120 s de jeu puis renonce. Carte ouverte
+  plus tôt : dite aussitôt, la ligne « ouvre la carte » est sautée. Deux des cinq « ? » ne sont pas des mondes (saut de l'Arc, pigeon) : la
+  phrase dit « des secrets, et même des mondes ».
+- « Déjà joué » : toute clé `obelisque.*` hors réglage de chargement, tableau et rechargement, lue avant la première écriture de la partie.
+- Coût : aucun objet 3D ; page 5 521 788 → 5 528 517 octets (+6,7 ko), gzip 2 723 892 → 2 726 898 (+3,0 ko), contre un build du parent.
+- Vérifié : tsc, `docs.mjs`, vitest ciblé ; sonde d'une page réelle en rendu logiciel à 844 × 390 (fr) et 568 × 320 (fr, hi) : quatre lignes,
+  « Passer », rien au rechargement, aucune erreur de page. Non vérifié : iPhone ; aucun essai de rendu de la suite lancé ; traductions non
+  relues par des locuteurs.
+
+### Suite : l'offre du Grand Prix (commit séparé)
+
+Après les lignes, « Envie d'un Grand Prix sur les Champs-Élysées ? » (J'y vais / Plus tard, 10 s sans réponse = plus tard), seulement si son lieu peut se charger. Accepté : chevrons orange sur la chaussée, ligne avec cap et mètres, jusqu'à la porte de la cabine orange. Route faite à la main (`jeu/guide-plan.ts`, arbre de points enraciné à la porte), trouvée d'abord par une recherche sur grille puis vérifiée contre les vrais paquets : par la voie sud de la porte des Champs-Élysées, le bas de l'avenue au milieu (les voitures garées serrent le bord sud), l'avenue Winston-Churchill, puis à pied autour de la cabine (sa porte tourne le dos à la chaussée). 760 m ; pilote simulé simple : 55 s du départ au stationnement (pas une mesure de joueur). Premiers essais : les chevrons derrière le joueur au départ (d'où le cap dans la ligne) et trop fins vus de la caméra (élargis). Sonde en rendu logiciel, page servie en local avec `?zones=1` (en rendu logiciel la finesse tombe au minimum, qui ne propose rien) : offre, guidage, prise du volant, « Arrêter », aucune erreur ; la sonde n'a pas roulé jusqu'à la cabine. Page : 5 537 673 o (2 730 921 gzip), soit +15 885 o (+7 029) sur le parent pour toute la tâche. Non vu : iPhone, traductions non relues, en ligne.
+## T1431 : le jeu des pièces de la Concorde retiré (1er janv. 2027)
+
+Demande du propriétaire : « Personne n'y joue ».
+
+- Retiré : les 14 pièces (maillage, lueur, effacement vu d'une zone), le ramassage, la pastille « ★ 0/14 », le record local, la carte de fin, l'épreuve `etoiles` (bornes, relecture de trace). La ligne du chrono prend la place de la pastille.
+- Compatibilité : `RETIREES` (`shared/records.ts`). Une page d'avant qui envoie un temps reçoit 200 et rien n'est écrit ; les lignes en base restent, hors du tableau ; un temps resté en file sur un téléphone ne part jamais. Essais : `jeux-classes-serveur.test.mjs` (celui du serveur échoue sans la ligne de `deposer`).
+- Rapport iPhone (T60) : les cinq touchers se font sur `#rapportZone`, invisible, à l'ancienne place de la pastille ; le titre de l'accueil marche toujours.
+- Placements : sans les pièces dans `world.ts`, mobilier et solides sont identiques (96 exports comparés, dont 270 meubles et 374 solides, et la foule au départ puis après 3 600 pas). Sans le disque de `ambiance.ts`, la foule est rebattue (3 356 valeurs) : gardé, nommé `PLACES_LIBRES`.
+- Page : 5 521 846 → 5 516 565 octets (−5 281 ; gzip −2,3 ko).
+- Non vérifié : essais navigateur (`demarrage`, `hud`), Postgres, iPhone. Coup d'œil en rendu logiciel : le jeu démarre sans erreur, cinq touchers ouvrent le rapport.
+
+## T1431 : marge de l'essai de mémoire de l'Arc (1er janv. 2027)
+
+- `maintiens.ts` : boucle à indice à la place d'un `for…of` qui créait un itérateur par image au lâcher d'un maintien. Poses identiques bit à bit sur 11 730 000 valeurs. Ce correctif seul ne change pas le chiffre de l'essai.
+- `arc-dessin`, « rien de créé par image » : fenêtres de 1344 images au lieu de 336, pour diluer les objets du profileur et de V8. Seuil inchangé (0,5) ; lancé seul dix fois, au pire 0,23 au lieu de 0,41. Une allocation par image ajoutée exprès le fait toujours échouer (1,04).
+- Nouvel essai `maintiens-alloc`, rouge sur l'ancien code. Non vérifié : navigateur, iPhone.

@@ -33,7 +33,6 @@ const { comblesRoyale, Maille, ROYALE_CROUPE, ROYALE_HAUT, ROYALE_Y0 } = await i
 // T260 : corniche et faîte par tronçon (16 et 19,5 m avant le carrefour, 20,72 et 24,2 m après)
 const [[HC, HF], [HC1, HF1]] = ROYALE_HAUT;
 const { casesDepart, DAMIER, groundTextures } = await import('../src/decor/sol-texture');
-const { buildCoins, PIECE, PIECE_COTES, PIECE_LOIN, PIECE_LUEUR, pieceGeo } = await import('../src/scene');
 
 type Maillage = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 const sommets = (g: THREE.BufferGeometry): number[][] => { const p = g.attributes.position, c = g.attributes.color; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i), ...(c ? [c.getX(i), c.getY(i), c.getZ(i)] : [])]); };
@@ -167,30 +166,6 @@ describe('ligne de départ (T159)', () => {
   });
 });
 
-describe('pièces (T159)', () => {
-  const g = pieceGeo(), T = triangles(g), R = PIECE[PIECE.length - 1][0], r = (p: number[]) => Math.hypot(p[0], p[1]);
-  it('un listel, un champ en creux et plus sombre, un bouton : les deux faces pareilles, tournées vers le dehors', () => {
-    const champ = T.flat().filter(p => r(p) > 0.22 && r(p) < 0.49), listel = T.flat().filter(p => r(p) > 0.5), bouton = T.flat().filter(p => r(p) < 0.21);
-    const zc = Math.max(...champ.map(p => Math.abs(p[2]))), zl = Math.min(...listel.map(p => Math.abs(p[2]))), zb = Math.min(...bouton.map(p => Math.abs(p[2])));
-    expect(zl - zc).toBeGreaterThan(0.03); expect(zb - zc).toBeGreaterThan(0.02);
-    expect(Math.max(...champ.map(p => p[3]))).toBeLessThan(0.6 * Math.min(...listel.filter(p => Math.abs(p[2]) > 0.07).map(p => p[3])));
-    for (const f of [1, -1]) expect(T.flat().filter(p => Math.sign(p[2]) === f).length).toBe(T.flat().length / 2);
-    for (const t of T) { const n = normale(t), c = [0, 1, 2].map(k => (t[0][k] + t[1][k] + t[2][k]) / 3); expect(n[0] * c[0] + n[1] * c[1] + n[2] * c[2] * 40).toBeGreaterThan(0); }
-    expect(Math.max(...T.flat().map(r))).toBeCloseTo(R, 4);
-  });
-  it('pas plus lourde qu\'avant à 40 triangles près, et une lueur propre sous l\'ancienne (T163 : elle suit le relief)', () => {
-    const ancienne = 4 * 20 + 2 * 6 * 20;
-    expect(T.length).toBe(20 * PIECE_COTES); expect(T.length).toBeLessThanOrEqual(ancienne + 40);
-    const sc = new THREE.Scene(); buildCoins(sc, [[0, 0], [5, 5]]);
-    const im = sc.children.find(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh, mat = im.material as THREE.MeshStandardMaterial;
-    // T432 : la pièce du jeu, puis la même à moins de côtés pour les pièces lointaines ; la première seule est dessinée au départ
-    expect(im.geometry.drawRange).toMatchObject({ start: 0, count: T.length * 3 }); expect(im.geometry.attributes.position.count).toBe((T.length + 20 * PIECE_LOIN.cotes) * 3);
-    // T163 : la lueur n'est plus unie, elle suit le relief (teinte du sommet × orientation) ; sa valeur de crête reste sous l'ancienne
-    expect(mat.emissiveIntensity).toBe(PIECE_LUEUR); expect(PIECE_LUEUR).toBeLessThan(0.85); expect(PIECE_LUEUR).toBeGreaterThan(0.15);
-    expect(mat.vertexColors).toBe(true); expect(sc.children.length).toBe(2);
-  });
-});
-
 describe('mur des Tuileries (T159)', () => {
   const d = new Decor(new THREE.Scene(), null as never); bords(d);
   const mur = d.scene.getObjectByName('d5-mur') as Maillage, S = sommets(mur.geometry), H = MUR_TUILERIES.haut;
@@ -223,6 +198,5 @@ describe('mur des Tuileries (T159)', () => {
     expect((d.scene.children as Maillage[]).filter(m => m.name.startsWith('t159')).length).toBe(0);
     // T394 : le mur entier, vases et balustrade compris, à 100 triangles près dans ce que coûtaient ses boîtes, pilastres et plaques d'ombre (796) ; 336 : l'ancienne part des pilastres
     expect(triangles(mur.geometry).length).toBeLessThanOrEqual(796 + 100);
-    expect(336 + 4 * (33 - 12) + 4 + 14 * (20 * PIECE_COTES - 320)).toBeLessThanOrEqual(2200 - 844);
   });
 });

@@ -33,7 +33,7 @@ const ROUGE = '#ff3b30', TEINTES = ['#8b93a3', '#c9803f', '#c3ccd6', '#f3b81c', 
 /** Place d'une hauteur sur l'altimètre (0 en bas, 1 en haut) : les 14 derniers mètres en prennent les deux tiers. */
 export const surEchelle = (h: number): number => (h <= 0 ? 0 : h < REGLES_SAUT.ralenti ? 0.66 * h / REGLES_SAUT.ralenti : Math.min(1, 0.66 + 0.34 * (h - REGLES_SAUT.ralenti) / (ARC.haut + 1 - REGLES_SAUT.ralenti)));
 const style = document.createElement('style');
-style.textContent = `body.arc .pedal:not(.arc),body.arc #emote,body.arc #coins,body.arc.arc-vol #plan{display:none!important}
+style.textContent = `body.arc .pedal:not(.arc),body.arc #emote,body.arc.arc-vol #plan{display:none!important}
 .pedal.arc{display:none;right:calc(18px + var(--sr));bottom:calc(30px + var(--sb));width:108px;height:108px;font-size:11px;--d:94px}
 #arc-bas{bottom:calc(150px + var(--sb));right:calc(34px + var(--sr));width:78px;height:78px;font-size:9.5px;--d:66px}
 #arc-ouvrir{width:150px;height:150px;right:calc(14px + var(--sr));bottom:calc(26px + var(--sb));font-size:15px;--d:138px}#arc-ouvrir svg{width:46px;height:46px}#arc-ouvrir::before{background:var(--c);border-color:rgba(255,255,255,.7)}#arc-bas.long{font-size:8.5px}
