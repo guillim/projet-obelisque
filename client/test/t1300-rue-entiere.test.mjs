@@ -86,18 +86,20 @@ print(json.dumps([essai(['un', 'deux'], (0, 1, 2), (3, 4, 5)), essai(['un'], (0,
   }, 60000);
 
   // T1390 : `etoile-murs-dos` gardait sa borne [11847, 42], et huit grands triangles du mur coupé passaient derrière : plus de mur vu du haut de l'Arc
-  it('un mur à borne de hauteur (`haut.fin`) taillé pour un voisin : ses morceaux restent avant la borne, ce qu\'il cède part dans un maillage sans borne', () => {
+  it('un mur à borne de hauteur (`haut.fin`) taillé pour un voisin : rien de grand ne passe derrière la borne, et elle compte encore juste', () => {
     const r = lancer(`
-R = PA.pieces('amsterdam', {'un': {'a': [0, 0], 'b': [4, 0]}}); P = np.zeros((9, 4), np.float32); P[:, :3] = [[-1, 0, -1.5], [21, 0, -1.5], [10, 9, -1.5], [60, 0, 9], [61, 0, 9], [60, 1, 9], [70, 0, 9], [71, 0, 9], [70, 1, 9]]
-for sens in (1, -1):
-    PA.tableaux = lambda m, b: ({'position': P.copy()}, np.array([(0, 1, 2)[::sens], (3, 4, 5), (6, 7, 8)]))
-    m = {'nom': 'mur', 'mat': 'z', 'haut': {'fin': [3, 42]}, 'coupes': [['un', 1]]}; x = PA.ouvrir_maille(m, b'', [('un/voisin', R['un'])])
-    if x: break
-doc = {'mailles': [m]}; neufs = {'mur': x}; PA.bouts_sans_borne(doc, neufs); grand = lambda n, a, b: [bool(np.ptp(neufs[n][0]['position'][t, 0]) > 1.5 or np.ptp(neufs[n][0]['position'][t, 1]) > 1.5) for t in neufs[n][1][a:b]]
-k = m['haut']['fin'][0] // 3
-print(json.dumps({'mailles': [[q['nom'], q.get('haut'), q.get('coupes')] for q in doc['mailles']], 'avant': k, 'petits': grand('mur', k, None), 'x': float(neufs['mur'][0]['position'][neufs['mur'][1][:k], 0].max()), 'cedes': len(neufs['mur-voisin'][1])}))`);
-    expect(r.avant).toBeGreaterThan(1); expect(r.x).toBeLessThan(22); expect(r.petits).toEqual([false, false]);      // tout le grand mur avant la borne, les deux petites pièces après
-    expect(r.mailles).toEqual([['mur', { fin: [3 * r.avant, 42] }, [['un', 1]]], ['mur-voisin', null, [['un/voisin', r.cedes]]]]); expect(r.cedes).toBeGreaterThan(0);
+R = PA.pieces('amsterdam', {'un': {'a': [0, 0], 'b': [4, 0]}}); loin = [[60, 0, 9], [61, 0, 9], [60, 1, 9], [70, 0, 9], [71, 0, 9], [70, 1, 9]]
+def essai(grand):
+    P = np.zeros((9, 4), np.float32); P[:, :3] = grand + loin
+    for sens in (1, -1):
+        PA.tableaux = lambda m, b: ({'position': P.copy()}, np.array([(0, 1, 2)[::sens], (3, 4, 5), (6, 7, 8)]))
+        m = {'nom': 'mur', 'haut': {'fin': [3, 42], 'dessus': 1}, 'coupes': [['un', 1]]}; x = PA.ouvrir_maille(m, b'', [('un/voisin', R['un'])])
+        if x: break
+    A, I = x; n = len(I) - sum(k for _, k in m['coupes']); taille = lambda t: float(np.ptp(A['position'][t], axis=0).max())
+    G = A['position'][:, :3][I[[i for i in range(len(I)) if (A['position'][I[i], 2] < 0).all()]]]; return {'aire': float(np.linalg.norm(np.cross(G[:, 1] - G[:, 0], G[:, 2] - G[:, 0]), axis=1).sum() / 2), 'haut': m['haut'], 'tete': [taille(t) for t in I[:n]], 'cedes': [taille(t) for t in I[n:]]}
+print(json.dumps([essai([[-1, 0, -1.5], [21, 0, -1.5], [10, 9, -1.5]]), essai([[1, 0, -1.5], [1, 9, -1.5], [1.8, 0, -1.5]])]))`);
+    for (const q of r) { const k = q.haut.fin[0] / 3; expect(q.haut).toEqual({ fin: [3 * k, 42], dessus: 1 }); expect(q.tete.slice(k)).toEqual([1, 1]); expect(q.cedes.length).toBeGreaterThan(1); expect(Math.max(...q.cedes)).toBeLessThanOrEqual(5); }
+    expect(r[0].haut.fin[0]).toBeGreaterThan(3); expect(Math.max(...r[0].tete)).toBeGreaterThan(5); expect(Math.abs(r[0].aire - 99)).toBeLessThan(0.01);      // les morceaux d'un grand mur avant la borne ; taillé, il garde son aire
   }, 60000);
 
   it('les refus des essais vont à leur boutique, avec la mesure en clair', () => {

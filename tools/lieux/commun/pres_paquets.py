@@ -179,7 +179,7 @@ def couper(nom, fiche, doc, binaire, chemin):
         reste, neuves = eventail(reste), [(c, eventail(l)) for c, l in neuves]; bouts += neuves; m.pop('coupes', None); tout = np.concatenate([reste, *(s for _, s in bouts)])
         sert, tout = np.unique(tout, return_inverse=True); neufs[m['nom']] = ({k: v[sert] for k, v in A.items()}, tout.reshape(-1, 3))      # sans les sommets d'essai des faces restées entières
         if bouts: m['coupes'] = [[k, len(s)] for k, s in bouts]
-    pres_auto.bouts_sans_borne(doc, neufs); octets = AN.ecrire(doc, binaire, neufs, chemin)
+    octets = AN.ecrire(doc, binaire, neufs, chemin)
     print('%s, sans ses photos : %d octets, %d triangles (%+d) ; cèdent %s' % (nom, octets, sum(m['tri'] for m in doc['mailles']), sum(m['tri'] for m in doc['mailles']) - avant, {p['cle']: {m['nom']: n for m in doc['mailles'] for c, n in m.get('coupes', []) if c == 'pres/' + p['cle']} for p in fiche['paquet']['pres']}))
 
 

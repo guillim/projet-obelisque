@@ -13196,7 +13196,7 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **B1782** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
 - **B1781** : poser la chaîne au 119 rue Saint-Lazare (`mcdonard`, `havre`) : recette à la main, façade par numéro à retirer, 2 512 octets de marge dans le lieu.
 - **Murs cédés et borne de hauteur** : la coupe du mur d'`etoile` derrière la boutique rangeait ses morceaux après `haut.fin` ; au-dessus de 42 m, `wagram` fermé, un mur de 16,8 m disparaissait (`t1283-sommet`, rouge). `ouvrir_maille` garde chaque morceau du côté de la borne dont il vient.
-- Ce qu'un maillage à borne cède part dans `<nom>-voisin`, sans borne (`bouts_sans_borne`, `pres_auto.py`) ; `etoile` v18 refaite : 2 007 672 octets (+76). Essai dans `t1300-rue-entiere`.
+- Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
 - **Pas vérifié** : iPhone, temps d'image.
 ## T1385 : caméra du pavillon de l'escalier et du présentoir (1er janv. 2027)
 

@@ -448,7 +448,7 @@ A mesh or an instance lot of a pack may carry `haut` (`client/src/zones/hauteur.
 - `dessus` (m): drawn above that height, 1 m margin on the way back. For what fronts hide from the street (roofs, a terrace).
 - `leve` [z0, z1]: vertical scale from nothing at z0 to full at z1, eased: a city rises instead of popping. Reversed, the piece folds down as one climbs.
 - `hors` [x0, y0, x1, y1, z0, z1]: box from which the piece is never seen (the walls of the monument one stands on), 15 cm margin.
-- `fin` [indices kept, height]: above it, the end of the index (small far pieces) is not drawn. `pignons.degager` moves the mark when it cuts a wall. So does `pres_auto.ouvrir_maille`; what it yields to a neighbour goes to a `<name>-voisin` mesh without `fin` (T1390).
+- `fin` [indices kept, height]: above it, the end of the index (small far pieces) is not drawn. `pignons.degager` moves the mark when it cuts a wall. So does `pres_auto.ouvrir_maille`; what it yields to a neighbour lies past the mark, cut to sides of 5 m at most (T1390).
 - `suite` [indices kept, height]: below it, the end of the index is not drawn (tops of ledges, unseen from the street). Not with `fin` on one mesh, nor with `coupes`.
 - `suit` [k, x, y, z]: a landmark drawn at `k` of its distance from the eye (x, y, z), shifted with the camera so that it keeps its true direction.
 

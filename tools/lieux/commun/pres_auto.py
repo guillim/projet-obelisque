@@ -304,6 +304,22 @@ def percer(A, reste, salles, entieres=()):
         if v: plans = lambda q: np.stack([q[..., 2] - v[0]['zh'], v[0]['piles'][0] - q[..., 0], q[..., 0] - v[0]['piles'][1], q[..., 1] - 0.14, -0.07 - q[..., 1]], -1)
         A, dedans, dehors_ = PP.tailler(A, [f for f, v in zip(reste, vus) if v], lambda P: au_mur(P[:, :3], r), plans, 0.04 if v else 0.3); reste = [f for f, v in zip(reste, vus) if not v] + dehors_; pris.setdefault(cle, []).extend(dedans)
     return A, reste, {k: f for k, f in pris.items() if f}
+PETITE = 5.0      # m : une pièce de la fin des indices (`haut.fin`) n'a pas de côté plus long
+def menues(A, pris):
+    """T1390 : un pan cédé se range à la fin des indices, derrière la borne de hauteur : ses triangles {clé: [trois sommets]} coupés au milieu du plus long côté, jusqu'à `PETITE`, comme toute pièce de cette fin.
+    En jeu le mur cédé reste dessiné de haut : autour d'un monument, le moteur met les bouts coupés dans un maillage à eux, sans borne (`boutsAPart`)."""
+    A, milieux, r = {k: list(v) for k, v in A.items()}, {}, {}
+    for cle, l in pris.items():
+        l, r[cle] = [list(map(int, t)) for t in l], []
+        while l:
+            t = l.pop(); d = [float(np.linalg.norm(A['position'][t[k]][:3] - A['position'][t[k - 2]][:3])) for k in range(3)]; k = int(np.argmax(d))
+            if d[k] <= PETITE: r[cle].append(t); continue
+            a, b, c = t[k], t[k - 2], t[k - 1]; q = (min(a, b), max(a, b))
+            if q not in milieux:
+                milieux[q] = len(A['position'])
+                for v in A.values(): v.append((v[a] + v[b]) / 2)
+            l += [[a, milieux[q], c], [milieux[q], b, c]]
+    return {k: np.array(v, np.float32) for k, v in A.items()}, r
 def ouvrir_maille(m, b, salles, entieres=()):
     """`percer` sur un maillage entier : range ce qui est dedans sous la clé de sa salle ; un bout déjà rangé le reste, sauf une face rangée entière qui traverse aussi la salle d'une autre rue (T1300). Rend (attributs, indices), ou None si rien ne traverse."""
     A, I = tableaux(m, b); tete, l = bouts(m, I); reprises = []
@@ -318,7 +334,7 @@ def ouvrir_maille(m, b, salles, entieres=()):
     for cle, f in autres.items(): pris.setdefault(cle, []).extend(f)
     if not pris: return None
     eventail = lambda l: np.array([(f[0], a, c) for f in l for a, c in zip(f[1:], f[2:])], int).reshape(-1, 3)
-    if fin: fin[0] = 3 * len(eventail(reste))
+    if fin: fin[0] = 3 * len(eventail(reste)); A, pris = menues(A, {c: eventail(f) for c, f in pris.items()})
     reste = reste + petites
     for cle, f in pris.items():
         ici = next((q for q in l if q[0] == cle), None)
@@ -326,17 +342,6 @@ def ouvrir_maille(m, b, salles, entieres=()):
         else: l.append([cle, eventail(f)])
     sert, tout = np.unique(np.concatenate([eventail(reste), *(i for _, i in l)]), return_inverse=True); m['coupes'] = [[k, len(i)] for k, i in l]
     return {k: v[sert] for k, v in A.items()}, tout.reshape(-1, 3)
-def bouts_sans_borne(doc, neufs):
-    """T1390 : ce qu'un maillage à borne de hauteur (`haut.fin`) vient de céder (`pres/<clé>`, `<lieu>/voisin`) part dans un maillage à lui, `<nom>-voisin`, sans borne : rangé après elle,
-    un mur entier disparaissait de haut tant que le voisin est fermé. Pas d'appel de plus : le moteur mettait déjà ce bout à part (`boutsAPart`)."""
-    for m in [m for m in doc['mailles'] if m['nom'] in neufs and 'fin' in (m.get('haut') or {})]:
-        A, I = neufs[m['nom']]; tete, l = bouts(m, I); cedes = [q for q in l if '/' in q[0]]; l = [q for q in l if '/' not in q[0]]
-        if not cedes: continue
-        nom = m['nom'] + '-voisin'
-        if any(q['nom'] == nom for q in doc['mailles']): raise SystemExit('%s : existe déjà, repartir du paquet d\'avant la coupe (bâti entier du lieu)' % nom)
-        def serrer(I): sert, i = np.unique(I, return_inverse=True); return {k: v[sert] for k, v in A.items()}, i.reshape(-1, 3)
-        x = json.loads(json.dumps(m)); x.update(nom=nom, coupes=[[k, len(i)] for k, i in cedes]); del x['haut']['fin']; x['haut'] or x.pop('haut'); doc['mailles'].insert(doc['mailles'].index(m) + 1, x); neufs[nom] = serrer(np.concatenate([i for _, i in cedes]))
-        m['coupes'] = [[k, len(i)] for k, i in l]; l or m.pop('coupes'); neufs[m['nom']] = serrer(np.concatenate([tete, *(i for _, i in l)]))
 def ouvrir_chez(nom, doc, b):
     """Dans le paquet du lieu `nom` : les murs qui traversent une boutique `auto` d'un AUTRE lieu passent sous `<autre>/voisin`, ôtés tant que cet autre lieu est ouvert, là sinon. Lu dans les fiches des autres lieux : un voisin rebâti seul le refait de lui-même. Rend (doc, tableaux, triangles rangés)."""
     import tempfile, annexe as AN
@@ -351,7 +356,6 @@ def ouvrir_chez(nom, doc, b):
         cachees = {k for k in clefs if effacee(k.split('/')[0], nom, m['nom'], F)}      # une fois par rue : demandé pour chaque boutique, il relisait toutes les fiches à chaque fois, et l'essai T1056 dépassait dix minutes (T1230)
         if (x := ouvrir_maille(m, b, [s for s in salles if len(s) < 3 or s[0] not in cachees and not (LOINTAINE.match(m['nom']) and jamais_vue(s[0].split('/')[0], nom, m['nom'], s[2], F))], cachees)): neufs[m['nom']] = x
     if not neufs: return doc, b, 0
-    bouts_sans_borne(neuf, neufs)
     with tempfile.TemporaryDirectory() as d: AN.ecrire(neuf, b, neufs, os.path.join(d, 'x')); doc, b = AN.lire(os.path.join(d, 'x'))
     n = sum(n for m in doc['mailles'] for _, n in m.get('coupes', [])) - avant; print('%s : %d triangles de murs cachés rangés pour les boutiques d\'un voisin (%s)' % (nom, n, ', '.join(neufs))); return doc, bytes(b), n
 def ouvrir_lieu(nom):
