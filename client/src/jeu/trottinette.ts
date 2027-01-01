@@ -2,7 +2,7 @@
 // joueurs (reconnus à la hauteur de leur genre, shared/montures.ts), les gens qu'on heurte, et ce que le dessin lit.
 import { hypot } from '@shared/maths';
 import { G_SCOOTER, GENRES, genreDe } from '@shared/montures';
-import { aDeuxRoues, chezElle, descendre, ecartee, emprunter, lacher, M_MONTE, M_RIEN, makeDeuxRoues, makeMonture, makeParc, makeScooters, makeTrotts, makeVelos, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, veillerZone, type Autour, type Pose2 } from '@shared/trottinette';
+import { aDeuxRoues, chezElle, descendre, ecartee, emprunter, lacher, M_MONTE, M_RIEN, M_ROULE, makeDeuxRoues, makeMonture, makeParc, makeScooters, makeTrotts, makeVelos, monter, pasTrott, placeLibre, poidsTrott, prendre, rendre, trottProche, veillerZone, type Autour, type Pose2 } from '@shared/trottinette';
 import { dansAire } from '@shared/zones';
 import { floorPed, memeNiveau, staggerPed } from '@shared/punch';
 import { free } from '@shared/actor';
@@ -16,8 +16,9 @@ import type { Pose } from '../people';
 import { thud } from '../audio';
 import { enNoel } from '../decor/noel';
 import { roues } from './partage';
+import { guidon, menerGuidon, montrerGuidons, type Guidon } from '../guidon';
 import { ai, allCarStates, crowd, DT, meBody, PED_N, peds, shown, specPos, walker, world } from './monde';
-import { setShake, shake } from './etat';
+import { nowMs, setShake, shake } from './etat';
 import { remotes } from './reseau';
 import { barrieres } from './zones';
 import { partPermise } from '@shared/portes';
@@ -37,6 +38,9 @@ const gens: number[] = [];
 let autour: Autour | null = null;
 function voisins(x: number, y: number): Autour { autour ??= { cars: allCarStates, props: world.props, gens, n: 0 }; autour.n = gensAutour(x, y, 8, gens); return autour; }
 
+/** T1315 : mon guidon ; celui d'un autre joueur est dans sa `Distante`. */
+const monGuidon = guidon();
+const rueDe = (k: number): number => (k >= DEBUT_RUE ? k - DEBUT_RUE : -1);
 /** Tour de mon pédalier (rad). */
 let phase = 0;
 /** Moteur de mon engin : [boîte de son (0 : aucun), vitesse, gaz]. */
@@ -127,6 +131,7 @@ export function pasMaTrott(mx: number, my: number, gene: boolean): boolean {
     descente(); knockPed(meBody, -c * v * 0.5, -s * v * 0.5); thud(1); setShake(Math.max(shake, 0.7));
     return false;
   }
+  if (maTrott.e !== M_RIEN) menerGuidon(monGuidon, maTrott.genre, maTrott.k, rueDe(maTrott.k), walker.x, walker.y, walker.h, maTrott.v, maTrott.e === M_ROULE, nowMs, DT);
   if (maTrott.coup > 2) { thud(Math.min(1, maTrott.coup / 9)); setShake(Math.max(shake, Math.min(1, maTrott.coup / 12))); }   // arrêté net
   { const g = GENRES[maTrott.genre]; if (g.tour) phase += maTrott.v * DT * 6.283 / g.tour; }
   // aucun geste de mes mains ou de mes jambes pendant ce temps (poing, plaquage, câlin, siège, escalade)
@@ -135,7 +140,7 @@ export function pasMaTrott(mx: number, my: number, gene: boolean): boolean {
 }
 
 // --- Les autres joueurs : k leur trottinette (-1 : aucune d'ici), u monte 0..1, de sa place, puis celle où elle est reposée ---
-export interface Distante { genre: number; phase: number; k: number; u: number; de: Pose2 | null; x: number; y: number; h: number; roulis: number; roule: boolean; vu: boolean; /** Hauteur au-dessus du sol (saut, T594). */ z: number }
+export interface Distante { genre: number; phase: number; k: number; u: number; de: Pose2 | null; x: number; y: number; h: number; roulis: number; roule: boolean; vu: boolean; /** Hauteur au-dessus du sol (saut, T594). */ z: number; guidon: Guidon }
 export const distantes = new Map<number, Distante>();
 /** La monture d'un autre joueur : le serveur ne sait rien des trottinettes, chaque téléphone déduit laquelle quitte sa place, même dans
  *  un lieu fermé ici ; à défaut, il en emprunte une quand l'autre la pose. */
@@ -150,7 +155,7 @@ function suivreDistants(vue: { x: number; y: number }): void {
       for (let i = 0; i < trotts.length; i++) { const d = hypot(trotts[i].x - r.x, trotts[i].y - r.y); if (!trotts[i].prise && trotts[i].genre === genre && d < bd) { bd = d; t = i; } }
       let de: Pose2 | null = null;
       if (t >= 0) { de = { x: trotts[t].x, y: trotts[t].y, h: trotts[t].h }; prendre(trotts[t]); }
-      distantes.set(r.id, e = { genre, phase: 0, k: t, u: e ? e.u : 0, de, x: r.x, y: r.y, h: r.h, roulis: 0, roule: true, vu: true, z: 0 });
+      distantes.set(r.id, e = { genre, phase: 0, k: t, u: e ? e.u : 0, de, x: r.x, y: r.y, h: r.h, roulis: 0, roule: true, vu: true, z: 0, guidon: e ? e.guidon : guidon() });
     }
     if (!e) continue;
     e.vu = true;
@@ -160,6 +165,7 @@ function suivreDistants(vue: { x: number; y: number }): void {
       e.roulis += (Math.max(-p, Math.min(p, Math.atan2(v * d / DT, 9.8) * 0.8)) * Math.sign(g.penche) - e.roulis) * 0.06;
       if (g.tour) e.phase += v * DT * 6.283 / g.tour;
       e.x = r.x; e.y = r.y; e.h = r.h; e.z = r.z; e.u = Math.min(1, e.u + DT / 0.4);
+      menerGuidon(e.guidon, e.genre, e.k, rueDe(e.k), e.x, e.y, e.h, v, true, nowMs, DT);
     } else {
       if (e.roule) {
         e.roule = false; e.de = null;
@@ -167,6 +173,8 @@ function suivreDistants(vue: { x: number; y: number }): void {
         // sur un sol fermé ici, rien à chercher autour : elle attend là où il était
         if (e.k >= 0) { const t = trotts[e.k]; e.de = e.genre || !dansAire(r.x, r.y, 0) ? { x: e.x, y: e.y, h: e.h } : placeLibre(r, t, voisins(r.x, r.y)); rendre(t, e.de); }
       }
+      // l'engin est reposé : ses mains le quittent pendant qu'il se redresse
+      menerGuidon(e.guidon, e.genre, e.k, rueDe(e.k), e.x, e.y, e.h, 0, false, nowMs, DT);
       e.x = r.x; e.y = r.y; e.h = r.h; e.u -= DT / 0.4;
       if (e.u <= 0) distantes.delete(r.id);
     }
@@ -200,11 +208,13 @@ export function poseMaTrott(q: Pose): Pose {
   const w = poidsTrott(maTrott);
   if (w <= 0) return q;
   // ni geste d'émoticône ni objet en main : les deux sont au guidon
+  montrerGuidons(nowMs); q.trottBraq = monGuidon.a;
   q.trott = w; pencher(q, maTrott.roulis, maTrott.tenue); q.trottGenre = maTrott.genre; q.trottPhase = phase; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
   return q;
 }
 export function poseTrottDe(id: number, q: Pose): Pose {
   const e = distantes.get(id); if (!e || e.u <= 0) return q;
+  montrerGuidons(nowMs); q.trottBraq = e.guidon.a;
   q.trott = e.u * e.u * (3 - 2 * e.u); pencher(q, e.roulis, assiette(e.x, e.y, e.h, aDeuxRoues(e.genre), tenue)); q.trottGenre = e.genre; q.trottPhase = e.phase; q.speed = 0; q.emo = undefined; q.selfie = undefined; q.hold = false;
   return q;
 }
