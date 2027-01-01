@@ -32,10 +32,15 @@ export interface VueArc {
   vx: number; vy: number; vz: number; voit: number;
   /** points de contact sur les prises, monde (x, y, hauteur) : gauche puis droite */
   mains: Float64Array; pieds: Float64Array;
+  /** T1383 : distance (m) de la racine du corps à la pierre, vers l'avant, devant le bassin et devant le buste (9 : rien) ; sens de la pierre sous
+   *  chaque main (monde, gauche puis droite ; nul : droit devant) */
+  ventre: number; buste: number; paumes: Float64Array;
+  /** la pierre connue : distance de la racine à elle, à `l` mètres sur la droite et à la hauteur `z` ; `roche` est à qui écrit `relief` */
+  relief: ((a: VueArc, l: number, z: number) => number) | null; roche: { voie: number; s: number; d: number };
   /** `ARC_RANGE` seulement, comment il s'est posé : 0 debout, 1 en roulade, 2 en boule dans la toile */
   arrive: number;
 }
-export const creerVueArc = (): VueArc => ({ geste: 0, k: 0, t: 0, souffle: 1, bouge: 0, pend: 0, vire: 0, vx: 0, vy: 0, vz: 0, voit: 0, arrive: 0, mains: new Float64Array(6), pieds: new Float64Array(6) });
+export const creerVueArc = (): VueArc => ({ geste: 0, k: 0, t: 0, souffle: 1, bouge: 0, pend: 0, vire: 0, vx: 0, vy: 0, vz: 0, voit: 0, arrive: 0, ventre: 9, buste: 9, paumes: new Float64Array(6), relief: null, roche: { voie: 0, s: 0, d: 0 }, mains: new Float64Array(6), pieds: new Float64Array(6) });
 /** Fermeture des mains (droite, gauche) pour poing.ts : prise à moitié fermée au mur, poignées de la voile serrées, ouvertes en chute. */
 export function serreArc(a: VueArc, o: [number, number]): void {
   const g = a.geste; o[0] = o[1] = g < ARC_SAC ? 0.2 : g === ARC_VOILE || g === ARC_OUVRE || g === ARC_RANGE ? 0.85 : g === ARC_CHUTE ? 0.12 : 0.4;
@@ -53,7 +58,8 @@ const PAS_Z = 0.84, PAS_S = 0.62;
 const cran = (u: number): number => { const e = Math.floor(u); return e + sstep(0.56, 1, u - e); };
 /**
  * Joueur distant au mur, avec sa seule position (x, y), la hauteur de ses pieds et son cap (vers le mur) : mains et pieds tiennent des points
- * fixes du mur et passent au suivant l'un après l'autre quand le corps monte ou longe. `mur` : distance (m) du corps au nu du mur.
+ * fixes du mur et passent au suivant l'un après l'autre quand le corps monte ou longe. `mur` : distance (m) du corps au nu du mur, quand
+ * `a.relief` ne dit rien de la pierre.
  */
 export function grimpeDeLoin(a: VueArc, x: number, y: number, haut: number, h: number, t: number, mur = 0.42): void {
   const c = Math.cos(h), s = Math.sin(h), cote = x * s - y * c;
@@ -63,7 +69,14 @@ export function grimpeDeLoin(a: VueArc, x: number, y: number, haut: number, h: n
     const main = m < 2, gauche = (m & 1) === 0, sg = gauche ? -1 : 1, ph = (main ? 0 : 0.25) + (gauche ? 0.5 : 0);
     const uz = haut / PAS_Z + ph, us = cote / PAS_S + ph, z = (cran(uz) - ph + 0.06) * PAS_Z + (main ? 1.62 : 0.18), l = (cran(us) - ph + 0.06) * PAS_S + sg * (main ? 0.25 : 0.17);
     const fz = uz - Math.floor(uz), fs = us - Math.floor(us), leve = 0.07 * Math.max(Math.sin(Math.PI * Math.max(0, (fz - 0.56) / 0.44)), Math.sin(Math.PI * Math.max(0, (fs - 0.56) / 0.44)));
-    const d = mur - leve, o = main ? a.mains : a.pieds, r = gauche ? 0 : 3; o[r] = x + c * d + s * (l - cote); o[r + 1] = y + s * d - c * (l - cote); o[r + 2] = z;
+    let d = mur;
+    if (a.relief) {
+      // du point tenu au suivant, puis jamais dans la pierre ; au fond d'un creux, la main reste à portée du buste
+      const a0 = (Math.floor(us) - ph + 0.06) * PAS_S + sg * (main ? 0.25 : 0.17) - cote, b0 = (Math.floor(uz) - ph + 0.06) * PAS_Z + (main ? 1.62 : 0.18), p = sstep(0.56, 1, fs), q = sstep(0.56, 1, fz);
+      const A = a.relief(a, a0, b0), B = p ? a.relief(a, a0 + PAS_S, b0) : A, C = q ? a.relief(a, a0, b0 + PAS_Z) : A, D = p && q ? a.relief(a, a0 + PAS_S, b0 + PAS_Z) : p ? B : C;
+      d = Math.min(A + (B - A) * p + (C - A) * q + (A - B - C + D) * p * q, a.relief(a, l - cote, z), (main ? a.buste : a.ventre) + 0.3);
+    }
+    d -= leve; const o = main ? a.mains : a.pieds, r = gauche ? 0 : 3; o[r] = x + c * d + s * (l - cote); o[r + 1] = y + s * d - c * (l - cote); o[r + 2] = z;
   }
   a.vx = x + c * mur; a.vy = y + s * mur; a.vz = haut + 2.6;
 }
@@ -117,6 +130,8 @@ const FONDU = 0.24;
 /** Prise : le contact est à cette distance du poignet le long des doigts, le poignet à cette distance de la pierre ; cheville au-dessus et en retrait de la pointe. */
 export const DOIGTS = 0.09, POIGNET = 0.045;
 const CHEVILLE_H = 0.075, CHEVILLE_R = 0.15, MAX_BRAS = 0.985, MAX_JAMBE = 0.97;
+/** Du milieu du bassin à la pierre, du bassin au buste (m), et sinus de l'inclinaison permise. */
+const VENTRE = 0.16, TRONC = 0.42, PENCHE = 0.55;
 const PAR = NB * 4 + 3;
 const borne = (v: number, m: number): number => v < -m ? -m : v > m ? m : v;
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -137,7 +152,7 @@ export const grimpeur: FabriqueCouche = k => {
   const V = new Float32Array(NV), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v = new V3(), pole = new V3(), M = new THREE.Matrix4();
   // cibles de l'image : poignet et assiette de chaque main, cheville et pointe de chaque pied, et leur poids
   const cm = [new V3(), new V3()], qm = [new THREE.Quaternion(), new THREE.Quaternion()], wm = [0, 0], cp = [new V3(), new V3()], ap = [0, 0], op = [0, 0], wp = [0, 0], doigts = [new V3(), new V3()], paume = [new V3(), new V3()], prise = [new V3(), new V3()], marche = [new V3(), new V3()];
-  let ch = 1, sh = 0, ox = 0, oy = 0, oz = 0, kx = 1, ky = 1, devant = 9;
+  let ch = 1, sh = 0, ox = 0, oy = 0, oz = 0, kx = 1, ky = 1, devant = 9, mienne: VueArc | null = null;
   const versModele = (o: THREE.Vector3, a: Float64Array, r: number): void => { const X = a[r] - ox, Y = a[r + 1] - oy; o.set((X * ch + Y * sh) / kx, (a[r + 2] - oz) / ky, (X * sh - Y * ch) / kx); };
   const met = (a: Float32Array): void => { V.set(a); };
   const mele = (a: Float32Array, w: number): void => { for (let q = 0; q < NV; q++) V[q] += (a[q] - V[q]) * w; };
@@ -157,6 +172,19 @@ export const grimpeur: FabriqueCouche = k => {
   };
   // où la pose sans fondu met les quatre membres : le fondu y ramène ce qui est tenu, dans la même part (sinon la part compterait deux fois)
   const vm = [new V3(), new V3()], vp = [new V3(), new V3()], vqm = [new THREE.Quaternion(), new THREE.Quaternion()], vqp = [new THREE.Quaternion(), new THREE.Quaternion()];
+  /** Jusqu'où va le pied libre `v` devant la pierre ; une arête au-dessus ou au-dessous compte déjà, de moins en moins avec la distance. */
+  const avant = (a: VueArc): number => {
+    const z = oz + v.y * ky, l = v.z * kx, b = Math.ceil((z + 0.45) / 0.08); let m = a.relief!(a, l, z);
+    for (let j = Math.floor((z - 0.45) / 0.08); j <= b; j++) m = Math.min(m, a.relief!(a, l, j * 0.08) + 3 * Math.abs(j * 0.08 - z)); return m / kx - 0.1;
+  };
+  /** Un membre à sa cible, sorti de la pierre : tant que l'articulation ou un os y entre, le coude ou le genou se ramène vers le dehors. */
+  const membre = (R: THREE.Vector3[], o: number[], e: number): void => {
+    deuxOs(P, Q, R, o[0], o[1], o[2], v, pole, true); const a = mienne; if (!a) return;
+    for (let n = 0; n < 6; n++) {
+      let m = 0; for (let j = 1; j < 9; j++) { const w = j < 5 ? j / 4 : (j - 4) / 5, A = P[o[j < 5 ? 0 : 1]], B = P[o[j < 5 ? 1 : 2]], x = A.x + (B.x - A.x) * w, y = A.y + (B.y - A.y) * w, z = A.z + (B.z - A.z) * w; m = Math.max(m, x * kx + e - a.relief!(a, z * kx, oz + y * ky)); }
+      if (m < 0.005) return; pole.x -= 8 * m; pole.y *= 0.8; deuxOs(P, Q, R, o[0], o[1], o[2], v, pole, true);
+    }
+  };
   /** Membres : cibles libres de V, tirées vers les prises selon `wm` et `wp` ; `libre` faux : ce qui n'est pas tenu garde la pose en cours. */
   const membres = (R: THREE.Vector3[], pf: number, libre: boolean): void => {
     const g = mesures(pf);
@@ -165,12 +193,12 @@ export const grimpeur: FabriqueCouche = k => {
       if (libre || wm[s] > 0) {
         if (libre) v.set(V[MAIN + s * 3], V[MAIN + s * 3 + 1], V[MAIN + s * 3 + 2]).multiplyScalar(g.bras).applyQuaternion(Q[B.spine_03]).add(P[a[0]]); else v.copy(P[a[2]]);
         v.lerp(libre ? cm[s] : vm[s], wm[s]); pole.set(V[COUDE + s * 3], V[COUDE + s * 3 + 1], V[COUDE + s * 3 + 2]).applyQuaternion(Q[B.spine_03]);
-        deuxOs(P, Q, R, a[0], a[1], a[2], v, pole, true); if (wm[s] > 0) h.slerp(libre ? qm[s] : vqm[s], wm[s]);
+        membre(R, a, 0.05); if (wm[s] > 0) h.slerp(libre ? qm[s] : vqm[s], wm[s]);
       }
       if (!libre && !(wp[s] > 0)) continue;
       if (libre) v.set(V[PIED + s * 3], V[PIED + s * 3 + 1], V[PIED + s * 3 + 2]).multiplyScalar(g.jambe).applyQuaternion(Q[B.pelvis]).add(P[j[0]]); else v.copy(P[j[2]]);
-      v.x = Math.min(v.x, devant); v.lerp(libre ? cp[s] : vp[s], wp[s]); pole.set(V[GENOU + s * 3], V[GENOU + s * 3 + 1], V[GENOU + s * 3 + 2]).applyQuaternion(Q[B.pelvis]);
-      deuxOs(P, Q, R, j[0], j[1], j[2], v, pole, true); if (libre) Q[j[2]].copy(Q[j[1]]).multiply(eul(qa, 0, 0, V[POINTE + s]));
+      v.x = Math.min(v.x, libre && mienne ? avant(mienne) : devant); v.lerp(libre ? cp[s] : vp[s], wp[s]); pole.set(V[GENOU + s * 3], V[GENOU + s * 3 + 1], V[GENOU + s * 3 + 2]).applyQuaternion(Q[B.pelvis]);
+      membre(R, j, 0.07); if (libre) Q[j[2]].copy(Q[j[1]]).multiply(eul(qa, 0, 0, V[POINTE + s]));
       if (wp[s] > 0) Q[j[2]].slerp(libre ? eul(qa, 0, op[s], ap[s]) : vqp[s], wp[s]); Q[j[3]].copy(Q[j[2]]);
     }
   };
@@ -184,7 +212,7 @@ export const grimpeur: FabriqueCouche = k => {
   /** Le grimpeur : écrit V, les cibles des membres et le bassin. */
   const mur = (c: Ctx, a: VueArc): void => {
     const { i, pf, R, dt } = c, g = mesures(pf), ge = a.geste, kk = a.k, t = a.t, u = i * 4;
-    met(DEBOUT); for (let s = 0; s < 2; s++) { versModele(prise[s], a.mains, s ? 0 : 3); versModele(marche[s], a.pieds, s ? 0 : 3); }
+    mienne = a.relief && ge !== ARC_REPOS && ge !== ARC_RETABLIT ? a : null; met(DEBOUT); for (let s = 0; s < 2; s++) { versModele(prise[s], a.mains, s ? 0 : 3); versModele(marche[s], a.pieds, s ? 0 : 3); }
     const faible = 1 - sstep(0.05, 0.35, a.souffle), saut = ge === ARC_SAUT, retab = ge === ARC_RETABLIT, repos = ge === ARC_REPOS, glisse = ge === ARC_GLISSE;
     const mx = (prise[0].x + prise[1].x) / 2, my = (prise[0].y + prise[1].y) / 2, mz = (prise[0].z + prise[1].z) / 2;
     // le balancier : la prise du saut lance les jambes en avant et de côté ; les pieds posés l'arrêtent
@@ -195,24 +223,30 @@ export const grimpeur: FabriqueCouche = k => {
     const pendu = Math.max(a.pend, vol, retab ? 1 : 0), souffleV = 1.9 + 3.2 * (1 - a.souffle), respire = Math.sin(t * souffleV) * (0.012 + 0.03 * (1 - a.souffle));
     appui[i] += borne((1 - pendu) - appui[i], dt * 6); if (c.fresh) appui[i] = 1 - pendu; const pose = appui[i];
     // un pied libre ne traverse pas le mur (sous la corniche, rien devant)
-    devant = a.pend > 0.5 || retab ? 9 : mx - 0.2;
+    devant = a.pend > 0.5 || retab ? 9 : Math.min(mx - 0.2, a.ventre / kx - VENTRE);
     // le poids passe sur la main et le pied qui tiennent ; l'épaule de la main qui part monte et se tourne vers le mur
     const part1 = a.bouge === 1 ? -1 : a.bouge === 2 ? 1 : 0, passe = Math.sin(Math.PI * borne(kk, 1)) * (ge === ARC_MAIN ? 1 : 0), dh = prise[0].y - prise[1].y;
     V[3] = -borne((marche[0].y - marche[1].y) * 0.22, 0.16) * pose; V[4] = 0.16 * part1 * passe; V[5] = 0.03 + bal[u];
     V[3] += bal[u + 2] * 0.8; V[DOS] = -borne(dh * 0.3, 0.26) - V[3] * 0.4; V[DOS + 1] = 0.14 * part1 * passe + borne((prise[0].x - prise[1].x) * 0.5, 0.25); V[DOS + 2] = -0.05 + respire - 0.5 * bal[u] - 0.16 * ramasse;
+    // T1383 : le tronc suit la pierre, du bassin au buste ; ce que l'inclinaison ne rattrape pas éloigne le bassin
+    const penche = retab || repos ? 0 : Math.asin(borne((a.ventre - a.buste) / kx / TRONC, PENCHE)), loin = Math.min(a.ventre / kx, a.buste / kx + TRONC * Math.sin(penche)) - VENTRE; V[5] += penche;
     // coudes vers le bas, un peu en dehors et en arrière ; genoux ouverts vers les côtés : le mur est devant
     const trem = faible * 0.16;
     for (let s = 0; s < 2; s++) {
       const sg = s ? -1 : 1, q = s * 3; V[COUDE + q] = -0.55 + trem * Math.sin(t * 57 + s); V[COUDE + q + 1] = -1; V[COUDE + q + 2] = sg * (0.55 + trem * Math.sin(t * 49 + 2 * s));
-      V[GENOU + q] = lerp(1, 0.35, pose); V[GENOU + q + 1] = 0.35 * pose; V[GENOU + q + 2] = sg * lerp(0.2, 1, pose);
+      V[GENOU + q] = lerp(1, -0.3, pose); V[GENOU + q + 1] = 0.35 * pose; V[GENOU + q + 2] = sg * lerp(0.2, 1, pose);
       V[EPAULE + s] = 0.2 + borne((prise[s].y - my) * 0.5, 0.18) + 0.18 * pendu;
       // jambes dans le vide : l'une presque tendue, l'autre pliée, qui battent un peu
       const bat = Math.sin(t * 2.3 + s * 2.4) * 0.07; V[PIED + q] = (s ? 0.1 : -0.1) + bat - 0.3 * vol * (s ? 0.3 : 1); V[PIED + q + 1] = s ? -0.8 : -0.95; V[PIED + q + 2] = sg * 0.08; V[POINTE + s] = -0.55;
-      doigts[s].set(0.12, 1, borne(prise[s].z - (mz + sg * 0.2), 0.5) * 0.7); paume[s].set(1, 0, 0); wm[s] = 1; wp[s] = pose;
+      doigts[s].set(0.12, 1, borne(prise[s].z - (mz + sg * 0.2), 0.5) * 0.7); wm[s] = 1; wp[s] = pose;
+      // la paume regarde la pierre, les doigts la longent
+      const r = s ? 0 : 3, X = a.paumes[r], Y = a.paumes[r + 1], n = paume[s].set(X * ch + Y * sh, a.paumes[r + 2], X * sh - Y * ch); if (n.lengthSq() < 0.1) n.set(1, 0, 0); else { n.normalize(); doigts[s].normalize().addScaledVector(n, -doigts[s].dot(n)); }
       if (part1 === sg || (saut && (a.bouge === 3 || part1 === sg))) prise[s].x -= 0.07 * Math.sin(Math.PI * trajetArc(ge, kk));
     }
     // la main vers la prise suivante
     let hx = mx - 0.29, hz = mz * 0.55 + (marche[0].z + marche[1].z) * 0.225 - 0.1 * part1 * passe;
+    // la pierre est connue : il reste devant la sienne, sous la racine
+    if (a.ventre < 8) hz *= 0.25;
     if (glisse) { const l = sstep(0.55, 0.8, kk); for (let s = 0; s < 2; s++) { marche[s].y += (Math.sin(t * 15 + s * 3.1) * 0.05 - 0.05); marche[s].x -= 0.03 + 0.03 * Math.sin(t * 15 + s * 3.1 + 1); prise[s].y += Math.sin(t * 41 + s) * 0.004; }
       wm[0] = 1 - l; V[MAIN] = -0.25; V[MAIN + 1] = 0.5 + 0.25 * Math.sin(t * 11); V[MAIN + 2] = 0.72; V[4] -= 0.4 * l; hx -= 0.08 + 0.08 * l; }
     for (let s = 0; s < 2; s++) { const sg = s ? -1 : 1; op[s] = -0.5 * sg; ap[s] = 0.12; cp[s].set(marche[s].x - CHEVILLE_R, marche[s].y + CHEVILLE_H, marche[s].z - 0.05 * sg); }
@@ -231,19 +265,20 @@ export const grimpeur: FabriqueCouche = k => {
     const epY = (P[A[0][0]].y + P[A[1][0]].y) / 2, py = (marche[0].y + marche[1].y) / 2;
     const yJ = py + CHEVILLE_H + 0.8 * g.jambe + g.hanche, yB = my - DOIGTS - 0.55 * g.bras - epY, yP = my - DOIGTS - 0.94 * g.bras - epY;
     veut.set(lerp(mx - 0.2, hx, pose) + 0.85 * bal[u] - 0.1 * ramasse, lerp(yP, (yJ + yB) / 2, pose) - 0.16 * ramasse - (glisse ? 0.16 : 0), lerp(mz, hz, pose) - 0.75 * bal[u + 2]);
-    p.copy(veut); if (!retab) p.x = Math.min(p.x, mx - 0.19);
+    p.copy(veut); if (!retab) p.x = Math.min(p.x, mx - 0.19, loin);
     for (let s = 0; s < 2; s++) tenir(pf, s, prise[s]);
     for (let e = 0; e < 5; e++) {
       for (let s = 0; s < 2; s++) if (wp[s] > 0) { v.copy(cp[s]).sub(P[J[s][0]]).sub(p); const d = v.length(), l = MAX_JAMBE * g.jambe; if (d > l) p.addScaledVector(v, (1 - l / d) * wp[s] * 0.8); }
       for (let s = 0; s < 2; s++) if (wm[s] > 0) { v.copy(cm[s]).sub(P[A[s][0]]).sub(p); const d = v.length(), l = MAX_BRAS * g.bras; if (d > l) p.addScaledVector(v, (1 - l / d) * wm[s]); }
+      if (!retab) p.x = Math.min(p.x, loin);
     }
-    if (retab) retablir(c, kk, mx, my, mz);
+    if (retab) retablir(c, a, kk, mx, my, mz);
     regard(c, a, 1 - 0.6 * vol);
   };
   /** Se rétablir sur un rebord : traction, buste par-dessus, bras tendus en appui, un pied puis l'autre, debout à la racine. */
-  const retablir = (c: Ctx, kk: number, mx: number, my: number, mz: number): void => {
+  const retablir = (c: Ctx, a: VueArc, kk: number, mx: number, my: number, mz: number): void => {
     const { pf } = c, g = mesures(pf), h = debout(pf);
-    const haut = sstep(0.06, 0.46, kk), sort = sstep(0.4, 0.72, kk), leve = sstep(0.66, 0.96, kk), pen = haut * (1 - leve), x0 = p.x, y0 = p.y, z0 = p.z;
+    const haut = sstep(0.06, 0.46, kk), sort = sstep(0.4, 0.72, kk), leve = sstep(0.66, 0.96, kk), pen = haut * (1 - leve) * sstep(0.3, 1.1, a.buste / kx), x0 = p.x, y0 = p.y, z0 = p.z;
     V[5] -= 0.75 * pen; V[DOS + 2] -= 0.35 * pen; V[EPAULE] = V[EPAULE + 1] = 0.35 * (1 - haut); V[3] *= 1 - haut; V[DOS] *= 1 - haut;
     p.set(lerp(lerp(x0, mx - 0.3, haut), mx + 0.12, sort), lerp(lerp(y0, my + 0.1, haut), my + 0.42, sort), z0); p.x = lerp(p.x, 0, leve); p.y = lerp(p.y, h, leve); p.z = lerp(p.z, 0, leve);
     for (let s = 0; s < 2; s++) {
@@ -326,8 +361,8 @@ export const grimpeur: FabriqueCouche = k => {
       const o = i * PAR, avant = vu[i];
       // au premier geste, l'image d'avant est la pose ordinaire
       if (avant < 0 && a) range(o, montre);
-      const joue = !!a && (a.geste < ARC_SAC ? (mur(c, a), true) : saute(c, a)), ge = joue ? a!.geste : -1, pas = c.fresh ? 1 : dt * 5.5;
-      let bond = false; const large = Math.max(0.06, 6 * dt) ** 2; for (let m = 0; m < 4; m++) { const l = m < 2 ? cm[m] : cp[m - 2], r = i * 12 + m * 3, dx = l.x - cible[r], dy = l.y - cible[r + 1], dz = l.z - cible[r + 2]; if (!c.fresh && joue && tenu[i * 4 + m] > 0 && dx * dx + dy * dy + dz * dz > large) { tenu[i * 4 + m] = 0; bond = true; } cible[r] = l.x; cible[r + 1] = l.y; cible[r + 2] = l.z; }
+      mienne = null; const joue = !!a && (a.geste < ARC_SAC ? (mur(c, a), true) : saute(c, a)), ge = joue ? a!.geste : -1, pas = c.fresh ? 1 : dt * 5.5;
+      let bond = false; const large = Math.max(0.06, (a?.relief ? 15 : 6) * dt) ** 2; for (let m = 0; m < 4; m++) { const l = m < 2 ? cm[m] : cp[m - 2], r = i * 12 + m * 3, dx = l.x - cible[r], dy = l.y - cible[r + 1], dz = l.z - cible[r + 2]; if (!c.fresh && joue && tenu[i * 4 + m] > 0 && dx * dx + dy * dy + dz * dz > large) { tenu[i * 4 + m] = 0; bond = true; } cible[r] = l.x; cible[r + 1] = l.y; cible[r + 2] = l.z; }
       for (let s = 0; s < 2; s++) { const u = i * 4 + s; if (!joue) wm[s] = wp[s] = 0; tenu[u] += borne(wm[s] - tenu[u], pas); tenu[u + 2] += borne(wp[s] - tenu[u + 2], pas); wm[s] = sstep(0, 1, tenu[u]); wp[s] = sstep(0, 1, tenu[u + 2]); }
       if (joue) { P[B.pelvis].copy(p); tronc(); fk(R); membres(R, pf, true); fk(R); }
       if ((ge !== avant || bond) && !c.fresh) {

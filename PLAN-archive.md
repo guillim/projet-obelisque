@@ -2432,3 +2432,4 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1395 | La vie par fenêtre sur 21 lieux de plus | done | builder-visual | PR 541 fusionnée le 1er janvier. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
 | T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | done | builder-gameplay | PR 543 ; relue, saut à plat corrigé par T1386 |
 | T1386 | Arc, suite de T1385 : œil de la terrasse sans saut à plat, pavillon qui s'ouvre | done | builder-gameplay | PR 548 ; relue, départ d'escalade corrigé par T1387 |
+| T1387 | Arc, suite de T1386 : caméra au départ de l'escalade sous la grande arche | done | builder-gameplay | PR 551 ; relue, rotation et dalles reprises par T1388 |

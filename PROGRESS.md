@@ -13233,6 +13233,31 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
 - **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
 
+## T1389 : du haut de l'Arc, le bout des Champs clignotait (1er janv. 2027)
+
+- **Défaut prouvé par calcul** : dans `etoile-horizon-est`, façades (190, 182, 162) et arbres (112, 128, 98) se recouvraient dans un même plan, à 706 m. Aire commune : huit paires de triangles, 185 m² de chaque côté de l'axe (à l'échelle du dessin).
+- **Simulation** (sommets et profondeur en simple précision, tampon 24 bits ou flottant 32, 1 688 × 780) : 347 pixels en double ; en tournant de 0,1° par image, 56 changent de teinte à chaque image ; en marchant de 2,5 cm par image, 3 ; immobile, 0. Un vrai téléphone arrondit à sa façon : l'ampleur n'y est pas vérifiée.
+- **Écartés, mesurés** au vrai moteur : aucune zone ne s'ouvre ni ne se ferme pendant 3 min sur la terrasse (`georgev` cède à sa vue de loin dès le pied de l'Arc, 20 s avant d'être libéré) ; en tournant de ±12° ou en marchant sur la terrasse, aucune pièce du fond des Champs ne bascule (seuls des secteurs et lots au bord de l'image ou derrière la pierre).
+- **Cadence** : lieu seul, 37 appels et 41 089 triangles vers les Champs ; 28 à 42 appels et 29 945 à 41 139 triangles sur les 24 caps. Parmi les plus chers, sans pic. Temps d'image non mesuré.
+- **Correction** : deux contours convexes au lieu d'un en creux (`etoile_paris.py`). `etoile` v18 se refait à l'octet avant le changement ; v19 : 2 007 616 à 2 007 644 octets, 467 triangles dans ce maillage avant et après, les 39 autres identiques.
+- **Non vérifié** : rendu dans un navigateur, iPhone.
+## T1388 : départ d'escalade sous l'Arc sans rotation brusque, maintien des dalles borné
+
+- Cause : la prise en main de l'escalade allait en ligne droite d'une vue à l'autre ; parti de devant le joueur, l'œil passait à 0,31 m de son corps et la vue se renversait.
+- `contourner` (`jeu/arc-vue.ts`) : pendant la prise en main seulement, l'œil tourne autour de lui et le regard est compté depuis la direction du joueur ; `glisser` le tient hors des piles et des piédestaux ; 3 s au plus.
+- Mesuré (8640 départs, 8 voies, vitest, sans navigateur), avant puis après : rotation max par image 87,6° et 3,9° (60 ips), 144° et 8,0° (30 ips) ; pas à plat 0,53 et 0,42 m (60), 0,99 et 0,81 m (30) ; pas en hauteur 0,058 m (60) et 0,112 m (30), inchangés ; images joueur hors cadre 12242 et 0, 6120 et 0 ; entrées dans la pierre 28 et 0, 24 et 0.
+- `decor/devant.ts` : les dalles ne sont tenues qu'avec l'œil à l'aplomb de la terrasse. Le retrait du maintien n'a pas été retenu (il sert en vrai saut). Sonde, 1600 sauts : maintien identique avant et après (8 sauts, 3 images au plus). Téléport vers un sol à 52 m : tenu 600 images sur 600 avant, 0 après.
+- Fondu `partPlancher` épinglé par un test (46,54 à 49,04 m).
+- Non vérifié : navigateur, iPhone, temps d'image, vitest complet.
+## T1383 : le grimpeur de l'Arc épouse les sculptures (1er janv. 2027)
+
+- **Cause, mesurée** : la règle mène le corps en ligne droite d'une prise à l'autre, à une avancée connue aux prises seulement. Entre elles, et au buste, la pierre des quatre groupes dépasse. Vrais os contre vrai maillage, 60 ips : sur les groupes, le corps entre de plus de 5 cm sur 55 à 62 % des images, 1,12 m au pire en montée ordinaire, 1,40 m en sautant au hasard. Les marques étaient des plaques droites : 36 sur 772 à plus de 15 cm de la pierre, 0,56 m au pire.
+- **Correction, client seul** (`jeu/arc-pierre.ts`) : place dessinée de chaque prise choisie au chargement à 0,4 m au plus ; à chaque geste, une corde tendue par-dessus la pierre pour le bassin, le buste, les mains et les pieds ; coudes et genoux reculés (`grimpeur.ts`) ; marques drapées, halo couché sur la pierre. `shared/` intact : souffle, durées et réseau identiques.
+- **Après, 60 ips** : pire 0,15 m en montée, 0,32 m au hasard ; plus de 5 cm sur 2,1 et 2,2 % des images ; 2 marques à plus de 15 cm, 0,26 m au pire. Autres joueurs : 0,92 et 1,27 m avant, 0,35 et 0,67 m après. Corniches et petites faces : 0,64 et 0,94 m avant, 0,33 et 0,50 m après.
+- **Mouvement** : plus grand pas du bassin par image 0,24 et 0,29 m (avant 0,21 et 0,29) ; membres 0,34 et 0,46 m (avant 0,26 et 1,31). Le corps avance de lui-même là où la pierre avance, d'où le pas un peu plus grand en saut.
+- **Caméra** : `filmer` non touchée ; l'œil reste à 4,2 m au moins devant la pierre (4,1 m avant). Réunie à T1388, l'essai tombait à 3,75 m : son banc faisait partir chaque montée de la caméra laissée par la précédente, que la prise en main de T1388 ramène plus lentement. Il part maintenant de 4,5 m derrière le joueur et relève l'œil dès la première image : 4,21 m au pire, avec ou sans T1388, seuil inchangé (4 m).
+- **Coût** : table des places 71 ms au chargement, `epouser` 0,06 ms par pas en moyenne, 2 ms au pire (début de geste), sur la machine de test. Aucun triangle ni appel de dessin ajouté.
+- **Restes** : prise 25 de la voie 0, sous un surplomb, mains à 33 cm de la prise (les autres : 9 cm au plus) ; en plein geste une main peut s'écarter de sa trajectoire de 1,39 m au pire (saut au hasard ; 0,12 m pour 95 % des images). Aucune voie sous les arches. Non vérifié : navigateur, iPhone, temps d'image.
 ## T1410 : la page PSEUDO à l'accueil (1er janv. 2027)
 
 - **Accueil** : sous JOUER et SE CONNECTER, un bouton PSEUDO discret avec le pseudo actuel ; caché là où aucun serveur n'est possible. Il ouvre l'étape `nom` (`jeu/page-pseudo.ts`) : changer de pseudo, code en grand, Copier, « J'ai un code ». Rien n'est fait au démarrage, aucune requête de plus.
