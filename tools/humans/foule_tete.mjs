@@ -17,9 +17,9 @@ const COUPE = [{ s: 10, r: 3 }, { s: 6, r: 2 }, { s: 5, r: 2 }];
 /** Chignon : un rang de plus, serré autour de la boule au-dessus du crâne, dont le rayon (m) est donné. */
 const CHIGNON = { f1: 0.03 };
 /** Teinte moyenne des cheveux (sRGB) de chaque passant, relevée sur sa tête sculptée au relais de 28 à 32 m. */
-const TEINTES = JSON.parse(process.env.TEINTES ?? '{"h1":[136,99,75],"f1":[140,106,75],"h3":[48,45,36],"f2":[87,76,67],"h4":[92,84,78],"h5":[73,66,61],"f3":[48,40,31]}');
+const TEINTES = JSON.parse(process.env.TEINTES ?? '{"h1":[136,99,75],"f1":[140,106,75],"h3":[45,38,32],"f2":[87,76,67],"h4":[92,84,78],"h5":[73,66,61],"f3":[48,40,31]}');
 /** Gain et appoint (linéaires) d'une teinte de cheveux sur cette coque : les brins ont un reflet que la coque n'a pas ; pour que la personne teintée ait la couleur de sa tête sculptée (foule.ts). */
-const COQUE = JSON.parse(process.env.COQUE ?? '{"h1":[0.62,0.066],"f1":[0.61,0.037],"h3":[1,0],"f2":[0.69,0.025],"h4":[0.45,0.055],"h5":[0.62,0.027],"f3":[0.37,0.011]}');
+const COQUE = JSON.parse(process.env.COQUE ?? '{"h1":[0.66,0.062],"f1":[0.61,0.037],"h3":[1,0],"f2":[0.69,0.025],"h4":[0.5,0.055],"h5":[0.62,0.027],"f3":[0.37,0.011]}');
 /** Clarté par rang, du sommet à la racine : les pointes et le dessous sont dans l'ombre. */
 const CLARTE = [1.06, 1.02, 0.9, 0.84];
 
@@ -90,7 +90,7 @@ const modeles = CROWD_LOD.modeles.map(m => ({ ...m, coque: COQUE[m.nom], niveaux
     // la boule : les points de cheveux les plus loin du crâne, au-dessus de lui
     const hauts = H.filter(h => h.el > 35 * RAD), loin = centile(hauts.map(h => h.r), 0.93), B = [0, 0, 0]; let nb = 0;
     for (const h of hauts) if (h.r > loin) { dirDe(h.az, h.el).forEach((x, i) => B[i] += C[i] + x * h.r); nb++; }
-    B.forEach((x, i) => B[i] = x / nb); B[1] -= boule * 0.4; som[0] = [B[0], B[1] + boule, B[2], 0]; for (const { az } of S) som.push([B[0] + boule * ample * Math.cos(az), B[1], B[2] + boule * ample * Math.sin(az), 1]);
+    B.forEach((x, i) => B[i] = x / nb); B[1] -= boule * 0.4; som[0] = [B[0], B[1] + boule, B[2], 0]; for (const { az } of S) som.push([B[0] + boule * 1.25 * Math.cos(az), B[1] + boule * 0.3, B[2] + boule * 1.25 * Math.sin(az), 1]);
   }
   for (let q = 1; q <= r; q++) for (const { az, bas } of S) {
     // sous un chignon, le premier rang est déjà sur le crâne
@@ -100,11 +100,12 @@ const modeles = CROWD_LOD.modeles.map(m => ({ ...m, coque: COQUE[m.nom], niveaux
   // triangles de crâne sous la coque : tous leurs coins bien au-dessus de la racine
   const sous = i => { const q = at(i).map((x, a) => x - C[a]), az = (Math.atan2(q[2], q[0]) + 2 * Math.PI) % (2 * Math.PI), a = az / (2 * demi) - 0.5, j = (Math.floor(a) + s) % s, x = a - Math.floor(a), bas = S[j].bas * (1 - x) + S[(j + 1) % s].bas * x; return q[1] > bas + 0.035; };
   const garde = reste.filter(x => !(at(x[0])[1] > C[1] && x.every(sous)));
-  // ce que ni la peau ni la coque ne ferment encore reprend ses triangles de l'ancienne coiffe, peinte sur le crâne
-  const vu = x => x.map(at), ferme = garde.map(vu).concat(coque.map(x => x.map(i => som[i].slice(0, 3)))), anciens = tris.filter(x => k[x[2]] === CHEV); let repris = 0;
+  // ce que ni la peau ni la coque ne ferment encore, jusqu'à la hauteur des yeux devant et à la nuque derrière, reprend ses triangles de l'ancienne coiffe, à la teinte de la coque
+  const vu = x => x.map(at), ferme = garde.map(vu).concat(coque.map(x => x.map(i => som[i].slice(0, 3)))), anciens = tris.filter(x => k[x[2]] === CHEV).map(vu); let repris = 0;
   for (let y = 0.07; y > -0.13; y -= 0.01) for (let az = 0; az < 360; az += 5) {
-    const d = dirDe(az * RAD, 0), c2 = [C[0], C[1] + y, C[2]]; if (sortie(c2, d, ferme)) continue;
-    const loin = anciens.map(x => [x, sortie(c2, d, [vu(x)])]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0]; if (loin) { garde.push(loin[0]); ferme.push(vu(loin[0])); repris++; }
+    const d = dirDe(az * RAD, 0), c2 = [C[0], C[1] + y, C[2]]; if ((d[0] > 0.2 && y < -0.02) || sortie(c2, d, ferme)) continue;
+    const loin = anciens.map(x => [x, sortie(c2, d, [x])]).filter(x => x[1]).sort((a, b) => b[1] - a[1])[0];
+    if (loin) { ferme.push(loin[0]); coque.push(loin[0].map(q => som.push([...q, rangs]) - 1)); repris++; }
   }
   const rang = new Map(), I = [];
   for (const x of garde) for (const i of x) { if (!rang.has(i)) rang.set(i, rang.size); I.push(rang.get(i)); }

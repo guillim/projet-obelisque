@@ -141,7 +141,7 @@ const VIDE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); 
  *  de l'ombre propre cuite ; LOIN_COTE : lumière du ciel gardée du côté opposé au soleil ; LOIN_CLASSE : cheveux, bas, chaussures et le reste. */
 export const CONTRASTE_LOIN = 'const vec2 LOIN_FOULE = vec2( 14.5, 18.5 ); const float LOIN_OMBRE = 3.0, LOIN_COTE = 0.4; const vec2 LOIN_CLASSE = vec2( 0.78, 0.55 );';
 /** Rang de h4 dans le paquet (personnages/modeles), et teinte linéaire de sa barbe ; les autres n'en changent pas. */
-const BARBE_GRISE = 5, BARBE = new THREE.Vector4(0.2, 0.17, 0.145, 0.85), SANS_BARBE = new THREE.Vector4();
+const BARBE_GRISE = 5, BARBE = new THREE.Vector4(0.4, 0.34, 0.28, 0.9), SANS_BARBE = new THREE.Vector4(0, 0, 0, 0);
 /** T1232 : tête des corps de foule et des silhouettes, mesurée contre la tête sculptée au relais de 28 à 32 m : soleil reçu par les cheveux
  *  selon nS (cosinus de la normale au soleil), lumière de la peau du visage. */
 export const TETE_LOIN = 'const vec3 PEAU_TETE = vec3( 1.6, 1.45, 1.35 );\n#define POIL_SOLEIL mix( 0.75, 1.0, smoothstep( -0.2, 0.8, nS ) )\n';
@@ -208,7 +208,7 @@ void main() {
 	// T158 : motif du haut (motifs.ts), seulement avec les textures du paquet (uTex), comme sur les corps proches ; par sommet (triangles
 	// sans texture) les raies sont leur teinte moyenne ; sans le paquet, base et seconde couleur mêlées à leur part : la teinte elle-même
 	else if ( aClasse > 0.5 ) { if ( aShirt.r >= 0.0 ) alb = min( pow( lumT * uTissu.x, uTissu.y ) * mix( aShirt, motifTeinte( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ) ), uTex ), vec3( 0.94 ) ); }
-	if ( uHiver > 0.5 && aClasse > 2.5 ) { float peauV = step( 3.5, aClasse ); alb = hiver( alb, posB, aMotif, uCorps, uCoupe.x, 0.004, mix( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ).x ), aBas, lumT * uCoupe.y, 1.0 - peauV, peauV ); }
+	if ( uHiver > 0.5 && aClasse > 2.5 && ( aClasse > 3.5 || uTex < 0.5 ) ) { float peauV = step( 3.5, aClasse ); alb = hiver( alb, posB, aMotif, uCorps, uCoupe.x, 0.004, mix( vBaseM, deuxM, motifPart( position, aMotif, uCorps, 0.004, 1.0 ).x ), aBas, lumT * uCoupe.y, 1.0 - peauV, peauV ); }
 	alb *= 1.0 + ( aClasse > 3.5 ? GAIN_PEAU : aClasse > 2.5 ? GAIN_CHEV : aClasse > 0.5 && aClasse < 1.5 ? GAIN_HAUT : 0.0 ) * min( uEnv, 1.0 );
 	vAlb = alb; vAlbF = alb; vK = aClasse; vKF = aClasse; vUvF = aUv; vShirtF = aShirt; vBasF = aBas; vChevF = aChev;
 	// T258 : ombre propre cuite (foule-ombre.ts), portée par la longueur de la normale ; le soleil n'en prend qu'une part
@@ -239,18 +239,20 @@ varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying
 		// T437 : les yeux du modèle entier, à tous les niveaux de la foule (yeux.ts)
 		float blancV; vec4 yV = yeuxDe( vRepos, pxM, blancV ); yV.a *= tete; tx = mix( tx, yV.rgb, yV.a ); mc *= 1.0 - yV.a; mq.b = mix( mq.b, 1.0 - blancV, yV.a );
 		// T1232 : barbe grise de h4, brune dans l'atlas de l'ancien modèle : ses poils sombres, de la moustache au menton, prennent la teinte de la tête sculptée
-		float dyB = vRepos.y - uYeuxV.y; tx = mix( tx, uBarbe.rgb, uBarbe.a * tete * ( 1.0 - smoothstep( -0.064, -0.052, dyB ) ) * smoothstep( -0.145, -0.125, dyB ) * ( 1.0 - smoothstep( 0.06, 0.25, lumT ) ) );
+		float dyB = vRepos.y - uYeuxV.y; tx = mix( tx, uBarbe.rgb, uBarbe.a * tete * ( 1.0 - smoothstep( -0.064, -0.052, dyB ) ) * smoothstep( -0.145, -0.125, dyB ) * ( 1.0 - smoothstep( 0.12, 0.35, lumT ) ) );
 		vec3 hautM = motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) );
 		tx = mix( tx, min( pow( lumT * uTissu.x, uTissu.y ) * hautM, vec3( 0.94 ) ), mh * step( 0.0, vShirtF.r ) );
 		tx = mix( tx, teinteCheveux( vChevF.rgb, lumT, uChev ), mc * step( 0.0, vChevF.r ) );
 		tx = mix( tx, min( pow( lumT * uTissu.z, uTissu.w ) * vBasF, vec3( 0.94 ) ), mq.a * step( 0.0, vBasF.r ) );
+		// T1232 : la coque des cheveux, sans UV, prend son bonnet par pixel aussi : par sommet, la laine coulait jusqu'aux pointes
+		float coqueC = uHiver * step( vUvF.x, -0.001 ) * step( 2.5, vK ) * step( vK, 3.5 ); tx = mix( tx, albF, coqueC ); mh *= 1.0 - coqueC; mc *= 1.0 - coqueC; mq *= 1.0 - coqueC;
 		if ( uHiver > 0.5 ) { float peauF = mq.b; tx = hiver( tx, vRepos, vMotif.a, uCorps, uCoupe.x, pxM, hautM, vBasF, lumT * uCoupe.y, max( mh, mq.a ), peauF ); mq.b = peauF; }
 		tx = mix( tx, vec3( dot( tx, vec3( 0.3, 0.59, 0.11 ) ) ), 0.14 * mq.b ); tx.r *= 1.0 - 0.05 * mq.b; tx *= mix( 1.0, vChevF.a, mq.b );
 		tx *= 1.0 + ( GAIN_HAUT * mh + GAIN_CHEV * mc + GAIN_PEAU * mq.b ) * min( uEnv, 1.0 );
-		albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );
+		albF = mix( albF, tx, max( step( 0.0, vUvF.x ), coqueC ) * uTex );
 	}
 	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;${coupe ? ' diffuseColor.a = texture2D( uCarte, vUvF ).a; if ( uHiver > 0.5 ) diffuseColor.a *= 1.0 - sousBonnet( vRepos, vMotif.a, 0.004 );' : ''}`);
-    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ') || !sh.vertexShader.includes('lampeRecue( wp, wn )') || !sh.fragmentShader.includes('albF = mix( albF, tx, step( 0.0, vUvF.x ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
+    if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ') || !sh.vertexShader.includes('lampeRecue( wp, wn )') || !sh.fragmentShader.includes('albF = mix( albF, tx, max( step( 0.0, vUvF.x ), coqueC ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => coupe ? 'foule-meches' : 'foule';
   return m;
