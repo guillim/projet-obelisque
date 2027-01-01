@@ -19,7 +19,7 @@ import { ouvrirLecon } from './match-lecon';
 import { monterMarques } from './match-marques';
 import { cacherParis, rendreParis } from './match-paris';
 import { fermerVue, imagesMatch, nouveauMatch, ouvrirVue, type Plateau } from './match-vue';
-import { body, concertView, NEAR_SPEC, people, scene, SLOT_SPEC } from './monde';
+import { body, camera, concertView, NEAR_SPEC, people, renderer, scene, SLOT_SPEC } from './monde';
 import { envois } from './records';
 import { panneZone, type Panne } from './teleport-panne';
 import type { Hote } from './teleport-plan';
@@ -86,6 +86,8 @@ function entrer(): void {
   fixerMatch(neuf()); ouvrirVue(p);
   for (let i = 0; i < SLOT_SPEC + NEAR_SPEC; i++) people.hide(i);
   scene.add(p.parc.groupe, p.ballon.groupe, p.marques.groupe); cacherParis([p.parc.groupe, p.ballon.groupe, p.marques.groupe]);
+  // les repères au sol, cachés jusqu'au coup d'envoi, se compilent derrière le noir : sinon à la première image de jeu
+  renderer.compile(p.marques.groupe, camera, scene);
   couperVille(true); body.classList.add('match'); trouver('match');
 }
 /** Tout est rendu, sans attendre : Paris, caméra, sons, places de la foule. Sans effet hors du match. */

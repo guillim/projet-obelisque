@@ -13276,10 +13276,18 @@ Réglages principaux et leur effet :
 
 ## T1399 : le match tel que le joueur le vit, caméra, traits, affichage, sons (1er janv. 2027)
 
-État : terminé hors plans de visages (une autre demande, à faire). Réglages et décisions : `docs/domaines/jeu/match.md`.
+État : terminé, plans de visage compris ; rien essayé sur iPhone. Réglages et décisions : `docs/domaines/jeu/match.md`.
 
 - **Écart à l'architecture** : 46 m de recul, 13 m de haut, champ de 16 à 43° au lieu de 26 m, 14 m et 30°, qui ne montraient que du gazon. Sur 2 min de match simulé : 14,1 m/s au plus, 4,28 m/s d'une image à l'autre à 60 images par seconde (5,63 à 120), ballon jamais hors de l'image.
 - **Les noms disparaissaient** : `match-paris.ts` cachait le groupe des dos, ajouté après l'entrée ; il le garde maintenant par son nom (`match-dos`).
 - **Carte** : sur 568 × 320 et 667 × 375, le nom dépassait de 32,02 et 25,04 px ; il cherche d'abord une place dans le cadre de l'écran (`carte-plan.ts`).
 - **Difficulté**, joueur simulé qui trace au doigt, 16 graines, niveau d'office : 8 victoires, 5 nuls, 3 défaites ; 2,1 buts contre 1,4 ; environ 5 tirs et 62 passes ; 265 à 304 s par match ; 0 à 3 traits non compris.
 - **Mesuré dans la sonde** (844 × 390, rendu logiciel) : 14 à 30 appels, 33 898 à 88 966 triangles, 134 à 137 programmes au match contre 133 à 153 à Paris juste avant l'entrée. Aucun temps d'image mesuré, aucun essai sur iPhone.
+
+### Plans de visage (1er janv. 2027)
+
+- Trois séquences de face remplacent les plans de dos : entrée (deux équipes, puis Marquinhos, Ødegaard, Dembélé), but, dernier sifflet. Décisions et réglages : `docs/domaines/jeu/match.md`, « Plans, ralenti, carte ».
+- **Mesuré** (`match-partie.test.ts`, deux images par pas, quatre buts et deux fins) : tête de 25 cm sur 52,5 à 55,7 % de la hauteur, caméra à 1,40 à 2,04 m, yeux à 5,8 cm près, personne à moins de 1,06 m de la ligne de visée, saut d'une image à l'autre d'au plus 0,045 (demi-écran = 1), annonce 0,99 à 1 s avant. Cinq mutations rougissent chacune un essai.
+- **Programmes, comptés à `useProgram` et `linkProgram` dans la sonde** : 134 à 135 existent, presque tous à Paris ; le match en emploie 14 à 16 par séquence. Un seul se liait en route, celui des repères au sol, à la première image du coup d'envoi : il se compile maintenant à l'entrée, derrière le noir. Ensuite zéro liaison : présentation, jeu, neuf tirs au doigt, but et fin provoqués par la sonde, ralenti, carte, deuxième match.
+- **Les trois 404** du serveur local sont `/leaderboard`, le classement que sert le serveur de jeu : rien ne manque au match.
+- Mesuré : 26 à 28 appels et 64 223 à 82 425 triangles sur ces plans. Le ralenti passe de 2,7 à 2,1 s. Aucun temps d'image mesuré.

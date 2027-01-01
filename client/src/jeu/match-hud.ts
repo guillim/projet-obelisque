@@ -18,6 +18,7 @@ body.match #joyhint svg,body.match-carte #match-score,body.match-carte #match-ac
 #match-actif{display:block;padding:5px 10px 6px;border-radius:7px;background:rgba(14,20,32,.72);border-left:4px solid #ffd84a;font-size:15px}
 #match-mot{position:absolute;left:50%;top:calc(14px + var(--st));transform:translateX(-50%);max-width:52%;padding:7px 18px 9px;border-radius:10px;background:rgba(14,20,32,.78);text-align:center;font-weight:800;font-size:24px;line-height:1.15;display:none}
 #match-mot.on{display:block}#match-mot.petit{font-size:16px;padding:6px 14px 7px}#match-mot small{display:block;font-size:15px;font-weight:700;color:#ffe08a}#match-mot small:empty{display:none}
+#match-mot.visage{left:calc(18px + var(--sl));top:auto;bottom:calc(14px + var(--sb));transform:none;text-align:start}
 #match-passer{position:absolute;right:calc(18px + var(--sr));bottom:calc(14px + var(--sb));font-weight:700;font-size:14px;padding:6px 12px;border-radius:8px;background:rgba(14,20,32,.6);display:none}#match-passer.on{display:block}
 #match-lecon{position:absolute;right:0;width:54%;top:0;bottom:0;display:none}#match-lecon.on{display:block}
 #match-lecon b{position:absolute;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;font-size:16px;line-height:1.2;padding:7px 14px;border-radius:9px;background:rgba(14,20,32,.78)}
@@ -49,18 +50,22 @@ const vu = { a: -1, b: -1, minute: -1, actif: -1, mot: -1, gros: -1 };
 function oublier(): void { vu.a = vu.b = vu.minute = vu.actif = vu.mot = vu.gros = -1; }
 /** Le dernier buteur, tel qu'il s'écrit. */
 function buteur(m: Match): string { const k = m.nButs - 1, i = m.buts[k]; return bloc(`${EFFECTIF[i].nom} ${m.butsMin[k]}′`); }
-/** À chaque image. `gros` : plan rapproché, que l'on peut passer d'un toucher. */
-export function imageEcran(m: Match, gros: boolean): void {
+/** À chaque image. `gros` : plan rapproché, que l'on peut passer d'un toucher ; `visage` : le corps montré de près, -1 sinon. */
+export function imageEcran(m: Match, gros: boolean, visage: number): void {
   if (!score || !minute || !actif || !mot || !titre || !sous || !passer) return;
   if (vu.a !== m.score[0] || vu.b !== m.score[1]) { vu.a = m.score[0]; vu.b = m.score[1]; score.textContent = `${vu.a} - ${vu.b}`; }
   if (vu.minute !== m.minute) { vu.minute = m.minute; minute.textContent = `${vu.minute}′`; }
   if (vu.actif !== m.actif) { vu.actif = m.actif; actif.textContent = `${EFFECTIF[vu.actif].numero}  ${EFFECTIF[vu.actif].nom}`; }
   // un mot par situation ; la remise du PSG attend un trait, elle le dit une fois le preneur au ballon
   const ph = m.phase, remise = (ph === PHASE.engagement || ph === PHASE.touche || ph === PHASE.corner || ph === PHASE.renvoi) && m.remise.camp === PSG && m.balle.porteur >= 0 && campDe(m.balle.porteur) === PSG;
-  const q = ph === PHASE.entree ? 1 : ph === PHASE.but ? 2 : ph === PHASE.miTemps ? 3 : ph === PHASE.fin ? 4 : remise ? 5 : 0;
+  const q = visage >= 0 ? 10 + visage : ph === PHASE.entree ? 1 : ph === PHASE.but ? 2 : ph === PHASE.miTemps ? 3 : ph === PHASE.fin ? 4 : remise ? 5 : 0;
   if (vu.mot !== q) {
-    vu.mot = q; mot.classList.toggle('on', q > 0); mot.classList.toggle('petit', q === 5);
-    if (q) { titre.textContent = q === 1 ? 'PSG - Arsenal' : t(q === 2 ? 'matchBut' : q === 3 ? 'matchMiTemps' : q === 4 ? 'matchFin' : 'matchRemise'); sous.textContent = q === 1 ? 'Parc des Princes' : q === 2 ? buteur(m) : q > 2 && q < 5 ? bloc(`${m.score[0]} - ${m.score[1]}`) : ''; }
+    vu.mot = q; mot.classList.toggle('on', q > 0); mot.classList.toggle('petit', q === 5); mot.classList.toggle('visage', visage >= 0);
+    if (visage >= 0) {
+      // de près : le numéro et le nom, sous le visage ; puis l'équipe, le but ou le score final
+      const e = EFFECTIF[visage]; titre.textContent = bloc(`${e.numero}  ${e.nom}`);
+      sous.textContent = ph === PHASE.entree ? campDe(visage) === PSG ? 'PSG' : 'Arsenal' : ph === PHASE.but ? bloc(`${t('matchBut')} ${m.butsMin[m.nButs - 1]}′`) : bloc(`${t('matchFin')} ${m.score[0]} - ${m.score[1]}`);
+    } else if (q) { titre.textContent = q === 1 ? 'PSG - Arsenal' : t(q === 2 ? 'matchBut' : q === 3 ? 'matchMiTemps' : q === 4 ? 'matchFin' : 'matchRemise'); sous.textContent = q === 1 ? 'Parc des Princes' : q === 2 ? buteur(m) : q > 2 && q < 5 ? bloc(`${m.score[0]} - ${m.score[1]}`) : ''; }
   }
   if (vu.gros !== +gros) { vu.gros = +gros; passer.classList.toggle('on', gros); document.body.classList.toggle('match-gros', gros); actif.style.display = gros ? 'none' : ''; }
 }
