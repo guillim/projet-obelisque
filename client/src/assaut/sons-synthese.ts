@@ -1,10 +1,10 @@
 // Synthèse des sons de l'Assaut (T1434) : chaque bruit est calculé une fois, en mono, dans un tableau de nombres. Aucune dépendance au navigateur : testable.
-export type Onde = Float32Array<ArrayBuffer>;
+type Onde = Float32Array<ArrayBuffer>;
 /** Rang du bip de la charge pour un temps restant : il change à chaque bip, de 1 s à 0,14 s d'intervalle. Le voyant et le son le lisent tous deux. */
 export const rangBip = (restant: number): number => Math.floor(-Math.log(0.14 + Math.min(40, Math.max(0, restant)) * 0.0215) / 0.0215 - Math.max(0, restant - 40));
 const TAU = Math.PI * 2;
 /** Atelier d'un son : on y ajoute des couches, puis on le finit (niveau, saturation, fondu de fin). */
-export class Atelier {
+class Atelier {
   readonly d: Onde; private g: number;
   constructor(readonly fe: number, duree: number, graine = 1) { this.d = new Float32Array(Math.ceil(fe * duree)); this.g = graine * 7919 + 13; }
   private blanc(): number { this.g = (this.g * 16807) % 2147483647; return this.g / 1073741823.5 - 1; }

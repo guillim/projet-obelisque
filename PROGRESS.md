@@ -13314,3 +13314,13 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - Délais à 5,2 m/s : attaque A 19,5–19,9 s, B 27,7–28,2 s ; défense A 11,4–13,8 s, B 8,5–10,9 s.
 - Coût mesuré (vitest, cette machine) : 10 µs le pas de 8 corps, 0,5 µs le rayon, 2,5 ms le chemin moyen.
 - Non vérifié : rien dans un navigateur ni sur iPhone ; équilibre du jeu à éprouver avec les bots.
+
+## T1434 : Assaut, soldats, armes, effets et sons
+
+- Corps : 5 540 et 5 568 triangles de près, 1 734 et 1 703 de loin. Détail proche réservé aux 4 soldats les plus proches, bascule à 15 m, retour à 13 m.
+- Appuis : la balle du pied posé est fixée au monde, le bassin descend vite (60/s) et remonte doucement (22/s) pour que la jambe atteigne toujours son appui. Glissement mesuré sur l'os dessiné : 0 mm par image en avant à 5 m/s, 6,2 mm en diagonale, 12,3 mm de côté (la course avance de 83 mm par image). Avant ce réglage : 19,4 mm.
+- Mémoire : les appels avec `...` créaient 32 objets par image pour 8 soldats ; remplacés, l'essai en compte moins de 0,5.
+- Effets perdus : `clearUpdateRanges` appelé à chaque pas effaçait les particules nées pendant un pas sans dessin. Three.js le fait lui-même après l'envoi.
+- Banc privé (hors dépôt, décor de boîtes) : 8 soldats qui tirent, fumée, explosion, arme en main : 13 appels, 59 496 triangles, image des ombres comprise. 12 programmes, tous compilés dans `creerActeurs`.
+- Sons : 66 tableaux, 6,34 Mio à 32 kHz. Contexte réel dans Chromium : gauche et droite inversées comme attendu (66 contre 7,9), niveau à 28 m divisé par 8 par rapport à 4 m. Jamais écoutés.
+- Non fait : mesure du temps d'image (monde pas encore branché), iPhone, essais de rendu du dépôt, vitest entier.
