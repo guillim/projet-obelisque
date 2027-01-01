@@ -1504,7 +1504,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | Lieu | Possibles | Voisins |
 |---|---|---|
 | `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
-| `malesherbes` | 52 / 67 | `augustin`, `pepiniere`, `royale` |
+| `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b) |
 | `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | `maubeuge1` et `maubeuge3` posées (T1301, 34 façades ; T1306, 31) ; l'une l'autre, de proche en proche |

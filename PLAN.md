@@ -28,7 +28,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |
-| T1301–T1308 | Intérieurs automatiques, suite : `malesherbes`, `maubeuge2` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites : `batignolles` 23, `maubeuge1` 34, `elysees` 16, `villiers` 24, `maubeuge3` 31, `georgev` 19. Suite : `devantures-hd.md` |
+| T1301–T1309 | Intérieurs automatiques, suite : `maubeuge2`, `monceau` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites : `batignolles` 23, `maubeuge1` 34, `elysees` 16, `villiers` 24, `maubeuge3` 31, `georgev` 19, `malesherbes` 36. Suite : `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
@@ -311,13 +311,14 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
 | B1685 | (T1300) `lieu.py augustin` tombe (`atlas_serre`, « lit les rangs ») : pas de pose possible là. |
-| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte (clé `<rue>`, `<rue>-<porte>/voisin`) : 8 boutiques écartées. Propriétaire, 31 déc. : plus tard, une PR dédiée aux boutiques problématiques de toutes les rues ; essai inchangé. |
+| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte, ou une terrasse (B1713). Propriétaire, 31 déc. : plus tard, une PR dédiée aux boutiques problématiques de toutes les rues ; essai inchangé. |
 | B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. |
 | B1712 | (T1302, T1307) Pièces brillantes (`rapide`, `telephones`, `couture`) à l'ombre : l'essai de clarté compte autrement que le moteur. Avec B1686. |
-| B1713 | (T1302) 3 boutiques écartées pour « mur », sans doute la terrasse devant la vitre. Avec B1686. |
-| B1715 | (T1303, T1307) `elysees` : `traineau`, `montboisseau` sans fond ; `pabloruban` et `pabloruban2` sur le même mur, comme Saint Laurier de `georgev`. |
+| B1716 | (T1304) Banque `mgenereuse` à dix façades : deux règles se contredisent, 3 peintes. |
+| B1717 | (T1304) `pres_auto.py` ne lance ni `lieu.mjs`, ni `t715`, ni `t1028`. Avec B1686. |
+| B1715 | (T1303, T1307) `elysees` : `traineau`, `montboisseau` sans fond ; `pabloruban` en double, comme Saint Laurier de `georgev`. |
 | B1714 | (T1310) `havre` v30 ne se rebâtit pas à l'octet près : 2 072 508 octets contre 2 070 872 publiés (v29 déjà, avant T1296). À comprendre avant d'y toucher. |
 | B1730 | (T1310) `peletier` v17, `vignon` v20, `mathurins` v11 : rebâtis, pas identiques à l'octet. `PROGRESS.md`, T1310 et T1311 |
-| B1718 | (T1305, T1306) Pièce qui ne va pas avec l'enseigne : 4 tables du monde de `villiers`, `libellule` et `enigmes` de `maubeuge3`. Avec B1686. |
+| B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`). Avec B1686. |
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
