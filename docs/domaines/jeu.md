@@ -18,11 +18,14 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 | foot, ride and selfie cameras, `jeu/camera*.ts`, `jeu/selfie.ts`, camera constants of `tuning.ts` | `docs/domaines/jeu/camera.md` |
 | `client/index.html`, `input.ts`, `jeu/icones.ts`, `hud.ts`, `accueil.ts`, `emotes.ts`, `shared/emote.ts`, `names.ts`, `lap.ts`; buttons, glass, start screen, zoom guard, records sheets | `docs/domaines/jeu/interface.md` |
 | `jeu/textes.ts`, `langue.ts`, `vite-textes.ts`; any text the player reads | `docs/domaines/jeu/langues.md` |
+| `jeu/carte-resultat.ts`; the result card at the end of a mini-game | `docs/domaines/jeu/cartes-resultat.md` |
 | `jeu/carte*.ts`, `teleport*.ts`, `lieu-memoire.ts`, `attente-lieu.ts`; map, teleport, solo resume | `docs/domaines/jeu/carte.md` |
-| `shared/sprint.ts`, `contourne.ts`, `walker.ts`, `siege.ts`, `balloon.ts`, `jeu/sprint.ts`, `siege.ts`, `balloons.ts`; pace, basins, seats, heart balloons | `docs/domaines/jeu/a-pied.md` |
+| `shared/sprint.ts`, `contourne.ts`, `walker.ts`, `siege.ts`, `balloon.ts`, `bousculade.ts`, `jeu/sprint.ts`, `siege.ts`, `balloons.ts`, `bousculade.ts`; pace, bumping into people, basins, seats, heart balloons | `docs/domaines/jeu/a-pied.md` |
 | `shared/trottinette.ts`, `montures.ts`, `jeu/trottinette*.ts`, `montures-geo.ts`; anything ridden that is not a car | `docs/domaines/jeu/montures.md` |
 | `shared/pentes.ts`, `jeu/relief.ts`, `assiette.ts`; slopes, jumps, the pyramids | `docs/domaines/jeu/pentes.md` |
 | `shared/bosses.ts`; the mogul ski descent of the Butte | `docs/domaines/jeu/bosses.md` |
+| `shared/arc.ts`, `jeu/arc*.ts`; the climb of the Arc de Triomphe and the BASE jump | `docs/domaines/jeu/arc.md` |
+| `shared/pigeon.ts`, `jeu/pigeon*.ts`, `actions/pigeon.ts`, `pigeon-modele.ts`, `audio-pigeon.ts`; the pigeon of the rue de Maubeuge | `docs/domaines/jeu/pigeon.md` |
 | `jeu/neige-butte.ts`, `actions/neige-butte.ts`, `decor/neige-butte*.ts`; the hidden snow of the Butte, the skis | `docs/domaines/jeu/neige-butte.md` |
 | `shared/gp*.ts`, `drs.ts`, `jeu/gp*.ts`, `actions/drs.ts`, `decor/gp*.ts`; the race | `docs/domaines/jeu/gp.md` |
 | `shared/passage.ts`, `mosaique.ts`, `cube.ts`, `playa.ts`, `festival.ts`, `drones.ts`, `jeu/passage.ts`, `cube.ts`, `elephants.ts`, `techno.ts`; cabins, a new world's entrance, the night | `docs/domaines/jeu/nuit.md` |
@@ -42,7 +45,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 - **`shared/` stays deterministic**, with no rendering import and no server change slipped in: heights and states ride on existing fields (`fy`, `cz`, `cp`), an older page must still draw something sensible.
 - **A failure shown to the player says why** (owner, 29 Dec), and no control is ever locked by a view.
 - **No emoji in a button, never `backdrop-filter`, no animation that repaints continuously**; a new round label is measured in the ten languages.
-- **Secret things stay secret:** no hint of the passage, the teleport or the other worlds in the start screen, the HUD or `README.md`; only the map shows the three entrances.
+- **Secret things stay secret:** no hint of the passage, the teleport or the other worlds in the start screen, the HUD or `README.md`; only the map shows the activities (the three entrances and the Arc), « ? » without name until found (`jeu/carte.md`).
 
 ## Traps (symptom: rule)
 

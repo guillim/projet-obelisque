@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 12,
+  "version": 15,
   "constructeur": "etoile",
   "releve": {
    "bbox": [
@@ -18,6 +18,7 @@
   },
   "style": {
    "sel": 2,
+   "salete": true,
    "caches": {
     "voisins": [
      "georgev"
@@ -867,5 +868,5 @@
    "arbres_haut": 12.0
   }
  },
- "sha256": "f874d8b4392e99c31485e915aeeccd847046104532d4b2d96cd4099424d6c999"
+ "sha256": "fa07200ed65ae2137a13b3b19c3aedd8627454943effb1b0403ea989c8c38e42"
 }

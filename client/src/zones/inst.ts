@@ -57,11 +57,12 @@ function englober(w: THREE.InstancedMesh, pts: ArrayLike<number>, n: number): vo
 }
 const BM = new THREE.Box3(), SM = new THREE.Sphere();
 /** T826 : un modèle posé une seule fois peut être un monument (134 m de long) : sa vraie boîte s'ajoute aux 8 m autour de son pied, sinon il
- *  disparaissait dès que ce pied sortait du champ. */
-function seul(w: THREE.InstancedMesh): void {
-  if (!w.count) return;
+ *  disparaissait dès que ce pied sortait du champ. T1285 : de même pour toutes les copies d'un grand modèle (un îlot fait 42 m sur 26). */
+function vraieBoite(w: THREE.InstancedMesh): void {
   const g = w.geometry; if (!g.boundingBox) g.computeBoundingBox();
-  w.getMatrixAt(0, M); BM.copy(g.boundingBox!).applyMatrix4(M); w.boundingBox!.union(BM); w.boundingSphere!.union(w.boundingBox!.getBoundingSphere(SM));
+  const b = g.boundingBox!, grand = Math.max(-b.min.x, -b.min.y, -b.min.z, b.max.x, b.max.y, b.max.z) > 8; if (!w.count || w.count > 1 && !grand) return;
+  for (let i = 0; i < w.count; i++) { w.getMatrixAt(i, M); w.boundingBox!.union(BM.copy(b).applyMatrix4(M)); }
+  w.boundingSphere!.union(w.boundingBox!.getBoundingSphere(SM));
 }
 const AV = new THREE.Vector3();
 /** T271 (B571) : la boîte est tout entière derrière le plan de la caméra, de plus de 2 m. La sphère de three.js garde un maillage de
@@ -74,12 +75,13 @@ export function derriere(cam: THREE.Camera, b: THREE.Box3 | null): boolean {
 }
 
 /** T706 : la boîte est tout entière hors du champ, à gauche ou à droite, de plus de 2 m. La sphère de three.js, 130 m autour d'une rue,
- *  gardait les treize maillages d'une rue qu'aucun pixel ne montre. La caméra doit être celle de l'image : `cadrerZones`, juste avant le tracé. */
-export function horsChamp(cam: THREE.PerspectiveCamera, b: THREE.Box3 | null): boolean {
+ *  gardait les treize maillages d'une rue qu'aucun pixel ne montre. La caméra doit être celle de l'image : `cadrerZones`, juste avant le tracé.
+ *  T1283 : `v`, au-dessus ou au-dessous du champ, pour une caméra en hauteur qui plonge. */
+export function horsChamp(cam: THREE.PerspectiveCamera, b: THREE.Box3 | null, v = false): boolean {
   if (!b || b.isEmpty()) return false;
-  const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, t = 1 / p[0], n = Math.hypot(1, t); if (p[8] !== 0) return false;
+  const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, c = v ? 4 : 0, t = 1 / p[v ? 5 : 0], n = Math.hypot(1, t); if (p[v ? 9 : 8] !== 0) return false;
   for (let s = -1; s < 2; s += 2) {
-    AV.set(s * e[0] - t * e[8], s * e[1] - t * e[9], s * e[2] - t * e[10]);
+    AV.set(s * e[c] - t * e[8], s * e[c + 1] - t * e[9], s * e[c + 2] - t * e[10]);
     const d = (AV.x > 0 ? b.max.x : b.min.x) * AV.x + (AV.y > 0 ? b.max.y : b.min.y) * AV.y + (AV.z > 0 ? b.max.z : b.min.z) * AV.z;
     if (d - (e[12] * AV.x + e[13] * AV.y + e[14] * AV.z) < -2 * n) return true;
   }
@@ -143,7 +145,7 @@ export function monterCopies(scene: THREE.Scene, zone: string, inst: readonly In
           if (part <= 0) continue;
           f.w.setMatrixAt(f.n, matrice(d.poses, i, 0, 1, part)); if (f.w.instanceColor) f.w.setColorAt(f.n, d.tons ? ton(d.poses[k], d.poses[k + 2], d.tons) : BLANC); f.pts.set(d.poses.subarray(k, k + 3), f.n++ * 3);
         }
-        for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); if (n === 1) seul(f.w); }
+        for (const f of ws) { f.w.count = f.n; f.w.instanceMatrix.needsUpdate = true; if (f.w.instanceColor) f.w.instanceColor.needsUpdate = true; englober(f.w, f.pts, f.n); vraieBoite(f.w); }
       };
       lots[rang] = { cachees, w: ws[0].w, ranger };
       // T320 : un lot qui n'a qu'une portée (les statues) se range aussi quand le joueur marche ; rangé une fois depuis (0, 0), il restait vide

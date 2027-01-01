@@ -12,6 +12,32 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1371, cartes de résultat corrigées après relecture : aucun record annoncé battu sans réponse du serveur, pseudo demandé à la vraie sortie du stade et de la Butte, ligne du chrono cachée sous la carte du tour, carte courte fermée par le plan, la téléportation et la sortie de voiture, clic fantôme avalé. Non vu : un vrai téléphone.
+- 1er janv. : T1343, saleté des façades de `clichy` (v16), `batignolles` (v5), `villiers` (v5) et `monceau` (v4), vue de `clichy` refaite chez `amsterdam` (v24). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1342 (PR 524), saleté des façades de `bourbon` (v16) et `notredame` (v13) ; `vendome` laissé propre (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1360, une carte de résultat commune pour tous les mini-jeux, l'obélisque en jauge du record absolu (`client/src/jeu/carte-resultat.ts`, `docs/domaines/jeu/cartes-resultat.md`) ; le pseudo demandé après la carte ; sortie de secours du pigeon et du Grand Prix sur un trottoir. Non vu : un vrai téléphone.
+- 1er janv. : T1250 (PR 471), pavés et usure des trottoirs sur 140 m du boulevard Haussmann, abandonné et retiré (T1361) sur avis du propriétaire : « ça n'apporte rien ».
+- 1er janv. : T1332, corrections de la relecture de T1318 et T1319 : un policier de la Butte arrêté en pleine poursuite finit son geste au lieu de rester figé (`marcher`, `shared/comportements/police.ts`) ; la caméra s'approche de nouveau 0,8 s après une foule traversée (`enGeste`) ; qui n'est plus coureur, en selle ou caché, oublie geste et élan (`HEURTS.coureur`, `client/src/jeu/calins.ts`). Non vu : images, iPhone.
+- 1er janv. : T1341 (PR 522), saleté des façades de `georgev` (v19) et `etoile` (v15) ; `elysees` laissé propre (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1340 (PR 521), saleté des façades d'`amsterdam` (v23) et `pepiniere` (v21) ; `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
+- 1er janv. : T1312 (PR 509, fusion `ce3dab440`), saleté des façades de `havre` (v31) et `augustin` (v23), passages piétons d'`augustin` gardés (`style.passages_tenus`). Non vu : un vrai téléphone.
+- 1er janv. : T1331, corrections de la relecture du jeu du pigeon : aucun programme ne naît en pleine partie, corps prêtés sans tenue ni objet de la place, compteur jamais sous 0, image fixe à QUITTER, sortie de secours sur la place (`docs/domaines/jeu/pigeon.md`). Non vu : un vrai téléphone.
+- 1er janv. : T1317, T1318 et T1319 (PR 516), suite de la bousculade (T1316) : essais et documents manquants ; qui court (fuyard, poursuivant, ami, police de la Butte) est freiné et déséquilibré comme le joueur (`shared/comportements/bousculade-pnj.ts`) ; dans une foule, les bras écartent les gens tant qu'il y en a (`FRAYE`, `shared/bousculade.ts`). À vérifier : iPhone, temps d'image, rendu dans le public du concert ; relue après la fusion (T1332).
+- 1er janv. : T1323 (PR 515, premiers commits nommés T1315), le jeu du pigeon, rue de Maubeuge, première version : cabine contre un platane, branche, LÂCHER, parties de 60 s (`docs/domaines/jeu/pigeon.md`). Reste : avis du propriétaire, relecture après la fusion. Non vu : un vrai téléphone, sons à l'oreille, difficulté par une personne.
+- 1er janv. : T1292 (PR 500), Arc et carte, corrections de la relecture de la PR 492 : une seule reprise au bord par montée, clé du Grand Prix et patinage de vitesse dans les activités déduites. Rangée par T1323, pour la place. Non vu : un vrai téléphone.
+- 1er janv. : T1311 (PR 502, fusion `74d6987fc`), saleté des façades de `tronchet` (v38), `vignon` (v21) et `mathurins` (v12), pied compris (`style.pied_nu`). Non vu : un vrai téléphone.
+- 1er janv. : T1322 et T1315 (PR 511 ; T1322 : commits nommés T1314 puis T1316), les roues avant tournent quand on braque : F1, rivaux du Grand Prix, voitures, moto de course (`client/src/braquage.ts`), puis vélo, trottinette, rosalie, moto-cross, quad, scooter et moto de la place avec leur guidon (`client/src/guidon.ts`). À vérifier : iPhone, angle de la F1 et posture du conducteur (avis du propriétaire), partie en ligne à deux téléphones.
+- 1er janv. : T1232 (PR 506), passants de loin ressemblant à leur tête sculptée : corps de foule, public et silhouettes. À vérifier : iPhone, relais en mouvement, coût en hiver.
+- 1er janv. : T1316 (PR 510 ; premiers commits nommés T1314), bousculer quelqu'un me ralentit et me déséquilibre : passants, foules, autres joueurs (`shared/bousculade.ts`). Fuir des bagarreurs ne coûte rien (T400). À vérifier : iPhone, temps d'image, relecture après la fusion, dosage dans une foule serrée (avis du propriétaire).
+- 1er janv. : T1234 (PR 496), corrections de la relecture de T1233 : bonnet de h4, mèches du héros sans sa tête sculptée, dérivées des boucles. À vérifier : iPhone.
+- 1er janv. : T1310 (PR 497), saleté des façades de `maubeuge2` (v15), `maubeuge3` (v17) et `maubeuge4` (v14), jusqu'à la gare du Nord ; `maubeuge1` v17. Non vu : un vrai téléphone.
+- 31 déc. : T1296 (PR 490), saleté des façades de `capucines` (v14), `montmartre` (v11), `peletier` (v17) et `maubeuge1` (v15), copies rebâties : `garnier` v13, `fayette` v22, `maubeuge2` v14. Non vu : un vrai téléphone.
+- 31 déc. : T1233 (PR 493), cheveux et barbe en brins des huit passants proches. À vérifier : iPhone. La suite, passants de loin : T1232.
+- 31 déc. : T1231 (PR 479), têtes sculptées de la joueuse et des sept autres corps du paquet, sur le maillage et les programmes du héros. À vérifier : iPhone, étreinte et coup vus de près. La suite : cheveux en brins, T1233 ; passants de loin, T1232.
+- 31 déc. : T1285 (PR 487), corrections de l'Arc ; T1242 à T1246 (PR 473), butte Montmartre, dont l'assemblage reste suivi par T1249 dans `PLAN.md`. Rangées par T1300, pour la place ; ce qui reste est dans chaque ligne et au backlog.
+- 31 déc. : T1290 (PR 484), vue de loin des boutiques automatiques rue d'Amsterdam. Rangée ici par T1300, pour la place. Non vu : iPhone.
+- 31 déc. : T1291 (PR 488), saleté des façades de `garnier` (v12) et `fayette` (v21), copies rebâties : `opera` v21, `haussmann` v25. Non vu : un vrai téléphone.
+- 31 déc. : T1281 à T1284 (PR 486), Arc de Triomphe : l'escalader, puis sauter en parachute. Corrections de la relecture : T1285. Non vu : un vrai téléphone, les sons, un second joueur.
 - 31 déc. : T1270 (PR 478 et 483), saleté des façades sur le boulevard Haussmann, puis `opera` (v20) ; constats de la relecture corrigés (deux teintes à la porte, copies des voisins, essais sans Pillow). Non vu : un vrai téléphone.
 - 31 déc. : T1230 (PR 466), tête sculptée du héros dans le jeu, trois niveaux, cinq expressions. À vérifier : avis sur iPhone, étreinte et coup vus de près. La suite, passants et joueuse : T1231.
 - 31 déc. : T1262 (PR 476), README et images « Paris en monde ouvert », six captures de la Concorde gardées, quatre ajoutées ; corrections de la relecture sur `t1262-corrections`. Restent au propriétaire : description et aperçu social du dépôt GitHub. Non vu : un vrai téléphone.
@@ -463,6 +489,9 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.
+- 31 déc., orchestrator : copie privée d'essai de la version « nouvelle tête du héros » (T1230, PR 466) créée ce jour, pour essai avant la fusion ; adresse et compte non notés ici.
+- 31 déc., builder-devanture : T1300, une rue entière d'intérieurs par commande ; rue de la Pépinière, 28 posées sur 72, vue de loin comprise. Non faits : essais de rendu, iPhone.
 - 31 déc., builder-visual : T1260, corrections de la relecture : gestes, bulles, cœurs, places vides, pompage, essais qui exécutent le branchement.
 - 31 déc., Straussette : T1220 à T1225 à relire, passe des défauts (course, train, câlin, trottinette, moteurs, explosion).
 - 30 déc., orchestrator : T1100 à relire, page de test de charge pour iPhone, hors du jeu, en artefact privé ; aucun chiffre d'iPhone encore.
@@ -607,6 +636,15 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1234 | Corrections de la relecture de T1233 : bonnet de h4, mèches du héros, dérivées | done | builder-visual | PR 496, fusion acceptée par le propriétaire (1er janv.). Trois tests ajoutés. Reste : iPhone. `docs/domaines/personnages/tete.md` |
+| T1233 | Cheveux et barbe des 8 passants proches en brins | done | builder-visual | PR 493, fusion acceptée par le propriétaire (31 déc.). Limite de + 5 % de temps d'image tenue. Restes : iPhone, moins de relief que le héros. `docs/domaines/personnages/tete.md` |
+| T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | done | builder-visual | PR 479, fusion acceptée par le propriétaire (31 déc.). Huit visages, un groupe, 5 appels au plus. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal, à numéroter). `docs/domaines/personnages/tete.md` |
+| T1242 | Basilique du Sacré-Cœur (PR 453, OrqueStoique21) | done | builder-gameplay | PR 473. `commun/sacre_coeur.py`, posée dans `butte` par T1244 (`docs/details-sacre-coeur.md`, §14). Reste : l'image par seconde, le relevé (B1649), les sculptures (B1650). |
+| T1243 | Butte Montmartre : relevé et brouillon du lieu `butte` | done | builder-simple | PR 473. `docs/details-butte.md`, `tools/lieux/butte/`, commerces. Volumes et relief repris par T1244. Teintes et commerces non vérifiés sur photo. |
+| T1244 | Butte Montmartre : sol, relief, murs, marches de `butte`, basilique posée | done | builder-visual | PR 473. Hors jeu. On monte de la place Saint-Pierre au porche (49 m) et on redescend, par chaque volée et chaque allée : `client/test/t1244-butte.test.mjs`. 32 978 triangles de près sans la basilique, 22 appels, textures 19,9 Mio. Reste : funiculaire, halle, carrousel (T1245), ski ; `proto` et serveur avant d'ouvrir. Image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
+| T1245 | Butte Montmartre : funiculaire, halle Saint-Pierre, carrousel, prêts à poser | done | builder-visual | PR 473. `docs/lieux/monuments-butte.md`. 3 916 triangles, 5 appels, aucune texture ; cabines (fermées) et manège sur l'heure commune. Reste : pose et `animerButte` dans `butte` (T1244), altitudes à recaler, hauteurs estimées. Jamais vu en jeu. |
+| T1246 | Butte Montmartre : Paris vu du parvis, façade sud de la basilique | done | builder-visual | PR 473. Hors jeu. Nappe de toits (1 788 triangles, 1 appel), repères à leur vraie direction (témoin `butte-loin`), horizon inchangé ailleurs. Façade sud lisible (la cuisson ignorait la carte d'environnement). Reste : B1657 ; image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`. |
+| T1290 | Rue d'Amsterdam : de loin, les 37 boutiques automatiques montrent la photo de leur salle | done | builder-visual | PR 484. v22, 9,5 texels/m, plus léger que v21. Écart de couleur à l'échange divisé par deux de face. Reste : le flou, avis iPhone, autres rues (B1681). |
 | T1260 | Caméra variable selon l'action, essai (propriétaire, 31 déc.) | done | builder-visual | PR 472. À pied 2 m à l'arrêt, 2,6 en marche (inchangé), 3 au sprint ; voiture 6,3 m. Pas d'approche contre un mur, une voiture, ni pendant un geste, une bulle ou des cœurs. Non mesuré : temps d'image, iPhone. |
 | T1227 (réactions) | Réactions visibles, le cerveau : nuances et déclencheurs autour du joueur | done | builder-gameplay | PR 462, fusion acceptée par le propriétaire (31 déc.). Essais vitest ; sans essai de rendu, deux téléphones ni iPhone. |
 | T1228 (réactions) | Réactions visibles dans les foules | done | builder-gameplay | PR 462. Une sonde visuelle ; sans essai de rendu ni temps d'image ; rien au-delà de 14 m. |
@@ -1994,7 +2032,7 @@ Raison, puis ancien texte.
 | B1028 | `havre`→`amsterdam`: far façades at 7–14 m; `pepiniere-sol` (-154 ; 1162): not seen |
 | T611–T695 (not T650–T656), T700–T705 | **Champs-Élysées jusqu'à l'Étoile** : en jeu, serveur redéployé le 28 déc. La suite, dans l'ordre : `docs/lieux/champs-reste.md` ; à faire : T612, T615 | todo | | |
 
-## Tâches fusionnées dans main, pas encore relues (T775, T776 ; B1160 reste en court dans PLAN.md) (29 déc.)
+## Tâches fusionnées dans main, pas encore relues (T775, T776, B1160) (29 déc.)
 
 | Tâche | Sujet | État | Agent | Notes |
 |---|---|---|---|---|
@@ -2281,3 +2319,86 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1270 | Saleté des façades, bd Haussmann et Opéra | done | builder-visual | PR 478 et 483. `haussmann` v24, `opera` v20 : 0 triangle, 0 appel ; image de - 2,0 à + 0,1 % (une vue à + 4,7 % sur 6 paires, - 0,3 % sur 16). Constats de la relecture corrigés. Autres lieux à suivre. `haussmann.md`, `opera.md` |
+| T1281–T1284 | Arc de Triomphe : l'escalader, sauter en parachute | done | builder-visual | PR 486. Joué en entier dans le navigateur. Serveur à redéployer pour être vu là-haut. Reste : iPhone, sons, `multi`. `docs/domaines/jeu/arc.md` |
+| T1285 | Arc : corrections de la relecture | done | builder-visual | PR 487. Montée allégée, caméra, serveur ; temps d'image dans le bruit. Pas testé : iPhone, sons, fluidité pendant la chute. Jeu du chat gardé tel quel (propriétaire, 31 déc.) |
+| T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |
+| T1287 | Arc : plus de REMONTER, il faut ré-escalader pour ressauter (propriétaire, 31 déc.) | done | builder-gameplay | PR 492, en ligne. Fiche vue au navigateur. Suite : T1292 |
+| T1288 | Arc : le voile sable qui effaçait l'écran pendant le saut (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Classe `vol` posée sur body, aussi celle de l'écran de chargement. Reproduit puis corrigé au navigateur. Pas testé : iPhone |
+| T1289 | Carte : repère « Base jump » ; « ? » sans nom sur chaque activité tant qu'on n'y est pas entré (propriétaire, 1er janv.) | done | builder-gameplay | PR 492, en ligne. Vue au navigateur. Skis de la Butte : toujours secrets. Suite : T1292 |
+| T1292 | Arc et carte : corrections de la relecture de la PR 492 | done | builder-gameplay | PR 500, en ligne. Une seule reprise au bord par montée si la page est cachée ; vue rendue à tout arrêt ; activités déjà visitées reconnues. Relue, petits restes dans T1293. Pas testé : iPhone |
+
+## Lignes raccourcies le 31 déc. (T1231, fusion de `main` pour l'Arc, texte entier)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1231 (texte entier) | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | review | builder-visual | Huit visages, un groupe, 5 appels au plus : ceux des corps du paquet, resculptés : regard, paupières, humeurs. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. Reçu + 1 504 199 octets, carte graphique + 1 507 664. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal). `docs/domaines/personnages/tete.md` |
+
+## Ligne raccourcie le 31 déc. (T1291, texte entier)
+
+| ID | Ligne | État |
+|---|---|---|
+| B1558 (texte entier) | (T1125) `docs/domaines/performance.md` (« far silhouettes », ligne des tours de main) dit encore 36 triangles par silhouette et un relais à 40 m : depuis la 2e passe de T155 c'est 50 triangles et un relais par personne de 48 à 54 m (`AMB_LOIN`, `concert.ts`) ; `personnages.md` renvoie à `comportements.md`, « Caractères » : c'est `comportements/caracteres.md` **T1133 : corrigé des deux côtés (`performance/budgets.md`, note dans `performance/histoire/budgets.md` ; `personnages/caracteres.md`).** | review |
+
+## Tâches archivées : T1291 (31 déc., PR 488)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1291 | Saleté des façades : `garnier` et `fayette` | review | builder-visual | `garnier` v12, `fayette` v21, `opera` v21, `haussmann` v25. 0 triangle, 0 appel, 0 texture ; image − 0,2 à + 0,6 % (24 paires). Reste : B1675, B1683, avis du propriétaire |
+
+## Tâches archivées : T1296 (31 déc., PR 490)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1296 | Saleté des façades : `capucines`, `montmartre`, `peletier`, `maubeuge1` | review | builder-visual | v14, v11, v17, v15 ; `garnier` v13, `fayette` v22, `maubeuge2` v14. 0 triangle, 0 appel ; image − 1,4 à + 2,0 %. Reste : avis du propriétaire |
+
+## Tâches archivées : T1300 (31 déc., PR 489)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1300 | Intérieurs automatiques : une rue par commande, rue de la Pépinière | done | builder-devanture | PR 489, en jeu. `pres_auto.py <lieu> --rue`. 28 posées sur 72, sans retouche ; `pepiniere` v20, 9,4 texels/m de loin. Suite, rue par rue : « Rues à poser », `devantures-hd.md`. Écartées : plus tard (B1686). Non faits : essais de rendu, iPhone |
+
+## Tâches archivées : T1310 (1er janv., PR 497)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1310 | Saleté des façades : `maubeuge2`, `maubeuge3`, `maubeuge4` | review | builder-visual | v15, v17, v14 ; `maubeuge1` v17. 0 triangle, 0 appel ; image − 0,8 à + 0,3 % (24 paires). Reste : avis du propriétaire |
+
+## Tâches archivées : T1311 (1er janv., PR 502)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1311 | Saleté des façades : `tronchet`, `vignon`, `mathurins` | review | builder-visual | v38, v21, v12. Reste : avis du propriétaire |
+
+## Tâches archivées : T1312 (1er janv., PR 509)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
+
+## Points réglés par T1340 (1er janv.)
+
+- B1511 : `amsterdam` rebâti sans rien changer ne différait de sa v22 que par un triangle de `repli-volumes`, la vue de retour de `havre`, prise dans `havre` v31 et non plus v30. Tout le reste est identique.
+
+## Tâches archivées : T1318, T1319 (1er janv., PR 516)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1318 | Passants et policiers qui courent : freinés et déséquilibrés par les gens percutés, comme moi | review | builder-gameplay | `bousculade-pnj.ts`. Reste : images, iPhone |
+| T1319 | Foule : les bras écartent les gens tant qu'on les touche, pas seulement au début | review | builder-visual | `FRAYE`, `REAC_FRAYE`. Ni vitesse ni poussée changées. Reste : images en jeu, iPhone |
+
+## Tâches archivées : T1340 (1er janv., PR 521), T1341 (PR 522), T1342 (PR 524), T1343
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1340 | Saleté des façades : `amsterdam`, `pepiniere` | review | builder-visual | v23, v21. 0 appel, texture ou programme en plus. `malesherbes` laissé propre (B1738). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| T1341 | Saleté des façades : `georgev`, `etoile` | review | builder-visual | v19, v15. Sale contre propre : 0 triangle, appel ou texture en plus. `elysees` laissé propre : l'hôtel de la Païva est peint dans la bande du pied de mur (B1675). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| T1342 | Saleté des façades : `bourbon`, `notredame` | review | builder-visual | v16, v13. 0 triangle, texture ou programme en plus. `vendome` laissé propre : ses murs ont leur propre code et ses enseignes prenaient les coulures (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| T1343 | Saleté des façades : `clichy`, `batignolles`, `villiers`, `monceau` | review | builder-visual | v16, v5, v5, v4 (et `amsterdam` v24). Sale contre propre : 0 triangle, texture ou programme en plus. Contre la version en ligne : `clichy` + 68 triangles (vues lointaines). Temps d'image non mesuré, décision du propriétaire (1er janv.) |
+| B1558 | (T1125) Silhouettes de loin dans `performance.md` : corrigé par T1133 | review | | |
+
+## Tâches archivées : T1250 abandonnée, B1530 abandonné (1er janv., T1361)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | dropped | builder-visual | Essai presque invisible à la caméra de jeu ; le propriétaire : « il faut les retirer, ça n'apporte rien ». Retiré par T1361 |
+| B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire | dropped | | Sans objet : l'essai est retiré. Ne pas le refaire sans qu'il le demande |

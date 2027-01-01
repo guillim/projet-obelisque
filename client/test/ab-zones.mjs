@@ -27,19 +27,39 @@ const VUES = {
   notredame: { parvis: [2385, -330, 0], 'parvis-loin': [2320, -332, 3], 'parvis-ouest': [2420, -330, 180], 'flanc-sud': [2470, -382, 25], 'cite-nord': [2282, -236, 75],
     'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178], potelets: [2595.3, -287.3, 330], kiosque: [2630, -295.5, 185] },
   // T1111 : là où le mobilier détaillé ajoute le plus de triangles
-  augustin: { mobilier: [-454.8, 912.8, 0] }, maubeuge3: { mobilier: [1120.5, 2267.5, 300] },
-  etoile: { 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
+  // T1312 : là où la saleté emplit le plus l'écran
+  augustin: { mobilier: [-454.8, 912.8, 0], 'facades-porte': [-50, 1008.7, 190], 'facades-soleil': [-300, 945, 40], 'facades-ombre': [-330.8, 937.6, 270] },
+  havre: { 'facades-porte': [-22, 1046, 135], 'facades-soleil': [-90, 1131, 65], 'facades-ombre': [-77.1, 1112.3, 244] },
+  maubeuge3: { mobilier: [1120.5, 2267.5, 300], // T1310, voir `maubeuge2`
+    'facades-porte': [1085.5, 2208.1, 50.0], 'facades-soleil': [1153.8, 2295.7, 13.1], 'facades-ombre': [1156.7, 2286.8, 86.9] },
+  // T1284 : au pied de l'Arc, là où ESCALADER paraît, et face à l'Arc depuis l'esplanade ; les Champs-Élysées vus de l'avenue George-V
+  georgev: { avenue: [-1840, -3, 0] },
+  etoile: { 'pied-arc': [-2104, -19, 180], 'face-arc': [-2070, -3.5, 180], 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
-  // T1250 : `trottoir-nord`, `trottoir-sud`, là où les pavés et les dalles usées remplissent le bas de l'image
-  haussmann: { 'trottoir-nord': [106.7, 1059.2, 14.2], 'trottoir-sud': [166.5, 1055.3, 194.2], kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
+  haussmann: { kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
     // T1270 : les façades remplissent l'image (angle au soleil, front sud longé, grands magasins)
     'facades-coin': [72.9, 1046.0, -9.8], 'facades-trottoir': [132.9, 1045.2, 200.2], 'facades-magasins': [131.5, 1050.5, 42.2] },
   // T1270 : l'immeuble de la porte vu du trottoir d'en face, l'angle au soleil, le trottoir nord longé
   opera: { 'facades-porte': [211.4, 1064.6, 104.2], 'facades-soleil': [430, 1090, 14], 'facades-trottoir': [186.2, 1078.8, 22.6], 'magasins-face': [372, 1125, 100], 'magasins-longs': [350, 1119, 40] },
   // T1170 : `bornes` et `lisse`, là où les bornes à lisse et les lanternes sur pied remplissent l'image
-  garnier: { bornes: [428.9, 1065.8, -166], lisse: [466.5, 981.6, -76], candelabre: [434.3, 1080.6, 275], feu: [456, 939, 300], carrefour: [458, 942, 250] },
-  fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227] },
+  garnier: { bornes: [428.9, 1065.8, -166], lisse: [466.5, 981.6, -76], candelabre: [434.3, 1080.6, 275], feu: [456, 939, 300], carrefour: [458, 942, 250],
+    // T1291 : les façades salies : la porte d'`opera` dans les deux sens, l'est de la rue Halévy au soleil, l'ouest de la rue Scribe à l'ombre
+    'facades-porte': [297.5, 1067, -75.8], 'facades-soleil': [458, 960, 80], 'facades-ombre': [318, 960, 130] },
+  // T1291 : la porte d'`opera`, et le front sud au soleil longé de près
+  fayette: { 'rue-436': [436, 1152, 47], 'rue-470': [470, 1190, 227], 'facades-porte': [410, 1128, 75], 'facades-soleil': [560, 1287, 20] },
+  // T1296 : les façades salies, au soleil et à l'ombre, et la porte du lieu d'avant
+  capucines: { 'facades-porte': [494.8, 882.7, 40.2], 'facades-soleil': [659.4, 1016.4, 11.9], 'facades-ombre': [533.7, 923.4, 69.2] },
+  montmartre: { 'facades-porte': [770.8, 1115.6, 40.5], 'facades-soleil': [804.1, 1141.4, 2.7], 'facades-ombre': [781.5, 1124.7, 80.9] },
+  peletier: { 'facades-porte': [611.8, 1343.8, 47.4], 'facades-soleil': [619.5, 1361.2, 8.2], 'facades-ombre': [706.1, 1439.2, 83.5] },
+  maubeuge1: { 'facades-porte': [733.7, 1584.4, 61.6], 'facades-soleil': [838.7, 1843.7, 35.0], 'facades-ombre': [862.8, 1869.3, 92.2] },
+  // T1310 : la suite de la rue de Maubeuge, façades salies ; dans `maubeuge4` la pierre n'est que d'un côté, à l'ombre : deux vues de ce côté
+  maubeuge2: { 'facades-porte': [876.7, 1905.5, 61.6], 'facades-soleil': [881.7, 1923.3, 24.7], 'facades-ombre': [944.9, 2023.3, 98.5] },
+  maubeuge4: { 'facades-porte': [1349.6, 2543.7, 68.7], 'facades-ombre-porte': [1360.9, 2561.8, 105.6], 'facades-ombre': [1368.2, 2580.4, 105.6] },
+  // T1311 : rues Tronchet, Vignon et des Mathurins, façades salies
+  tronchet: { 'facades-porte': [0, 646, 90], 'facades-soleil': [-4, 747, 53.1], 'facades-ombre': [4, 832, 126.9] },
+  vignon: { 'facades-porte': [5, 948, 19.7], 'facades-soleil': [62.6, 724.8, 79.6], 'facades-ombre': [49.7, 783.5, 132.8] },
+  mathurins: { 'facades-porte': [2.6, 947.7, -160.2], 'facades-soleil': [-168.5, 868, -55.8], 'facades-ombre': [-60.7, 922.8, 167.1] },
   // T930 : la foire des Tuileries, boucle arrêtée et horloge fixée (`jouer`). `manege` : 0 la roue après `pas` pas, 1 les autos (la mienne
   // posée en `auto` = [x, y, cap en rad]), 2 le grand huit à `s` m de voie. Sans `manege` : à pied dans l'allée.
   tuileries: {

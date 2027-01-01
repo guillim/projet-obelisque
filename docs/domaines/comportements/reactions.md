@@ -37,6 +37,9 @@ export const REAC_CHASSE = 11
 export const REAC_MONTRE = 12
 export const REAC_EMPOIGNE = 13
 export const REAC_EMPOIGNE_SUBIE = 14  // T1230 : la personne tenue
+export const REAC_HEURT = 15  // T1316, T1318 : bousculade, écrite par `jeu/bousculade.ts`
+export const REAC_TREBUCHE = 16
+export const REAC_FRAYE = 17  // T1319 : tenu tant que des gens me touchent
 ```
 
 `Pose` porte `reac` (genre), `reacT` (âge en s), `reacD` (durée en s), `reacVers` (cap monde vers la cause, en radians) et `reacW` (force 0 à 1), plus `reacSur` (T1230 : place de rendu de l'autre, pour l'empoignade). Le corps fait seul montée, tenue et descente.
@@ -57,6 +60,9 @@ export const REAC_EMPOIGNE_SUBIE = 14  // T1230 : la personne tenue
 | montre | bras tendu vers la cause | 1,5 s |
 | empoigne | les deux poings sur les vraies épaules de l'autre, genoux pliés, bustes qui penchent l'un vers l'autre, puis les bras poussent | approche 1 s au plus, tenue 1 s, bourrade et retour 0,42 s |
 | empoigné | secousse en arrière, buste qui résiste et balance, une main monte sur l'avant-bras qui tient | le temps de la tenue |
+| heurt (T1316) | épaule touchée rejetée en arrière, buste qui vrille, penche et roule, l'autre bras s'ouvre | 0,55 s |
+| trébuche (T1316) | arrêté par l'épaule, puis buste qui plonge devant les pieds et tangue, les deux bras écartés | 0,95 s |
+| fraye (T1319) | avant-bras levés, une main passe devant puis écarte, l'autre garde le buste, coudes au large ; `reacW` règle l'ampleur, `reacT` la brasse | tenu |
 
 ## Déclencheurs
 
@@ -75,10 +81,6 @@ export const REAC_EMPOIGNE_SUBIE = 14  // T1230 : la personne tenue
 | PNJ contre PNJ : trajets qui se frôlent | épaules effacées tous les deux ; parfois paumes d'excuse, parfois proteste |
 | PNJ en groupe, l'un touché | les autres se tournent vers la cause ; un jovial s'interpose, paumes |
 | Plusieurs PNJ regardent un point | les passants proches regardent aussi, un sur trois environ |
-
-## D'où ça vient
-
-La vidéo du propriétaire n'a pas pu être lue (contrôle anti-robot) ; seules trois images fixes ont été vues : une passante qui s'arrête et fait face, bras ouverts ; deux hommes qui s'empoignent aux épaules, genoux pliés. Le reste vient de lectures publiques : latences du sursaut (tête 60 à 120 ms, épaules 100 à 121, bras 125 à 195, jambes 145 à 395), indifférence polie (on regarde jusqu'à 2,4 m environ, puis les yeux baissent), espace personnel envahi (on se penche, on détourne le buste, on recule, on part), menace (on se fige, le corps bouge moins), traits de caractère stables distincts de la réaction du moment. Les durées, distances et parts du tableau sont nos réglages, à corriger à l'œil.
 
 ## Cerveau (T1227, joueurs seulement)
 
@@ -99,7 +101,6 @@ Exception acceptée par le propriétaire (31 déc.) : seul le passant empoigne, 
 - Second téléphone : ses promeneurs sont à lui. Il voit sa version de la prise ou rien, et toujours le recul de mon joueur. Un promeneur qui tient un joueur distant chez moi ne le pousse jamais.
 - Limites : une personne petite face à une grande a le visage près de sa poitrine ; la main gauche seule tient si la droite porte quelque chose ; pas de doigts.
 
-
 ## Entre PNJ (T1229)
 
 - Règle pure à part (`reactions-entre.ts`), flux de hasard à elle, paires revues par sixièmes (10 fois par seconde), à moins de 25 m de mon joueur ou de ma voiture seulement. Ni foules ni public.
@@ -107,8 +108,6 @@ Exception acceptée par le propriétaire (31 déc.) : seul le passant empoigne, 
 - Groupe dont un est touché (à moins de 8 m) : les autres se tournent vers l'auteur ; un seul jovial (pas un enfant) vient entre les deux, paumes, et tient 2 s devant les témoins qui s'écartent.
 - Regard suivi : deux personnes ou plus au même point (2 m) — un coup vu, un monument regardé —, un passant à moins de 8 m sur trois y jette un coup d'œil.
 - Repos : même paire 45 s, personne 10 à 16 s (3 s après une épaule), regard 15 s. Rien ne part s'il y a déjà 2 réactions sociales en cours ; elles comptent dans le plafond de 3 ; les repos envers les joueurs ne sont pas touchés, et un joueur à moins de 2,4 m passe avant.
-- Mesuré : joueur posé en quatre points, 10 minutes simulées, 3,5 passants à portée en moyenne : 16 épaules, 2 coups d'œil, 1 paumes, 1 protestation, aucun salut.
-
 
 ## Foules (T1228)
 
@@ -121,8 +120,6 @@ Exception acceptée par le propriétaire (31 déc.) : seul le passant empoigne, 
 
 ## Files
 
-
-Écrits par T1227 à T1231 ; chaque tâche ajoute les siens ici.
 T1227 : `shared/comportements/reaction-genres.ts`, `shared/comportements/reactions.ts`, `client/src/jeu/reactions.ts` ; branchements dans `pnj.ts`, `temoins.ts`, `explosions.ts`, `rendu.ts`.
 
 - `shared/comportements/reaction-genres.ts` (T1231, T1227) : les genres.
@@ -146,3 +143,5 @@ T1227 : `test/t1227.test.ts` (déclencheurs, nuances, repos, plafond, gardés, e
 - `client/test/t1231-reaction.test.ts` : silhouette et retour de chaque genre, ordre du sursaut, reprise par coup, chute ou étreinte, enchaînements à 60 et 120 Hz, marche et course, coudes hors du buste, aucun objet créé. Le haut du corps revient exactement ; un pied tenu au sol garde moins de 1 mm. `T1231_MESURE=1` imprime les mesures. `t245-reprise.test.ts` porte deux scènes de réaction.
 - `client/test/t1228.test.ts` (T1228) : chaque sorte de gens sur la vraie foule, plafond partagé avec témoin, aucun objet par pas, couche du corps sur un assis (bassin et jambes < 2 mm, tête > 3 cm) ; une scène dans `t1227-jeu.test.ts`.
 - `client/test/t1230-empoignade.test.ts` (T1230) : poings sur les épaules sur 7 paires de corps avec témoin sans lien, bras hors des bustes, cause qui bouge, main occupée, prise défaite (départ, geste, mur), retour exact (sauf le pied posé, moins de 3 cm), vitesse des mains et des pieds à 60 et 120 Hz, enfant, une seule prise, aucun objet créé, foulée à l'envers. `T1230_MESURE=1` imprime les mesures. Dans `t1227-jeu.test.ts` : du vrai cerveau aux vrais os, puis bourrade et manche.
+
+Historique, sources et mesures : `histoire/reactions.md` (à chercher, pas à lire en entier).

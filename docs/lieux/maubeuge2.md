@@ -2,6 +2,21 @@
 
 Quatrième des six lieux (`maubeuge.md`), de la porte de `maubeuge1` (884,3 ; 1919,6) à celle de `maubeuge3` (1095,3 ; 2220,7). Relevé : `../details-maubeuge-sud.md`.
 
+## T1310, la saleté des façades (31 déc., v15)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
+- **Paquet** : 1 547 540 → 1 585 936 octets (1 184 491 téléchargés) ; mêmes 33 maillages, 40 130 triangles, 22 textures et 20,10 Mio que v14.
+- **Pied de mur** : 748 triangles de mur au sol, tous éclaboussés.
+- **Portes** : avec `maubeuge1`, 284 triangles de mur sont copiés ici et 608 d'ici sont dans sa vue lointaine. Luminosité lue dans l'atlas, copie / vrai mur, médiane : 1,05 et 0,93 avant, 1,00 et 1,00 après, aucun triangle à plus de 5 %. Avec `maubeuge3` (331 et 116 triangles) : 1,00 des deux côtés.
+- **Où regarder** : côté droit en montant, au soleil : « Friperie solidaire », juste après la porte ; côté gauche, à l'ombre : « La Terrasse aux Pigeons », « Pâtisserie Hubert ».
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre v14) : porte de `maubeuge1` − 0,8 %, soleil − 0,3 %, ombre − 0,8 %. Mêmes appels (67, 67, 47).
+- **Scintillement**, neuf images à 6 cm d'avance, variation d'un pixel de mur d'une image à l'autre, sale / propre : 0,95 au soleil, 0,98 à l'ombre.
+- **Essai** : `t1270-salete.test.mjs` (pied, atlas, portes) et `t654-raccord.test.mjs`, rouges sur v14. `t654-vitrines` compte le poids de la saleté (38 396 octets) à part de celui des vitrines. Pas vu sur un vrai téléphone.
+
+## T1296, copies de `maubeuge1` salie (31 déc., v14)
+
+Le lieu restait propre. Seules ses copies de `maubeuge1` changent (`repli-volumes`, couleurs des saillies ; `repli-mur-dos`, trois points d'atlas), pour que les deux paquets dessinent la même teinte à la porte. 1 546 556 → 1 547 540 octets, mêmes 33 maillages, 40 130 triangles et 22 textures.
+
 ## T654, fiche et premier paquet (27 déc.)
 
 **Hors jeu** (`horsJeu`) jusqu'au raccord avec `maubeuge1`, étape à part.

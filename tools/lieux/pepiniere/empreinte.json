@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 19,
+  "version": 21,
   "constructeur": "pepiniere",
   "releve": {
    "bbox": [
@@ -68,6 +68,8 @@
     624
    ],
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
    "aire": [
     [
      -11.1,
@@ -1057,7 +1059,7 @@
   "annexes": [
    {
     "voisin": "havre",
-    "version": 9,
+    "version": 10,
     "coupe": {
      "long": 0,
      "depuis": 0
@@ -1359,7 +1361,7 @@
    },
    {
     "voisin": "augustin",
-    "version": 6,
+    "version": 7,
     "coupe": {
      "long": 0,
      "depuis": 0,
@@ -1668,13 +1670,422 @@
      ]
     ]
    }
-  ]
+  ],
+  "pres": [
+   {
+    "cle": "pvivarola",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -507.938,
+    "y": 932.856,
+    "nx": 0.569603,
+    "ny": -0.82192,
+    "demi": 3.266,
+    "haut": 2.8
+   },
+   {
+    "cle": "pblague",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -499.354,
+    "y": 938.804,
+    "nx": 0.569602,
+    "ny": -0.821921,
+    "demi": 2.177,
+    "haut": 2.8
+   },
+   {
+    "cle": "pcendre",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -483.612,
+    "y": 949.714,
+    "nx": 0.56961,
+    "ny": -0.821915,
+    "demi": 3.266,
+    "haut": 2.8
+   },
+   {
+    "cle": "ppressing",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -478.243,
+    "y": 953.435,
+    "nx": 0.569603,
+    "ny": -0.82192,
+    "demi": 3.266,
+    "haut": 2.8
+   },
+   {
+    "cle": "pvelours",
+    "metier": "asiatique",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -469.659,
+    "y": 959.384,
+    "nx": 0.569602,
+    "ny": -0.821921,
+    "demi": 2.177,
+    "haut": 2.8
+   },
+   {
+    "cle": "popale",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -462.5,
+    "y": 964.345,
+    "nx": 0.569602,
+    "ny": -0.821921,
+    "demi": 2.177,
+    "haut": 2.8
+   },
+   {
+    "cle": "ppartronde",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -453.917,
+    "y": 970.294,
+    "nx": 0.56961,
+    "ny": -0.821915,
+    "demi": 3.266,
+    "haut": 2.8
+   },
+   {
+    "cle": "ptraiteur",
+    "metier": "asiatique",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": -448.548,
+    "y": 974.014,
+    "nx": 0.569603,
+    "ny": -0.82192,
+    "demi": 3.266,
+    "haut": 2.8
+   },
+   {
+    "cle": "pbsalon",
+    "metier": "coiffeur",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -429.653,
+    "y": 985.865,
+    "nx": 0.518537,
+    "ny": -0.855055,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "pcentrale",
+    "metier": "opticien",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -420.317,
+    "y": 991.526,
+    "nx": 0.518539,
+    "ny": -0.855054,
+    "demi": 6.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "pbelvalon",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -404.045,
+    "y": 1001.394,
+    "nx": 0.518543,
+    "ny": -0.855052,
+    "demi": 6.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "passurance1",
+    "metier": "agence",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -393.446,
+    "y": 1007.822,
+    "nx": 0.518549,
+    "ny": -0.855048,
+    "demi": 6.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "pordinaire",
+    "metier": "bazar",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -374.966,
+    "y": 1019.029,
+    "nx": 0.518543,
+    "ny": -0.855052,
+    "demi": 6.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "pcoupons",
+    "metier": "maison",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -365.513,
+    "y": 1024.762,
+    "nx": 0.518534,
+    "ny": -0.855057,
+    "demi": 4.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "poeilneuf",
+    "metier": "opticien",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -368.294,
+    "y": 999.764,
+    "nx": -0.519716,
+    "ny": 0.854339,
+    "demi": 3.3,
+    "haut": 2.78
+   },
+   {
+    "cle": "pseoul",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -373.423,
+    "y": 996.644,
+    "nx": -0.519723,
+    "ny": 0.854335,
+    "demi": 2.3,
+    "haut": 2.78
+   },
+   {
+    "cle": "patlantoise",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -378.124,
+    "y": 993.785,
+    "nx": -0.519719,
+    "ny": 0.854337,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "peclair",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -383.081,
+    "y": 990.769,
+    "nx": -0.519719,
+    "ny": 0.854338,
+    "demi": 2.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "ptbmer",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -406.279,
+    "y": 976.657,
+    "nx": -0.519719,
+    "ny": 0.854337,
+    "demi": 6.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "poptique2",
+    "metier": "opticien",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": -481.279,
+    "y": 926.941,
+    "nx": -0.566432,
+    "ny": 0.824109,
+    "demi": 4.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "ptourier",
+    "metier": "chocolatier",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -192.187,
+    "y": 1063.311,
+    "nx": 0.477634,
+    "ny": -0.878559,
+    "demi": 6.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "plecteur",
+    "metier": "librairie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -153.36,
+    "y": 1021.966,
+    "nx": 0.351886,
+    "ny": 0.936043,
+    "demi": 3.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "pfinsbridge",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -172.533,
+    "y": 1029.174,
+    "nx": 0.351899,
+    "ny": 0.936038,
+    "demi": 6.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "pcroisee",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -335.721,
+    "y": 1042.876,
+    "nx": 0.513749,
+    "ny": -0.85794,
+    "demi": 6.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "pburons",
+    "metier": "table",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -100.406,
+    "y": 1031.455,
+    "nx": 0.454299,
+    "ny": -0.890849,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "ptapis",
+    "metier": "maison",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -191.387,
+    "y": 1000.901,
+    "nx": -0.861985,
+    "ny": -0.506934,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "psentiment",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 5,
+    "version": 1,
+    "x": -115.699,
+    "y": 1029.034,
+    "nx": -0.355349,
+    "ny": -0.934734,
+    "demi": 4.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "pparvis",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -280.998,
+    "y": 1050.604,
+    "nx": -0.972148,
+    "ny": 0.234366,
+    "demi": 2.05,
+    "haut": 2.78
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "pepiniere-boutiques-ombre",
+    "pepiniere-boutiques-soleil",
+    "pepiniere-boutiques-verre",
+    "pepiniere-boutiques-relief"
+   ],
+   "tailles": [],
+   "fonds": [
+    "pepiniere-sol"
+   ],
+   "autos": true
+  }
  },
- "sha256": "fb322bcd18d862c966f40adf1d16ee02fb5113faf278db7aa6223469e650d0f2",
+ "sha256": "677590461545316b12c681b56d42302565c99967b113cb3495e23dc2a026f00c",
  "annexes": {
-  "pepiniere-havre-v9.txt": "9241c3af45ec1f682866687c0ee2a1a17a7c83815ac583471efcfacec894e2e8",
-  "pepiniere-augustin-v6.txt": "c9afb7f6ebe400fe136c5f1eaebfcd7bccd7eb4f15e550180dffe651f8c5685d",
+  "pepiniere-havre-v10.txt": "c5a433a8bbf5aba19260d2920bce126a57a45df006843c6501e027e5810fc706",
+  "pepiniere-augustin-v7.txt": "f12b1e6d001e87056f1919eb741ff3d948d73492f1e6df8e7841ce2202998666",
   "pepiniere-augustin-arcade-v3.txt": "cb4c10e65f8ce8f9e10658cdb514b9c54bdd005784c2775f460dadf3e297b52a",
   "pepiniere-augustin-rome-v4.txt": "f604db50e0bcc8dc09c32b0af809fdca42b1b8667aa4ad6f7094a9bca675591c"
+ },
+ "pres": {
+  "pepiniere-pres-pvivarola-v1.txt": "ea12639770f229f0063ad8ca935ed705eacbd3bf834407749f59928cfde65f56",
+  "pepiniere-pres-pblague-v1.txt": "c7777c0d29102cfed5ccb0f85567443d9fe2b5d3643e68c947c4a7562a1db52e",
+  "pepiniere-pres-pcendre-v1.txt": "477ff1af59722f6b8d9ef0bd8c9a47550e7e24c1f0d7e3ffc2b1e2ffcbbc1798",
+  "pepiniere-pres-ppressing-v1.txt": "10c493a223fffdb7420758bab7ae38b0261b6ae03518a2e0138c3b1fbc7b8e01",
+  "pepiniere-pres-pvelours-v1.txt": "090d0f942f10c53cfd626508601553e01a5d73b8e36617dc6037e67cbb235b2d",
+  "pepiniere-pres-popale-v1.txt": "9d389414274be1d674d9714be79c8dbf73b91c742c138a843aac4439f6f4d9d1",
+  "pepiniere-pres-ppartronde-v1.txt": "b8a4af7895088528c1396fa425bc1866a19d49a236037d2c812207bd915d9bef",
+  "pepiniere-pres-ptraiteur-v1.txt": "d06e868133d258f1f4e546495a1a9badeb2bda9bcf5171298ccc335091ead03a",
+  "pepiniere-pres-pbsalon-v1.txt": "0ff09138ab4443aac6bece02b7040e6b3cb885a099757c377d7b3198c71f22b8",
+  "pepiniere-pres-pcentrale-v1.txt": "84896941282e8fcffec1d7641801f08ba3589af48bb0b5c960cd8d83f01ca526",
+  "pepiniere-pres-pbelvalon-v1.txt": "c2241bf1697c937b992acee5b683b7055d9d9173cb0bc33586f375c8ac314230",
+  "pepiniere-pres-passurance1-v1.txt": "8c6a25b2a511ca41b3cccaefe0d3f612866aa7ee6e309ed824469264c1843d20",
+  "pepiniere-pres-pordinaire-v1.txt": "32ea3eac2f330785d5a1a4db4879ff3e59e5c28c66b2434a4be651eb81be7896",
+  "pepiniere-pres-pcoupons-v1.txt": "950cfa1938951d2c3227605b277315cbac4428c044e119a336c52e395985cf2e",
+  "pepiniere-pres-poeilneuf-v1.txt": "7c96a111dc3fe4da4a761b13c772abf119dc7ceb9627808f5f6a310bb8167eb9",
+  "pepiniere-pres-pseoul-v1.txt": "0d078fd2ee5d4828cf0b233c7f0315f7a28bb294779a918e18bee88eff61aef4",
+  "pepiniere-pres-patlantoise-v1.txt": "50c2466c7b5851667e264443d250257fedf70a974c11f51c1df7c06fea99e20d",
+  "pepiniere-pres-peclair-v1.txt": "57ae58a2d7a29721333fb1c877b64ef9734506a69a3d9fb6c4ab104b44169af1",
+  "pepiniere-pres-ptbmer-v1.txt": "16371427922dd1deccf48902ba11741fcb37786e27d165d490e030b06202cdc6",
+  "pepiniere-pres-poptique2-v1.txt": "2029a1616ec1165e0deb7b5a29e80cd046a255d63e7291d96b6ec0fdab4de285",
+  "pepiniere-pres-ptourier-v1.txt": "0d0658865aff992c6be8cf80bec61c718a6d8382e9b8ce06aaacb7b7a1b2728e",
+  "pepiniere-pres-plecteur-v1.txt": "12f89c3697c54638ef290d032bbd0b22ee909fb018999e8f9b0b8821e7f43b0e",
+  "pepiniere-pres-pfinsbridge-v1.txt": "cb7072ff3e7a23aac460b0d0b7b6e44c89658e868f8daf3534d0f60baf8ed9fb",
+  "pepiniere-pres-pcroisee-v1.txt": "a8fd491c0b74557549c8889d76d04a0da7c4f08f46ae75d30dd6530865aa50ae",
+  "pepiniere-pres-pburons-v1.txt": "1928706c08bcda40e20ed77d9c370d8ee95731bc81c246d5d006b22ae0d6bf8d",
+  "pepiniere-pres-ptapis-v1.txt": "640cd52fb85573987c5e2ee45f39c5c80b57e5e984c053bb2d806b4fc3e67d4b",
+  "pepiniere-pres-psentiment-v1.txt": "00d1814211b981a53f951078911c5fdb049d73b83b1464972ca5d8d70eed0664",
+  "pepiniere-pres-pparvis-v1.txt": "a3e3e08ec3f6ccc76a592108ed3c7ea5b0dc71e4d2dcdc388e88ad5c341cb2fc"
  }
 }

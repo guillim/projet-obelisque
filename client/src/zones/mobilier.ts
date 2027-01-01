@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { SolidShape } from '@shared/world';
 import type { PaquetZone } from './paquet';
+import { PLACES } from './tour';
 import { allonger, couper, loin, repere, type Trouvee } from './travees';
 import { aire, bruit, F, MODELES, ouvertureRue, part, type Genre, type Modele } from './mobilier-modeles';
 
@@ -259,7 +260,8 @@ export function servir(r: Reserve, lieux: Mobilier[], x: number, y: number): voi
 /** Les pièces d'un lieu. `basculer` : sort du dessin ou y remet la pièce simple de `q`, selon `q.pres` ; `ranger` : après un lot de bascules ;
  *  `arbres` : triangles ajoutés par les platanes proches dessinés ; `refaire` : l'index d'un maillage cuit vient d'être réécrit en entier, ses plages
  *  d'envoi vidées (annexes). */
-export interface Mobilier { pieces: Piece[]; basculer: (q: Piece) => void; ranger: () => void; arbres: () => number; refaire: () => void }
+export interface Mobilier { pieces: Piece[]; basculer: (q: Piece) => void; ranger: () => void; arbres: () => number; refaire: () => void;
+  /** T1285 : les indices `de` ont changé d'ordre ; `ou` : les places de chaque triangle dans `vers` (tour.ts), PLACES au plus. */ deplacer: (de: THREE.BufferAttribute, vers: THREE.BufferAttribute, ou: Int32Array) => void }
 /** Copies du lieu (inst.ts), vues d'ici. */
 export interface Lots { cacher: (lot: number, i: number, oui: boolean) => void; ranger: () => void; proches: (lot: number) => number }
 
@@ -275,12 +277,13 @@ export function* monterMobilier(p: PaquetZone, cuits: Cuite[], sols: THREE.Buffe
   if (!pieces.length) return null;
   for (const q of pieces) { const n = MOULES.size; moule(q); if (MOULES.size > n) yield; }
   for (const q of pieces) if (q.genre === 'metro') for (const g of sols) { percer(g, q.x, q.y, q.cap, ouvertureRue()); yield; }
-  const simples = cuits.map(({ g }) => g.index!), garde = new Map(pieces.map(q => [q, q.tris.map(([m, i]) => [0, 1, 2].map(c => simples[m].array[i + c]))]));
+  const simples = cuits.map(({ g }) => g.index!), places: (Int32Array | undefined)[] = [], garde = new Map(pieces.map(q => [q, q.tris.map(([m, i]) => [0, 1, 2].map(c => simples[m].array[i + c]))]));
   const cuire = (q: Piece) => { if (q.lot) lots!.cacher(...q.lot, q.pres); q.tris.forEach(([m, i], j) => {
-    const a = simples[m], v = garde.get(q)![j]; for (let c = 0; c < 3; c++) a.array[i + c] = q.pres ? v[0] : v[c];
-    a.addUpdateRange(i, 3); a.needsUpdate = true;
+    const a = simples[m], v = garde.get(q)![j], ou = places[m];
+    for (let k = 0; k < (ou ? PLACES : 1); k++) { const e = ou ? ou[i / 3 * PLACES + k] : i; if (e < 0) break; for (let c = 0; c < 3; c++) a.array[e + c] = q.pres ? v[0] : v[c]; a.addUpdateRange(e, 3); }
+    a.needsUpdate = true;
   }); };
-  return { pieces, basculer: cuire, ranger: () => lots?.ranger(),
+  return { pieces, basculer: cuire, deplacer: (de, vers, ou) => { const m = simples.indexOf(de); if (m >= 0) { simples[m] = vers; places[m] = ou; } }, ranger: () => lots?.ranger(),
     arbres: () => p.inst.reduce((n, d, k) => n + (lots && d.modele === 'platane' ? lots.proches(k) : 0), 0) * platane,
     refaire: () => {
       // sans plage, l'index entier attend son envoi : l'écrire en toutes lettres, sinon la plage du prochain échange le remplacerait

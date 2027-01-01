@@ -370,7 +370,7 @@ def construire(nom, fiche):
                     return nue(x0, y0, x1, y1, nx, ny, genre, relief, graine, coupes, maisons, toit)
                 sa, sb = (le_long(cote[0], *q)[0] for q in (a, b))
                 return FA.front(x0, y0, x1, y1, nx, ny, maison_jaune(cote, sa, sb, L, maisons_de(cote, sa, sb, L, maisons, FA.vitrines)), toit, graine, coupes, True)
-            FA.rangee = rangee; pieces = FA.pieces; FA.pieces = lambda T: (pieces(T), MZ.peindre(T)); MZ.VITRINES = lambda: FA.vitrines
+            FA.rangee = rangee; pieces = FA.pieces; FA.pieces = lambda T: (pieces(T), MZ.peindre(T)); MZ.VITRINES = lambda: FA.vitrines; FA.cases = (MZ.CASES,)
 
         def rendre(self):
             garde, BR.BL = BR.BL, sys.modules[__name__]; ton, FR.TONS[1] = FR.TONS[1], PEINT; hotel, BR.MA.HP = BR.MA.HP, MZ

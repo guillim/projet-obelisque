@@ -106,12 +106,14 @@ export const TENUE_VERSION = 't1';
 const fichierTenue = (m: Modele): string[] => m.joueurs.length ? [`${TENUE_VERSION}-${m.nom}-tenue.txt`] : [];
 /** T1230, T1231 : têtes sculptées (tools/humans/tete/), facultatives : sans elles, celle du corps reste. Le héros a la sienne (maillage, couleur, relief) ; les visages des
  *  passants et de la joueuse partagent un maillage et un relief (`gens-tete`), chacun avec sa carte de couleur. */
-export const TETE_HEROS = 'v1', TETES_GENS = 'v2';
-const HEROS = 'h1', GEO_GENS = `${TETES_GENS}-gens-tete.txt`, carteTete = (nom: string, s: 'c' | 'n'): string => `${nom}-tete-${s}.ktx2.txt`, RELIEF_GENS = carteTete(`${TETES_GENS}-gens`, 'n');
+export const TETE_HEROS = 'v1', TETES_GENS = 'v4';
+/** T1357 : la forme (maillage, expressions, brins) a sa propre version : la changer ne fait pas retélécharger les cartes. */
+export const TETE_HEROS_FORME = 'v2', TETES_GENS_FORME = 'v4';
+const HEROS = 'h1', GEO_GENS = `${TETES_GENS_FORME}-gens-tete.txt`, carteTete = (nom: string, s: 'c' | 'n'): string => `${nom}-tete-${s}.ktx2.txt`, RELIEF_GENS = carteTete(`${TETES_GENS}-gens`, 'n');
 /** Déjà lus quand le premier corps est posé (`gensTete`) : ne plus les demander d'avance. */
 const COMMUNS = [GEO_GENS, RELIEF_GENS];
 /** Fichiers des têtes d'un modèle, demandés d'avance avec les siens. */
-export const fichiersTetes = (m: { nom: string; joueurs: number[] }): string[] => [...m.nom === HEROS && m.joueurs.length ? [`${TETE_HEROS}-${m.nom}-tete.txt`, carteTete(`${TETE_HEROS}-${m.nom}`, 'c'), carteTete(`${TETE_HEROS}-${m.nom}`, 'n')] : [], GEO_GENS, RELIEF_GENS, carteTete(`${TETES_GENS}-${m.nom === HEROS ? 'p1' : m.nom}`, 'c')];
+export const fichiersTetes = (m: { nom: string; joueurs: number[] }): string[] => [...m.nom === HEROS && m.joueurs.length ? [`${TETE_HEROS_FORME}-${m.nom}-tete.txt`, carteTete(`${TETE_HEROS}-${m.nom}`, 'c'), carteTete(`${TETE_HEROS}-${m.nom}`, 'n')] : [], GEO_GENS, RELIEF_GENS, carteTete(`${TETES_GENS}-${m.nom === HEROS ? 'p1' : m.nom}`, 'c')];
 /** Un corps attend sa tête, pour ne pas en changer à l'écran, mais pas plus longtemps que ça (ms) : passé ce délai il garde pour la partie celle du paquet. */
 export const TETE_ATTENTE = 8000;
 /** Un fichier dont on peut se passer : lu, puis rangé pour la prochaine visite ; `undefined` s'il manque ou ne se lit pas. */
@@ -143,7 +145,7 @@ let gensTete: Promise<[Tetes3D | undefined, Ktx2 | undefined]> | null = null, gr
 /** Les têtes d'un modèle : celle du héros si ses joueurs la portent, celle de ses passants (et de sa joueuse) dans le groupe commun. */
 async function chercherTetes(man: Manifeste, m: Modele, basse: boolean): Promise<TetesModele> {
   const carte = (nom: string, s: 'c' | 'n') => facultatif(carteTete(nom, s), basse, lireCarte), heros = m.nom === HEROS && m.joueurs.length > 0, nomH = `${TETE_HEROS}-${m.nom}`;
-  const duHeros = heros ? Promise.all([facultatif(`${nomH}-tete.txt`, basse, b => lireTete(deplier(b))), carte(nomH, 'c'), carte(nomH, 'n')]).then(async ([t, c, n]) => couche(t && c && n && await groupe(t, c, n, corpsDuGroupe(man, [m.nom])), c, 0)) : undefined;
+  const duHeros = heros ? Promise.all([facultatif(`${TETE_HEROS_FORME}-${m.nom}-tete.txt`, basse, b => lireTete(deplier(b))), carte(nomH, 'c'), carte(nomH, 'n')]).then(async ([t, c, n]) => couche(t && c && n && await groupe(t, c, n, corpsDuGroupe(man, [m.nom])), c, 0)) : undefined;
   gensTete ??= Promise.all([facultatif(GEO_GENS, basse, b => lireTete(deplier(b))), facultatif(RELIEF_GENS, basse, lireCarte)]);
   const [t, n] = await gensTete, v = t ? t.visages.findIndex(x => x.corps === m.nom) : -1, c = t && n && v >= 0 ? await carte(`${TETES_GENS}-${t.visages[v].nom}`, 'c') : undefined;
   const passant = c ? await couche(await (groupeGens ??= groupe(t!, c, n!, corpsDuGroupe(man, t!.visages.map(x => x.corps!)))), c, v) : undefined;

@@ -6,6 +6,7 @@
 // d'autres textures, donc le même programme. Ce fichier ne connaît pas le jeu : jeu/zones.ts lui donne la scène et, à chaque pas, où est le joueur.
 import { dansBoite } from './camera-mur';
 import * as THREE from 'three';
+import { etatHaut, reglerHaut, type EtatHaut, type Haut } from './hauteur';
 import { chauffer } from './chauffe';
 import { desinscrire, inscrire, ouvert as murOuvert } from '../decor/devant';
 import { fermerZone, GRILLE, ouvrirZone, PORTE_MIN } from '@shared/world';
@@ -33,7 +34,7 @@ import { hdBase } from '../hd';
 import { rives } from './rives';
 import { monterMobilier, reserveNeuve, servir, type Mobilier, type Reserve } from './mobilier';
 import { relever } from './travees';
-import { paver } from './trottoirs';
+import { derrierePlein, MONUMENTS, plageDuTour, parSecteurs, TOUR_MIN, type Monument, type Tour } from './tour';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
@@ -273,6 +274,16 @@ function partVue(a: Active, g: THREE.BufferGeometry, ordre: number, transparent:
   const i = g.index!.array as Uint16Array, r = vusDuPorche(c, g.attributes.position.array, i, !transparent); if (!r) return null;
   g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.setDrawRange(0, i.length); return { tout: i.length, tranches: r.tranches, ordre };
 }
+/** T1285 : les grands maillages d'un lieu à monument, rangés par secteurs autour de lui (tour.ts) ; après le mobilier, qui a reconnu ses pièces dans l'ordre du paquet. */
+function* rangerAutour(a: Active, m: Monument): Generator<void, void, void> {
+  for (const o of a.mailles) {
+    const g = o.geometry, h = o.userData.haut as Haut | undefined;
+    if (o instanceof THREE.InstancedMesh || !g.index || g.index.count < 3 * TOUR_MIN || o.userData.annexe || o.userData.vus || h && !h.fin || (o.material as THREE.Material).transparent || a.coupes.some(c => c.g === g)) continue;
+    const t = parSecteurs(g.attributes.position.array, g.index.array as Uint16Array, m, h?.fin?.[0]), i = new THREE.BufferAttribute(t.idx, 1);
+    // l'ordre du paquet tant qu'aucune image n'a choisi : jamais tout le tampon, qui porte chaque triangle plusieurs fois
+    a.mobilier?.deplacer(g.index, i, t.ou); g.setDrawRange(0, g.index.count); g.setIndex(i); o.userData.secteurs = t.tour; yield;
+  }
+}
 /** T1070 : l'atlas de feuilles deux fois plus fin (tools/map/feuilles_fines.py), mêmes cases que celui des paquets, demandé une fois et partagé ;
  *  absent, le lieu garde le sien. */
 let feuilles: Promise<THREE.Texture> | null = null;
@@ -297,8 +308,6 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   const mats = a.mats = new Map(), tex = a.tex = new Map<string, THREE.Texture>();
   // le masque des matières du sol, gardé d'ici au mobilier : la texture envoyée, ses octets sont lâchés
   let attendu = 0, platane = 0; const masque = p.tex.find(t => t.nom === 'sol-m')?.data;
-  // T1250 : après `masque`, qui garde les octets du paquet
-  paver(p); yield;
   for (const t of p.tex) {
     // B549 : une texture ne s'envoie pas dans l'image où un autre paquet envoie les siennes, sauf à attendre trop longtemps
     while (envoiEnCours && attendu < ATTENTE_MAX) { attendu++; yield; }
@@ -329,13 +338,14 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     const vus = m.modele || m.coupes ? null : partVue(a, g, m.ordre, mat!.transparent);
     if (m.modele) { modeles.set(m.nom, { geo: g, mat: m.mat, ordre: m.ordre, ombre: m.ombre }); yield; continue; }
     // B548 : un nom propre à la zone, jamais celui d'une pièce de la place qu'elle remplace
-    const o = mailleDe(m, `zone-${a.cat.nom}-${m.nom}`, g, mat!); if (vus) o.userData.vus = vus; if (m.portee) o.userData.portee = m.portee; if (m.annexe) { o.userData.annexe = m.annexe; o.userData.eteint = !m.nom.startsWith('porte-'); } a.mailles.push(o);
+    const o = mailleDe(m, `zone-${a.cat.nom}-${m.nom}`, g, mat!); if (vus) o.userData.vus = vus; if (m.portee) o.userData.portee = m.portee; if (m.haut) mettreHaut(o, m.haut); if (m.annexe) { o.userData.annexe = m.annexe; o.userData.eteint = !m.nom.startsWith('porte-'); } a.mailles.push(o);
     yield;
   }
   if (p.inst.length) {
     // le gabarit d'un matériau dérivé est celui de sa base
     a.copies = monterCopies(h.scene, a.cat.nom, p.inst, modeles, parNom, n => p.mats.find(d => d.nom === n)?.base ?? n);
     const mobile = (n: string) => a.copies!.mailles.find(o => o.name === `zone-${a.cat.nom}-${n}`), cabines = mobile('cabines'), manege = mobile('manege'); if (cabines && manege) a.anime = animerButte(cabines, manege);
+    for (const i of p.inst) { const o = i.haut && mobile(i.nom); if (o) { mettreHaut(o, i.haut!); o.castShadow = false; } }
     a.copies.maj(joueurX, joueurY); a.mailles.push(...a.copies.mailles); a.geometries.push(...a.copies.geometries);
     yield;
   }
@@ -344,6 +354,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   const metal = materiau(h.scene, 'vcMetal'), im = h.scene.getObjectByName('t321-affiches') as THREE.Mesh | undefined, de = (mat: RegExp) => a.mailles.filter(o => mat.test((o.material as THREE.Material).name) && !o.userData.vus && !o.userData.annexe).map(o => o.geometry);
   if (metal && im) a.mobilier = yield* monterMobilier(p, de(/^vcFlat$/).map(g => ({ g, fixe: a.coupes.find(c => c.g === g)?.d.tete.length ?? g.index!.count })), de(/^z-(.+-)?sol$/), a.copies, platane, masque);
   if (a.mobilier && !reserve) h.scene.add(...(reserve = reserveNeuve(metal!, hdBase(im!.material as THREE.Material))).mailles);
+  const monument = MONUMENTS.get(a.cat.nom); if (monument) yield* rangerAutour(a, monument);
   yield;
   if (plus) { const q = yield* plus.mailles(); for (const o of q.mailles) { o.userData.mobile = q.mobiles.includes(o); a.mailles.push(o); a.geometries.push(o.geometry); } yield; }
   // T280 puis T270 : gens assis et voitures garées (leurs solides rejoignent ceux du paquet avant l'ouverture) puis passants, par tranches
@@ -510,9 +521,13 @@ const METIERS: Metier[] = [...new Set(ZONES.flatMap(z => (z.pres ?? []).flatMap(
 const DEVANTURES: Devanture[] = zones.flatMap(a => (a.cat.pres ?? []).map((cat): Devanture => ({ a, cat, metier: METIERS.find(m => m.nom === cat.metier) ?? null, octets: 0, d: Infinity, etat: 'repos', montree: false, ordre: '', voulue: false, coupe: null, raison: '', duree: 0, arrivee: false, echecs: 0, attente: 0, absente: false, recue: null, chantier: null, mailles: [], textures: [], materiaux: [] })));
 const menage = menageNeuf();
 /** `presPeine` : la finesse est au minimum ; `presDt` : secondes de jeu depuis la dernière image. */
-let presOn = true, presPermis = false, presPeine = false, aPied = false, presDt = 0;
+let presOn = true, presGel = false, presPermis = false, presPeine = false, aPied = false, presDt = 0;
 /** Coupe ou remet les devantures en haute définition (photos avant et après, à la même pose) : elles restent en mémoire. Rend si elles sont permises. */
 export function presZones(on?: boolean): boolean { if (on !== undefined) presOn = on; return presOn; }
+/** T1303 : un monde change la lumière sans fermer les lieux (le Grand Prix) : celle d'une salle, cuite à son arrivée, serait fausse. À l'appel, tout
+ *  est rendu, où que ce soit (montré, chargé, en route ou en chantier), et rien n'est redemandé avant `false`. À appeler avant le changement de
+ *  lumière, et après son retour. */
+export function gelerPres(on: boolean): void { presGel = on; if (on) for (const p of DEVANTURES) if (p.etat !== 'repos' && p.etat !== 'echec') rendrePres(p); }
 /** L'échange, en un appel donc en une image : ses maillages d'un côté, les triangles de la devanture simple de l'autre. */
 function montrerPres(p: Devanture, on: boolean): void {
   p.montree = on; for (const o of p.mailles) { o.userData.eteint = o.userData.tue = !on; o.visible = on; }
@@ -624,7 +639,7 @@ function imagePres(envoi: boolean, tranche: number, libre: boolean): void {
   }
   if (presPermis || presPeine) menager(menage, dt, presPeine, tenu);
   // T744 : à pied, on court à 6 m/s et plus devant les vitrines : la limite de vitesse n'est que pour ce qui roule ou emporte
-  reglerPres(DEVANTURES, aPied ? 0 : hypot(E.vx, E.vy), presPermis, !presOn, METIERS, menage.cede);
+  reglerPres(DEVANTURES, aPied ? 0 : hypot(E.vx, E.vy), presPermis && !presGel, !presOn, METIERS, menage.cede);
   for (const m of METIERS) if (m.ordre) rendreMetier(m);
   for (const p of DEVANTURES) {
     if (p.montree !== p.voulue) montrerPres(p, p.voulue);
@@ -1039,6 +1054,25 @@ function copiesCachees(o: THREE.InstancedMesh): boolean {
   for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, MONDE); if (!cacheParPorche(b, MONDE)) return false; }
   return true;
 }
+/** T1283 : hauteur de caméra (m) au-dessus de laquelle ce qui est sous l'image ou au-dessus d'elle est aussi écarté : au sol, rien n'y gagne. */
+const PLONGE = 12;
+const mettreHaut = (o: THREE.Mesh, haut: Haut) => { o.userData.haut = haut; o.userData.etatHaut = etatHaut(); };
+/** T1283 : ce qu'une pièce montre selon la hauteur de la caméra (hauteur.ts) ; faux : elle ne se dessine pas. */
+function enHauteur(o: THREE.Mesh, p: THREE.Vector3): boolean {
+  const h = o.userData.haut as Haut, e = o.userData.etatHaut as EtatHaut, peu = e.peu, vu = reglerHaut(h, e, o.matrix.elements, p.x, -p.z, p.y);
+  if (h.leve || h.suit) o.matrixWorldNeedsUpdate = true;
+  if (e.peu !== peu && !o.userData.vus && !o.userData.secteurs) o.geometry.setDrawRange(0, e.peu ? (h.fin ?? h.suite!)[0] : Infinity);
+  return vu;
+}
+/** T1285 : la boîte d'une pièce à l'image, `leve` compris (la mise à l'échelle part du sol, y = 0). Une seule boîte de travail. */
+const LEVEE = new THREE.Box3();
+function boiteLevee(b: THREE.Box3, s: number): THREE.Box3 { if (s === 1) return b; LEVEE.copy(b); LEVEE.min.y *= s; LEVEE.max.y *= s; return LEVEE; }
+let monumentVu: Monument | undefined;
+/** Hors de l'image, ou derrière le monument où l'on grimpe. */
+const pasALImage = (b: THREE.Box3): boolean => {
+  const cam = hote!.camera, haut = cam.position.y > PLONGE;
+  return derriere(cam, b) || horsChamp(cam, b) || haut && (horsChamp(cam, b, true) || !!monumentVu && derrierePlein(monumentVu, cam.position, b));
+};
 /** T271, T706 : ce qu'aucun bord de l'image ne montre (dans le dos de la caméra, ou à côté du champ) n'est pas dessiné. Juste avant le tracé,
  *  caméra posée : une image de retard laisserait un trou au bord en tournant vite. */
 export function cadrerZones(): void {
@@ -1047,13 +1081,17 @@ export function cadrerZones(): void {
   let cache: Active | null = null; for (const a of zones) if (masquee(a.cat, cam.position.x, -cam.position.z)) cache = a;
   situerPorche(cam.position.x, -cam.position.z, cam.position.y);
   for (const a of zones) if (a.montree && (a.cycle.etat === 'ouverte' || a.cycle.etat === 'dedans')) for (let porche = AU_PORCHE.de?.porche?.lieux.includes(a.cat.nom), j = 0; j < a.mailles.length; j++) {
+    if (!j) monumentVu = MONUMENTS.get(a.cat.nom);
     const o = a.mailles[j], vus = o.userData.vus as Vus | undefined, part = porche && AU_PORCHE.region ? vus : undefined;
     // la part vue, après la façade qui en couvre presque tout : sous un demi-rang, l'ordre de l'opaque ne change que le nombre de pixels peints deux fois
     if (vus) { PLAGE[0] = 0; PLAGE[1] = vus.tout; if (part) plageVue(AU_PORCHE.de!.porche!, AU_PORCHE.s, AU_PORCHE.t, AU_PORCHE.z, part.tranches, PLAGE); o.geometry.setDrawRange(PLAGE[0], PLAGE[1]); o.renderOrder = vus.ordre + (part && !(o.material as THREE.Material).transparent ? 0.5 : 0); }
     if (o.userData.tue || o.userData.mobile) continue;
+    if (o.userData.haut && !enHauteur(o, cam.position)) { o.visible = false; continue; }
     // T709 : derrière les immeubles d'un coin, tout un lieu, ou la vue lointaine qui le remplace
     if (cache && (cache === a || cache.cat.remplace.includes(o.name))) { o.visible = false; continue; }
-    const copies = o instanceof THREE.InstancedMesh, b = copies ? o.boundingBox : o.geometry.boundingBox; o.visible = o.userData.loin !== true && !(part ? !PLAGE[1] : porche && b && (copies ? copiesCachees(o) : cacheParPorche(b))) && !derriere(cam, b) && (o.castShadow || !horsChamp(cam, b));
+    const copies = o instanceof THREE.InstancedMesh, b = copies ? o.boundingBox : o.geometry.boundingBox; o.visible = o.userData.loin !== true && !(part ? !PLAGE[1] : porche && b && (copies ? copiesCachees(o) : cacheParPorche(b))) && (!!(o.userData.haut as Haut | undefined)?.suit || !b || b.isEmpty() || (o.castShadow ? !derriere(cam, b) : !pasALImage(boiteLevee(b, o.matrix.elements[5]))));
+    const tour = o.visible && o.userData.secteurs as Tour | undefined;
+    if (tour) { plageDuTour((o.userData.etatHaut as EtatHaut | undefined)?.peu ? tour.peu! : tour.tout, pasALImage, PLAGE); o.geometry.setDrawRange(PLAGE[0], PLAGE[1]); o.visible = PLAGE[1] > 0; }
   }
 }
 /** À chaque image, avant le rendu : une tranche de chantier. `envoi` (T196) : un paquet photo ou personnes vient d'envoyer des

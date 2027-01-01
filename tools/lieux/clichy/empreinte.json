@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 14,
+  "version": 16,
   "constructeur": "clichy",
   "releve": {
    "bbox": [
@@ -44,6 +44,8 @@
     1024
    ],
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
    "aire": [
     [
      -5.6,
@@ -1101,5 +1103,5 @@
    }
   }
  },
- "sha256": "461526d5a1531976e548fc764246eba3c0705534be4a654b11d718d80bfd932c"
+ "sha256": "506e15c41cd0d18bc80562fd2f32f00f6183b82d5213166f2ca316019f92068a"
 }

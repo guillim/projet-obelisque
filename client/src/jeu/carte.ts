@@ -8,8 +8,8 @@ import { net } from '../net';
 import { cars, el, walker } from './monde';
 import { driving, mode } from './voiture';
 import { remotes } from './reseau';
-import { REPERES } from './carte-data';
-import { aCadrer, cadrer, champLibre, coins, corps, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Lieu, type Nom, type Pose, type Pt, type Vue } from './carte-plan';
+import { aLaDecouverte, aTrouve } from './activites';
+import { aCadrer, cadrer, champLibre, coins, corps, decoder, ecarter, entre, FLECHE, INCONNU, lieux, nomsCarte, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Lieu, type Nom, type Pose, type Pt, type Vue } from './carte-plan';
 import { t } from './langue';
 
 const boite = el('carte'), toile = boite.querySelector('canvas')!, pions = el('pions'), bouton = el('plan'), ville = el('carteVille');
@@ -35,7 +35,7 @@ function preparer(): Fond {
   return {
     contour: trace(contour), eau: trace(decoder('eau')), verts: trace(decoder('verts')), avenues: trace(decoder('avenues'), false),
     ilots: trace(decoder('loin'), true, trace(decoder('ilots'))), place: trace([jeu(OSM_ISLAND), ...OSM_BLOCKS.map(jeu)]),
-    signes: Object.fromEntries(Object.entries(SIGNES).map(([s, d]) => [s, new Path2D(d)])),
+    signes: Object.fromEntries(Object.entries({ ...SIGNES, '?': INCONNU }).map(([s, d]) => [s, new Path2D(d)])),
     bord: contour.flat(), police: getComputedStyle(document.body).fontFamily,
   };
 }
@@ -50,14 +50,18 @@ function mesurer(): void {
 
 // Le passage secret, un autre monde et un manège n'ont pas de carte (leur bouton est caché par index.html et actions/foire.ts)
 const interdite = () => ['passage', 'ailleurs', 'manege', 'saut'].some(c => document.body.classList.contains(c));
+/** Les noms et repères à écrire, et leur largeur. */
+function composer(): void {
+  noms = nomsCarte(L, aTrouve); largeurs.clear(); cotes.clear();
+  for (const n of noms) { g.font = plume(n); largeurs.set(n, g.measureText(n.t).width); }
+}
+// une activité trouvée carte ouverte : elle prend son signe et son nom sur-le-champ
+aLaDecouverte.push(() => { if (ouverte) { composer(); sale = true; } });
 export function ouvrirCarte(): void {
   if (ouverte || interdite()) return;
   ouverte = true; fond ??= preparer(); g ??= toile.getContext('2d', { alpha: false })!;
   L = lieux(ZONES, z => !net.online || net.niveauZones >= z.proto); const moi = moiMeme(); points = aCadrer(L, versNord(moi.x, moi.y));
-  const des = (f: (n: Nom, i: number) => boolean) => L.flatMap(l => l.noms.filter(f).map(n => ({ ...n, gris: !l.ouvert })));
-  noms = [...des((n, i) => !n.signe && i === 0), ...des((n, i) => !n.signe && i > 0), ...des(n => !!n.signe), ...REPERES.map(([t, e, n]): Nom => ({ t, p: [e, n], demi: 0, gris: true }))];
-  largeurs.clear(); cotes.clear(); doigts.clear(); vol = null;
-  for (const n of noms) { g.font = plume(n); largeurs.set(n, g.measureText(n.t).width); }
+  doigts.clear(); vol = null; composer();
   boite.classList.add('on'); bouton.classList.add('on'); mesurer(); vue = pres; serre = false; dire();
   // rouverte dans la même image, l'ancienne boucle attend encore
   cancelAnimationFrame(boucle); boucle = requestAnimationFrame(image);
@@ -146,8 +150,8 @@ function dessiner(): void {
   for (const p of poses) {
     if (p.r) {
       const [x, y] = p.r;
-      g.beginPath(); g.arc(x, y, ROND, 0, 7); g.fillStyle = TEINTES[p.nom.signe!] ?? ENCRE; g.fill(); g.lineWidth = 1.5; g.strokeStyle = PAPIER; g.stroke();
-      g.save(); g.translate(x - 7, y - 7); g.scale(14 / 24, 14 / 24); g.lineWidth = 2.2; g.stroke(f.signes[p.nom.signe!]); g.restore();
+      g.beginPath(); g.arc(x, y, ROND, 0, 7); g.fillStyle = (p.nom.t && TEINTES[p.nom.signe!]) || ENCRE; g.fill(); g.lineWidth = 1.5; g.strokeStyle = PAPIER; g.stroke();
+      g.save(); g.translate(x - 7, y - 7); g.scale(14 / 24, 14 / 24); g.lineWidth = 2.2; g.stroke(f.signes[p.nom.t ? p.nom.signe! : '?']); g.restore();
     }
     if (p.c < 0) continue;
     g.font = plume(p.nom); g.lineWidth = p.nom.gris ? 2.5 : 4; g.strokeStyle = p.nom.gris ? 'rgba(222,218,215,.85)' : PAPIER; g.strokeText(p.nom.t, p.x, p.y);

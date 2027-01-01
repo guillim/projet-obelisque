@@ -66,6 +66,11 @@ def mats():
 
 
 # ------------------------------------------------------------------ volumes
+def couchee(nx, ny):
+    """T1283 : normale du dessus d'une saillie, couchée vers le dehors ; tournée vers le ciel, la pierre à l'ombre virait au bleu vif."""
+    return (0.94 * nx, 0.94 * ny, 0.34)
+
+
 class Arc(Sculpte):
     uv = staticmethod(uv)
 
@@ -103,9 +108,10 @@ class Arc(Sculpte):
             A, B = ([(x0 - e, y0 - e), (x1 + e, y0 - e), (x1 + e, y1 + e), (x0 - e, y1 + e)] for e in (e0, e1)); m = math.hypot(z1 - z0, e1 - e0); w, t = R.METRES[nom]; nv = max(1, round(m / t))
             for i in cotes:
                 a0, a1, b0, b1 = A[i], A[(i + 1) % 4], B[i], B[(i + 1) % 4]; nx, ny = ((0, -1), (1, 0), (0, 1), (-1, 0))[i]; k = max(1, round(math.dist(a0, a1) / w)); n = (nx * (z1 - z0) / m, ny * (z1 - z0) / m, -(e1 - e0) / m)
+                lisse = [couchee(nx, ny)] * 4 if n[2] > 0.9 else None
                 L = lambda f, g: tuple(a0[c] + (a1[c] - a0[c]) * f + (b0[c] + (b1[c] - b0[c]) * f - a0[c] - (a1[c] - a0[c]) * f) * g for c in (0, 1)) + (z0 + (z1 - z0) * g,)
                 for q in range(k):
-                    for j in range(nv): self.face([L(q / k, j / nv), L((q + 1) / k, j / nv), L((q + 1) / k, (j + 1) / nv), L(q / k, (j + 1) / nv)], n, nom, [(0, 0), (1, 0), (1, 1), (0, 1)], ombre=ombre)
+                    for j in range(nv): self.face([L(q / k, j / nv), L((q + 1) / k, j / nv), L((q + 1) / k, (j + 1) / nv), L(q / k, (j + 1) / nv)], n, nom, [(0, 0), (1, 0), (1, 1), (0, 1)], lisse, ombre)
 
     def voute(self, P, N, r, pans, par, a0, a1, rangs):
         """Berceau à caissons : `par` pans par caisson autour, `rangs` caissons dans la longueur."""
@@ -141,6 +147,18 @@ def solides():
     """(x, y, demi-largeur, demi-profondeur, hauteur) : les piles, et les piédestaux des groupes."""
     w, d = (L2 - G2) / 2, (P2 - K2) / 2
     return [(sx * PILE_X, sy * PILE_Y, w, d, 32.0) for sx in (-1, 1) for sy in (-1, 1)] + [(sx * PILE_X, sy * (P2 + PIED_P / 2), PIED_L + 0.25, PIED_P / 2 + 0.25, PIED_H) for sx in (-1, 1) for sy in (-1, 1)]
+
+
+def replats(S):
+    """T1283 : le dessus des saillies où se tient le grimpeur et le dessous de l'architrave, restés ouverts tant qu'on ne montait pas. En fin
+    d'indices (`S.tete` : ce qui précède, par maillage) : du sol rien de tout cela ne se voit, le moteur ne le dessine pas (`haut.suite`)."""
+    S.tete = {id(m): len(m.idx) for m in (S.soleil, S.dos)}
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * G2, sx * L2)); S.anneau(x0, -P2, x1, P2, [(0.42, 22.25, 0.0, 22.25, 'corniche')])
+        for sy in (-1, 1):
+            x0, x1 = sx * PILE_X - PIED_L - 0.25, sx * PILE_X + PIED_L + 0.25; z0, z1 = sorted((sy * P2, sy * (P2 + PIED_P + 0.25)))
+            S.face([(x0, z0, PIED_H), (x1, z0, PIED_H), (x1, z1, PIED_H), (x0, z1, PIED_H)], (0, 0, 1), 'socle', [(0, 0), (1, 0), (1, 1), (0, 1)], [couchee(0, sy)] * 4)
+    S.anneau(-L2, -P2, L2, P2, [(0.0, Z_ARCHI, 0.14, Z_ARCHI, 'corniche'), (0.2, 34.9, 0.02, 34.9, 'corniche'), (1.25, Z_CORNICHE - 0.25, -0.35, Z_CORNICHE, 'socle'), (0.25, Z_ATTIQUE + 1.0, -0.45, Z_ATTIQUE + 1.0, 'corniche')])
 
 
 def construire(S):
@@ -190,7 +208,8 @@ def construire(S):
     S.anneau(-L2, -P2, L2, P2, [(0.14, Z_ARCHI, 0.2, 34.9, 'architrave'), (0.02, 34.9, 0.02, 37.1, 'frise'), (0.02, 37.1, 0.3, 37.9, 'moulure'), (0.3, 37.9, 0.5, 38.75, 'corniche'), (0.5, 38.75, 1.4, 38.9, 'modillons'),
                                 (1.4, 38.9, 1.5, 39.9, 'corniche'), (1.5, 39.9, 1.25, Z_CORNICHE - 0.25, 'moulure'),
                                 (-0.35, Z_CORNICHE, -0.35, Z_ATTIQUE, 'bouclier'), (-0.35, Z_ATTIQUE, 0.15, Z_ATTIQUE + 0.3, 'moulure'), (0.15, Z_ATTIQUE + 0.3, 0.25, Z_ATTIQUE + 1.0, 'corniche'), (-0.45, Z_ATTIQUE + 1.0, -0.45, 49.54, 'moulure')])
-    S.face([(-L2, -P2, 49.54), (L2, -P2, 49.54), (L2, P2, 49.54), (-L2, P2, 49.54)], (0, 0, 1), 'creux', [(0, 0), (1, 0), (1, 1), (0, 1)])
+    S.face([(sx * (L2 - 0.45), sy * (P2 - 0.45), 49.54) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], (0, 0, 1), 'creux', [(0, 0), (1, 0), (1, 1), (0, 1)])
     # --- les quatre groupes
     for i, nom in enumerate(R.GROUPES): S.groupe(nom, D[:, i * 256:(i + 1) * 256], *GROUPES[nom])
+    replats(S)
     return S

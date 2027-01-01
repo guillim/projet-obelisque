@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 29,
+  "version": 31,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -46,6 +46,8 @@
     624
    ],
    "clarte": 1.24,
+   "salete": true,
+   "pied_nu": true,
    "aire": [
     [
      -10.1,
@@ -1409,7 +1411,7 @@
   "annexes": [
    {
     "voisin": "pepiniere",
-    "version": 9,
+    "version": 11,
     "coupe": {
      "long": 0,
      "depuis": 0
@@ -1751,9 +1753,9 @@
    "cede": "magasins"
   }
  },
- "sha256": "5b611d839c41a14103b121510af34bfd763c4ecc8adb81945fcfaba8dce75003",
+ "sha256": "f77ac93dfd602f9d03decb6670b89f88ccc0a7a5dfc74751aff0ea39465b2a63",
  "annexes": {
-  "havre-pepiniere-v9.txt": "7bc3972fada2ffa23bb753abf6dfc9d01611e2f5bf979e01cd2b24891ebcdec5"
+  "havre-pepiniere-v11.txt": "f029ee3ffc87ab61e870797cfa06c98c810e96926bef74a0ed1601740299b6ac"
  },
  "pres": {
   "havre-pres-helmia-v1.txt": "d8efd74a0387461ea8b60a9b824dcb440595b9ce878c5631ad5f415ddb07d9b5",

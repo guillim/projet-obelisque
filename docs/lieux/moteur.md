@@ -22,7 +22,6 @@ Reference, not to be read in full: find the passage with `grep -n` and read that
 - Overhead-only solids (T286, B605)
 - Life in the zones (T270, 25 Dec)
 - Mobilier commun (T1070, T1111, 30 Dec)
-- Paved pavements (T1250, 31 Dec)
 - How to add a zone
 - Build speed (T720, 28 Dec)
 - Limits
@@ -443,6 +442,22 @@ Measured in vitest on the real packs: 0 pose out of the frame or inside a wall; 
 - **Cost**: computed in the hidden build, in slices (Node on a desktop: at most 25 ms a step, 70 to 300 ms in all). One look in the software renderer, 844 × 390, parent against T270, same five poses: at the gate 78 → 81 draw calls and 183k → 187k triangles; on the pavement 66 → 75 and 175k → 190k; mid-street 39 → 59 and 105k → 140k; looking back 127 → 131 and 252k → 277k (**above T193's 260k target, under the 350k budget**). Page +8.6 KB. Frame time not measured; nothing seen on a phone.
 - **Limits**: T281 draw calls (software renderer, 844 × 390, looking south): at most 132 at (12.2, 299), (0, 492), (-43.7, 525), 38 in the garden at (380, 0); details in `PROGRESS.md`. Frame time not measured. Past 190 m the street has no parked cars; the garden stays sparse along its main alley (150 people over some 500 × 250 m).
 
+## What a place shows by camera height (T1283, 31 Dec)
+A mesh or an instance lot of a pack may carry `haut` (`client/src/zones/hauteur.ts`, pure; applied in `cadrerZones`, each frame, only to pieces that carry it). Written by the builder in the mesh's `haut` key, copied by `tools/map/zones.py`. Nothing for the game to call: the camera's height decides. Keys, combinable:
+- `dessus` (m): drawn above that height, 1 m margin on the way back. For what fronts hide from the street (roofs, a terrace).
+- `leve` [z0, z1]: vertical scale from nothing at z0 to full at z1, eased: a city rises instead of popping. Reversed, the piece folds down as one climbs.
+- `hors` [x0, y0, x1, y1, z0, z1]: box from which the piece is never seen (the walls of the monument one stands on), 15 cm margin.
+- `fin` [indices kept, height]: above it, the end of the index (small far pieces) is not drawn. `pignons.degager` moves the mark when it cuts a wall.
+- `suite` [indices kept, height]: below it, the end of the index is not drawn (tops of ledges, unseen from the street). Not with `fin` on one mesh, nor with `coupes`.
+- `suit` [k, x, y, z]: a landmark drawn at `k` of its distance from the eye (x, y, z), shifted with the camera so that it keeps its true direction.
+
+Above 12 m, `horsChamp` also culls what lies above or below the image. The box tested is the drawn one (T1285): height scaled by `leve`, and, for a lot of copies whose model spreads over 8 m, the box of all its copies (`vraieBoite`, `inst.ts`; before, the feet ± 8 m only: too small for the raised city).
+
+**Around a monument (T1285, `client/src/zones/tour.ts`, pure).** The large meshes that ring the Arc (900 indices or more) are always partly in view, so framing removed little. At mount, `rangerAutour` sorts their triangles by 24 azimuth sectors and writes the index twice in a row: the sectors in view are always one contiguous range, so no extra call. Above 12 m, sectors behind the monument's solid boxes (`MONUMENTS`, 0.6 m inside the stone) are left out too: a climber faces the wall that hides half the city. The pack's own order stays at the head of the same index buffer and is what is drawn unless the sorted copy removes at least a tenth of the mesh (`GAGNE`, a chosen share, not measured): switching only moves the draw range, nothing is sent to the graphics chip. The pack is untouched; the cost is 0.75 MB of indices over 10 meshes (277,002 bytes → 1,025,934). To give another place the same, add its solid boxes to `MONUMENTS`.
+- Place alone, worst of 8 routes, 3 camera turns, both formats, real climb cameras, triangles / calls, before → after: 0 m 65,407/24 → 47,103/24; 12 m 80,448/45 → 59,452/36; 24 m 80,448/45 → 51,808/33; 42 m 78,750/42 → 48,202/32; 48 m 62,480/43 → 44,090/38; jump, worst 78,953/41 → 54,863/41. Climber, hub and sky are not counted.
+- Frame time, software rendering, 16 pairs per run, before the Arc's sectors (91eea39ae) → after. With the sorted copy drawn all the time, the Champs-Élysées view, where the whole ring shows, lost 1.7 to 11.1 % (six runs, median +5.9 %) at equal triangles; swapping the order alone in one page gave +5.0 % twice. Why the order costs is not known (vertex reuse or pixels painted twice). With the pack's order: +0.2, +1.6, +0.6, +0.8 % (old against old: -2.0 %); foot of the Arc -0.4 %, on the wall -2.4 %.
+- Tests without a browser, on the real pack in the real engine (`client/test/arc-place.ts`): `t1285-tour`, `arc-vue` (the whole climb and jump), `t1283-sommet` (3, 13, 25, 41, 51 m against each wall).
+
 ## Mobilier commun (T1070, T1111, 30 Dec)
 
 Owner: better street furniture, reused everywhere, "pas beaucoup plus lourde à charger"; T1111: in every place, what was drawn differently may stay as it is. `client/src/zones/mobilier.ts`, models in `mobilier-modeles.ts`. No pack rebuilt, no list of places in the game: `monterMobilier` runs on each pack and returns null where nothing has the common drawing.
@@ -459,16 +474,6 @@ Owner: better street furniture, reused everywhere, "pas beaucoup plus lourde à 
 - **Metro pit.** `percer` cuts the place's ground sheets (`z-sol`) under the baked black rectangle, which hides the hole while the simple piece is drawn. A copy standing in the opening is never drawn (two posts in `pontneuf`); its solid stays.
 - **Plane trees.** The near model `platane` is replaced at mount (`platanePres`: its rings are read from the pack's own model, 104 vertices, else nothing changes; 10 and 6 sides, limbs start inside the trunk, plaques melt into the mean wood tone at the fork). Leaves: `client/public/tex/feuilles-1.txt` (`tools/map/feuilles_fines.py`), same slots as the pack's atlas at 1024 × 512, fetched once, shared; missing, the pack's stays.
 - **Limits.** Barriers of another drawing are still simple (B1600); a detailed bay costs 111 to 194 triangles, a lamp 450. A light with a white base loses it near the player. Eight posts drawn in a tail that an annexe removes stay simple (`pepiniere` 1, `mathurins` 3, `vignon` 4). Seen on captures only.
-
-## Paved pavements (T1250, 31 Dec)
-
-Owner: the square's ground (`decor/calepinage.ts`) on the streets' pavements; one trial stretch first, `haussmann`, 140 m, both sides. `client/src/zones/trottoirs.ts`, `paver`, one step of the mount.
-
-- **Painted at mount, not in the pack.** Copies of the three ground sheets (`sol`, `sol-c`, `sol-m`) are painted before they are sent; kerbs are read in the pack's own `bordures` meshes (`aK`), metres to texels on the largest flat face. So no pack is rebuilt or versioned, neither are the neighbours that copy it, and **one more street is one line of `PAVEES`** (two corners; the box follows the ground sheet's axes, first the corner of the smaller u and v). No texture, call, program or shader line.
-- **Rule: the pack's mask stays untouched** (`masque` in `chantier` is read before `paver`): tree grates look for "dalles" over 190 in it, and the setts would take theirs away.
-- **What is painted.** Setts from the kerb to 1.35 m, 16 % darker than the slabs, half their tint removed, then a paler joint. Straight rows are the shader's computed ones (mask green + alpha), 60 % strength; where the kerb leaves the sheet's axes (corners) the fan setts (red) at 60 %, or the rows would run askew. Gutter: grime 0.3 m, pale dust to 0.8 m, by stretches. Slabs: patches of a few metres, a grey per small group, joints filled here and there (mask blue).
-- **Sharpness.** A sheet texel is 0.43 × 0.46 m here, a mask texel twice that: single setts are sharp (the shader computes them), but the inner edge of the band fades over about 0.8 m. A narrower band than 1 m would not reach its strength. Setts are 13 × 14 cm in `haussmann`, whose sheet is 1.29 times the square's (`uEchSol` unset).
-- **Limits.** A place's distant copy in its neighbours (`loin-*-sol`) has no setts. A narrow refuge (no pavement 1.6 m behind its kerb) is skipped. Kerb faces under 3 texels (1.3 m) are skipped too: a refuge's end cap would lay setts on the roadway beside it. No lowered kerb is drawn at garage doors: the band runs through. Our drawing, not a survey. Check: `t1250-trottoirs.test.ts`; views `trottoir-nord`, `trottoir-sud` of `ab-zones.mjs`.
 
 ## How to add a zone
 
@@ -490,6 +495,7 @@ Offline tools only: "No Rust/WASM" (`CLAUDE.md` §4) is a rule for the game. All
 
 ## Limits
 
+- **Setts and wear painted on street pavements (T1250, 140 m of `haussmann`): tried, removed (T1361).** The owner saw no gain at the game camera; do not redo unless he asks.
 - **Start of a game (T196): the exit opens without waiting for the big packs, measured in the emulator only.** In the emulator the zone does not delay the packs (nine alternated pairs, table above; `node test/zones.mjs --parts=defaut --debit=10 --n=<pairs>`). Not settled: the same on a phone; the finished street of T191 (0.99 MB, five textures), never timed on the default page, and whose texture steps do not take turns with the packs (B549); the cue of a held-back zone, tested in vitest only.
 - **The square's picture of the street changed with T190 (T195, captures against `2b69cfaa`), not restored.** From the square near the axis (for example (±17, 0) or (-28, -120) looking through the gate along the opposite wall) the old far corridor showed one unbroken wall up to y = 475; the walls on the survey stop at the rue Saint-Honoré crossing (347.5 to 365.5) and again at 455.5 ahead of the temple front (494), and sky and the pale far city show through both gaps, a few pixels wide on a phone. From (±37, 0) facing the gate nothing differs (the sight line meets the street wall before the crossing). To close them: far walls across the side streets at the crossing and from 455.5 to 494, in the existing far meshes (`decor/palais.ts`, `lointain.ts`), with the zone pack's closures kept in front.
 - **Never seen on a real iPhone**: loading on approach, the hand-over, the cue at the gate, the frame rate in the street and looking back. On a phone at minimum sharpness the exit never opens (by design).

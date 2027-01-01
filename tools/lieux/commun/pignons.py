@@ -87,8 +87,9 @@ def degager(nom, mailles, mats):
         if not f: continue
         if e.get('modele') or 'color' not in m.a or 'uv' in m.a or not m.idx: continue
         T, n = (np.concatenate([q[i] for q in f]) for i in (1, 2))
-        G, N, aire, debout = _debout(np.array(m.a['position'], float).reshape(-1, 3), m.idx); garde = []
+        G, N, aire, debout = _debout(np.array(m.a['position'], float).reshape(-1, 3), m.idx); garde = []; fin = (e.get('haut') or {}).get('fin'); tete = fin[0] // 3 if fin else -1      # T1283 : un mur taillé change le nombre d'indices gardés de haut
         for i, t in enumerate(np.array(m.idx).reshape(-1, 3)):
+            if i == tete: fin[0] = len(garde)
             R = _rectangles(T, n, (N[i], float(G[i, 0, :2] @ N[i]))) if debout[i] and aire[i] > AIRE and G[i, :, 2].max() > BAS else []
             if not R: garde += t.tolist(); continue
             nx, ny = N[i]; P = [np.array([G[i, j, 1] * nx - G[i, j, 0] * ny, G[i, j, 2], *(x for k, w in m.attrs.items() for x in m.a[k][t[j] * w:t[j] * w + w])]) for j in range(3)]; S = _oter(P, R)

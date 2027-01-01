@@ -59,7 +59,7 @@ class Croisee(B.Brouillon):
         # vérandas, kiosques et édicules du relevé ne sont pas des immeubles ; `bordures` ferme celles que la Ville laisse ouvertes
         d = {**d, 'batiments': [b for b in d['batiments'] if len(b.get('s', ())) > 2 and abs(aire_s(b['s'])) > 60 and not any(dedans([tuple(p) for p in b['s']], *j(*q)) for q in st.get('retirer', []))]}
         d['ville'] = {**d['ville'], 'bordures': d['ville']['bordures'] + [{'l': [list(j(*l[k:k + 2])) for k in range(0, len(l), 2)]} for l in st.get('bordures', [])]}
-        super().__init__(nom, fiche, d); self.FA = FG.Monuments(self.O, self.F, 0.4); self.FA.souches_une = st.get('souches_une', 0); self.modeles, self.perces, self.bulle = [], set(), None   # T453 : modèles vus de près ; murs percés de vitres, sans mur de fond
+        super().__init__(nom, fiche, d); self.FA = FG.Monuments(self.O, self.F, 0.4); self.FA.souches_une = st.get('souches_une', 0); self.FA.salete = bool(st.get('salete')); self.FA.pied_nu = self.FA.salete and bool(st.get('pied_nu')); self.modeles, self.perces, self.bulle = [], set(), None   # T453 : modèles vus de près ; murs percés de vitres, sans mur de fond
         for q in st.get('bordures_aussi', []): self.p.chaussee |= self.p.chaussee_aux_bordures(*q)     # une voie que ses bordures séparent des autres
         self.p.chaussee &= ~self.p.masque(st.get('trottoirs_aussi', []))                                     # un parvis que la Ville ne borde pas de tous côtés
         q = st.get('profil', {})

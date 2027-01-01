@@ -2,6 +2,16 @@
 
 Relevé, cotes, photos et commerces : `docs/details-garnier.md`. Enfant d'`opera`, porte en haut de la rue Scribe.
 
+## T1291, la saleté des façades (31 déc., v12)
+
+Même saleté et même dosage que `haussmann` et `opera` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sombre sans trait net, vus à la caméra du jeu et de près, rue Halévy au soleil et rue Scribe à l'ombre.
+- **Paquet** : 1 733 604 → 1 771 144 octets ; 35 maillages et 21,58 Mio de textures, comme v11 ; 52 042 → 52 038 triangles, l'écart vient de la vue de `capucines`, dont le paquet avait changé depuis v11 (reconstruit sans la saleté, v11 donne le même écart).
+- **Sali** : l'atlas `facade` (murs, vue d'`opera` dans `repli-*`), les saillies, le premier rang des murs au sol (250 triangles sur 266). **Intacts à l'octet** : les atlas `garnier` (le palais) et `opera` (le siège de la banque).
+- **Vue de `capucines`** : salie à son tour depuis T1296 ; `garnier` v13 (1 771 144 → 1 772 184 octets) ne change que par `loin-capucines-*`, et la rupture de teinte à cette porte a disparu.
+- **Porte d'`opera`** : mur contre mur, au même point, la luminosité de la vue de `garnier` dans `opera` passe de 0,72 à 0,93 fois celle du vrai mur, celle d'`opera` dans `garnier` de 1,61 à 1,20 fois. Le reste n'est pas la saleté : les deux paquets donnent aux mêmes immeubles un autre dessin de façade (même étage, autre colonne de l'atlas), déjà avant.
+- **Essai** : `t1270-salete.test.mjs`, la porte de `garnier`, sans Pillow ; rouge sur v11.
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre v11) : porte d'`opera` − 0,1 %, rue Halévy au soleil + 0,6 %, rue Scribe à l'ombre + 0,4 %. Mêmes appels (65, 64, 58).
+
 ## T620, premier paquet (27 déc., v1)
 
 - **Palais** (`tools/lieux/commun/garnier.py`, volume de genre `garnier`) : les murs suivent l'emprise du relevé (26 m), chaque `building:part` d'OpenStreetMap donne un volume à sa hauteur (corps 31 m et comble, tambour, calotte de cuivre, lanterne dorée, deux rotondes à dôme). La façade du sud a ses masses : deux avant-corps, sept arcades, loggia sombre à seize colonnes, attique, deux groupes dorés. L'arrière (administration, cour, cage de scène) est celui d'`opera.py`, plus le pignon de la scène côté salle. Couleurs de sommet, aucune texture de plus que celle de l'arrière.

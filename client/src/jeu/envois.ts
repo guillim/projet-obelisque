@@ -36,7 +36,7 @@ export function creerEnvois(m: Monde) {
   };
   // T706, départ à zéro : les records gardés par la version d'avant ne sont ni montrés ni envoyés
   try { m.memoire.removeItem('obelisque.absolus'); } catch { /* ignoré */ }
-  let T: Tableau = tableau(), recu = false, enCours = false, encore = false, delai = RETOUR_MS, prevu = false, lu = false, cleGardee = '';
+  let T: Tableau = tableau(), recu = false, repondu = false, enCours = false, encore = false, delai = RETOUR_MS, prevu = false, lu = false, cleGardee = '';
   const garde = m.api ? lire(TABLEAU) : null;
   if (Array.isArray(garde)) { rangerTout(T, garde); recu = true; }
   const file: Partial<Record<EpreuveRec, Attente>> = (lire(FILE) as Partial<Record<EpreuveRec, Attente>> | null) ?? {};
@@ -60,7 +60,7 @@ export function creerEnvois(m: Monde) {
   /** Le tableau du serveur remplace celui du téléphone, sans mélange : un temps annulé disparaît. */
   function recevoir(l: unknown): void {
     if (!Array.isArray(l)) return;
-    T = tableau(); rangerTout(T, l); recu = true; ecrire(TABLEAU, JSON.stringify(lignes(T)));
+    T = tableau(); rangerTout(T, l); recu = repondu = true; ecrire(TABLEAU, JSON.stringify(lignes(T)));
   }
   const entre = (id: EpreuveRec, s: number) => !recu || entrerait(T, id, pseudo() ?? 'zz', s);
   const attend = () => IDS.some(id => file[id]);
@@ -124,6 +124,9 @@ export function creerEnvois(m: Monde) {
     ouvrir, envoyer, recevoir, cle, pseudo,
     /** Les trois meilleurs du tableau (vide tant qu'on n'en sait rien) ; la même liste tant que le tableau n'est pas remplacé. */
     meilleurs(id: EpreuveRec): [string, number][] { return recu ? T[id] : VIDE; },
+    /** Le serveur a répondu pendant cette visite : un tableau vide veut alors dire « personne ». Celui gardé d'une autre visite peut être
+     *  dépassé : il montre un record, il ne prouve ni qu'il est battu, ni qu'il n'y en a pas. */
+    connu(): boolean { return repondu; },
     /** Des temps attendent sans pseudo (notés `muet`) : la carte le demande. */
     relancer(): void { if (m.api && attend() && !pseudo()) demander(null); },
     /** Le meilleur temps du tableau, et de qui ; null tant qu'on n'en sait rien. */

@@ -1,6 +1,7 @@
 // Temps d'image A/B apparié (règle 3b) : deux builds ouverts côte à côte dans le même navigateur (SwiftShader), chaque vue mesurée
 // sur A puis B coup sur coup (ordre alterné), 6 images par mesure, médiane des rapports B/A. Plus stable que deux passes de perf.mjs.
 // Vues de jeu (joueur posé, caméra du jeu), gros plan du visage, caméras fixes (`f-…`, décor de T7).
+// Vue `gp-grille` : à lancer seule, la page reste ensuite dans le Grand Prix.
 // Usage : node test/ab.mjs <A index.html absolu> <B index.html absolu> [paires = 20] [vues séparées par des virgules]
 // Bruit A/A sur une machine partagée : ±5 à 8 % à 8 paires, ±1 à 3 % à 16–24 paires.
 // rendu logiciel par défaut : ce script chronomètre (T79)
@@ -49,6 +50,10 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   't80-jardin': [-90, 62, 2.9],
   // T80 étape 3 : la voûte des arbres de l'ouest vue du ballon (15 m), les couronnes sur les deux tiers de l'image
   'f-t80-ballon': c([-108, 10, 15, -72, 110, 5, 55]),
+  // T1315 : vélos et trottinettes des arceaux du sud-est, de près (engins à monter, roues avant marquées dans le nuanceur)
+  't1315-velos': [56, -132, 5.89],
+  // T1322 : la grille du Grand Prix à la caméra de conduite, les huit monoplaces (mise en scène : `grille`, plus bas)
+  'gp-grille': [0, 0, 0, 'gp'],
   // T1080 : l'endroit de la place d'où l'on voit le plus de voitures garées à moins de 32 m
   't1080-garees': [-94.7, -56.1, 0],
   // T1080 : la vue du nord-est de T432 (56, 168, vers le sud), de nuit : deux voitures garées à une dizaine de mètres
@@ -90,6 +95,12 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
   // T1161 : le héros de dos au cadrage serré, puis de près, puis six joueurs habillés devant la caméra du jeu
   't1161-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1161-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1161-six': [40, -5, 0.06, 'joueurs', 5], 't1231-six': [40, -5, 0.06, 'gens', 6],
+  // T1233 : cinq joueuses de dos, serrées, à 1,6 m : les chevelures refaites (corps f1) remplissent l'image
+  // T1232 : le public du concert à 16 m et plus (corps de foule et têtes lointaines) plein cadre, caméra fixe, et de dos la nuit
+  'f-t1232-foule': c([71, -50, 2.2, 71, -70, 1.2, 25]), 'n-t1232-concert': [71, -55, -1.5708],
+  't1233-coiffes': [40, -5, 0.06, 'joueuses', 5],
+  // six passants de coiffures mêlées, de face, à 1,4 m de la caméra
+  't1233-melees': [40, -5, 0.06, 'gens', 6, 2.5],
   // T76 : trois couples de promeneurs en pleine étreinte, de profil, à 3,5 m devant le joueur (caméra du jeu), 0,75 s après le début du geste
   'p-calin': [24.5, -45, 2.3, 'calin', 3],
   // T83 : là où la caméra de jeu voit le plus de gens des foules sous 10,5 m après la mise en place : 4 marcheurs et 4 personnes arrêtées,
@@ -103,11 +114,12 @@ const names = Object.keys(views).filter(n => !onlyV || onlyV.split(',').includes
 const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl = document.querySelector('canvas').getContext('webgl2'), px = new Uint8Array(4);
   const nuit = n.startsWith('n-') && !!g.basculerNuit; if (nuit) g.basculerNuit(true);
   let draw, fin = 0;
-  if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
+  if (v[3] === 'gp') draw = () => g.render();
+  else if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
   else { const [x, y, yaw, cam, apres, nb, niv = 3] = v; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1);
     if (cam === 'debris') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.render(); if (g.chocFx) for (let k = 0; k < nb; k++) g.chocFx(x + Math.cos(yaw) * 7 - Math.sin(yaw) * (k - (nb - 1) / 2) * 2, y + Math.sin(yaw) * 7 + Math.cos(yaw) * (k - (nb - 1) / 2) * 2, 20, niv); g.clock(t + apres * 1000); fin = t + 120000; }
     if (cam === 'gens') { window.__abG = g.peds.slice(0, apres).map(q => [q.st.x, q.st.y, q.st.h]);
-      g.peds.slice(0, apres).forEach((q, k) => { const d = 3 + Math.floor(k / 6) * 1.6, l = (k % 6 - 2.5) * 1.1; q.st.x = x + Math.cos(yaw) * d - Math.sin(yaw) * l; q.st.y = y + Math.sin(yaw) * d + Math.cos(yaw) * l; q.st.h = yaw + Math.PI; }); }
+      g.peds.slice(0, apres).forEach((q, k) => { const d = (nb ?? 3) + Math.floor(k / 6) * 1.6, l = (k % 6 - 2.5) * (nb ? 0.5 : 1.1); q.st.x = x + Math.cos(yaw) * d - Math.sin(yaw) * l; q.st.y = y + Math.sin(yaw) * d + Math.cos(yaw) * l; q.st.h = yaw + Math.PI; }); }
     if (cam === 'calin') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.hugged.clear(); g.posing.clear(); g.hugPair.clear();
       window.__abG = g.peds.slice(0, 2 * apres).map(q => [q.st.x, q.st.y, q.st.h]);
       for (let k = 0; k < apres; k++) { const l = (k - (apres - 1) / 2) * 1.4, px = x + Math.cos(yaw) * 3.5 - Math.sin(yaw) * l, py = y + Math.sin(yaw) * 3.5 + Math.cos(yaw) * l;
@@ -118,15 +130,19 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
       for (let i = 0; i < 45; i++) pas();
       window.__abC = g.posing.size; fin = t + 30000; }
     g.render();
-    if (cam === 'joueurs') { for (let k = 0; k < apres; k++) { const l = (k - (apres - 1) / 2) * 0.9; g.people.look(43 + k, k % 2 ? 2 : 0, 0x2f7fd0, 1); for (let i = 0; i < 3; i++) g.people.pose(43 + k, { x: x + Math.cos(yaw) * 2.5 - Math.sin(yaw) * l, y: y + Math.sin(yaw) * 2.5 + Math.cos(yaw) * l, h: yaw, phase: 0, speed: 0 }, 1e3 + i / 60); } }
-    const fc = cam === 'dos' ? [x - Math.cos(yaw) * apres, nb, -(y - Math.sin(yaw) * apres), x + Math.cos(yaw) * 5, nb - (5 + apres) * 0.2, -(y + Math.sin(yaw) * 5), 60] : cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : null; draw = fc || cam === 'joueurs' ? () => g.shot(...(fc ?? [x - Math.cos(yaw) * 2.85, 2.15, -(y - Math.sin(yaw) * 2.85), x + Math.cos(yaw) * 5, 0.6, -(y + Math.sin(yaw) * 5), 60])) : () => g.render(); }
+    if (cam === 'joueurs' || cam === 'joueuses') { for (let k = 0; k < apres; k++) { const l = (k - (apres - 1) / 2) * (cam === 'joueurs' ? 0.9 : 0.45); g.people.look(43 + k, k % 2 || cam === 'joueuses' ? 2 : 0, 0x2f7fd0, 1); for (let i = 0; i < 3; i++) g.people.pose(43 + k, { x: x + Math.cos(yaw) * 2.5 - Math.sin(yaw) * l, y: y + Math.sin(yaw) * 2.5 + Math.cos(yaw) * l, h: yaw, phase: 0, speed: 0 }, 1e3 + i / 60); } }
+    const fc = cam === 'joueuses' ? [x + Math.cos(yaw) * 1.1, 1.8, -(y + Math.sin(yaw) * 1.1), x + Math.cos(yaw) * 2.5, 1.62, -(y + Math.sin(yaw) * 2.5), 60] : cam === 'dos' ? [x - Math.cos(yaw) * apres, nb, -(y - Math.sin(yaw) * apres), x + Math.cos(yaw) * 5, nb - (5 + apres) * 0.2, -(y + Math.sin(yaw) * 5), 60] : cam === 'face' ? [x + Math.cos(yaw) * 0.9, 1.62, -(y + Math.sin(yaw) * 0.9), x, 1.58, -y, 30] : cam === 'gens' && nb ? [x + Math.cos(yaw) * 1.1, 1.75, -(y + Math.sin(yaw) * 1.1), x + Math.cos(yaw) * nb, 1.6, -(y + Math.sin(yaw) * nb), 60] : null; if (cam === 'gens' && nb) g.render(); draw = fc || cam === 'joueurs' ? () => g.shot(...(fc ?? [x - Math.cos(yaw) * 2.85, 2.15, -(y - Math.sin(yaw) * 2.85), x + Math.cos(yaw) * 5, 0.6, -(y + Math.sin(yaw) * 5), 60])) : () => g.render(); }
   draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 6;
   if (fin) { window.__abT = fin; g.clock(fin); if (window.__abC) { g.step(1); window.__abC = 0; } g.render(); }
-  if (v[3] === 'joueurs') for (let k = 0; k < v[4]; k++) g.people.hide(43 + k);
+  if (v[3] === 'joueurs' || v[3] === 'joueuses') for (let k = 0; k < v[4]; k++) g.people.hide(43 + k);
   if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = g.peds[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = null; } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
+// T1322 : entre dans le Grand Prix (une fois par page) ; en mode test les lieux du circuit ne sont pas chargés, les voitures restent sur la grille
+const grille = p => p.evaluate(() => { const g = window.__game; if (window.__abGp) return; window.__abGp = true; let t = 5e6; g.changerMonde('gp');
+  for (let i = 0; i < 100; i++) { t += 100; g.clock(t); g.step(6); } g.render(); g.render(); });
 const r = {};
 for (let k = 0; k < +nPairs; k++) for (const n of names) {
+  if (views[n][3] === 'gp') { await grille(A); await grille(B); }
   let a, bb; if (k % 2) { bb = await meas(B, views[n], n); a = await meas(A, views[n], n); } else { a = await meas(A, views[n], n); bb = await meas(B, views[n], n); }
   (r[n] ??= []).push([a, bb]);
 }

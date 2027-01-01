@@ -3,8 +3,8 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 6, zone: {
   nom: "augustin",
-  version: 20,
-  solidesVoisins: [{"x": -439.81, "y": 840.21, "hw": 0.33, "hh": 0.33, "z": 0.76, "ca": 0.7742, "sa": -0.633}],
+  version: 23,
+  solidesVoisins: [{"x": -439.81, "y": 840.21, "hw": 0.33, "hh": 0.33, "z": 0.76, "ca": 0.7742, "sa": -0.633}, {"x": -77.11, "y": 994.66, "hw": 0.07, "hh": 0.07, "z": 1.0, "ca": 0.9694, "sa": 0.2453}],
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -21,6 +21,6 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 6, zone: {
   sansPlace: 0,
   repli: ["repli-sol", "repli-volumes", "repli-mur", "repli-mur-dos", "repli-magasin", "repli-magasin-soleil", "repli-feuilles"],
   carrefour: ["haussmann", "pepiniere", "mathurins"],
-  velos: [[-302.43, 935.53, 4.96], [-247.33, 950.2, 3.21]],
-  annexes: [{"voisin": "malesherbes", "version": 7}, {"voisin": "pepiniere", "version": 5, "portee": 30}, {"voisin": "pepiniere", "porte": "arcade", "version": 4, "portee": 60}, {"voisin": "pepiniere", "porte": "rome", "version": 4, "portee": 60}, {"voisin": "mathurins", "version": 3, "portee": 90}],
+  velos: [[-302.43, 935.53, 4.96], [-305.35, 934.83, 4.96], [-247.4, 951.2, 3.21]],
+  annexes: [{"voisin": "malesherbes", "version": 8}, {"voisin": "pepiniere", "version": 5, "portee": 30}, {"voisin": "pepiniere", "porte": "arcade", "version": 4, "portee": 60}, {"voisin": "pepiniere", "porte": "rome", "version": 4, "portee": 60}, {"voisin": "mathurins", "version": 4, "portee": 90}],
 } };

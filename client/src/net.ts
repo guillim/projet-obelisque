@@ -331,7 +331,7 @@ export function sampleRemotes(nowMs: number): Remote[] {
     const k = c.at > a.at ? Math.max(0, Math.min(1.25, (t - a.at) / (c.at - a.at))) : 0, k1 = Math.min(1, k);
     const jump = hypot(c.x - a.x, c.y - a.y) > 12;   // montée / sortie de voiture : pas d'interpolation
     r.m = c.m; r.car = c.car; r.steer = c.steer; r.cvx = c.cvx; r.cvy = c.cvy; r.bh = c.bh;
-    r.cz = jump ? c.cz : a.cz + (c.cz - a.cz) * k1; r.cp = jump ? c.cp : lerpAngle(a.cp, c.cp, k1);
+    r.cz = jump ? c.cz : a.cz + (c.cz - a.cz) * k1; r.cp = jump || c.m !== 1 ? c.cp : lerpAngle(a.cp, c.cp, k1);   // à pied : l'étape sur l'Arc (ETAPE_ARC), jamais mélangée
     r.tilt = a.tilt + (c.tilt - a.tilt) * k1; r.z = a.z + (c.z - a.z) * k1; r.fy = a.fy + (c.fy - a.fy) * k1;
     r.vx = !jump && c.at > a.at ? (c.x - a.x) / (c.at - a.at) * 1000 : 0; r.vy = !jump && c.at > a.at ? (c.y - a.y) / (c.at - a.at) * 1000 : 0;
     r.x = jump ? c.x : a.x + (c.x - a.x) * k; r.y = jump ? c.y : a.y + (c.y - a.y) * k; r.h = jump ? c.h : lerpAngle(a.h, c.h, k);

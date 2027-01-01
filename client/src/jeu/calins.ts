@@ -1,4 +1,10 @@
 // Autres joueurs, câlins face à face, amis (T22), ballons cœur (T25).
+import { entreEux, type Heurts, BRANCHE } from '@shared/comportements/bousculade-pnj';
+import { CYCLISTE } from '@shared/comportements/caracteres/postes';
+import { SANS_VELO } from '@shared/comportements/caracteres/velo';
+import { caracteres } from './caracteres';
+import { enRixe } from './rixe';
+import { pretes } from './police-chasse';
 import { solDe } from './relief';
 import { hypot } from '@shared/maths';
 import type { Range } from './rang-joueurs';
@@ -20,8 +26,9 @@ import { epingle } from '@shared/comportements/caracteres/postes';
 import { releaseAll } from '../input';
 import { thud, whoosh } from '../audio';
 import { net, sendBalloon, sendHug, sendNpc, sendState } from '../net';
-import { allCarStates, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, pedGo, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
+import { allCarStates, avoid, balloons, cars, crepes, DT, meBody, minds, PED_AMB, PED_N, pedFlyIn, pedGo, peds, shown, SLOT_MAX, SLOT_ME, SLOT_PED, SLOT_REMOTE, walker, world } from './monde';
 import { bodyOf, K_ME, keyOfHug, NOBODY } from './coups';
+import type { LoinArc } from './arc-vue';
 import { canAct, knockKey } from './plaquage';
 import { NPC_BLEND } from './pnj';
 import { abri, setShake, nowMs, lerpAngle, nearPlayer, nearSpec, setNearPlayer, nearBal, setNearBal } from './etat';
@@ -31,9 +38,11 @@ import { remotes } from './reseau';
 import { enChemin, garde, pasDe } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';
 import { placePossible, promote } from './foule';
+import { DEVANT, jeBouscule, toucher } from './bousculade';
+import { razBouscule } from '@shared/bousculade';
 
 // --- Autres joueurs ---
-export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite | null; x: number; y: number; phase: number; name: string; color: number; chute: VueChute }
+export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite | null; x: number; y: number; phase: number; name: string; color: number; chute: VueChute; arc: LoinArc }
 export const freeSlots = Array.from({ length: SLOT_MAX - SLOT_REMOTE }, (_, i) => SLOT_MAX - 1 - i);   // les plus petits numéros d'abord
 export const remoteVisuals = new Map<number, RemoteVisual>();
 
@@ -166,13 +175,16 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
 export const DOUX = 0.05;
 // m : plus serrés que cela, je recule aussi de toute la correction ; acculé, il ne peut pas céder sa part, et en courant sur lui je le traversais
 const SERRE = 0.5;
+/** T1316 : on se touche sans se bousculer : mon ami à mes côtés, mon partenaire de câlin, la file où j'attends aussi ; et qui se bat contre
+ *  moi : en courant je leur échappe (T400), les heurter en partant ne me retient pas. */
+const entreNous = (i: number): boolean => (minds[i].fr > 0 && minds[i].fl === K_ME) || minds[i].bg?.cible === K_ME || hugWith.has(PEDK(i)) || (crepes.line.includes(crepes.n) && crepes.line.includes(i));
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
   // T1222 : pendant l'étreinte je tiens ma place (stepHugs). Un tiers trop proche me repoussait, l'étreinte me ramenait, à chaque pas :
   // le couple tremblait. C'est au tiers de céder tout l'écart, un autre joueur le fait sur son téléphone.
-  const tenu = (posing.get(net.id) ?? 0) > nowMs ? hugPair.get(net.id) : undefined;
-  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const tiers = tenu !== undefined && tenu !== PEDK(i); const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 && d > 0.01) { const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d, c = crepes.passe >= 0 && (i === crepes.passe || i === VENDOR) && d > SERRE ? 0 : tiers ? 1 : 0.7, e = tiers ? 0 : d > SERRE ? 1 - c : 1; pd.st.x += dx * o * c; pd.st.y += dy * o * c; garde(pd, px, py); walker.x -= dx * o * e; walker.y -= dy * o * e; } }
-  for (const r of remotes) { const ry = r.fy + solDe(r); if (r.m !== 0 || (tenu !== undefined && tenu !== r.id) || Math.abs(ry - meBody.fly.alt) >= (walker.z ? 1.5 : 1) || (!walker.z && meBody.sur > 0 && Math.abs(ry - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 && d > 0.01) { const o = Math.min(hugPush(r.id, 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(r.vx ?? 0, r.vy ?? 0)) * DT) / d; walker.x += dx * o; walker.y += dy * o; } }
+  const tenu = (posing.get(net.id) ?? 0) > nowMs ? hugPair.get(net.id) : undefined, heurte = jeBouscule();
+  for (let i = 0; i < PED_N; i++) { const pd = peds[i]; if (!shown(i)) continue; const tiers = tenu !== undefined && tenu !== PEDK(i); const dx = pd.st.x - walker.x, dy = pd.st.y - walker.y, d = hypot(dx, dy); if (pd.down === 0 && Math.abs(pd.fly.alt - meBody.fly.alt) < 1 && memeNiveau(meBody, pd) && d < 0.8 + DEVANT && d > 0.01) { if (heurte && !entreNous(i)) toucher(dx, dy, pd.st.vx, pd.st.vy, d < 0.8); if (d >= 0.8) continue; const px = pd.st.x, py = pd.st.y, o = Math.min(hugPush(PEDK(i), 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(pd.st.vx, pd.st.vy)) * DT) / d, c = crepes.passe >= 0 && (i === crepes.passe || i === VENDOR) && d > SERRE ? 0 : tiers ? 1 : 0.7, e = tiers ? 0 : d > SERRE ? 1 - c : 1; pd.st.x += dx * o * c; pd.st.y += dy * o * c; garde(pd, px, py); walker.x -= dx * o * e; walker.y -= dy * o * e; } }
+  for (const r of remotes) { const ry = r.fy + solDe(r); if (r.m !== 0 || (tenu !== undefined && tenu !== r.id) || Math.abs(ry - meBody.fly.alt) >= (walker.z ? 1.5 : 1) || (!walker.z && meBody.sur > 0 && Math.abs(ry - meBody.sur) > MEME_H)) continue; const dx = walker.x - r.x, dy = walker.y - r.y, d = hypot(dx, dy); if (d < 0.8 + DEVANT && d > 0.01) { if (heurte && r.tilt <= 0.3 && !hugWith.has(r.id)) toucher(-dx, -dy, r.vx ?? 0, r.vy ?? 0, d < 0.8); if (d >= 0.8) continue; const o = Math.min(hugPush(r.id, 0.8 - d, d), DOUX + (hypot(walker.vx, walker.vy) + hypot(r.vx ?? 0, r.vy ?? 0)) * DT) / d; walker.x += dx * o; walker.y += dy * o; } }
   if (crepes.passe >= 0) collideStatics(walker);                                  // écarté par qui sort du camion : jusqu'à la paroi, pas dedans
   garde(meBody, mx, my);
 }
@@ -240,3 +252,27 @@ net.onBalloon = (i, w, x, y) => {
 // Prise refusée (quelqu'un d'autre l'a eue d'abord) : je lâche aussitôt, à peine décollé, et retombe sur mes pieds
 net.onBalloonNo = (_i, pi) => { if (pi < 0 && holding(meBody.fly)) meBody.z = Math.max(meBody.z, endFlight(meBody.fly)); };
 net.onBalloons = l => l.forEach((v, i) => { if (i < balloons.left.length) balloons.left[i] = v; });
+
+/** T1318 : ce que le jeu sait des gens qui courent (shared/comportements/bousculade-pnj.ts) : qui a ses jambes, qui se touche sans se bousculer. */
+const assisPnj = (i: number) => { for (const c of caracteres.c) if (c.rang === i) return c.assis > 0; return false; };
+const enFile = (i: number) => crepes.line.includes(i);
+export const HEURTS: Heurts = {
+  coureur(i) {
+    // le corps prêté à la police : son élan et son geste sont à elle (police-chasse.ts)
+    if (pretes[i]) return false;
+    const c = caracteres.c[CYCLISTE]; if (shown(i) && !(c.rang === i && c.velo !== SANS_VELO)) return true;
+    // T1332 : le pas ne l'avancera plus, le dessin le lit encore : oublié, avec l'élan que la foule lirait
+    const p = peds[i]; razBouscule(p.bo, DT); p.cvx = p.cvy = 0; return false;
+  },
+  entre(i, k) {
+    if (k >= 0) return !shown(k) || entreEux(i, k, minds, peds) || hugPair.get(PEDK(i)) === PEDK(k) || (enRixe(i) && enRixe(k)) || (enFile(i) && enFile(k)) || assisPnj(k);
+    // les personnes à éviter : moi d'abord, puis les autres joueurs dans l'ordre de `remotes` (pas.ts)
+    const r = k === -1 ? null : remotes[-2 - k];
+    if (!r) return meBody.z >= 1 || meBody.sur > 0 || Math.abs(peds[i].fly.alt - meBody.fly.alt) >= 1 || entreNous(i) || entreEux(i, K_ME, minds, peds);
+    return r.tilt > 0.3 || r.fy + r.z >= 1 || hugPair.get(PEDK(i)) === r.id || entreEux(i, RK(r.id), minds, peds);
+  },
+};
+/** Les policiers : ni moi, qu'ils poursuivent, ni leurs collègues. */
+export const HEURTS_POLICE: Heurts = { coureur: HEURTS.coureur, entre: (i, k) => k === -1 || (k >= 0 && pretes[k] === 1) || HEURTS.entre(i, k) };
+// donnés aux promeneurs et à la police sans que le pas ni la police n'aient à lire ce module
+BRANCHE.heurts = HEURTS; BRANCHE.police = HEURTS_POLICE; BRANCHE.eviter = avoid;

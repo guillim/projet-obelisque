@@ -93,12 +93,15 @@ def combles(V):
         if r.rand() < 0.5: V.coulure((j + r.rand()) * A.AL / 46, z + A.H_ZINC, A.H_ZINC * (0.4 + 0.6 * r.rand()), 0.06 + 0.05 * r.rand(), 0.12 + 0.2 * r.rand(), V.c)
 
 
-def facades(textures, MA):
-    """Salit l'atlas `facade` rendu (celui du lieu, ou du voisin dont il a pris la place). Le ton 2 (`MA.Z_PIED`) devient une copie des refends au bas éclaboussé : seul le premier rang du mur la lit."""
+def facades(textures, MA, cases=()):
+    """Salit l'atlas `facade` rendu (celui du lieu, ou du voisin dont il a pris la place). Le ton 2 (`MA.Z_PIED`) devient une copie des refends au bas éclaboussé : seul le premier rang du mur la lit.
+    `cases` (T1311) : rectangles [x0, z0, x1, z1] de l'atlas où un constructeur a peint des croisées sur la bande des vitrines ; le pied éclaboussé des vitrines y ferait un trait à mi-hauteur."""
     t, k = (next(e for e in textures if e['nom'] == n) for n in ('facade', 'facade-m')); a = np.asarray(Image.open(io.BytesIO(t['data'])).convert('RGB'), np.float32)[::-1].copy(); H, L, _ = a.shape; V = Voile(A.AL, A.AH, L, H, 1270)
     m = np.frombuffer(k['data'], np.uint8).reshape(k['h'], k['l'], k['c'])[::-1]; m = np.asarray(Image.fromarray(m[..., :3]).resize((L, H), Image.BILINEAR), int)
     s = V.rangs(MA.Z_REFEND, MA.Z_REFEND + MA.H_REFEND); p = V.rangs(MA.Z_PIED, MA.Z_PIED + MA.H_REFEND).start; a[p:p + s.stop - s.start] = a[s]
-    V.pied(0, A.AL, MA.Z_PIED, 0.95, 0.62); V.pied(0, A.AL, MA.Z_VITRINE, 0.32, 0.5); combles(V)
+    V.pied(0, A.AL, MA.Z_PIED, 0.95, 0.62); V.pied(0, A.AL, MA.Z_VITRINE, 0.32, 0.5)
+    for x0, z0, x1, z1 in cases: u = np.searchsorted(V.x, (x0, x1)); V.d[V.rangs(z0, z1), u[0]:u[1]] = 0
+    combles(V)
     for d in range(3): immeuble(V, d)
     ou = np.clip((60 - m[..., 2]) / 20, 0, 1) * np.clip((m[..., 1] - 90) / 30, 0, 1)      # ni les vitres, ni les glaces
     t['data'] = webp(np.ascontiguousarray(V.poser(a, ou).round().astype(np.uint8)[::-1]))

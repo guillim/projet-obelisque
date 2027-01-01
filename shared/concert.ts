@@ -7,6 +7,7 @@
 // dans la foule (joueur, promeneur, voiture) écarte ceux qu'il touche, qui poussent leurs voisins, puis chacun revient
 // à sa place quand la voie est libre (la foule s'ouvre, puis se referme). Un spectateur frappé, plaqué ou câliné devient le temps
 // de l'action un promeneur ordinaire (client/src/main.ts), puis reprend sa place (out = 1 pendant ce temps).
+import { croiser, FRAYE, heurter, type Bouscule } from './bousculade';
 import type { Assis } from './comportements/assis';
 import * as det from './maths';
 
@@ -102,7 +103,8 @@ export interface Crowd {
   /** T482 : première des places tenues par les gens des vitrines (comportements/enfants.ts), dessinés par personnages/enfants.ts. */
   vitr?: number;
 }
-export interface Pusher { x: number; y: number; r: number }
+/** coureur (T1318) : le PNJ qui court derrière ce corps ; la foule lui coûte son allure. */
+export interface Pusher { x: number; y: number; r: number; coureur?: { bo: Bouscule; cvx: number; cvy: number } | null }
 
 // Hauts d'hiver : laine, parkas, sweats (teintes sourdes et quelques vives)
 const SHIRTS = [0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a, 0x2f6f8f, 0xd9d4c8];
@@ -198,7 +200,7 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
     if (m > vmax) { dx *= vmax / m; dy *= vmax / m; }
     c.ox[i] += dx; c.oy[i] += dy;
   }
-  if (sel.length) pushOut(c);
+  if (sel.length) pushOut(c, true);
   // Deux corps qui se recouvrent s'écartent chacun de moitié. Seuls les spectateurs écartés de leur place sont testés, contre
   // tous les autres (un spectateur poussé peut rencontrer quelqu'un qui n'était pas son voisin) ; trois passes : l'onde se propage
   // de proche en proche d'une image à l'autre.
@@ -215,7 +217,7 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
         c.ox[i] -= nx * o; c.oy[i] -= ny * o; c.ox[j] += nx * o; c.oy[j] += ny * o; c.act[j] = 1;
       }
     }
-    if (sel.length) pushOut(c);
+    if (sel.length) pushOut(c, false);
   }
   for (let i = 0; i < c.n; i++) {
     if (!c.act[i] || c.out[i]) continue;
@@ -223,13 +225,16 @@ export function stepCrowd(c: Crowd, pushers: readonly Pusher[], dt: number, coll
     if (Math.abs(c.ox[i]) < 0.003 && Math.abs(c.oy[i]) < 0.003) { c.ox[i] = c.oy[i] = 0; c.act[i] = 0; }
   }
 }
-function pushOut(c: Crowd): void {
+/** `premier` : première passe du pas, la seule où un coureur compte les gens autour de lui (T1319). */
+function pushOut(c: Crowd, premier: boolean): void {
   for (const p of sel) {
-    const r = p.r + SPEC_R;
-    for (let k = 0, m = cand(c, p.x, p.y, r); k < m; k++) {
+    const r = p.r + SPEC_R, q = p.coureur, loin = q && premier ? r + FRAYE.devant : r;
+    for (let k = 0, m = cand(c, p.x, p.y, loin); k < m; k++) {
       const i = cl[k]; if (c.out[i] || c.assis?.[i]) continue;
-      const dx = specX(c, i) - p.x, dy = specY(c, i) - p.y; if (Math.abs(dx) >= r || Math.abs(dy) >= r) continue;
-      const d = det.hypot(dx, dy); if (d >= r) continue;
+      const dx = specX(c, i) - p.x, dy = specY(c, i) - p.y; if (Math.abs(dx) >= loin || Math.abs(dy) >= loin) continue;
+      const d = det.hypot(dx, dy); if (d >= loin) continue;
+      if (q) { if (premier) croiser(q.bo, q.cvx, q.cvy, dx, dy, 0, 0, d < r); else heurter(q.bo, q.cvx, q.cvy, dx, dy, 0, 0); }
+      if (d >= r) continue;
       // Pris de face : écarté sur le côté le plus proche de sa place (il s'efface plutôt que d'être poussé devant)
       let nx: number, ny: number;
       if (d > 1e-3) { nx = dx / d; ny = dy / d; } else { const hx = c.hx[i] - p.x, hy = c.hy[i] - p.y, e = det.hypot(hx, hy) || 1; nx = hx / e || 1; ny = hy / e; }

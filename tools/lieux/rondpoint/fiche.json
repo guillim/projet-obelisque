@@ -2,7 +2,7 @@
   "//": "Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
   "rang": 20,
   "paquet": {
-    "version": 18,
+    "version": 20,
     "constructeur": "rondpoint",
     "releve": {
       "bbox": [
@@ -380,7 +380,75 @@
         },
         "fines": 0.15
       }
-    }
+    },
+    "pres": [
+      {
+        "cle": "candide",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -950.057,
+        "y": 72.321,
+        "nx": 0.897725,
+        "ny": 0.440557,
+        "demi": 4.5,
+        "haut": 3.4
+      },
+      {
+        "cle": "pharmacieest",
+        "metier": "pharmacie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -874.17,
+        "y": 87.885,
+        "nx": 0.897525,
+        "ny": -0.440963,
+        "demi": 3.0,
+        "haut": 3.4
+      },
+      {
+        "cle": "audition",
+        "metier": "opticien",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -866.186,
+        "y": -100.693,
+        "nx": 0.885437,
+        "ny": 0.46476,
+        "demi": 3.0,
+        "haut": 3.4
+      },
+      {
+        "cle": "sakura",
+        "metier": "asiatique",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -901.183,
+        "y": 93.3,
+        "nx": 0.99977,
+        "ny": -0.021457,
+        "demi": 3.5,
+        "haut": 3.4
+      },
+      {
+        "cle": "corolle",
+        "metier": "maroquinerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -886.907,
+        "y": 82.251,
+        "nx": -0.131202,
+        "ny": -0.991356,
+        "demi": 2.7,
+        "haut": 3.4
+      }
+    ],
+    "pres_coupe": {"entiers": ["rondpoint-boutiques-ombre", "rondpoint-boutiques-verre"], "tailles": [], "fonds": ["rondpoint-sol"], "serre": true, "autos": true}
   },
   "catalogue": {
     "octetsMax": 2097152,

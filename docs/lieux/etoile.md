@@ -2,6 +2,17 @@
 
 Cotes : `docs/details-arc.md`, `docs/details-etoile.md`. Parent `georgev` (chaîne déclarée), **`horsJeu`** comme lui : raccord des vues à faire.
 
+## T1341 (1er janv., v15) : la saleté des façades
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Elle ne se voit qu'aux immeubles du départ des avenues, vers « George V » surtout : suie sous les bandeaux et les appuis. L'Arc (maillages et textures) est identique, les hôtels des Maréchaux gardent leur dessin : autour de l'anneau, presque rien ne change.
+- **Paquet** : 1 986 404 → 1 991 476 octets, dont 4 788 de saleté ; 1 496 542 téléchargés (gzip). Plafond de `t620-etoile` 1 990 000 → 1 995 000 ; il reste 105 676 octets sous la limite commune.
+- **Sale contre propre, même outil** : 63 851 triangles, 26 maillages, 21 textures et 20 matériaux des deux côtés.
+- **Contre la v14** : + 169 triangles, sans rapport avec la saleté : le sol de `georgev`, découpé plus finement depuis T1307, est recopié dans le retour. Au pire, 67 585 → 67 752 triangles sur 72 000.
+- **Mobilier** : aucune pièce ôtée ni ajoutée ; solides et passants identiques.
+- **Porte de `georgev`**, luminance de la copie sur le vrai mur : 0,944 → 0,950.
+- **En marche** : variation d'une image à l'autre, après sur avant, 1,02 au soleil et 0,89 à l'ombre.
+- Temps d'image non mesuré, décision du propriétaire (1er janv.). Rien vérifié sur iPhone.
+
 ## Premier brouillon (27 déc.)
 
 - **Constructeur `etoile`** (`commun/etoile.py`), une croisée de rues : aucun style ne couvre une place ronde, et `croisee` donne seule les boîtes tournées, les barrières de ville et la feuille de sol d'un seul tenant. Repère : origine à la porte (-1890 ; -3), y vers l'Arc (cap 180°).
@@ -113,3 +124,16 @@ Avant PR #354 (`etoile` v10) contre après (v12), `test/ab-zones.mjs`, deux pass
 - Sur cette dernière vue, masquer tous les platanes (`etoile-platanes*`) rend 5,5 puis 4,7 % ; masquer `etoile-pierre` (9 909 triangles) ne rend rien de mesurable (-1,3 %).
 
 **Accepté par le propriétaire (29 déc.)** : jusqu'à +7 % sur la vue vers l'ouest ; les arbres lointains ne sont pas allégés.
+
+## T1283 (31 déc. 2026) : la terrasse de l'Arc et Paris vu d'en haut (v13)
+On grimpe l'Arc et on saute de la terrasse (`docs/domaines/jeu/arc.md`). Le lieu était dessiné pour le piéton : façades sans dos ni toit, le vide après le dernier rang.
+
+- **Terrasse** (`commun/etoile_sommet.py`, 993 triangles, `vcFlat`) : dallage à joints et pente, muret bas, partie centrale relevée de moins de 30 cm, édicule de l'escalier et sa porte, bancs et tables d'orientation muettes, présentoir et son sac orange, aux places de `TERRASSE`, `SAC` et `ESCALIER` (`shared/arc.ts`). Crête : 72 palmettes, le milieu de chaque côté reste ouvert sur 4,5 m.
+- **Manche à air**, sur l'édicule, dessinée aussi du sol (21 triangles) : visible de l'anneau de la place, à partir de 70 m environ ; du pied de l'Arc, la corniche la cache.
+- **Dessus des saillies** (`arc_etoile.replats`, 300 triangles) : piédestaux, imposte, architrave, corniche, couronnement, et le dessous de l'architrave. En fin d'indices, dessinés au-dessus de 5,5 m. Normales couchées vers le dehors (`couchee`) : tournée vers le ciel, la pierre à l'ombre virait au bleu vif.
+- **La ville** (`commun/etoile_paris.py`) : toits de zinc et cheminées des rangs de la place, avenues prolongées (fronts, arbres, chaussée), 443 îlots à cour, puis l'horizon dans la brume : Défense, collines de l'ouest, tour Eiffel, Invalides, Montparnasse, Concorde et Louvre dans l'axe, Montmartre. Repères rapprochés de l'œil dans leur vraie direction et taille apparente (`haut.suit`), en aplats. Aucune texture, aucune matière de plus.
+- **Selon la hauteur de la caméra** (`haut`, `docs/lieux/moteur.md`), sans rien demander au jeu : toits et terrasse dès 12 m, ville levée de 12 à 24 m, petites pièces lointaines ôtées au-dessus de 42 m, vue lointaine de la Butte (`butte-loin`) remplacée.
+- **Mesuré**, v12 à v13, par `lieu.mjs` : au sol, 67 585 à 67 583 triangles et 30 à 30 appels ; à 51 m, 79 827 triangles et 74 appels sans compter le cadrage. À l'écran, d'en haut, sur 17 vues : 32 à 49 appels, 45 155 à 58 093 triangles (v12 : 113 669 au pire). Paquet 1 913 500 à 1 986 396 octets.
+- **Le contrôle** compte un maillage à `haut` là où le moteur le dessine (`aHauteur`, `docs/lieux/controle.md`) ; le plafond du lieu au sol n'a pas bougé.
+- **Essais** : `client/test/t1283-sommet.test.ts`.
+- **Limites** : vers l'ouest le dôme du ciel, en retard sur la caméra, cache tout au-delà de 585 m environ : la Défense est posée devant lui ; quelques pignons crème nus près des Champs ; les avenues prolongées sont un peu plus claires que la chaussée dessinée. Avant T1285 (`docs/lieux/moteur.md`, « Around a monument »), grimpeur ou sauteur à l'image, et sous 42 m, on dépassait 60 000 triangles : 73 000 à 45 m, 85 000 à 88 000 de 30 à 2 m (v12 : jusqu'à 117 000 sur la montée). Temps d'image au sol, six paires en rendu logiciel, v12 contre v13 : -0,5, +1,2 et +1,8 % (anneau-2036, -2100, -2240), appels -2 ; d'en haut, non mesuré. Ni nuit, ni iPhone.

@@ -24,6 +24,7 @@ Original people drawn at several levels of detail: ten built-in bodies (MakeHuma
 | `sosies.ts`, `motifs.ts`, `embleme.ts`, `accessoires.ts`, `tenues.ts`, `hiver.ts`, `bonnets.ts`: who wears what, patterns, the player's outfit, carried things, garment colours, winter and festival | `docs/domaines/personnages/tenues.md` |
 | `tenue-heros.ts`, `tenue-fichier.ts`, `coiffe-heros.ts`, `tools/humans/tenue/`: the player's cloth outfit and hair strands | `docs/domaines/personnages/heros.md` |
 | `tete-heros.ts`, `tete-fichier.ts`, `tools/humans/tete/`: the sculpted heads (player and pedestrians on a pack body), strands, expressions, adding a face | `docs/domaines/personnages/tete.md` |
+| **Only to improve how people look** (faces, skin, hair, clothes, far pedestrians): choices made, dead ends, costs, remaining defects, next ideas. Not for a pose or a fix | `docs/domaines/personnages/synthese-graphismes.md` |
 | `foule.ts`, `foule-*.ts`, `lots.ts`, `pieton-loin.ts`, `caches.ts`, `silhouettes.ts`, `enfants.ts`, `enfants-corps.ts`, `eclaircie.ts`, `ombre-public.ts`, `lampes.ts`: crowd bodies, batches, far pedestrians, children | `docs/domaines/personnages/foule.md` |
 | `personnages/caracteres/`, `caractere.ts`, `jeu/allures.ts`: outfit, props, gestures, bubble and sound of a named character | `docs/domaines/personnages/caracteres.md` |
 
@@ -58,14 +59,14 @@ A file not listed: `grep -ln '<file>' docs/domaines/personnages/*.md`.
 ## Known limits
 
 - Hands have no finger bones: a closed fist and a relaxed hand, nothing closes on a rail, a strap or a prop.
-- Expressions and real eyelids only on sculpted heads (`tete.md`): the standing crowd and people beyond 28 to 32 m have none; hair is cards cut out by alpha test.
+- Expressions and real eyelids only on sculpted heads (`tete.md`): the standing crowd and people beyond 28 to 32 m have none (their heads are fitted to the sculpted ones, `foule.md`); hair is cards cut out by alpha test.
 - Most poses are authored by eye and were judged on stills or strips in software rendering; frame time of most passes was not measured.
 - **Nothing here was ever verified on a real iPhone** (list in `CLAUDE.md` §2); ASTC decoding and the emblem's shader were never run by WebKit.
 - Limits task by task: "Limits" of each topic, then its history.
 
 ## Files
 
-The file map is in the "Files" section of each topic file (`docs/domaines/personnages/*.md`); `node test/docs.mjs` reads them all. Entry point and core: `client/src/people.ts`, `client/src/personnages/rendu.ts`, `couche.ts`, `registre.ts` (`rendu.md`). `client/src/personnages/menottes.ts` (handcuffs pose) belongs to `docs/domaines/comportements/police.md`; `skieur.ts` (ski pose, fall, figures) to `docs/domaines/jeu/bosses.md`.
+The file map is in the "Files" section of each topic file (`docs/domaines/personnages/*.md`); `node test/docs.mjs` reads them all. Entry point and core: `client/src/people.ts`, `client/src/personnages/rendu.ts`, `couche.ts`, `registre.ts` (`rendu.md`). `client/src/personnages/menottes.ts` (handcuffs pose) belongs to `docs/domaines/comportements/police.md`; `skieur.ts` (ski pose, fall, figures) to `docs/domaines/jeu/bosses.md`; `grimpeur.ts` (climber's and jumper's pose) to `docs/domaines/jeu/arc.md`.
 
 ## Commands
 

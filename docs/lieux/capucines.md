@@ -17,6 +17,17 @@ Grands Boulevards, premier tronçon (boulevard des Capucines, début du boulevar
 - T944 : bande sans sol au bord de la rue de côté refermée (v12, `montmartre` v9).
 - T945 : rebâti pour la vue lointaine de `montmartre` v10 (v13), rien d'autre.
 
+## T1296, la saleté des façades (31 déc., v14)
+
+Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), par `style.salete`. Coulures sous les appuis et les balcons, vitres et boutiques propres, pied de mur sans trait net, vus à la caméra du jeu et en visant les étages.
+- **Paquet** : 1 863 948 → 1 889 420 octets (1 409 402 téléchargés) ; mêmes 28 maillages, 50 000 triangles et 22 textures que v13. Un seul atlas `facade`, sali ; les sièges de banque et les cinémas gardent leurs feuilles propres.
+- **Pied de mur** : 280 triangles de mur au sol sur 284 sont éclaboussés.
+- **Portes** : 584 triangles des façades de `garnier` sont copiés ici ; dans v13, propre, 14,4 % n'avaient pas la même couleur que dans `garnier` v12, sali ; aucun dans v14. Dans l'autre sens (`loin-capucines-*` de `garnier`, 727 triangles), aucun écart avant ; `garnier` v13 évite les 28,3 % que `capucines` v14 aurait créés. Aucun écart avec `montmartre`.
+- **Où regarder** : boulevard des Italiens, côté sud, au soleil : « Quik », « Shinko », « La Brigande » ; boulevard des Capucines, côté nord, à l'ombre : « Nocibay », « Mangue ».
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version d'avant) : porte de `garnier` + 0,3 %, soleil − 0,2 %, ombre + 2,0 %. Mêmes appels (62, 73, 86).
+- **Scintillement**, neuf images à 6 cm d'avance, variation d'un pixel de mur d'une image à l'autre, sale / propre : 0,94 au soleil, 0,96 à l'ombre.
+- **Essai** : `t1270-salete.test.mjs` (pied, portes), rouge sur la version d'avant. Pas vu sur un vrai téléphone.
+
 ## Dimensions et catalogue
 
 - Boulevard de 362 m, cap 40,17° ; chaussée d'environ 17 m, trottoirs d'environ 9 m, 35 m de façade à façade ; égouts de 19 à 34,5 m. Détail et sources : `docs/details-capucines.md`.
