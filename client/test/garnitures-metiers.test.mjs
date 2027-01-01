@@ -676,7 +676,7 @@ q = K.disposer(5.8, (2.25, 3.55)); s = q['salle']; vus = []
 class Faux:
     def face(self, p, m, *a, **o): vus.append(m)
     def pan(self, a, b, z0, z1, d, m, *x, **o): vus.append(m)
-s['cotes'](Faux(), 0, -3.0, -0.07, 1.2, 3.0, 1); murs = len(vus); s['facade'](Faux(), 0.35, 5.05, 0.1, 0.9)
+s['cotes'](Faux(), 0, -3.0, -0.07, 1.2, CH.HAUT, 1); murs = len(vus); s['facade'](Faux(), 0.35, 5.05, 0.1, 0.9)
 print(json.dumps({'kinq': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b in ('wa-burger', 'am-marquisam', 'marquis', 'marquisangle', 'marquisretour')],
   'murs': murs, 'brique': sum(isinstance(m, tuple) and m[0] == 'fond' and -1e-9 <= min(m[1]) and max(m[1]) <= 1 + 1e-9 for m in vus[:murs]), 'facade': [m[0] for m in vus[murs:] if isinstance(m, tuple)],
   'lampe': [p[0] for p in q['pieces'] if p[0] == 'atelier'], 'pieces': ['atelier' in K.PIECES, 'atelier' in M.PIECES, 'tambour' in K.PIECES], 'plafond': s['plafond']}))`);
