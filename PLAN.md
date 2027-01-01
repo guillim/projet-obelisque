@@ -28,8 +28,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1234 | Corrections de la relecture de T1233 : cheveux gris de h4 à travers le bonnet, mèches du héros sans sa tête sculptée, dérivées hors des branches | review | builder-visual | Fait, tests ajoutés. Reste : iPhone |
 | T1232 | **Passants de loin ressemblant aux nouveaux** : niveaux moyens, foule et silhouettes reprennent peau, coiffure, barbe et carrure de la personne ; relais sans saut visible | todo | builder-visual | Après T1231, qui garde les visages d'origine : personne ne change au relais. À reprendre au-delà de 28 m : fin de T1231 dans `PROGRESS.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
-| T1301–T1305 | Intérieurs automatiques, suite : `maubeuge1`, `batignolles`, `elysees`, `malesherbes`, `villiers` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. T1302 (PR 494) : 23 posées sur 42, `batignolles` v3, `clichy` v15. T1301 : 34 sur 53, `maubeuge1` v16. Suite : « Rues à poser », `devantures-hd.md` |
-| T1296 | Saleté des façades : `capucines`, `montmartre`, `peletier`, `maubeuge1` | review | builder-visual | v14, v11, v17, v15 ; `garnier` v13, `fayette` v22, `maubeuge2` v14. 0 triangle, 0 appel ; image − 1,4 à + 2,0 %. Reste : avis du propriétaire |
+| T1310 | Saleté des façades : `maubeuge2`, `maubeuge3`, `maubeuge4` | review | builder-visual | v15, v17, v14 ; `maubeuge1` v17. 0 triangle, 0 appel ; image − 0,8 à + 0,3 % (24 paires). Reste : avis du propriétaire |
+| T1301–T1306 | Intérieurs automatiques, suite : `malesherbes`, `maubeuge3` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites : `batignolles` 23 sur 42, `maubeuge1` 34 sur 53, `elysees` 16 sur 43, `villiers` 24 sur 31. Suite : « Rues à poser », `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
@@ -52,7 +52,9 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1286 | `multi` : cinq échecs du câlin | review | builder-gameplay | Essai périmé, jeu sain : 91 sur 91. Reste : fusion, puis serveur |
+| T1287 | Arc : plus de REMONTER sur la fiche, il faut ré-escalader pour ressauter (propriétaire, 31 déc.) | review | builder-gameplay | PR 492. Fiche vue au navigateur, trois sauts rejoués. Reste : fusion |
+| T1288 | Arc : le voile sable qui efface l'écran pendant le saut (propriétaire, 1er janv.) | review | builder-gameplay | PR 492. Classe `vol` de l'écran de chargement posée sur body. Reproduit puis corrigé au navigateur. Reste : fusion |
+| T1289 | Carte : repère « Base jump » à l'Arc ; « ? » sans nom sur chaque activité tant qu'on n'y est pas entré (propriétaire, 1er janv.) | review | builder-gameplay | PR 492. Vue au navigateur. Skis de la Butte : toujours secrets, pas même un « ? ». Reste : fusion |
 
 ## Rues en cours
 
@@ -304,14 +306,17 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
-| B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
-| B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (`havre`, `augustin` : et l'atlas `magasins`) : à juger. Encore propres : `maubeuge2`, `poissonniere` |
+| B1675 | (T1270) À la prochaine reconstruction de `havre`, `augustin` ou `tronchet` propres, leur copie du boulevard prendra les saillies assombries (`havre`, `augustin` : et l'atlas `magasins`) : à juger. Encore propre : `poissonniere` |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
+| B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
 | B1685 | (T1300) `lieu.py augustin` tombe (`atlas_serre`, « lit les rangs ») : pas de pose possible là. |
-| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte (clé `<rue>`, `<rue>-<porte>/voisin`) : 8 boutiques écartées. Propriétaire, 31 déc. : plus tard, dans une PR dédiée aux boutiques problématiques de toutes les rues ; vitrine peinte gardée, essai inchangé. |
+| B1686 | (T1300) `t995` tient pour debout des murs que le jeu ôte (clé `<rue>`, `<rue>-<porte>/voisin`) : 8 boutiques écartées. Propriétaire, 31 déc. : plus tard, une PR dédiée aux boutiques problématiques de toutes les rues ; essai inchangé. |
 | B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. « Aucun mur caché » (`t995`) s'allonge à chaque rue : 75 s seul pour 180. |
 | B1712 | (T1302, T1301) Pièces brillantes (`rapide`, `telephones`) à l'ombre : l'essai de clarté compte autrement que le moteur, 7 boutiques écartées. Avec B1686 (B1711 : même sujet). |
-| B1713 | (T1302) 3 boutiques écartées pour « mur », sans doute la terrasse devant la vitre : à confirmer. Avec B1686. |
+| B1713 | (T1302) 3 boutiques écartées pour « mur », sans doute la terrasse devant la vitre. Avec B1686. |
+| B1715 | (T1303) `elysees` : `traineau`, `montboisseau` sans fond derrière leur glace ; `pabloruban` et `pabloruban2` dessinées sur le même mur (B1720), enseigne coupée. |
+| B1714 | (T1310) `havre` v30 ne se rebâtit pas à l'octet près : 2 072 508 octets contre 2 070 872 publiés (v29 déjà, avant T1296). À comprendre avant d'y toucher. |
+| B1718 | (T1305) `villiers` : 4 tables du monde rangées `tables` ont une salle de bistrot ; à corriger dans la fiche. Avec B1686. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

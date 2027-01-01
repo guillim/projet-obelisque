@@ -22,7 +22,7 @@
 
 `chez_voisin` [noms] (T821, `commun/chez_voisin.py`) : ôte du paquet ce que le brouillon dresse (et les solides) dans l'aire de ces lieux, qui le dessinent ou y laissent la rue (`t715-murs`). Un meuble (`-mobilier`) part entier dès 2 cm de haut (sauf ses parties basses qui sont aussi dans l'aire du lieu), le reste au-dessus de 0,6 m (T824).
 
-`salete` true (T1270, `commun/salete.py`, éteinte par défaut ; `haussmann`, `opera`, `garnier`, `fayette`, `capucines`, `montmartre`, `peletier`, `maubeuge1`) : suie, coulures et éclaboussures peintes dans les atlas `facade` et `magasins`, après la reprise de l'atlas du voisin (`voisin.facades`), et dans les couleurs des sommets des saillies. L'atlas du lieu n'est alors plus celui du voisin : `avantRaccord` le signale.
+`salete` true (T1270, `commun/salete.py`, éteinte par défaut ; `haussmann`, `opera`, `garnier`, `fayette`, `capucines`, `montmartre`, `peletier`, `maubeuge1` à `maubeuge4`) : suie, coulures et éclaboussures peintes dans les atlas `facade` et `magasins`, après la reprise de l'atlas du voisin (`voisin.facades`), et dans les couleurs des sommets des saillies. L'atlas du lieu n'est alors plus celui du voisin : `avantRaccord` le signale.
 
 `paves_vers` { `x`, `y`, `nx`, `ny`, `long`, `clarte`, `couleur` } (T824, `arts`) : le pavé de la chaussée, seul, va peu à peu vers le ton d'un voisin, sur `long` mètres avant la ligne qui passe par (`x` ; `y`) de normale (`nx` ; `ny`) ; `clarte` et `couleur` multiplient sa clarté et sa saturation à la ligne et au-delà. Ni triangle ni appel.
 

@@ -60,8 +60,15 @@ function rendu(ou = true): void {
 }
 beforeEach(() => { if (arc.etape !== 'non') V.quitterArc(); Object.assign(h.jeu, { verrou: false, abri: false, saut: false, mode: 'foot', police: false, sons: true }); corps().down = corps().duo = corps().tilt = 0; h.stick.x = h.stick.y = 0; h.fade.classList.remove('on'); h.classes.clear(); });
 
+/** La note n'offre qu'une chose : quitter. Aucun chemin vers le haut, à l'écran comme au pas du jeu. */
+function sansRetour(): void {
+  const page = h.pages.get('arc-note').innerHTML;
+  expect(page.match(/<button[^>]*>/g)).toEqual(['<button type="button" id="arc-quitter">']);
+  for (const id of BOUTONS) expect(vu(id), id).toBe(false);
+  pas(120); expect(arc.etape).toBe('note'); expect(corps().fly.alt).toBe(0);
+}
 describe("la boucle entière, par les boutons", () => {
-  it('grimpe, s’équipe, saute, ouvre tard, lit sa note, remonte et repart ; le record est gardé et relu', () => {
+  it('grimpe, s’équipe, saute, ouvre tard, lit sa note et quitte ; pour ressauter, il ré-escalade ; le record est gardé et relu', () => {
     h.garde.clear(); auMur(); expect([vu('arc-prise'), vu('arc-hud')]).toEqual([true, true]); expect(h.jeu.verrou).toBe(true);
     let haut = 0; grimper(() => { haut = Math.max(haut, corps().fly.alt); return arc.etape === 'terrasse'; });
     pas(); expect(corps().fly.alt).toBe(ARC.haut); expect(arc.montee).toBeGreaterThan(10); expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null).montee).toBe(arc.montee);
@@ -69,14 +76,16 @@ describe("la boucle entière, par les boutons", () => {
     auBord(); expect(vu('arc-agir')).toBe(false);
     equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute'); expect(vu('arc-ouvrir')).toBe(true);
     jusqua(() => arc.s!.z < 9); appuyer('arc-ouvrir'); jusqua(() => arc.etape === 'note');
-    expect(vu('arc-note')).toBe(true); expect(arc.note.valide).toBe(true); const lu = lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null);
-    expect(lu.hauteur).toBeCloseTo(arc.note.hauteur, 1); expect(lu.montee).toBe(arc.montee); expect(h.pages.get('arc-note').innerHTML).toContain('arcMedaille');
-    h.pages.get('arc-note').querySelector('#arc-remonter').appuyer(); expect(arc.etape).toBe('fondu'); jusqua(() => arc.etape === 'terrasse'); pas();
-    expect(corps().fly.alt).toBe(ARC.haut); expect(h.fade.classList.contains('on')).toBe(false);
-    equipe(); auSaut(); jusqua(() => arc.etape === 'note');
+    expect(vu('arc-note')).toBe(true); expect(arc.note.valide).toBe(true); const lu = lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null), premiere = arc.montee;
+    expect(lu.hauteur).toBeCloseTo(arc.note.hauteur, 1); expect(lu.montee).toBe(premiere); expect(h.pages.get('arc-note').innerHTML).toContain('arcMedaille');
+    sansRetour(); h.pages.get('arc-note').querySelector('#arc-quitter').appuyer(); rendu(); pas(3); rendu();
+    // le second saut passe par une seconde montée : le sac est de nouveau sur son présentoir, et la note donne le temps de celle-ci
+    auMur(); expect(arc.montee).toBe(0); pas(300); grimper(); pas(); expect(arc.sac).toBe(false); auBord(); expect(vu('arc-agir')).toBe(false);
+    expect(arc.montee).toBeGreaterThan(premiere); equipe(); auSaut(); jusqua(() => arc.etape === 'note');
     // jamais ouvert : dit pourquoi, et le record ne bouge pas
-    expect(h.pages.get('arc-note').innerHTML).toMatch(/arcTropTard.*arcJamais.*arcIlFallait/); expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null)).toEqual(lu);
-    h.pages.get('arc-note').querySelector('#arc-quitter').appuyer(); rendu(); pas(3); rendu();
+    expect(h.pages.get('arc-note').innerHTML).toMatch(/arcTropTard.*arcJamais.*arcIlFallait/); expect(h.pages.get('arc-note').innerHTML).toContain(`arcMontee : ${arc.montee.toFixed(1)} s`);
+    expect(lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null)).toEqual(lu);
+    sansRetour(); h.pages.get('arc-note').querySelector('#arc-quitter').appuyer(); rendu(); pas(3); rendu();
   });
   it('un doigt posé hors du stick ouvre, en chute seulement', () => {
     auMur(3); grimper(); equipe(); h.look.appuyer(); auSaut(); jusqua(() => arc.s!.etape === 'chute'); pas(20); expect(arc.s!.etape).toBe('chute');
@@ -84,7 +93,7 @@ describe("la boucle entière, par les boutons", () => {
   });
   it('ouvert trop tard : TROP TARD et la hauteur, jamais arrondie à la limite', () => {
     auMur(); grimper(); equipe(); auSaut(); jusqua(() => arc.s!.etape === 'chute' && arc.s!.z < 4.05); appuyer('arc-ouvrir'); jusqua(() => arc.etape === 'note');
-    expect(arc.note.valide).toBe(false); const m = /arcTropTard.*arcOuvert (\d\.\d)/.exec(h.pages.get('arc-note').innerHTML); expect(Number(m![1])).toBeLessThan(4);
+    expect(arc.note.valide).toBe(false); sansRetour(); const m = /arcTropTard.*arcOuvert (\d\.\d)/.exec(h.pages.get('arc-note').innerHTML); expect(Number(m![1])).toBeLessThan(4);
   });
 });
 
@@ -120,6 +129,7 @@ describe.each(MOMENTS)('sortir à tout moment : %s', (nom, aller_) => {
   });
 });
 describe('les autres fins', () => {
+  it('T1289 : le premier départ d\u2019escalade trouve l\u2019activité de la carte, et la garde', () => { auMur(); expect(localStorage.getItem('obelisque.activites')).toContain('parachute'); });
   it('le bouton commun ne prend ni voiture ni engin tant que le jeu tient', () => { auMur(); expect(V.usageEscalader.prend()).toBe(true); expect(V.usageEscalader.pret()).toBe(false); });
   it("la police qui tient refuse l'escalade ; de même loin du mur ou dos à lui", () => {
     Object.assign(moi(), pied(1)); h.jeu.police = true; pas(); expect(V.usageEscalader.pret()).toBe(false); expect(V.usageEscalader.prend()).toBe(false);
