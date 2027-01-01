@@ -1,6 +1,6 @@
 // T1270 : la saleté des façades (`style.salete`), peinte dans l'atlas et les couleurs des sommets, sur le boulevard Haussmann, autour de l'Opéra et rue La Fayette (T1291),
 // sur les boulevards des Capucines et Montmartre, rues Le Peletier et de Maubeuge (T1296, T1310 jusqu'à la gare du Nord),
-// rues Tronchet, Vignon et des Mathurins (T1311), rue du Havre et boulevard jusqu'à Saint-Augustin (T1312), rues d'Amsterdam et de la Pépinière (T1340) ; les autres lieux suivront.
+// rues Tronchet, Vignon et des Mathurins (T1311), rue du Havre et boulevard jusqu'à Saint-Augustin (T1312), rues d'Amsterdam et de la Pépinière (T1340), de la place de Clichy au parc Monceau (T1343) ; les autres lieux suivront.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -13,7 +13,7 @@ import { deBase64, decompresser } from '../src/zones/paquet';
 const LIEUX = path.resolve(__dirname, '../../tools/lieux');
 const Z_PIED = 27.1, HAUT = 1.3, ATLAS = 46;
 let sale, opera, propre, etoile, garnier, fayette, suite;
-beforeAll(async () => { suite = {}; for (const n of ['capucines', 'montmartre', 'peletier', 'maubeuge1', 'maubeuge2', 'maubeuge3', 'maubeuge4', 'tronchet', 'vignon', 'mathurins', 'havre', 'augustin', 'amsterdam', 'pepiniere']) suite[n] = (await charger(n)).paquet; sale = (await charger('haussmann')).paquet; opera = (await charger('opera')).paquet; propre = (await charger('poissonniere')).paquet; etoile = (await charger('etoile')).paquet; garnier = (await charger('garnier')).paquet; fayette = (await charger('fayette')).paquet; });
+beforeAll(async () => { suite = {}; for (const n of ['capucines', 'montmartre', 'peletier', 'maubeuge1', 'maubeuge2', 'maubeuge3', 'maubeuge4', 'tronchet', 'vignon', 'mathurins', 'havre', 'augustin', 'amsterdam', 'pepiniere', 'clichy', 'batignolles', 'villiers', 'monceau']) suite[n] = (await charger(n)).paquet; sale = (await charger('haussmann')).paquet; opera = (await charger('opera')).paquet; propre = (await charger('poissonniere')).paquet; etoile = (await charger('etoile')).paquet; garnier = (await charger('garnier')).paquet; fayette = (await charger('fayette')).paquet; });
 
 /** Part des sous-faces des saillies dont la couleur change d'un sommet à l'autre (la suie vers le mur). */
 function degrades(P) {
@@ -54,7 +54,7 @@ const ecartTeinte = (vue, vrai, tolere = 0.05) => { const M = new Map(); for (co
 describe('T1270 : saleté des façades', () => {
   it('option éteinte partout, sauf au boulevard Haussmann et chez ses voisins salis', () => {
     const oui = fs.readdirSync(LIEUX).filter(n => fs.existsSync(`${LIEUX}/${n}/fiche.json`) && JSON.parse(fs.readFileSync(`${LIEUX}/${n}/fiche.json`, 'utf8')).paquet?.style?.salete);
-    expect(oui).toEqual(['amsterdam', 'augustin', 'capucines', 'fayette', 'garnier', 'haussmann', 'havre', 'mathurins', 'maubeuge1', 'maubeuge2', 'maubeuge3', 'maubeuge4', 'montmartre', 'opera', 'peletier', 'pepiniere', 'tronchet', 'vignon']);
+    expect(oui).toEqual(['amsterdam', 'augustin', 'batignolles', 'capucines', 'clichy', 'fayette', 'garnier', 'haussmann', 'havre', 'mathurins', 'maubeuge1', 'maubeuge2', 'maubeuge3', 'maubeuge4', 'monceau', 'montmartre', 'opera', 'peletier', 'pepiniere', 'tronchet', 'vignon', 'villiers']);
   });
   it('les dessous de balcon et de bandeau noircissent vers le mur, le pied du mur est éclaboussé ; pas dans un lieu propre (`poissonniere`)', () => {
     const [a, o, b] = [sale, opera, propre].map(degrades); for (const q of [a, o, b]) expect(q.n).toBeGreaterThan(200);
@@ -113,6 +113,21 @@ describe('T1270 : saleté des façades', () => {
     // mesuré : 226 et 396 triangles au sol ; sous-faces 64 et 58 %
     for (const [n, au, part] of [['amsterdam', 200, 0.55], ['pepiniere', 350, 0.5]]) { const l = auSol(suite[n], new RegExp(`^${n}-murs`)), d = degrades(suite[n]);
       expect(l.length, n).toBeGreaterThan(au); expect(l.every(Boolean), n).toBe(true); expect(d.n, n).toBeGreaterThan(1000); expect(d.part, n).toBeGreaterThan(part); }
+  });
+  it('T1343 : `clichy`, `batignolles`, `villiers` et `monceau` aussi, pied du mur entre les vitrines compris', () => {
+    // mesuré : 432, 257, 162 et 744 triangles au sol ; sous-faces 27, 33, 15 et 33 %
+    for (const [n, au, part] of [['clichy', 400, 0.25], ['batignolles', 240, 0.3], ['villiers', 150, 0.14], ['monceau', 700, 0.3]]) { const l = auSol(suite[n], new RegExp(`^${n}-murs`)), d = degrades(suite[n]);
+      expect(l.length, n).toBeGreaterThan(au); expect(l.every(Boolean), n).toBe(true); expect(d.n, n).toBeGreaterThan(1000); expect(d.part, n).toBeGreaterThan(part); }
+  });
+  it('T1343 : de la rue d’Amsterdam au parc Monceau, un immeuble dessiné des deux côtés d’une porte a la même teinte et lit le même point de l’atlas', () => {
+    // mesuré : 254 à 1 056 triangles de même couleur, 167 à 772 au même point, aucun écart. Sauf `batignolles` vu de `clichy`, dont l'atlas est un autre dessin : 109 sur 604 (le sol a sa feuille, les pièces unies lisent un seul point de mur nu)
+    for (const [p, e, relus] of [['amsterdam', 'clichy', 0], ['clichy', 'batignolles', 109], ['batignolles', 'villiers', 0], ['villiers', 'monceau', 0]]) {
+      const vrai = /^(?!loin|repli|voisin|porte)/;
+      for (const [vue, re, de, ecart] of [[e, /^repli/, p, 0], [p, new RegExp(`^loin-${e}-`), e, relus]]) {
+        const c = ecartTeinte(teintes(suite[vue], re), teintes(suite[de], vrai)), u = ecartTeinte(teintes(suite[vue], re, 'uv'), teintes(suite[de], vrai, 'uv'), 0.001);
+        expect(c.n, `${de} vu de ${vue}`).toBeGreaterThan(240); expect(c.part, `${de} vu de ${vue}`).toBe(0);
+        expect(u.n, `${de} vu de ${vue}`).toBeGreaterThan(160); expect(Math.round(u.n * u.part), `${de} vu de ${vue}`).toBeLessThanOrEqual(ecart); }
+    }
   });
   // l'annexe portait l'atlas d'`augustin`, coupé (`atlas_vide`), avec des murs qui visaient l'atlas entier : chacun montrait un autre étage. Elle lit maintenant celui d'ici, le même dessin
   it('T1340 : les murs d’`augustin` vus de la rue de la Pépinière sont les siens, au même rang de l’atlas ; l’annexe n’en porte pas un second', async () => {
