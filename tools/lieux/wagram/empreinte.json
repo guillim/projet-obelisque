@@ -1377,6 +1377,19 @@
     "ny": 0.0,
     "demi": 4.5,
     "haut": 2.93
+   },
+   {
+    "cle": "waburger",
+    "metier": "kinq",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2143.48,
+    "y": 171.3,
+    "nx": 0.999981,
+    "ny": 0.006172,
+    "demi": 2.9,
+    "haut": 2.93
    }
   ],
   "pres_coupe": {
@@ -1392,11 +1405,12 @@
    "autos": true
   }
  },
- "sha256": "a2da2cd9534257b29e7f7ead3aa48bd2df8665be8f707b00441a3009f35d6f74",
+ "sha256": "20d317c19bb2234d1654436425ab58a5d180564e0b1d4eba1fdda1843e0c876d",
  "annexes": {
   "wagram-etoile-v1.txt": "ceb7f85e32f1c43837efe77522d284faa1580823524430e69ab2f898b1042ce5"
  },
  "pres": {
-  "wagram-pres-wadonard-v1.txt": "f256f55a71a78f8e9744260e054647156015587ff073e4711bcf4f087094e58e"
+  "wagram-pres-wadonard-v1.txt": "f256f55a71a78f8e9744260e054647156015587ff073e4711bcf4f087094e58e",
+  "wagram-pres-waburger-v1.txt": "73d88f163d8f4a8568f7e07e09cbd75c0f0d24c737b4c74282280d616559d96e"
  }
 }

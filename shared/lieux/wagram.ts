@@ -21,5 +21,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 71, zone: {
   liens: [{"avec": "etoile", "x": -2124.7, "y": 137.0, "nx": 0.0, "ny": 1.0}],
   repli: ["repli-sol", "repli-volumes", "repli-mur", "repli-mur-dos"],
   annexes: [{"voisin": "etoile", "version": 1, "portee": 400}],
-  pres: [{"cle": "wadonard", "version": 1, "x": -2143.7, "y": 210.5, "nx": 1.0, "ny": 0.0, "demi": 4.5, "metier": "mcdonard"}],
+  pres: [{"cle": "wadonard", "version": 1, "x": -2143.7, "y": 210.5, "nx": 1.0, "ny": 0.0, "demi": 4.5, "metier": "mcdonard"}, {"cle": "waburger", "version": 1, "x": -2143.48, "y": 171.3, "nx": 0.999981, "ny": 0.006172, "demi": 2.9, "metier": "kinq"}],
 } };

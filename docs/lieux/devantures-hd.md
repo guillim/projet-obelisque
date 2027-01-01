@@ -20,6 +20,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `agence` | `metier_agence.py`, `garnir_agence.py` | `agence` (banques), `guichets` (poste, courrier) | 2,4 à 14 m |
 | `rapide` | `metier_rapide.py`, `garnir_rapide.py` | `grec`, `burger`, `roti` (menus) | 2,4 à 14 m |
 | `mcdonard` | `metier_mcdonard.py` (réglages), `chaine_rapide.py`, `garnir_mcdonard.py` | une chaîne, par clé de boutique (T1390) | 3,5 à 14 m |
+| `kinq` | `metier_kinq.py` (réglages), `chaine_rapide.py`, `garnir_kinq.py` | une chaîne, par clé de boutique (T1392) | 3,5 à 14 m |
 | `asiatique` | `metier_asiatique.py`, `garnir_asiatique.py` | `japon`, `chine`, `vietnam`, `grillades` : 4 décors (2 pour les grillades) | 2,4 à 14 m |
 | `salonthe` | `metier_salonthe.py`, `garnir_salonthe.py` | `salon` (tables, gâteaux), `marchand` (boîtes, vrac, sans siège) : 4 décors chacun | 2,4 à 14 m |
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
@@ -963,6 +964,18 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Posé** : `wa-donard` (`wagram`, 9 m, paquet d'adresse 21 400 octets). **Les autres** : `macadams-g` (`georgev`) fait 18,7 m pour 14 au plus ; `mcdonard` (`havre`) et `ita34-rapide` (`capucines`, parcelle `italiens_034`) ont une façade refaite par numéro, absente du relevé des devantures simples, et `havre` n'a plus que 2 512 octets de marge ; `macadams` (`rivoli`) est sous les arcades, bâti par `galerie_rivoli.py`, sans devanture simple.
 
 **Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue.
+
+#### `kinq`, « Burger Kinq » (T1392)
+
+Un grill à l'américaine : brique apparente, bois foncé, métal noir, cuir cognac, orange, plafond sombre. **Jamais** de couronne, ni de nom pris entre deux pains : ce serait l'emblème de l'enseigne vue.
+
+- **Ce qui se lit** : à 8 m, la brique, le foyer peint (flammes, spatule et fourchette croisées dans un rond noir), les menus noirs et orange ; à 3 m, le grill allumé dans son passe d'acier noir, la hotte à filet de cuivre, le comptoir de brique, la lampe d'atelier.
+- **Réglages ajoutés à la base**, tous facultatifs, le paquet `mcdonard` reste le même à l'octet : `cuisine` et `salon` acceptent une fonction, comme `comptoir` ; `pieces={nom: fonction}` ; `salle=dict(cotes=…, plafond=…, bord=…)` (haut des murs de côté, plafond, largeur du motif répété sur un mur long).
+- **La brique hors du mur du fond** reprend le mur peint (`('fond', (u0, v0, u1, v1))`) : une matière de l'atlas est un dégradé de lumière, elle ne sait dessiner que des colonnes. Côtés : les 46 cm de chaque bord du salon, puis en miroir ; comptoir : le bas de la cuisine, caché derrière lui.
+- **Pièces propres** : `atelier` (lampe) 90 triangles, 0,47 × 0,80 m ; `chaise-noire`, `chaise-orange` 86 ; `tabouret-cognac` 116. Les autres : tableau ci-dessus.
+- **Mesuré** : paquet du métier 194 220 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 287 et 4 973 triangles sur 6 000 (dedans 4 495 sur 4 500 : toute pièce ajoutée en retire une autre).
+- **Posé** : `wa-burger` (`wagram`, 5,8 m) : 3 105 triangles, 21 148 octets. **Refusés** : `marquis`, `marquisangle`, `marquisretour` (`havre`), `am-marquisam` (`amsterdam`) et le 36 bd des Italiens (`italiens_036`, `capucines`) ont une façade refaite par numéro, absente du relevé des devantures simples : l'outil n'a pas de place où poser.
+- **Défauts** : à 5,8 m un seul menu, et le grill allumé est à demi caché par la fontaine et la vitrine ; un montant coupe le rond peint de face ; la photo de loin est floue (9,6 texels/m, budget du lieu ; celle de McDonard's passe de 14,7 à 9,6, les deux se partagent les octets).
 
 ### Cinq commerces de passage (T1062, lot A)
 

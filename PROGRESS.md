@@ -13185,3 +13185,10 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **B1780** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
 - **B1781** : poser la chaîne au 119 rue Saint-Lazare (`mcdonard`, `havre`) : recette à la main, façade par numéro à retirer, 2 512 octets de marge dans le lieu.
 - **Pas vérifié** : iPhone, temps d'image.
+
+## T1392 : l'intérieur de la chaîne « Burger Kinq » (1er janv. 2027)
+
+- **Fait** : `metier_kinq.py` et `garnir_kinq.py` sur la base `chaine_rapide.py` : brique, bois foncé, métal noir, orange ; foyer peint au mur, grill allumé en cuisine, lampes d'atelier. La base gagne trois réglages facultatifs ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `wa-burger` (`wagram`), 3 105 triangles, 21 148 octets ; lieu 1 364 264 octets, 38 742 triangles, textures +0. `etoile` v18 suit, comme voisin. La photo de loin du lieu passe de 14,7 à 9,6 texels/m, `wa-donard` compris.
+- **Refusés** : cinq façades refaites par numéro, absentes du relevé (`marquis`, `marquisangle`, `marquisretour`, `am-marquisam`, `italiens_036`) ; détail dans `devantures-hd.md`.
+- **Pas vérifié** : iPhone, temps d'image ; façade large vue seulement par le banc chiffré.

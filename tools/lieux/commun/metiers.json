@@ -14,6 +14,7 @@
  "epicerie": {"version": 1, "sha256": "4d851ce68a63416927833ba73c5318785e9884f8c60fc6e86d6fa15400b3ea8c"},
  "hotel": {"version": 1, "sha256": "05915a0aa96cdeddf0effcf973d2f8b7b81595e788c79bb1f1dea38b3690c438"},
  "image": {"version": 1, "sha256": "b38c9b3968e2ba343b86d908409dcba046964374833fd5d3b68cf9e32385de52"},
+ "kinq": {"version": 1, "sha256": "e3299728fa29862464153dead3b08e83e51f27afd263136bd21e387341928b4e"},
  "librairie": {"version": 1, "sha256": "9d22280decd69c368c317cad716daa00becb68d2c48ca9d6a5c3f58f530c1472"},
  "lingerie": {"version": 1, "sha256": "56d30fb61d4fda4317cb7bf9fda52ac3a0f05832b09d725e615035851dde8c6e"},
  "maison": {"version": 1, "sha256": "272a07430eb7f94e8cbbf196ec7e173453d5a2be549e4642f7e5ee4dd0d52e1b"},

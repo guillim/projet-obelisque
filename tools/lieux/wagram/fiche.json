@@ -1379,6 +1379,19 @@
         "ny": 0.0,
         "demi": 4.5,
         "haut": 2.93
+      },
+      {
+        "cle": "waburger",
+        "metier": "kinq",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2143.48,
+        "y": 171.3,
+        "nx": 0.999981,
+        "ny": 0.006172,
+        "demi": 2.9,
+        "haut": 2.93
       }
     ],
     "pres_coupe": {
