@@ -13154,6 +13154,17 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Temps** : 36 min 11 s de la commande à la fin (2 131 s mesurées, 2 793 s de processeur), une autre rue posée en même temps : tri préalable 7 min 22 s, essais des boutiques 15 min 28 s.
 - **Vu** (navigateur logiciel, accord du propriétaire pour une petite planche) : les 12 boutiques de près et des deux biais, cinq de part et d'autre de l'échange, la place, et la place vue de la rue Royale. Ni trou, ni mur debout, ni lame grise, ni vitrine superposée, ni pièce trop sombre, ni pièce étrangère à son enseigne. Reste : la photo de loin est floue juste avant l'échange, et la porte y a des montants ou un pied clairs qui deviennent sombres de près (Kenza, Faucon).
 
+## T1395 : la vie par fenêtre sur 21 lieux de plus (1er janvier)
+
+- **Allumés** : les 21 du lot, aucun retiré (`VIE_LIEUX`, noms entiers suivis de `-murs`). Nuanceur inchangé, aucun paquet refait. Liste, 16 restants et limites : `docs/domaines/decor/facades.md`.
+- **Corrigé après relecture** : six bas de croisée de `vignon`, `maubeuge1`, `capucines` et `notredame` avaient un autre décor que leur vitre ; un panneau posé 0,40 m devant portait sa propre graine. Il prend le numéro lu sur le mur derrière lui (`BASSE`), sinon sa graine d'avant : les 18 autres lieux, `haussmann` compris, gardent leur empreinte. Le jumeau lit maintenant aussi le bas des croisées.
+- **Essayé, non gardé** : élargir la marge des garde-corps muets (0,21, 0,25, 0,35 m au lieu de 0,20) n'en réveille que 2 à 8 sur 261 à `malesherbes`, 0 à `havre` : leur balcon est peint avec d'autres travées que le mur, à 9 ou 18 m de là dans l'atlas.
+- **Essai** : `t1372b.test.mjs`, un cas par lieu, chacun autonome ; environ 9 s. Rouge avec `montmartre` (fenêtres à deux décors), `tronchet` (atlas de 1 760 lignes), ou sans `BASSE` (les quatre lieux).
+- **Vu** (navigateur logiciel, accord du propriétaire) : avant et après, soleil et ombre, sur `clichy`, `garnier`, `notredame`, `wagram`, `maubeuge1` ; une vue après des 16 autres. Ni décor sur la pierre, ni fenêtre coupée, ni mur absent. Les immeubles restés à l'ancien verre à `clichy` (angle de la rue, vitres bleues toutes pareilles) se reconnaissent si on les cherche, sans choquer. Le scintillement en mouvement n'a pas été regardé (images fixes) ; les six bas de croisée corrigés ne sont prouvés que par l'essai, trop loin ou cachés sur les captures.
+- **Défauts d'avant la tâche** : bande grise mouchetée à l'angle d'un immeuble de `notredame` (B1795) ; grandes vitres noires au rez-de-chaussée rue de Maubeuge.
+- **Mesure** (`ab-zones.mjs clichy 12`, rendu logiciel, une vue à la fois sous verrou) : `facades-ombre` 152 ms avant et après, +0,0 % (quartiles -0,2 à +0,6), témoin A/A -1,5 % ; `facades-soleil` 139 et 141 ms, +1,5 % (quartiles +0,9 à +1,8), témoin -0,2 %. Limite +5 %. Appels 60 et 33, triangles 95 338 et 65 522, identiques ; sur les captures de Clichy, 133 programmes et autant de textures avant et après. Deux planches d'images ont été montées (quelques secondes) pendant la mesure avant/après au soleil. Page : 5 463 469 à 5 463 818 octets (+349).
+- **Pas lancé** : vitest entier (il tourne sur GitHub), `regression`, `multi`, `--impact`. Nuit et iPhone non vérifiés.
+
 ## T1330 : rue Royale (`royale`), 9 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py royale --rue`, aucune retouche, outil non modifié, départ neuf depuis `main` ; relevé par `zones.py royale --fetch`, qui marche.
@@ -13184,3 +13195,48 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Caméra** : l'œil, 4,2 m derrière à 2,3 + 4,2·sin(tangage) m, descendait à 0,86 m et seul le pavillon le relevait ; à 8 m à l'est du centre, vue baissée de 0,26 rad : 1,22 m sous 1,53 m de pierre. `plancherToit` (`jeu/arc-vue.ts`) borne la hauteur de l'œil dessiné autour de `OBSTACLES` (trois tours de boucle par image, sans allocation). Le toit du pavillon (2,58 m, au ras sud de son emprise) a demandé un plancher haut élargi de 0,7 m quand la vue est baissée ; au repos, rien ne change. La montée d'avant du pavillon (but à 3,4 m dans l'emprise + 0,5 m) est gardée.
 - **Fiche** : `teleport.ts` ferme la carte puis gèle le saut dans la foulée ; `suivreFiche` voyait la carte fermée avant le déplacement. Avec `enSaut`, la fiche est abandonnée (même saut court ou raté) ; la carte du pseudo attend la fin du saut.
 - **Essais** (`arc-vue.test.ts`) : 146 640 poses de la terrasse (pas de 0,53 × 0,73 m, 16 caps, 5 tangages), œil à 25 cm au moins de la pierre et neuf points du plan proche hors d'elle ; marche et rotation à vue basse ; ordre exact carte, atterrissage, saut. Les cinq essais neufs échouent sur le code d'avant. Aucun navigateur, aucun temps d'image.
+
+## T1390, étape 1 : l'intérieur de la chaîne « McDonard's » (1er janv. 2027)
+
+- **Base commune** `chaine_rapide.py`, réglages seuls dans `metier_mcdonard.py` : chêne clair, vert sombre, jaune ; bornes, menus allumés, banquettes. Quik, Burger Kinq, KFD et Five Gars restent à faire, après l'avis du propriétaire sur l'image.
+- **Posé** : `wa-donard` (`wagram` v2), par l'outil automatique, sans toucher à un contrôle. Lieu 1 363 976 octets (-52), 38 770 triangles (-70), textures 20,468 Mio (+0). `etoile` v18 suit, comme voisin.
+- **Autres restaurants** : raisons dans `devantures-hd.md`, « Les chaînes de restauration rapide ».
+- **B1782** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
+- **B1781** : poser la chaîne au 119 rue Saint-Lazare (`mcdonard`, `havre`) : recette à la main, façade par numéro à retirer, 2 512 octets de marge dans le lieu.
+- **Murs cédés et borne de hauteur** : la coupe du mur d'`etoile` derrière la boutique rangeait ses morceaux après `haut.fin` ; au-dessus de 42 m, `wagram` fermé, un mur de 16,8 m disparaissait (`t1283-sommet`, rouge). `ouvrir_maille` garde chaque morceau du côté de la borne dont il vient.
+- Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
+- **Pas vérifié** : iPhone, temps d'image.
+
+## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
+
+- **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `cy-burger` (`clichy` v17), par l'outil automatique. L'outil ne voyait aucune façade de `clichy` : son tri « à chacune les siennes » (`royale`, `madeleine`) écartait tout commerce absent de la fiche, même ajouté par le constructeur du lieu. Il n'écarte plus que ceux qu'un autre lieu déclare. Aucun contrôle, borne ou budget changé.
+- **Refusés** : `vif` (`georgev`), 15,4 m pour 14 ; `ita27-rapide` (`capucines`), façade par numéro, aucune devanture simple au relevé.
+- **Pas vérifié** : iPhone, temps d'image, façade large en photo (banc photo cassé, B1780).
+## T1385 : caméra du pavillon de l'escalier et du présentoir (1er janv. 2027)
+
+- **Cause** : l'élargissement de T1384 (`baisse`) n'était complet qu'à -0,1 rad ; au repos, le plan proche entrait dans le toit dessiné juste hors de l'emprise élargie, et le plancher sautait avec le tangage.
+- **Plancher** (`jeu/arc-vue.ts`) : il ne dépend plus que de la place de l'œil. Toit dessiné (2,36 à 2,58 m) : 3,15 m jusqu'à 0,95 m de lui ; fanion du présentoir : 3,27 m de même ; pentes de 1,3. La montée à 3,4 m dans l'emprise (un saut de 2,5 m du but en vue basse) est supprimée. Massif et sac inchangés.
+- **Sans saut vertical seulement** (`horsPierre`) : l'œil montait à 6 m/s au plus en attendant à plat, puis passait la zone relevée d'un bond (jusqu'à 5,7 m). Corrigé par T1386.
+- **Mesures (avant, après), essais sans navigateur** : 562 192 poses à l'arrêt, dans la pierre ou le fanion 1 763 → 0 ; geste rapide près du pavillon, 0,63 m par image → 0,19 à 60 i/s (le geste seul), 186 à 724 images dans la pierre → 0 (30/60/120 i/s) ; demi-tour contre massif ou pavillon, 1,31 m par image → 0,10 à 60 i/s, 610 à 2 338 images dedans → 0.
+- **Restes** : le mât de la manche à air, sur le pavillon, est encore coupé (3 124 poses sur 562 192) ; la vue au repos monte près du pavillon (3,15 m) et du présentoir (3,27 m), au lieu de 3,4 m dans l'emprise et 2,3 m ailleurs. Aucun navigateur, aucun iPhone, aucun temps d'image.
+
+## T1386 : plus de saut à plat de l'œil sur la terrasse de l'Arc, pavillon effacé (1er janv. 2027)
+
+- **Cause, prouvée par test** : `horsPierre` (T1385) retenait l'œil au pied de la pente, puis le posait d'un coup sur son but dès que le plancher y repassait sous la limite. En tournant : jusqu'à 25 fois le pas de la rotation (environ 2,6 m à 3 rad/s et 60 i/s) ; demi-tour : 5,8 m.
+- **Correction** : la pierre ne fait plus que lever l'œil (descente à 2,5 m/s gardée). Pentes du toit et du fanion ramenées de 1,3 à 0,7 : à 1,3, la vue au repos montait plus vite qu'avant T1385. La vue au repos se lève donc à partir de 2,2 m du toit et 2,35 m du fanion (1,6 et 1,7 m avant).
+- **Pas vertical par image, avant T1385 → après**, vue à plat, 2 / 3 / 6 rad/s : 30 i/s 0,29 / 0,29 / 0,55 → 0,19 / 0,28 / 0,50 ; 60 i/s 0,15 / 0,19 / 0,39 → 0,10 / 0,14 / 0,25. Vue baissée : égal ou moindre partout. Demi-tour : 2,06 / 1,39 / 0,73 → 1,32 / 1,14 / 0,59 m (30 / 60 / 120 i/s). À plat : le pas de la caméra seule, comme avant T1385.
+- **Bornes de test remplacées** : « 6 m/s à la montée » ne tenait qu'en retenant l'œil à plat ; les bornes sont celles d'avant T1385.
+- **Escalade, chute, voile, pose** : 52 trajets scriptés, positions de l'œil identiques à T1385 ; seul l'élan près du fanion diffère (0,41 m au plus).
+- **Pavillon** (`decor/devant.ts`, `EDICULE`) : obstacle de la règle commune quand le joueur est sur la terrasse ; rien ne s'ouvre sous le niveau des dalles. Sur 8 032 poses à moins de 5 m (modèle de l'œil au repos), 1 097 s’ouvrent, dont 707 en plein cadre. Aucun appel de dessin ajouté.
+- **Restes** : ouverture vérifiée par le jumeau du calcul de pixel seulement (le maillage de l'Arc suit-il la règle, à quoi ressemble le plein cadre : à voir au navigateur). Aucun iPhone, aucun temps d'image.
+
+## T1387 : les planchers de la terrasse de l'Arc ne jouent plus d'en bas (1er janv. 2027)
+
+- **Cause, prouvée par test** : `plancherToit` ne regardait que la place de l'œil à plat. Depuis T1386 la zone du toit (5,45 m) atteint la grande arche. ESCALADER à la bouche ouest, jambage sud, caméra 2,6 m devant : œil de 1,92 à 49,66 m en une image.
+- **Correction** (`jeu/arc-vue.ts`, `partPlancher`) : planchers entiers quand le corps est à 49,04 m ou plus, nuls sous 46,54 m, fondus entre les deux. Terrasse et élan : part 1.
+- **Balayage des départs** (13 824 : 8 voies, caméra devant, derrière, de côté à 1,2, 2,6, 3 m, 30 images) : pas vertical le plus fort 49,56 m avant, 0,06 m après ; à plat 0,53 m avant et après ; œil à 1,86 m au plus après. Une zone à la fois, avant : toit et fanion font un bond, sac et massif aucun.
+- **Rien d'autre ne bouge** : 6 trajets scriptés (20 967 images) avant et après, positions de l'œil identiques sur la terrasse, à l'élan, en chute, sous la voile et au sol ; diffèrent seulement les images d'escalade où une caméra restée de l'autre côté de l'Arc traversait les zones.
+- **Dalles** (`decor/devant.ts`) : leur niveau est gardé jusqu'au bout du fondu quand il quitte la terrasse, la caméra encore au-dessus. En test : part tramée la plus forte 0,94 sans, 0 avec.
+- **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
+- **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.

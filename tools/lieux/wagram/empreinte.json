@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 1,
+  "version": 2,
   "constructeur": "wagram",
   "releve": {
    "bbox": [
@@ -1363,10 +1363,40 @@
      3.75
     ]
    }
-  ]
+  ],
+  "pres": [
+   {
+    "cle": "wadonard",
+    "metier": "mcdonard",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2143.7,
+    "y": 210.5,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 4.5,
+    "haut": 2.93
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "wagram-boutiques-ombre",
+    "wagram-boutiques-verre",
+    "wagram-boutiques-relief"
+   ],
+   "tailles": [],
+   "fonds": [
+    "wagram-sol"
+   ],
+   "autos": true
+  }
  },
- "sha256": "62884e0a830ac2de5d6c24d5e9a09ba16ffc9b631f0c30997eff1a88b644569e",
+ "sha256": "a2da2cd9534257b29e7f7ead3aa48bd2df8665be8f707b00441a3009f35d6f74",
  "annexes": {
   "wagram-etoile-v1.txt": "ceb7f85e32f1c43837efe77522d284faa1580823524430e69ab2f898b1042ce5"
+ },
+ "pres": {
+  "wagram-pres-wadonard-v1.txt": "f256f55a71a78f8e9744260e054647156015587ff073e4711bcf4f087094e58e"
  }
 }
