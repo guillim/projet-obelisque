@@ -13258,3 +13258,14 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - **Retour à l'ancien serveur** : un pseudo à deux téléphones ou plus n'en reconnaît aucun jusqu'à ce que l'un retape le code (les autres sortent alors).
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
+
+## T1396 : l'intérieur du McDonard's des Champs-Élysées (1er janv. 2027)
+
+- **Fait** : `macadamsg` (`georgev` v20, 18,7 m) a le dedans de la chaîne : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, cinq tables à droite et deux à gauche. Recette à la main (`tools/lieux/georgev/pres.py`), dehors aux cotes de la devanture simple, photo de loin à 42 texels/m.
+- **Base** : `disposer_large` (`chaine_rapide.py`) range les façades de plus de 14 m, pour toute chaîne ; `disposer` n'a pas changé. Détails et pièges : `devantures-hd.md`, « Posé à la main ».
+- **Chiffres** : 5 973 triangles sur 6 000 ; 76 436 octets, métier (176 716) à part, sur 400 000 ; textures 3,51 Mio sur 4. Lieu : 1 699 700 octets (+3 064 sur v19 ; reste 397 452), 50 595 triangles, textures 21,657 Mio.
+- **Photos des 19 autres boutiques** : 19,5 texels/m, contre 11,2 en v19 (`serre`, sans perte). Leurs paquets proches, celui du métier, `elysees`, `etoile` et la boutique de `wagram` sont identiques à l'octet.
+- **Allégé pour tenir** : ni tablette de vitrine, ni plateau servi sur le comptoir, ni gobelets ; le dessus des lettres n'est pas dessiné.
+- **Défauts** : « COMMANDEZ ICI » coupé par le montant de la porte, vu de face ; porte un peu plus bleue dans la photo de loin.
+- **B1789** : la vue lointaine de `georgev` dans `elysees` n'est pas recoupée (l'outil le propose ; hors de la tâche).
+- **Pas vérifié** : iPhone, temps d'image, `disposer_large` à 15,4 m en photo.
