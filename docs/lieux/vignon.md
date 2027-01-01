@@ -9,7 +9,7 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - **Pied de mur** : 764 triangles de mur au sol, tous éclaboussés, avec `pied_nu` (`fiche.md`).
 - **Portes** : aucun mur commun avec `tronchet`. `madeleine` reste propre : la limite tombe à l'angle de la place ; les derniers immeubles d'ici sont marqués, la place au fond est claire.
 - **Où regarder** : rue Vignon, au soleil : « Atelier Poké », « Serrurerie » ; à l'ombre : « Pierre Oteizac », « Midi Bowl », « Hôtel Le Vignon ». Rue Godot-de-Mauroy : « Le Beckett », « Tonegawa ».
-- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre le paquet publié) : porte + 0,5 %, soleil − 0,4 %, ombre + 0,5 %. Appels 78, 72, 89 → 91. Le lieu a autant de maillages qu'avant : l'écart vient des objets mobiles (supposé, non mesuré).
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre le paquet publié) : porte + 0,5 %, soleil − 0,4 %, ombre + 0,5 %. Appels 78, 72, 89 → 91. Le lieu a autant de maillages qu'avant : les 2 appels d'écart viennent d'ailleurs, cause non cherchée.
 - **Scintillement**, sale / propre : 1,03 au soleil, 0,97 à l'ombre.
 - **Essais** : `t1270-salete.test.mjs`, rouge sur v20 ; `t732-godot` lit les croisées à leur nouvelle place. Pas vu sur un vrai téléphone.
 

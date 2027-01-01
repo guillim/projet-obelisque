@@ -10,7 +10,7 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - **Pied de mur** : 434 triangles de mur au sol, tous éclaboussés, avec `pied_nu` (`fiche.md`).
 - **Portes** : aucun mur commun avec `tronchet`, dont les deux angles sont salis aussi. `augustin` reste propre : la limite tombe au coin de la rue Pasquier (« Aroma-Zen », immeuble clair) ; on y voit un immeuble sans coulures, pas de trait (7 triangles de mur communs, 6 % d'écart).
 - **Où regarder** : rue des Mathurins, toute à l'ombre : « Les Mathurins », « Shikoku », « Trajan ». Rue Pasquier, au soleil : « Raynaut », « Plume & Bille ». Au coin des deux rues, les coulures sous les appuis se lisent le plus, deux par fenêtre au-dessus des boutiques.
-- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre le paquet publié) : porte − 0,4 %, soleil − 0,6 %, ombre + 3,6 %. Appels 93 → 91, 82, 57 → 71. Le lieu a autant de maillages qu'avant : l'écart vient des objets mobiles (supposé, non mesuré).
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre le paquet publié) : porte − 0,4 %, soleil − 0,6 %, ombre − 0,6 % (48 paires). Appels 93 → 91, 82, 70 → 72. Un premier passage à l'ombre (24 paires) donnait + 3,6 %, mais l'ancien paquet n'y dessinait que 57 appels et 89 039 triangles contre 133 962 au second passage : vue incomplète d'un côté, écartée.
 - **Scintillement**, sale / propre : 0,96 au soleil, 0,93 à l'ombre.
 - **Essai** : `t1270-salete.test.mjs`, rouge sur v11. Pas vu sur un vrai téléphone.
 
