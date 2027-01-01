@@ -25,8 +25,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
-| T1318 | Passants et policiers qui courent : freinés et déséquilibrés par les gens percutés, comme moi | review | builder-gameplay | `bousculade-pnj.ts`. Reste : images, iPhone |
-| T1319 | Foule : les bras écartent les gens tant qu'on les touche, pas seulement au début | doing | builder-visual | Demande du 1er janv. Ni vitesse ni poussée changées |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
 | T1301–T1331 | Intérieurs automatiques : restent `fayette`, `peletier` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
