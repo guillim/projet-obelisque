@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 23,
+  "version": 24,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1216,7 +1216,7 @@
    "autos": true
   }
  },
- "sha256": "4ba9370fe69ae1cc74aaada243353cf16d528867381dddf33be1d0bd00b604d9",
+ "sha256": "0bd67dcc8337bd332774fd23472e5ee623e149f8334459e36b34e3191a1c6e1b",
  "pres": {
   "fayette-pres-marmite-v1.txt": "49870bc962dcb3d76635c7fb2a86a4ca2aeb0df48bee8bc5563dae7cd559ed62",
   "fayette-pres-cascatelle-v1.txt": "f4fe6af6cb181baec436935436f0480ad7f6be7a2de77d7aebc74509deaf689d",

@@ -141,7 +141,7 @@ On grimpe l'Arc et on saute de la terrasse (`docs/domaines/jeu/arc.md`). Le lieu
 Demande du propriétaire, photo à l'appui. Écarts corrigés dans l'ordre de ce qui se voit en jouant : voile doré, terrasse, ville, dessous de la crête.
 
 - **Voile** : vers le soleil, il recouvrait l'ouest d'une étendue jaune. En montant, le lobe doré s'efface (`docs/domaines/lumiere/ciel.md`) ; rien ne change au sol ni ailleurs dans Paris.
-- **Terrasse** (`commun/etoile_sommet.py`) : sol ocre, massif central (`BLOC`, socle, second rang, coupole à trois anneaux, 1,95 m : sous l'œil de la caméra, 2,3 m), deux tables d'orientation muettes. Chemin de ronde de 4,7 m à l'est et à l'ouest, 13,4 m au nord et au sud.
+- **Terrasse** (`commun/etoile_sommet.py`) : sol ocre, massif central (`BLOC`, socle, second rang, coupole à trois anneaux, 1,95 m : sous l'œil de la caméra au repos, 2,3 m ; vue abaissée, T1384 retient l'œil au-dessus), deux tables d'orientation muettes. Chemin de ronde de 4,7 m à l'est et à l'ouest, 13,4 m au nord et au sud.
 - **Places** (`shared/arc.ts`) : présentoir et escalier quittent l'axe, sinon la caméra, 4,2 m derrière le joueur, les avait devant elle à l'élan nord ou sud. Le serveur ne lit que `etapeAdmise` et les bornes du monument : rien à redéployer.
 - **Garde-corps** (`pointes`, instancié, 16 triangles le mètre, dès 20 m de haut) : quatre pointes au mètre, 62 cm, à hauteur de genou, que la course enjambe avec le parapet ; rien dans les 4,5 m du milieu de chaque côté. À pleine hauteur, on aurait traversé du métal.
 - **Sous la crête** : bande de rosettes et de mufles de lion (zone `couronne` de l'atlas `arc`, aucun triangle), rebords de zinc à tasseaux à 49 et 41 m.
