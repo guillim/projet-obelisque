@@ -13203,3 +13203,5 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Contrat** : les blocs de `client/src/match/types.ts` et `jeu/match-etat.ts` n'avaient pas leurs `import type` ; ajoutés en tête, le reste mot pour mot.
 - **Écarts à l'architecture** : `userData.corps` est posé à un seul endroit (`horsDevant(…, 'corps')`, `monde.ts`) au lieu des fichiers de `personnages/` ; le toucher court vit dans `teleport.ts` (qui a déjà l'appui long), pas dans `carte.ts` ; le son de la ville passe par une sortie commune d'`audio.ts` au lieu de deux drapeaux ; gardes ajoutées dans `zones.ts`, `sons.ts`, `cube.ts`, `explosions.ts`, appelés hors de `step` et `render`.
 - **Gardes `enGp()` revues** : `explosions.ts` et l'envoi en ligne pensent au match ; `gp`, `rendu`, `vie-zones`, `garees`, `souvenir`, `reseau` n'en ont pas besoin, raisons dans `match-jeu.test.ts`.
+- **Poids de page** : 5 493,26 → 5 501,87 ko (gzip 2 729,27 → 2 733,02 ko).
+- **Capture** (844 × 390, rendu logiciel) : carte, TOUT PARIS, toucher du rond, confirmation, pelouse, croix, retour à la place ; aucune erreur de page. Aucun temps d'image mesuré.
