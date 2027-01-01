@@ -2440,3 +2440,4 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | B1820 | Relecture PSEUDO : cinq défauts de la page | done | | PR 556 fusionnée le 1er janvier. Code incomplet non envoyé, chiffres et lettres d'autres écritures lus, code gardé proposé, annonces en attente. Non fait : navigateur, iPhone. Limites laissées : `jeu/interface.md` (B1821) |
 | T1387 | Arc, suite de T1386 : caméra au départ de l'escalade sous la grande arche | done | builder-gameplay | PR 551 ; relue, rotation et dalles reprises par T1388 |
 | T1383, T1388, T1389 | Arc : grimper sur les sculptures, caméra au départ sous une arche, bout des Champs | done | | PR 554 fusionnée le 1er janvier ; relue, mémoire reprise par T1430 |
+| T1430 | Arc : mémoire du dessin, essai instable | done | builder-gameplay | PR 559 ; relue, marge de l'essai reprise par T1431 |
