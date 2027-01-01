@@ -41,7 +41,7 @@ export const freinage: FabriqueCouche = k => {
       const { i, q, R, dt } = c, v = q.speed, o = i * NV * 2, F = FREINAGE;
       if (c.fresh) { vp[i] = mn[i] = v; mq[i] = el[i] = am[i] = ts[i] = 0; et[i] = LIBRE; for (let m = 0; m < NV * 2; m++) z[o + m] = 0; return; }
       const pris = c.gs > 0 || c.dw > 0 || c.pendu > 0.01 || c.tilt > 0 || (q.lift ?? 0) > 0.01 || q.act !== undefined || q.ax !== undefined || q.hug || q.lull || q.grimpe !== undefined || !!q.elan
-        || q.batteT !== undefined || !!q.huddle || !!q.glisse || !!q.trott || !!q.assise || q.wagon !== undefined || (q.loop ?? -1) >= 0 || prendCorps(q);
+        || q.batteT !== undefined || !!q.huddle || !!q.glisse || !!q.trott || !!q.assise || q.wagon !== undefined || (q.loop ?? -1) >= 0 || !!q.foot || prendCorps(q);
       const baisse = vp[i] - v; vp[i] = v; mn[i] = et[i] === LIBRE ? v : Math.min(mn[i], v);
       // repartir, ou tout ce qui prend le corps, le rend aussitôt ; une vitesse qui ne baisse plus sans arrêt (course vers la marche) aussi
       if (pris || v > mn[i] + REPART || et[i] === FREINE && v > V_ARRET && ts[i] > TENU) { et[i] = LIBRE; el[i] = 0; }

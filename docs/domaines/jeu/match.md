@@ -66,11 +66,20 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 
 - Entrée : le tunnel puis les rangs, de trois quarts dos, pour les noms et numéros. But : 1,1 s de jeu, le buteur de trois quarts dos, puis le ralenti (à 0,8). Un toucher passe chaque plan.
 - **Ralenti** : 190 pas gardés dans des tableaux réservés à l'entrée, rejoués dans un faux match par les mêmes corps. Pas de ralenti si le but vient avant que le tampon ait de quoi montrer.
+- Le plan du buteur recule de 4,4 m, moins si un coéquipier accourt dans le champ (`reculLibre`). Un joueur qui attend ballon en main, sans geste, est dessiné dans `GESTE.capte` tenu à sa fin (`poserCorps`) : la règle n'en sait rien.
 - Fin : carte commune, score = écart de buts contre le record du téléphone. Une défaite ne fait pas de record. Rejouer repart sans recharger le stade.
 
 ## Sons (`audio-match.ts`)
 
 Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volume suit le danger (place du ballon et camp qui l'a) ; un but du PSG la fait éclater, un but d'Arsenal à peine. Aucun chant, aucune voix.
+
+## Le ballon dessiné (T1401, `client/src/match/ballon.ts`)
+
+- **Aucun programme de plus** : `vcSmooth` n'est liée qu'instanciée, donc le ballon est un `InstancedMesh` d'un seul exemplaire ; l'ombre est une tache de `contact.ts` ; la traînée a la géométrie des lueurs du décor (couleur à quatre valeurs, normales, pas d'`uv`, une face). Changer un de ces détails lie un programme : `match-ballon.test.ts` les compte.
+- **Il roule de ce qu'il a avancé** (distance sur rayon affiché), au plus 0,5 rad par image : au-delà les pentagones sembleraient tourner à l'envers. Porté à plus de 0,6 m, il ne tourne pas ; remis en jeu ailleurs (2,5 m d'un coup), non plus.
+- **Il grossit** de 1 (à 7 m de la caméra) à 1,6 (dès 24 m), sans palier ; il reste posé sur l'herbe.
+- **L'ombre s'écarte** de 0,6 m par mètre de hauteur, du côté opposé au soleil, et pâlit : l'écart vrai du soleil la sortirait de l'image sur une balle haute.
+- **La traînée** naît entre 15 et 23 m/s, 2,6 m au plus, jamais quand quelqu'un porte le ballon ; elle grandit en huit images et s'éteint vers sa queue et ses bords.
 
 ## Limites
 

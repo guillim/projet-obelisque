@@ -63,6 +63,8 @@ async function toutConstruire(): Promise<void> {
   // les numéros au dos des joueurs, cousus à l'arrivée au match (T1398)
   { const { coudre } = await import('../src/match/cousu'), { ALLURES } = await import('../src/match/allures'), { monterCorps } = await import('../src/match/corps');
     monterCorps(M.SLOT_SPEC); scene.add(coudre(people, M.SLOT_SPEC, ALLURES.slice(0, 2)).maille); }
+  // le ballon du match, monté à l'entrée au Parc
+  scene.add((await import('../src/match/ballon')).monterBallon().groupe);
   // les policiers de la Butte, faits au premier départ à skis
   (await import('../src/jeu/police-habits')).preparerHabits();
   compiler();

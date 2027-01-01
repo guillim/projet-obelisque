@@ -1,7 +1,7 @@
 // Le pas et l'image du match, à la place de ceux de Paris (une ligne en tête de `step` et de `render`, T1400). T1399 : la régie. Un seul plan à la fois :
 // la caméra de côté (match-camera.ts), l'entrée des équipes, le buteur, le ralenti du but. Rien n'est alloué par image.
 import { creerMatch, passerEntree, pasMatch } from '@shared/match';
-import { EV, EV_N, N_CORPS, ORDRE, PAS, PHASE, PSG, TERRAIN, campDe, type Manche, type Match } from '@shared/match-types';
+import { EV, EV_N, GESTE, N_CORPS, ORDRE, PAS, PHASE, PSG, TERRAIN, campDe, type Manche, type Match } from '@shared/match-types';
 import { sonsDuPas } from '../audio-match';
 import { jumeler } from '../decor/devant';
 import { look, readStick } from '../input';
@@ -124,6 +124,15 @@ function cadrerRalenti(b: Match['balle'], alpha: number): void {
   viser(cx, cy, 4, x, y * 0.85, 1.1, Math.atan(4.6 / d) * 360 / Math.PI);
 }
 
+/** Ballon en main sans geste (la remise en touche qui attend) : ce joueur, sinon -1. Au pied, le ballon reste sous 0,6 m. */
+const tientBallon = (m: Match): number => { const i = m.balle.porteur; return i >= 0 && m.geste[i] === GESTE.aucun && m.balle.z > 0.6 ? i : -1; };
+/** Pose les corps ; celui qui tient le ballon garde la fin de `capte`, le temps du dessin seulement : la règle n'en sait rien. */
+function poserCorps(c: Plateau['corps'], m: Match, alpha: number, dt: number, t: number): void {
+  const i = tientBallon(m); if (i < 0) { c.poser(m, alpha, dt, t); return; }
+  const T = m.gesteT[i], D = m.gesteD[i], K = m.gesteK[i];
+  m.geste[i] = GESTE.capte; m.gesteT[i] = m.gesteD[i] = 0.5; m.gesteK[i] = 0; c.poser(m, alpha, dt, t); m.geste[i] = GESTE.aucun; m.gesteT[i] = T; m.gesteD[i] = D; m.gesteK[i] = K;
+}
+
 export function imageMatch(alpha: number, dt: number): void {
   const m = leMatch()!, p = plateau!, b = m.balle, t = nowMs / 1000, q = planDe(m), coupe = q !== plan;
   // le glissé de caméra ne sert qu'à Paris : accumulé, il la ferait tourner d'un coup à la sortie
@@ -134,7 +143,7 @@ export function imageMatch(alpha: number, dt: number): void {
   else cadrerGros(m, alpha, dt, coupe);
   poserCamera(camera);
   suivreCiel(); world.update(t, camera.position.x, -camera.position.z); balayer();
-  p.parc.ambiance(danger); p.parc.image(t, dt); p.corps.poser(vu, part, dt, t); p.ballon.image(vu, part, camera);
+  p.parc.ambiance(danger); p.parc.image(t, dt); poserCorps(p.corps, vu, part, dt, t); p.ballon.image(vu, part, camera);
   p.marques.image(m, alpha, plan === PLAN.jeu && m.phase !== PHASE.fin && m.phase !== PHASE.miTemps && m.phase !== PHASE.but);
   imageEcran(m, plan !== PLAN.jeu || m.phase === PHASE.miTemps); imageTraits(dt);
   people.commit(camera.position.x, camera.position.z, camera);

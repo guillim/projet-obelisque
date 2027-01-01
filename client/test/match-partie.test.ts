@@ -4,7 +4,7 @@ import { element } from './faux-page';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
-import { EV, EV_N, ORDRE, PHASE, SITE, type Match, type Trait } from '@shared/match-types';
+import { EV, EV_N, GESTE, ORDRE, PHASE, SITE, type Match, type Trait } from '@shared/match-types';
 import type { Options, Resultat } from '../src/jeu/carte-resultat';
 import { chargerPaquet } from './banc-tenue';
 
@@ -109,6 +109,16 @@ describe('le match, du doigt à la carte de fin', () => {
       const m = await jouer(); pas(30); el('match-traits').lit('pointerdown', { pointerId: 1, clientX: 600, clientY: 200, timeStamp: now });
       const t = m.phaseT; debout.matches = true; pas(120); image(); expect(m.phaseT).toBe(t);
       debout.matches = false; expect(ordres(() => el('match-traits').lit('pointerup', { pointerId: 1, clientX: 700, clientY: 180, timeStamp: now }))).toBe(0); expect(m.phaseT).toBeGreaterThan(t); fermerMatch();
+    });
+    it('la touche qui attend : le ballon se tient à deux mains à l\'écran, et la règle n\'en garde rien', async () => {
+      const m = await jouer(), vus: number[][] = [], vrai = M.people.pose.bind(M.people), suivi = vi.spyOn(M.people, 'pose').mockImplementation(((s: number, p: { foot: number; footT: number; footD: number }, t: number) => { vus[s - M.SLOT_SPEC] = [p.foot, p.footT, p.footD]; vrai(s, p as never, t); }) as never);
+      const i = m.balle.porteur = m.actif; m.geste[i] = 0; m.balle.z = 1.2; image(); expect(vus[i]).toEqual([GESTE.capte, 0.5, 0.5]); expect(m.geste[i]).toBe(0);
+      m.balle.z = 0.11; image(); expect(vus[i][0]).toBe(0); suivi.mockRestore(); fermerMatch();
+    });
+    it('le buteur de près : aucun coéquipier entre la caméra et lui, même s\'il accourt derrière', async () => {
+      const m = await jouer(); m.phase = PHASE.but; m.phaseT = 1.3; m.nButs = 1; m.buts[0] = 9; m.butsCamp[0] = 0; for (let k = 0; k < 23; k++) if (k !== 9) m.x[k] = m.px[k] = -40;
+      m.x[9] = m.px[9] = 30; m.y[9] = m.py[9] = 5; m.h[9] = 0; image(); const c = M.camera.position, recul = () => Math.hypot(c.x - SITE.x - 30, -c.z - SITE.y - 5), loin = recul(); expect(loin).toBeCloseTo(4.4, 1);
+      const ux = (c.x - SITE.x - 30) / loin, uy = (-c.z - SITE.y - 5) / loin; m.x[8] = m.px[8] = 30 + ux * 3.6; m.y[8] = m.py[8] = 5 + uy * 3.6; for (let i = 0; i < 60; i++) image(); expect(recul()).toBeLessThan(3); expect(recul()).toBeGreaterThan(2); fermerMatch();
     });
     it('après un but, un toucher rend la main en un pas ; sans lui, six secondes', async () => {
       const m = await jouer(); const but = () => { m.phase = PHASE.but; m.phaseT = 1.2; m.nButs = 1; m.buts[0] = 9; m.butsCamp[0] = 0; m.remise.camp = 1; }; but();

@@ -19,7 +19,7 @@ Who wears which body and clothes, how tops, the player's jacket, bags, hats and 
 - **Woolly hats have a volume** (T437; `bonnets.ts`: `BONNET`, `formeTete`, `VOLUMES`): the head goes under it (`tasser`, vertex shader, only while `uHiver` is on); the painted wool alone read as a swimming cap. A player always has a hat, its wool drawn from his colour and profile (`codeJoueur`), which every phone already knows: no network message. **A new hair style on a pack model needs its entry in `VOLUMES`.** Three cuts (`coupeBonnet`), fine shape under 6 m (`BONNET_FIN`, margin 0.4 m), drawn as long as the pack body is, and leaving with it in the relay to the crowd body (T1232: the sculpted head has no painted wool, people went bareheaded from 17 to 28 m); they are parts of the carried-objects batch, and `noel-bonnet` only serves the bodies built into the page.
 - **Festival clothes are an accent** (T393): three tops in seventeen are bright, the rest dark or mid cool tones.
 - **Lamp light at night** on people in the reach of a street lamp (T258; `lampes.ts`; rule in `docs/domaines/lumiere.md`).
-- **Football kits are paint** (T1398; codes 9 and 10 in `motifs.ts`, `FOOT_GLSL`): jersey, shorts, socks, beard and cut on pack bodies h1 and h5 through the existing materials, no program added. Paris walkers never carry a code above 9. A kitted body keeps its own head (no sculpted head).
+- **Football kits are paint** (T1398; codes 9 and 10 in `motifs.ts`, `FOOT_GLSL`): jersey, shorts, socks, beard and cut on pack bodies h1, h3 and h5 through the existing materials, no program added. Paris walkers never carry a code above 9. A kitted body keeps its own head (no sculpted head); dark skins use h3, whose ball of hair `coupeFoot` presses onto the skull. Spaces and comments are stripped (`sansNotes`, `serre`).
 - **The backs' mesh must stay registered in `decor/devant.ts`** (`match/cousu.ts`): unregistered it costs a 128th program, so its bounding box is a player's height.
 
 ## Limits
@@ -31,7 +31,7 @@ Who wears which body and clothes, how tops, the player's jacket, bags, hats and 
 - The standing stances, hands and hair asked for with T258 were not touched (B552, B237).
 - Under the cyan cube or the stage light skin takes the light's colour.
 - All looked at on stills in software rendering: nothing in motion, no frame time, other players in winter clothes never seen online, never on an iPhone.
-- Match players (T1398): heights, skins and cuts come from general knowledge, not checked against a source; the face is the body's own, two faces for 23 people; the polo's collar and faint ribs show within 4 m.
+- Match players (T1398): heights, skins and cuts come from general knowledge, not checked against a source; three faces, two jaws each; short curly hair has a smooth outline, no braids; h3 keeps its watch; collar and ribs show within 4 m.
 
 ## Files
 
