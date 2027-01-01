@@ -12721,5 +12721,6 @@ Résultat, chiffres et limites : `docs/lieux/etoile.md`, section T1294 ; voile :
 - **Rendus successifs** : sol trop orange et en damier ; coupole à cinq anneaux, illisible ; chaussée de la Grande-Armée en pyramide au bout de l'avenue (`bouchon` redessiné) ; présentoir devant la caméra à l'élan nord, d'où les places hors de l'axe.
 - **Budget** : rang d'arbres de 26 m à 48 triangles, 61 784 triangles à 12 m de haut par les vraies caméras ; 30 m à 36 triangles et ville levée de 16 à 28 m au lieu de 12 à 24 : 58 887 au pire.
 - **Trouvé par l'essai** : les joints du socle dépassaient le bloc central de 31 cm à chaque bout, en l'air ; ôtés.
-- **Essais adaptés** : `arc-vue` (chemins à pied autour du bloc), `arc`, `t295`, `t1090` (texte du GLSL), `t1283-sommet` (plafonds sans cadrage : 80 000 à 95 000 triangles, 74 à 76 appels ; au sol 67 585 à 67 752).
+- **Essais adaptés** : `arc-vue` (chemins à pied autour du bloc), `arc`, `t295`, `t1090` (texte du GLSL), `t1283-sommet` (plafonds sans cadrage : 80 000 à 95 000 triangles, 74 à 76 appels ; au sol 67 585 à 67 752), `t620` (poids du paquet : 1 990 000 à 2 010 000 octets).
+- **Vitest entier** (machine partagée, 54 min) : 9 096 réussis, 4 rouges ; `t620`, corrigé ci-dessus, et trois de `t758` (devantures d'Amsterdam) arrêtés par leur délai de 240 à 300 s, verts relancés seuls (435 s).
 - **Non lancés** : navigateur (`t1294-vues-banc.mjs` est prêt), temps d'image, iPhone.
