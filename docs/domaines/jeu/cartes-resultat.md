@@ -11,6 +11,7 @@ The common model of the card shown at the end of a mini-game: my score against t
 - **The gap is computed on the displayed values** (points 1, seconds 0.01, metres 0.1): equal on screen is a tie.
 - **States**, first match wins: `rate` (never a record, whatever the score), `perso` (`absolu: 'perso'`: no common board for this game, so the tip is my own earlier record, named as mine; an absolute record is never announced), `inconnu` (offline, no answer: the card never claims an absolute record), `premier` (empty table), `egal`, `absolu`, `pres` (level ≥ 0.95), `loin`. A beaten personal record replaces the title of `pres`, `loin` and `inconnu`.
 - **Absolute record beaten is the great moment:** the whole card turns to blue enamel and gold; nothing else uses that look.
+- **A list that overflows keeps its finger drag** (`touchmove` stopped at the list): `input.ts` cancels every drag on the page, so no card list scrolled by finger before T1372.
 - **A running figure (a countdown) goes through `carte.detail(i, valeur)`:** that text alone changes, the list keeps its scroll and the entrance goes on.
 - **`maj` rewrites the open card** (record arriving late, rival finishing): the list keeps its scroll, the buttons stay awake, the entrance is not replayed unless the record turns out beaten.
 - **Buttons** act on `pointerdown`, sleep 600 ms (`ATTENTE_MS`), at least 44 px high; one `principal` (replay), the others outlined. The `click` the page sends when the finger lifts is swallowed (`avaler()`): it would hit the menu the button has just opened.

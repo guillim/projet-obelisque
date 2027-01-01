@@ -13039,3 +13039,10 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Modèle** : `Resultat.unite` pour les croquettes ; les autres cartes gardent « pts ». Textes `levJeu`, `levGain`, `levUnite` (dix langues, non relus), `levTuGagnes` retiré.
 - **Essais** : `levriers-carte.test.ts` (8), 7 rouges avant le code. Avec les autres fichiers touchant lévriers, carte, textes et records : 16 fichiers, 208 essais verts ; types propres. Page : 5 444,40 à 5 445,65 kB (gzip 2 713,83 à 2 714,30).
 - **Pas lancé** : tout essai à navigateur (`test/levriers.mjs` compris), vitest entier, temps d'image. La mise en page n'a pas été vue ; pas vérifié sur iPhone.
+
+### Après relecture et captures (1er janvier)
+
+- **Corrigé** : le délai ne récrit que son texte (`carte.detail`) ; une croquette au singulier dans les dix langues (`unite1`, `levCroquette1`) ; record 0 : « Premier record », cartouche « Pas encore de gain » ; résultat à 80,18 s dans la doc ; un seul QUITTER ; noms des chiens à la ligne sous 640 px de large ; carte réduite sous 290 px de haut (à 568 × 260, le bouton sortait).
+- **Défilement au doigt** : `input.ts` annule tout glissé sur la page, donc aucune liste de carte ne défilait. La liste qui déborde garde maintenant son `touchmove`. Vérifié au doigt simulé : 65 px, gardés quand la seconde change, aucun nœud recréé (liste forcée à 130 px : avec cinq paris elle ne déborde à aucune taille essayée).
+- **Captures** (Chrome logiciel, page construite, serveur local, accord du propriétaire pour ces seules captures) : 844 × 390 record battu, sous le record, perdu, arabe ; 568 × 320 gagné, perdu ; 568 × 270 ; portrait 390 × 844 (le panneau « Tourne ton téléphone » couvre tout le jeu, carte comprise).
+

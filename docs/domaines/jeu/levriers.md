@@ -44,6 +44,6 @@ Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, soft
 ## Known limits
 
 - A purse saved before T1372 holds its best single bet as record, possibly below a race where several bets won: the first « Record personnel » may be generous once.
-- The card hides most of the winner's shot. Its layout was not looked at in a browser.
+- The card covers 63 to 68 % of the screen at 844 × 390, 77 to 83 % at 568 wide: most of the winner's shot. Narrow screens (≤ 640 px) wrap the dogs' names in the list; low ones (≤ 290 px) shrink the card. Seen in Chrome (software rendering) at 844 × 390, 568 × 320 and 270, Arabic included; in portrait the game's « turn your phone » panel covers it. Not seen on a real iPhone.
 - Other players' bets are not shown. Dogs can brush each other for a few frames (about 5 a race).
 - Not tried on an iPhone.

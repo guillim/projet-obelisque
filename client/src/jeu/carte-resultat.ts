@@ -208,6 +208,8 @@ function remplir(carte: HTMLElement, r: Resultat, v: Vue, boutons: HTMLElement |
       // à l'entrée, le classement se dévoile du dernier au premier
       li.style.animationDelay = `${(0.25 + (l.length - 1 - i) * 0.12).toFixed(2)}s`; return li;
     }));
+    // le jeu retient tout glissé sur la page (`input.ts`) : une liste qui déborde garde le sien, sinon le doigt ne la fait pas défiler
+    const l = liste; l?.addEventListener('touchmove', e => { if (l.scrollHeight > l.clientHeight) e.stopPropagation(); }, { passive: true });
   }
   carte.replaceChildren(obelisque(v), corps, ...(liste ? [liste] : []));
   return { liste, chiffres };

@@ -136,6 +136,11 @@ describe('carte dans la page', () => {
     c.maj({ ...q, absolu: { v: 3000, nom: 'Mira' } }); expect(el.className).toContain('neuve'); expect(el.querySelector('.cr-feuilles')).not.toBeNull();
     c.maj({ ...q, absolu: { v: 3000, nom: 'Mira' } }); expect(el.className).not.toContain('neuve');
   });
+  it('une liste qui déborde garde le doigt qui la fait défiler : le jeu, qui retient tout glissé sur la page, ne le reçoit pas', () => {
+    const liste = (montrerCarte({ ...points, classement: [{ rang: 1, nom: 'A', valeur: '1' }] }).el as unknown as Faux).querySelector('.cr-liste')!;
+    const glisser = (scrollHeight: number) => { const stopPropagation = vi.fn(); Object.assign(liste, { scrollHeight, clientHeight: 100 }); liste.ecoute.touchmove?.({ stopPropagation }); return stopPropagation.mock.calls.length; };
+    expect([glisser(240), glisser(100)]).toEqual([1, 0]);
+  });
   it('un chiffre se récrit seul : aucun nœud recréé, l’entrée continue, les autres chiffres ne bougent pas', () => {
     const c = montrerCarte({ ...points, absolu: 'perso', details: [{ nom: '', valeur: '200' }, { nom: '', valeur: '18 s' }], classement: [{ rang: 1, nom: 'A', valeur: '1' }] }), el = c.el as unknown as Faux;
     const avant = el.tous(), classes = el.className;
