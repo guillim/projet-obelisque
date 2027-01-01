@@ -12712,3 +12712,16 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - **À l'image** (navigateur logiciel, six vues : deux de la rue, Pages Blanches avant et après l'échange, Suzane et la pharmacie de biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. Avant l'échange, la photo de la pièce est nettement floue ; une voiture garée cache le bas de Pages Blanches. Les 21 autres boutiques n'ont pas été regardées.
 - **B1718** : Sakata, Izumi Sushi, Raja's et Au Bon Couscous sont rangés sous le commerce `tables` et reçoivent la salle de bistrot, comme Yamato (T1302). Le commerce se corrige dans la fiche du lieu, pas dans l'outil ; à voir avec la PR des boutiques laissées de côté.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1314 : roues avant qui tournent, F1, Grand Prix et moto de course (1er janvier)
+
+Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impression que ce soit bien fait ». Vérifié d'abord dans node, sur les matrices des roues du code d'avant (`buildFleet`).
+
+- **Avant.** La roue proche dessinait exactement le braquage simulé. F1, manche à fond : 35,5° à l'arrêt, 15,2° à 20 m/s, 11,8° à 30, 7,5° à 56 ; à mi-manche 13,9, 6,0, 4,6 et 2,9°. Rivaux, estimés par le changement de cap à 20 m/s : 5,6° sur 30 m de rayon, 3,4° sur 50, 1,7° sur 100. Grille : `poser` remet `s.steer` à zéro à chaque pas, roues toujours droites. Moto : roue à 28,6°, fourche fixe. À 45 m : roues cuites, toujours droites.
+- **Loi** (`client/src/braquage.ts`) : `max * tanh(gain * s / max)`, lissée à 16 /s dans `commit`. Borne de la F1 tirée de la géométrie : aucun point de la caisse dans le pneu jusqu'à 0,40 rad, bras de suspension touché de 4 mm à 0,45, de 42 à 52 mm à 0,62. Voitures ordinaires : la tôle n'est jamais touchée, même à 0,62 ; seule la doublure noire cachée l'est ; 0,48 garde le pneu dans l'aile.
+- **Rivaux** : leur `steer` passe à `fleet.set` pendant la course. Sur 60 s de course simulée : 22,5° au plus, 3,45° par image au pire, 0,34 retournement par seconde et par voiture.
+- **Grille** : `braquageGrille()` suit le manche à la vitesse de la simulation et s'efface au vert.
+- **Moto** : pièces marquées `PIECE_DIRECTION`, tournées dans le shader autour de la ligne de fourche ; aucun maillage de plus. L'angle voyage dans la partie fractionnaire de `aVitre.x` par pas de 0,1°.
+- **Roues cuites** (intermédiaire, lointain) : tournées dans le même shader ; écart sous 0,0025 rad d'un niveau à l'autre, de 6 à 60 m par pas de 0,2 m. La coque garde ses roues droites.
+- **Coût** : aucun appel de dessin, matière ni texture de plus ; page de 5 277 389 à 5 279 434 octets (+2 045). Temps d'image : non mesuré.
+- **Essais** : `braquage-t1314.test.ts` et `grille-t1314.test.ts`. Sur le code d'avant, 7 des 9 tombent ; les deux qui passent (la loi, la borne) ne lisent que le fichier nouveau et les géométries.

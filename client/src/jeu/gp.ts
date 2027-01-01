@@ -101,11 +101,16 @@ export function sortirGp(): void {
   ai.forEach((a, i) => { const q = circuAvant[i]; poser(a.st, q.x, q.y, q.h); a.v = q.v; a.gone = q.gone; });
   decor.montrer(false); gelerPres(false); body.classList.remove('gp'); hud.classList.remove('fini', 'depart');
 }
+/** T1314 : sur la grille, mes roues avant suivent le manche alors que la voiture est tenue (`s.steer` reste nul : le départ ne change pas).
+ *  Au vert, cet écart s'efface au rythme où la simulation braque à son tour : manche tenu, la roue ne bouge pas. Ajouté au braquage dessiné. */
+let surGrille = 0;
+export const braquageGrille = (): number => surGrille;
+function braquerGrille(attend: boolean): void { surGrille += ((attend ? readCarInput().steer * F1_CAR.steerMax : 0) - surGrille) * Math.min(1, F1_CAR.steerResponse * DT); }
 function poser(s: CarState, x: number, y: number, h: number): void { s.x = x; s.y = y; s.h = h; s.vx = s.vy = s.vf = s.slip = s.steer = s.hit = 0; }
 
 /** La grille et le décompte ; à plusieurs, les places que le serveur a données (T764). */
 function partir(): void {
-  course = session.ou === 'course' ? session.course() : nouvelleCourse(); courue = session.etat?.n ?? 0; vert = false; insisterGardees(true); neuve(F1_SLOT); sansDrs(); hud.classList.remove('fini'); dernier = '';
+  surGrille = 0; course = session.ou === 'course' ? session.course() : nouvelleCourse(); courue = session.etat?.n ?? 0; vert = false; insisterGardees(true); neuve(F1_SLOT); sansDrs(); hud.classList.remove('fini'); dernier = '';
   pilotes.partir(session.ou === 'course' ? session : null, nomPilote); carte!.peindre(session.ou === 'course' ? pilotes.teintes : null, pilotes.humains);
   course.grille.forEach((rang, k) => {
     const g = grille(rang);
@@ -136,6 +141,7 @@ export function stepGp(): void {
   if (mode !== 'car' || driving !== F1_SLOT) auVolant(F1_SLOT);
   const c = course, moi = cars[F1_SLOT].s;
   autos.length = 0; autos.push(moi); for (let k = 0; k < PILOTES_IA; k++) autos.push(ai[k].st);
+  braquerGrille(c.ph === 'feux');
   if (c.ph === 'feux') {
     const g = grille(c.grille[0]); poser(moi, g.x, g.y, g.h);
     if (!vert) {

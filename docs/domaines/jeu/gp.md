@@ -23,6 +23,7 @@ The race world behind the orange cabin (T733 to T765, owner, 28–29 Dec). Messa
 - **Best-lap record (T765):** each lap goes to the leaderboard; a record is announced 4 s and on the results (`jeu/gp-record.ts`, `shared/records.ts`). **Anything that moves the car by more than 6 m in one step voids the lap** (`sauter`, `docs/domaines/jeu/boucle.md`).
 - **Racing online (T764; `jeu/gp-salon.ts`, `shared/gp-enligne.ts`, `shared/gp-salon.ts`):** a waiting room over the grid; the first in decides (« LANCER À n » from 2; automatic at 8; the lead passes after 45 s without a gesture, B1144); everybody has « COURIR SEUL » and « QUITTER ». Always eight cars, AI in front, humans behind by order of arrival, same grid everywhere; lights together once every phone has its places, 25 s at most. Each phone owns its car, laps and finish; one drives the AI, another takes over. A cut-off driver has 120 s to come back; the first finisher leaves the others 60 s. Offline or with an older server: the solo race at once.
 - **Who is who (B1133, `jeu/gp-pilotes.ts`):** online, a livery per seat (`LIVREES`), the same on every phone; other humans carry the square's name label (`buildLabel`), fading with distance, no on/off threshold. **Racers see each other only in their car (B1140):** `syncNet` draws no figure; each phone still sends a standing figure by the cabin (`etatAbsent`).
+- **Front wheels (T1314):** rivals, mine or online, are drawn with their own `steer`, not one guessed from the heading (`rendu.ts`). While the lights hold the cars, `braquageGrille()` turns my wheels with the stick; `s.steer` stays 0, so the start is unchanged, and it fades at green at the rate the simulation takes over.
 
 ## Limits
 
@@ -30,6 +31,7 @@ The race world behind the orange cabin (T733 to T765, owner, 28–29 Dec). Messa
 - A grid can still give only one pass in the wide stretches; DRS gains were not measured again on the T762 lap.
 - Out of reach: the Concorde, the bridge, the Invalides, the inside of the Grand Palais.
 - People on the square still see a racer standing by the cabin; a phone modified to announce a finish within the bounds is believed; no record without a redeployed server.
+- Online, another player's stick is not sent before the start: on the grid only my own wheels turn (T1314).
 
 ## Files
 
@@ -49,3 +51,4 @@ One line per test; what each proves in full: `histoire/gp.md`, "Checks".
 - `gp-pilotes.test.ts` (B1133), `gp-absents.test.ts` (B1140), `gp-record.test.ts` (T765), `t761.test.ts` (the return card, every exit), `t702-anneau.test.mjs`.
 
 History, measurements and replaced versions: `histoire/gp.md` (search it, do not read it whole).
+- `grille-t1314.test.ts`: on the grid my wheels follow the stick, the car does not move, nothing is left after green.
