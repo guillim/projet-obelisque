@@ -14,19 +14,31 @@ export const ATLAS = { l: 23, h: 46, rdc: 4.3, etage: 3.1, etages: 6, lucarnes: 
 const DESSINS = [[0, 3, 9.2 / 3, 0.62], [9.2, 2, 3.45, 0.58], [16.1, 2, 3.45, 0.84]] as const, LUCARNE = [0, 6, 23 / 6, 0.45] as const;
 /** Appui et hauteur d'une croisée au-dessus de son plancher (moyenne des étages). */
 const APPUI = 0.4, HAUT = 2.08;
-/** Pas de la graine d'une travée et d'un étage à l'autre : avec le nombre d'or du nuanceur, deux voisines tombent loin l'une de l'autre. */
-const PAS_TRAVEE = 4, PAS_ETAGE = 7;
+/** Le numéro d'une fenêtre : graine du quad + travée (0 à 20 sur trois longueurs d'atlas) + PAS_ETAGE × étage. 128 numéros par quad, GRAINES quads :
+ *  deux fenêtres d'un lieu n'ont jamais le même, et le plus grand (262 000) reste un entier exact après l'interpolation d'un flottant de 32 bits. */
+const PAS_ETAGE = 21, PAR_QUAD = 128, GRAINES = 2048;
 /** Plus petite graine : bien au-dessus des bandes allumées des palais, qui occupent la même composante la nuit (`BANDE`, au plus 2). */
 export const GRAINE_MIN = 16;
+/** Un garde-corps est au plus à cette distance de la vitre qu'il cache (m). */
+const RETRAIT = 1.3;
+/** Deux quads partis du même point à cela près (m) lisent le même dessin : tiré d'une vitre étroite, ce point a jusqu'à un demi-mètre d'erreur. */
+const MEME = 0.6;
 /** Maillages qui la reçoivent, par lieu : ses murs, et leur image chez les voisins (`loin-haussmann-mur…`), pour que rien ne change au loin. */
 export const VIE_LIEUX = /^(loin-)?haussmann-mur/;
 
 type V3 = [number, number, number];
+/** Un triangle de mur : plan, côtés, coordonnées d'atlas de ses sommets ; `f` et `k` : où lire sa graine. */
+interface Pan { p: V3; e: V3; g: V3; n: V3; u: number[]; v: number[]; f: Float32Array; k: number }
+/** Milieux (mètres d'atlas) des croisées d'une rangée qui débordent sur [u0, u1]. */
+function croisees(d: readonly (readonly number[])[], u0: number, u1: number): number[] {
+  const l: number[] = [];
+  for (const [x, n, b, w] of d) for (let t = Math.floor(u0 / ATLAS.l); t <= Math.floor(u1 / ATLAS.l); t++) for (let c = 0; c < n; c++) {
+    const m = t * ATLAS.l + x + (c + 0.5) * b, a = Math.max(m - w, u0), z = Math.min(m + w, u1); if (z > a + 0.01) l.push((a + z) / 2); }
+  return l;
+}
 /** Une fenêtre de l'atlas touche-t-elle ce rectangle (mètres d'atlas) ? 1 : étages ou lucarnes ; 2 : bas des croisées derrière un balcon filant. */
 function rangee(u0: number, u1: number, v0: number, v1: number): 0 | 1 | 2 {
-  const A = ATLAS, travees = (d: readonly (readonly number[])[]) => d.some(([x, n, b, w]) => {
-    for (let t = Math.floor(u0 / A.l); t <= Math.floor(u1 / A.l); t++) for (let c = 0; c < n; c++) { const m = t * A.l + x + (c + 0.5) * b; if (m + w > u0 + 0.01 && m - w < u1 - 0.01) return true; }
-    return false; });
+  const A = ATLAS, travees = (d: readonly (readonly number[])[]) => croisees(d, u0, u1).length > 0;
   if (v0 > A.balcon - 0.05) return travees(DESSINS) ? 2 : 0;
   if (v0 > A.lucarnes[0] - 0.05) return v1 < A.lucarnes[1] + 0.05 && travees([LUCARNE]) ? 1 : 0;
   if (v1 > A.rdc + A.etages * A.etage + 1.5) return 0;
@@ -35,37 +47,57 @@ function rangee(u0: number, u1: number, v0: number, v1: number): 0 | 1 | 2 {
 }
 const brasser = (i: number, j: number, k: number) => { let h = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); return (h ^ (h >>> 13)) >>> 0; };
 
-/** Pose les graines des murs de `mailles` (attribut `aFen`, composante z) ; rend le nombre de quads peuplés. Aucun sommet ajouté ni déplacé. */
+const pv3 = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], ps = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const ecart = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
+/** Pose les graines des murs de `mailles` (attribut `aFen`, composante z) ; rend le nombre de quads peuplés. Aucun sommet ajouté ni déplacé.
+ *  Une pause tous les TRIS triangles : une tranche de chantier (4 ms) n'attend jamais la fin d'un grand mur. */
 export function* grainesDeVie(mailles: MailleZone[], mats: MatZone[]): Generator<void, number, void> {
-  const A = ATLAS, murs = mailles.filter(m => VIE_LIEUX.test(m.nom) && m.att.aFen && mats.find(d => d.nom === m.mat)?.tex.map === 'facade');
-  // une origine par quad : point du monde en (0, 0) de l'atlas, et montée d'un mètre d'atlas
-  const quads: { o: V3; pv: V3; s: number }[] = [], cases = new Map<number, number[]>(), balcons: { f: Float32Array; i: number[]; o: V3 }[] = [];
-  const graine = (o: V3, pv: V3): number => {
+  const A = ATLAS, TRIS = 24, murs = mailles.filter(m => VIE_LIEUX.test(m.nom) && m.att.aFen && mats.find(d => d.nom === m.mat)?.tex.map === 'facade');
+  // une origine par quad : point du monde en (0, 0) de l'atlas, et un mètre plus loin (deux façades partent parfois du même angle) ; les murs rangés par cases de 4 m au sol, pour les balcons
+  const quads: { o: V3; x: V3; s: number }[] = [], cases = new Map<number, number[]>(), pris = new Set<number>(), sol = new Map<number, Pan[]>(), balcons: { f: Float32Array; i: number[]; c: V3[]; u: number[] }[] = [];
+  const graine = (o: V3, x: V3): number => {
     const r = o.map(Math.round) as V3;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) for (const q of cases.get(brasser(r[0] + a, r[1] + b, r[2] + c)) ?? [])
-      if (Math.hypot(quads[q].o[0] - o[0], quads[q].o[1] - o[1], quads[q].o[2] - o[2]) < 0.25) return quads[q].s;
-    const h = brasser(...r), s = GRAINE_MIN + h % 4000; (cases.get(h) ?? cases.set(h, []).get(h)!).push(quads.length); quads.push({ o, pv, s }); return s;
+      if (Math.hypot(...ecart(quads[q].o, o)) < MEME && Math.hypot(...ecart(quads[q].x, x)) < MEME) return quads[q].s;
+    // place déjà prise par un autre quad : la suivante
+    const h = brasser(...r); let j = h % GRAINES; while (pris.has(j) && pris.size < GRAINES) j = (j + 1) % GRAINES;
+    pris.add(j); const s = GRAINE_MIN + PAR_QUAD * j; (cases.get(h) ?? cases.set(h, []).get(h)!).push(quads.length); quads.push({ o, x, s }); return s;
   };
+  let faits = 0;
   for (const m of murs) {
-    const P = m.att.position.a, U = m.att.uv.a, F = m.att.aFen.a;
+    const P = m.att.position.a, U = m.att.uv.a, F = m.att.aFen.a, point = (k: number): V3 => [P[3 * k], P[3 * k + 1], P[3 * k + 2]];
     for (let t = 0; t < m.idx.length; t += 3) {
-      const i = [m.idx[t], m.idx[t + 1], m.idx[t + 2]], u = i.map(k => U[2 * k] * A.l), v = i.map(k => U[2 * k + 1] * A.h);
-      const r = rangee(Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)); if (!r) continue;
+      if (++faits % TRIS === 0) yield;
+      const i = [m.idx[t], m.idx[t + 1], m.idx[t + 2]], u = i.map(k => U[2 * k] * A.l), v = i.map(k => U[2 * k + 1] * A.h), u0 = Math.min(...u), u1 = Math.max(...u);
+      const r = rangee(u0, u1, Math.min(...v), Math.max(...v)); if (!r) continue;
       const a = u[1] - u[0], b = v[1] - v[0], c = u[2] - u[0], d = v[2] - v[0], det = a * d - c * b; if (Math.abs(det) < 1e-6) continue;
-      const pv: V3 = [0, 0, 0], o: V3 = [0, 0, 0];
-      for (let k = 0; k < 3; k++) { const p = P[3 * i[0] + k], e = P[3 * i[1] + k] - p, f = P[3 * i[2] + k] - p, pu = (e * d - f * b) / det; pv[k] = (f * a - e * c) / det; o[k] = p - pu * u[0] - pv[k] * v[0]; }
-      if (r === 2) { balcons.push({ f: F, i, o: o.map((x, k) => x + pv[k] * A.balcon) as V3 }); continue; }
+      const p = point(i[0]), e = ecart(point(i[1]), p), g = ecart(point(i[2]), p);
+      // le point du monde peint en (x, y) de l'atlas
+      const lieu = (x: number, y: number): V3 => { const s = ((x - u[0]) * d - c * (y - v[0])) / det, q = (a * (y - v[0]) - (x - u[0]) * b) / det; return [p[0] + s * e[0] + q * g[0], p[1] + s * e[1] + q * g[1], p[2] + s * e[2] + q * g[2]]; };
+      if (r === 2) { const l = croisees(DESSINS, u0, u1); balcons.push({ f: F, i, u: l, c: l.map(x => lieu(x, A.balcon + 0.6)) }); continue; }
       // le second triangle d'un quad prend la graine du premier, par ses sommets communs
-      const s = F[4 * i[0] + 2] || F[4 * i[1] + 2] || F[4 * i[2] + 2] || graine(o, pv); for (const k of i) F[4 * k + 2] ||= s;
+      const s = F[4 * i[0] + 2] || F[4 * i[1] + 2] || F[4 * i[2] + 2] || graine(lieu(0, 0), lieu(1, 0)); for (const k of i) F[4 * k + 2] ||= s;
+      const x = i.map(k => P[3 * k]), z = i.map(k => P[3 * k + 2]), n = pv3(e, g), q = 1 / Math.hypot(...n), mur: Pan = { p, e, g, n: [n[0] * q, n[1] * q, n[2] * q], u, v, f: F, k: 4 * i[0] + 2 };
+      for (let X = Math.floor((Math.min(...x) - RETRAIT) / 4); X <= (Math.max(...x) + RETRAIT) / 4; X++) for (let Z = Math.floor((Math.min(...z) - RETRAIT) / 4); Z <= (Math.max(...z) + RETRAIT) / 4; Z++) {
+        const h = brasser(X, 0, Z); (sol.get(h) ?? sol.set(h, []).get(h)!).push(mur); }
     }
-    yield;
   }
-  // un balcon filant laisse voir le bas des croisées de son étage : la graine du mur derrière lui, montée à cet étage
-  for (const { f, i, o } of balcons) {
-    let s = 0, pres = 1.3;
-    for (const q of quads) for (let k = 0; k < A.etages; k++) { const z = A.rdc + k * A.etage, y = q.o[1] + q.pv[1] * z - o[1]; if (Math.abs(y) > 0.5) continue;
-      const d = Math.hypot(q.o[0] + q.pv[0] * z - o[0], q.o[2] + q.pv[2] * z - o[2]); if (d < pres) { pres = d; s = q.s + k * PAS_ETAGE; } }
-    for (const k of i) f[4 * k + 2] ||= s;
+  // un balcon filant laisse voir le bas des croisées de son étage : le numéro lu sur le mur, droit derrière chaque croisée ; muet ou en désaccord, l'ancienne vitre reste
+  for (const { f, i, c, u } of balcons) {
+    if (++faits % TRIS === 0) yield;
+    const lus = new Set<number>();
+    c.forEach((o, j) => {
+      let s = 0, pres = RETRAIT;
+      for (const m of sol.get(brasser(Math.floor(o[0] / 4), 0, Math.floor(o[2] / 4))) ?? []) {
+        const w = ecart(o, m.p), d = ps(w, m.n); if (d < 0 || d >= pres) continue;
+        const a = ps(m.e, m.e), b = ps(m.e, m.g), g = ps(m.g, m.g), x = ps(w, m.e), y = ps(w, m.g), det = a * g - b * b, q = (g * x - b * y) / det, r = (a * y - b * x) / det; if (q < -1e-3 || r < -1e-3 || q + r > 1.001) continue;
+        const lu = (l: number[]) => l[0] + q * (l[1] - l[0]) + r * (l[2] - l[0]), etage = Math.floor((lu(m.v) - A.rdc) / A.etage);
+        if (Math.abs(lu(m.u) - u[j]) < 0.2 && etage >= 0 && etage < A.etages) { pres = d; s = m.f[m.k] + etage * PAS_ETAGE; }
+      }
+      lus.add(s);
+    });
+    const [s] = lus; if (lus.size === 1 && s) for (const k of i) f[4 * k + 2] ||= s;
   }
   return quads.length;
 }
@@ -83,8 +115,10 @@ export const VIE_GLSL = `
 		else if ( vieV > ${n(ATLAS.lucarnes[0])} ) { vieD = vec4( ${n(LUCARNE[0])}, ${n(LUCARNE[2])}, ${n(LUCARNE[3])}, 0.0 ); vieV -= ${n(ATLAS.lucarnes[0])}; vieZ.y = 1.6; }
 		else { vieR = floor( ( vieV - ${n(ATLAS.rdc)} ) / ${n(ATLAS.etage)} ); vieV -= ${n(ATLAS.rdc)} + ${n(ATLAS.etage)} * vieR; vieZ.y -= vieR < 0.5 ? 0.06 : vieR > 4.5 ? 0.16 : 0.0; }
 		float vieB = floor( ( vieU - vieD.x ) / vieD.y ), vieX = ( vieU - vieD.x - ( vieB + 0.5 ) * vieD.y ) / vieD.z, vieY = ( vieV - vieZ.x ) / vieZ.y;
-		float vieI = floor( vFenB.x + 0.5 ) + ${n(PAS_TRAVEE)} * ( vieD.w + vieB + 7.0 * vieT ) + ${n(PAS_ETAGE)} * vieR;
-		vec3 vieH = fract( vieI * vec3( 0.6180340, 0.7548777, 0.5698403 ) ); float vieG = fract( vieH.x * 17.0 + vieH.y * 5.0 );
+		// numéro de la fenêtre, puis brassage d'entiers réversible : deux numéros, deux décors
+		float vieNo = floor( vFenB.x + 0.5 ) + vieD.w + vieB + 7.0 * vieT + ${n(PAS_ETAGE)} * vieR;
+		uint vieI = uint( vieNo ); vieI *= 2654435761u; vieI ^= vieI >> 15u; vieI *= 739982445u; vieI ^= vieI >> 13u;
+		vec3 vieH = vec3( float( vieI & 255u ) / 256.0, float( vieI >> 8u & 255u ) / 256.0, float( vieI >> 16u & 255u ) / 256.0 ); float vieG = float( vieI >> 24u ) / 256.0;
 		// le décor : demi-ouverture des pans, bas du store, teinte ; hors de la croisée, rien
 		float vieO = 2.0, vieS = 2.0, vieL = 0.0, vieBr = - 2.0; vec3 vieC = vec3( 0.44, 0.46, 0.47 );
 		if ( vieH.x > 0.86 ) { vieS = vieH.y < 0.25 ? -1.0 : 0.25 + 0.5 * vieH.y; vieL = 1.0; }
@@ -96,7 +130,7 @@ export const VIE_GLSL = `
 		float vieE = abs( vieX + 0.3 * ( vieG - 0.5 ) ) - vieO - 0.08 * ( 0.5 - vieY );
 		float vieK = max( smoothstep( - 0.02 - viePx, 0.02 + viePx, vieE ), max( smoothstep( - 0.005 - viePy, 0.005 + viePy, vieY - vieS ), 1.0 - smoothstep( - 0.005 - viePy, 0.005 + viePy, vieY - vieBr ) ) );
 		float vieM = vieL > 0.5 ? 1.0 - 0.34 * mix( 0.5, smoothstep( 0.0, 0.8, fract( vieY * 24.0 ) ), 1.0 - smoothstep( 0.3, 0.9, vieN ) )
-			: 1.0 - ( vieS < 1.5 ? 0.0 : 0.5 ) * ( 0.5 + 0.5 * cos( vieX * 34.0 + 2.5 * sin( vieX * 7.0 + vieI ) ) * ( 1.0 - smoothstep( 0.8, 2.6, vieF ) ) );
+			: 1.0 - ( vieS < 1.5 ? 0.0 : 0.5 ) * ( 0.5 + 0.5 * cos( vieX * 34.0 + 2.5 * sin( vieX * 7.0 + 40.0 * vieG ) ) * ( 1.0 - smoothstep( 0.8, 2.6, vieF ) ) );
 		// plis larges, lisibles plus loin ; le haut du tissu reste dans l'ombre du tableau
 		if ( vieS > 1.5 ) vieM *= 0.9 + 0.16 * cos( vieX * 10.0 + 6.0 * vieG );
 		vieM *= mix( 1.12, 0.62, smoothstep( 0.25, 1.0, vieY ) ) * ( 0.5 + 0.5 * smoothstep( 1.02, 0.9, vieY ) ) * ( 0.62 + 0.38 * smoothstep( - 1.0, - 0.82, vieX ) );
