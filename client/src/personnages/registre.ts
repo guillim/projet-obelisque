@@ -9,6 +9,7 @@ import { aplomb } from './aplomb';
 import { freinage } from './freinage';
 import { chute } from './chute';
 import { gestes } from './gestes';
+import { football } from './football';
 import { plaquage } from './plaquage';
 import { calin } from './calin';
 import { selfie } from './selfie';
@@ -42,6 +43,7 @@ export const COUCHES: FabriqueCouche[] = [
   aplomb, freinage,
   chute,
   gestes,
+  football,
   plaquage,
   calin,
   selfie,

@@ -59,6 +59,9 @@ const SCENES: Record<string, Scene> = {
   'paumes levées': s => ({ reac: s > 1.7 ? 3 : undefined, reacT: s - 1.7, reacD: 1.5, reacVers: 0.6, reacW: 1 }), 'sursaut en marche': s => ({ v: 1.4, reac: s > 1.9 ? 1 : undefined, reacT: s - 1.9, reacD: 0.6, reacVers: -0.9, reacW: 1 }),
   'au mur de l\'Arc': (s, x, y) => { const a = creerVueArc(); grimpeDeLoin(a, x, y, 3 + 0.9 * s, 0, s); return { lift: 3 + 0.9 * s, arc: a }; }, 'parachute qui s\'ouvre': (s, x, y) => { const a = creerVueArc(); vueDeLoin(a, s < 1.9 ? LOIN_CHUTE : LOIN_VOILE, s < 1.9 ? s : s - 1.9, x, y, 9, 0, s); return { lift: 9, arc: a }; },
   'patins': s => ({ glisse: 1, gPhase: s % 1, gPousse: 1, v: 3 }),
+  // T1401 : frappe en pleine course, tacle repris au sol, virage de footballeur
+  'frappe de football': s => ({ v: 5, foot: s > 1.95 ? 2 : 0, footT: s - 1.95, footD: 0.5, footK: 0.5 }), 'tacle puis au sol': s => ({ v: s < 1.9 ? 5 : 0, foot: s > 1.5 ? s < 1.95 ? 4 : 5 : 0, footT: s < 1.95 ? s - 1.5 : s - 1.95, footD: s < 1.95 ? 0.6 : 0.9, footK: -1 }),
+  'geste de football qui s\'efface': s => ({ v: 3, foot: s > 1.5 && s < 2.05 ? 7 : 0, footT: s - 1.5, footD: 0.7, footK: 0.5 }), 'virage de footballeur': s => ({ v: 5, h: s > 1.8 ? 2 * (s - 1.8) : 0, footV: 1 }),
 };
 
 describe('reprendre l\'état d\'une place (people.reprend)', () => {
