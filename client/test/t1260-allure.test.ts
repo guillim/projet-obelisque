@@ -1,6 +1,7 @@
 // T1260 : la caméra à pied suit l'allure (src/jeu/allure-vue.ts, `cadrePied` de src/tuning.ts) : plus près à l'arrêt, inchangée en marche, un peu plus loin au sprint.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { REAC_FRAYE, REAC_HEURT, REAC_TREBUCHE } from '@shared/comportements/reaction-genres';
 import { ALLURE, AUTOUR, BULLES, contreVoiture, creerAllure, enGeste, oublierAllure, pasAllure, type Allure } from '../src/jeu/allure-vue';
 import { creerRegard, poserRegard, REGARD } from '../src/jeu/regard';
 import { CAM_LARGE, CAM_PRES, CAM_SPRINT, cadreAuto, cadrePied, cam, foot, reculPied } from '../src/tuning';
@@ -167,6 +168,13 @@ describe('T1260 : gestes, bulles, cœurs', () => {
   it('chaque geste compte ; debout, en marche ou une crêpe en main, non', () => {
     expect(enGeste({ x: 0, y: 0, h: 0, phase: 0, speed: 0, lift: 0, tilt: 0, near: true, sobre: true, hug: false, lull: false, hang: 0, hold: true, maintien: 0 })).toBe(false);
     for (const q of [{ hug: true }, { lull: true }, { act: 0 }, { emo: 0 }, { batte: true }, { reac: 3 }, { selfie: 1 }, { elan: 0.4 }, { appui: 0.5 }]) expect(enGeste(q), JSON.stringify(q)).toBe(true);
+  });
+  it('T1332 : écarter les gens avec les bras n\'est pas un geste, un choc si : elle s\'approche après 0,8 s, pas 3,5 s', () => {
+    expect(enGeste({ reac: REAC_FRAYE })).toBe(false);
+    for (const reac of [REAC_HEURT, REAC_TREBUCHE]) expect(enGeste({ reac })).toBe(true);
+    // trois secondes de marche dans les gens, puis arrêté : instant (s) où elle commence à s'approcher
+    const delai = (reac: number) => { const a = pres(); jouer(a, 3, 1.5, { pose: !enGeste({ reac }) }); const k = jouer(a, 6, 0); return k.findIndex(v => v < -0.01) / k.length * 6; };
+    expect(delai(REAC_FRAYE)).toBeLessThan(ALLURE.attend + 0.2); expect(delai(REAC_HEURT)).toBeGreaterThan(ALLURE.repos - 0.1);
   });
   it('un coup isolé toutes les 3 s : elle reste à sa place, sans aller-retour ; un seul : elle revient 3,5 s après', () => {
     const a = pres(); let k: number[] = []; for (let i = 0; i < 6; i++) k = k.concat(jouer(a, 0.5, 0, { pose: false }), jouer(a, 2.5, 0));
