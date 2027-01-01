@@ -12957,6 +12957,7 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - `t282` (plats de porte) : vrai défaut, `simple_pres.preparer_auto` prenait le premier mobilier venu. En ligne, `malesherbes` l'a encore (8 boutiques) : il se corrige à son prochain rebâti des photos.
 - `t854` contre `t995` : le bout `fayette/voisin` dans une vue que `fayette` efface ne se voit dans aucun état ; `t854` l'admet (et lui seul), la protection de la place (`garnier/voisin`) est inchangée.
 - `TRACE_AUTO` non monté : aucun paquet en ligne ne change ici.
+
 ## T1370 : tableaux communs du pigeon et du saut de l'Arc (1er janv.)
 
 - Épreuves `pigeon-1` (points, le plus grand devant) et `arc-1` (hauteur d'ouverture, **la plus basse devant** : c'est le score du saut, pas « le plus haut »), dernières d'`IDS`, dans `RECENTES`. Le numéro de l'identifiant monte quand la règle change le résultat d'une relecture.
@@ -12969,6 +12970,7 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - Postgres 16 local jetable : `LEADERBOARD_PG=<adresse> npx vitest run test/leaderboard.test.mjs` (2 passés ; 1 rouge avec `ORDRE` réduit à `secondes`) ; `leaderboard` 21, `t727` 13, `stats` 10, chacun sur une base vide. Hors dépôt : ancien `basePostgres` (origin/main) contre le neuf sur 900 lignes de 9 épreuves d'avant (ex æquo, annulées, empreintes vides) : `charger`, 63 `meilleur` et la table après `elaguer` identiques ; serveur construit, envoi HTTP des deux jeux, arrêt, relance : records présents.
 - Relecture de `550a7f64a`, sept points confirmés (cinq essais rouges avant correction) : une seule écriture par film (graine à zéro devant, `=` ôté, répétition coupée), exposant accepté, relecture après pseudo, doublon et quota, hors bornes ni carte ni envoi (`entre`, `jeu/envois.ts`), pire envoi compté en pas (40 000 au plus) au lieu de l'horloge, essais du sens du tri (4 mutants rouges : `meilleurs`, `elaguer`, file, retour de `noter`). Arc : 4,07 m, le plus bas possible, confirmé. Restent : un film modifié exprès passe encore ; adresse inconnue sans cadence (déjà avant).
 - Les essais Postgres, d’abord dans leur propre fichier, faisaient échouer la garde de la base (SQL de schéma, import de `pg`) : déplacés dans `leaderboard.test.mjs`, qu’elle admet, sans SQL de structure ; garde non modifiée.
+
 ## T1350 : `pres_auto.py … --rue` plus rapide (1er janvier)
 
 Marche à suivre et temps : `docs/lieux/devantures-hd.md` (« Une rue entière », « Une nouvelle rue : temps »). Aucune borne ni essai changé.
