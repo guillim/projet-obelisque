@@ -24,6 +24,7 @@ Original people drawn at several levels of detail: ten built-in bodies (MakeHuma
 | `sosies.ts`, `motifs.ts`, `embleme.ts`, `accessoires.ts`, `tenues.ts`, `hiver.ts`, `bonnets.ts`: who wears what, patterns, the player's outfit, carried things, garment colours, winter and festival | `docs/domaines/personnages/tenues.md` |
 | `tenue-heros.ts`, `tenue-fichier.ts`, `coiffe-heros.ts`, `tools/humans/tenue/`: the player's cloth outfit and hair strands | `docs/domaines/personnages/heros.md` |
 | `tete-heros.ts`, `tete-fichier.ts`, `tools/humans/tete/`: the sculpted heads (player and pedestrians on a pack body), strands, expressions, adding a face | `docs/domaines/personnages/tete.md` |
+| **Only to improve how people look** (faces, skin, hair, clothes, far pedestrians): choices made, dead ends, costs, remaining defects, next ideas. Not for a pose or a fix | `docs/domaines/personnages/synthese-graphismes.md` |
 | `foule.ts`, `foule-*.ts`, `lots.ts`, `pieton-loin.ts`, `caches.ts`, `silhouettes.ts`, `enfants.ts`, `enfants-corps.ts`, `eclaircie.ts`, `ombre-public.ts`, `lampes.ts`: crowd bodies, batches, far pedestrians, children | `docs/domaines/personnages/foule.md` |
 | `personnages/caracteres/`, `caractere.ts`, `jeu/allures.ts`: outfit, props, gestures, bubble and sound of a named character | `docs/domaines/personnages/caracteres.md` |
 
