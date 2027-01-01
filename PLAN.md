@@ -45,7 +45,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | Funiculaire, halle et carrousel posés de plain-pied, cabines et manège à l'heure commune, vie sur le relief, ouverte par la carte (niveau 25). 48 551 triangles au pire, 25 appels, 1,21 Mo compressés. **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : ski et police (PR suivante), B1663, B1664 ; image par seconde et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare basse, fondu de 3 s, jour gris, piste, filets, passants écartés, retour de l'été à l'identique. Aucun programme de plus ; au pire 30 appels et 56 521 triangles sur 60 000. À pied, la piste est fermée. Interface pour T1252 et T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : image par seconde et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
-| T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1396–T1403 | **Match PSG–Arsenal au Parc des Princes** | doing | orchestrator | Solo, sans bouton, traits à l'écran. Noms : `docs/personnes-autorisees.md`. B1796–B1811 |
 | T1450, T1451 | Match : 22 têtes ; têtes dans le jeu | doing | builder-visual | B1830–B1835 |
 
@@ -336,3 +335,5 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1764 | (T1395) Vie par fenêtre, 16 lieux restants (`decor/facades.md`) |
 | B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
 | B1796 | (T1396) Tête, prise surprises ; plongeon |
+| B1810 | (T1403) Plan montrant les pieds : brins |
+| B1811 | (T1403) Ballon sous le toit |

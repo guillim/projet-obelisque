@@ -27,7 +27,7 @@ Scenery that exists only in the night of the passage or in the Christmas world, 
 - T254: the wall pools are a light added over the stone, not a light: a pilaster inside a pool stays unlit, people in front are not warmed. The gardens' snowy walks were not looked at up close.
 - The fir is stylised: every bough is the same palm; the opened fir leaves its lamp points in the air (T296).
 - Frame time of T254 and of the passage's worst frame never measured; nothing verified on an iPhone.
-- Stadium (T1397): players standing in the baked roof shade still take the full sun; the pattern of the crowd repeats; no evening version.
+- Stadium (T1397): the ball under the roof still takes the full sun (B1811; players: `jeu/match.md`); the pattern of the crowd repeats; no evening version.
 
 ## Files
 

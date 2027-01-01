@@ -8,6 +8,7 @@
 import { Matrix4, Vector4 } from 'three';
 import { ECLAIRS, ECLAIRS_GLSL, ECLAIRS_U, eclairTeinte } from './decor/eclairs';
 import { STAGE } from '@shared/concert';
+import { SITE } from '@shared/match-types';
 export const JOUR = { soleil: 0xffe9c8, soleilI: 3.1, ciel: 0xc2d4f6, sol: 0xd0c0a0, hemiI: 0.5, env: 0.6 };
 /** Heure dorée (T1090, adoptée le 30 déc.) : les lumières que la scène allume de jour. Un soleil de fin d'après-midi plus doré et un
  *  peu plus fort (sa teinte plus chaude porte moins de luminance : la même qu'en T91 à 2 % près, `t1090.test.ts`), un ciel d'appoint
@@ -92,6 +93,14 @@ export function ombrePlateau(p: string, soleil: string): string {
 	float pa = ( ${f(S.x - S.hw)} - ${p}.x ) * pix, pb = ( ${f(S.x + S.hw)} - ${p}.x ) * pix, pc = ( ${f(-S.y - S.hh)} - ${p}.z ) * piz, pd = ( ${f(-S.y + S.hh)} - ${p}.z ) * piz;
 	float plateau = clamp( ( min( min( max( pa, pb ), max( pc, pd ) ), 1.0 ) - max( max( min( pa, pb ), min( pc, pd ) ), 0.0 ) ) * pdz * ${f(Math.hypot(ox, oy) / PLATEAU_BORD)}, 0.0, 1.0 ) * clamp( ( ${f(S.z - 0.02)} - ${p}.y ) * 10.0, 0.0, 1.0 );
 	${soleil} *= 1.0 - plateau;`;
+}
+/** T1403 : le bord du toit du stade vu du soleil, celui que `tools/parc/parc.py` (`ombre`) a cuit dans la pelouse : un contour arrondi de demi-axes
+ *  `a`, `b`, d'exposant 5, glissé de `h` mètres de hauteur le long du soleil. `raide` : inverse du passage, 1,2 m environ du soleil à l'ombre. */
+const TOIT = { a: 62 + 6.5, b: 41.5 + 6.5, h: 28 + 4.2, raide: 9.5 } as const;
+/** Part de soleil (0 à l'ombre du toit, 1 au soleil) du point (x, y) de la simulation, à `z` m du sol ; 1 partout hors du stade. */
+export function soleilStade(x: number, y: number, z = 0): number {
+  const X = x - SITE.x, Y = y - SITE.y, h = (z - TOIT.h) * SH.k; if (Math.abs(X) > 90 || Math.abs(Y) > 75) return 1;
+  return Math.min(1, Math.max(0, 0.5 - ((Math.abs(X + h * SH.dx) / TOIT.a) ** 5 + (Math.abs(Y + h * SH.dy) / TOIT.b) ** 5 - 1) * TOIT.raide));
 }
 /** L'ombre unique (T81) : ce qu'une ombre garde de la lumière du sol au soleil, par canal, en linéaire. Un gris froid à peine
  *  relevé par le ciel, le même pour l'ombre cuite, l'ombre dynamique et les taches (uniforme partagé : la nuit le change).

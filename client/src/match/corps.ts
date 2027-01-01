@@ -9,6 +9,7 @@ import { codeFoot } from '../personnages/motifs';
 import { ballonVu } from '../personnages/football';
 import { ALLURES, tenueDe, type Allure } from './allures';
 import { coudre, type Cousu } from './cousu';
+import { monterOmbres, retirerOmbres } from './ombres';
 import type { CorpsMatch, MonterCorps } from './types';
 
 /** Corps d'homme du paquet : rang, profil de secours, taille du modèle (m), gain qui ramène sa peau à celle du plus clair. */
@@ -39,6 +40,7 @@ export const monterCorps: MonterCorps = (place0): CorpsMatch | null => {
     poses.push({ x: 0, y: 0, h: 0, phase: 0, speed: 0, loin: true, floor: 0, foot: 0, footT: 0, footD: 0, footK: 0, footV: 1, footB: new Float32Array(6) });
   }
   let dos: Cousu | null = null;
+  monterOmbres(scene, people, place0);
   return {
     poser(m: Match, alpha, _dt, tS) {
       for (let i = 0; i < N_CORPS; i++) {
@@ -53,7 +55,7 @@ export const monterCorps: MonterCorps = (place0): CorpsMatch | null => {
     },
     tete(i: number, vers: THREE.Vector3): boolean { return people.hand(place0 + i, REBUT, vers); },
     rendre() {
-      dos?.liberer(); dos = null;
+      dos?.liberer(); dos = null; retirerOmbres();
       for (let i = 0; i < N_CORPS; i++) { people.hide(place0 + i); people.habiller(place0 + i, null); }
       concertView.near.fill(-1);
     },

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { EV, EV_N, GESTE, ORDRE, PHASE, SITE, type Match, type Trait } from '@shared/match-types';
 import type { Options, Resultat } from '../src/jeu/carte-resultat';
-import { Vector3 } from 'three';
+import { Matrix4, Vector3, type InstancedMesh, type DirectionalLight } from 'three';
 import { SH } from '../src/soleil';
 import { chargerPaquet } from './banc-tenue';
 
@@ -70,6 +70,8 @@ describe('le match, du doigt à la carte de fin', () => {
     await entrer(); let m = leMatch()!; pas(); image(); expect(el('match-passer').classes.has('on')).toBe(true); expect(el('match-traits').classes.has('plein')).toBe(true);
     // un toucher n'importe où passe l'entrée
     pas(3); expect(m.phase).toBe(PHASE.entree); tracer([[200, 200], [202, 201]]); pas(); image(); expect(m.phase).toBe(PHASE.engagement); expect(el('match-passer').classes.has('on')).toBe(false);
+    // T1403 : à chaque image, l'ombre de chacun est recalée sur lui et la carte d'ombre sur l'action
+    const fuseaux = M.scene.getObjectByName('match-ombres-corps') as InstancedMesh, K = new Matrix4(), cible = (M.scene.children.find(o => (o as DirectionalLight).isDirectionalLight && o.castShadow) as DirectionalLight).target.position; for (const i of [3, 14, 22]) { fuseaux.getMatrixAt(i * 13, K); expect(Math.hypot(K.elements[12] - SITE.x - m.x[i], K.elements[14] + SITE.y + m.y[i])).toBeLessThan(0.6); } expect(Math.hypot(cible.x - SITE.x, cible.z + SITE.y)).toBeLessThan(25);
     const q = joueurMoyen(faux.graine * 7919 + 13), recu = [0, 0, 0, 0, 0, 0], faits = { n: 0 }, lus = new Set<string>(); let n = 0, buts = 0, filets = 0, horsJeu = 0;
     const vraiTrait = (mm: Match, t: Trait) => { const d = faux.doigt; faux.doigt = null; const o = jouerTrait(mm, t); faux.doigt = d; recu[o]++; return o; };
     while (!faux.cartes.length && n++ < 60 * 900) {
@@ -89,7 +91,7 @@ describe('le match, du doigt à la carte de fin', () => {
     expect(!!r.echec).toBe(r.score! < 0); pas(300); expect(faux.cartes).toHaveLength(1);
     // rejouer : carte fermée, un autre match, à l'entrée des équipes, score à zéro
     o.boutons![0].fait(); expect(faux.cartes[0].fermee).toBe(true); expect(leMatch()).not.toBe(m); m = leMatch()!; pas(); image(); expect([m.phase, ...m.score]).toEqual([PHASE.entree, 0, 0]);
-    fermerMatch(); expect(enMatch()).toBe(false);
+    fermerMatch(); expect(enMatch()).toBe(false); expect(M.scene.getObjectByName('match-ombres')).toBeUndefined();
   }, 300_000);
 
   it('le record : le meilleur écart d\'un match gagné ou nul ; une défaite ne l\'écrit jamais', async () => {
