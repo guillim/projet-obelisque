@@ -153,3 +153,8 @@ Demande du propriétaire, photo à l'appui. Écarts corrigés dans l'ordre de ce
 - **Au sol** : 67 728 triangles sans cadrage et 34 appels, comme main ; façades identiques au pixel sur trois vues de rue (v16). Le contrôle du lieu lit désormais la hauteur d'une copie à `haut` : il prenait les pointes pour des obstacles au sol.
 - **Essais** : `client/test/t1294-sommet.test.ts` ; `client/test/t1294-vues-banc.mjs` (navigateur, huit directions depuis la terrasse et pendant la chute : images et comptes) ; vues `terrasse-*` et `chute-*` de `ab-zones.mjs`.
 - **Limites** : jugé en rendu logiciel, jamais sur iPhone. Pas de visiteurs : des silhouettes figées de peu de triangles, à un mètre d'un personnage détaillé, se liraient comme du carton ; il faudrait la foule du jeu. De nuit, le ciel reste noir derrière les tours, comme avant.
+## T1389 (1er janv. 2027) : le bord qui clignotait au bout des Champs (v19)
+- **La forme claire au fond** est voulue (T1283, `est`) : un dessin à plat posé à 708 m de l'œil, chaussée, arbres et façades en perspective, le Louvre au-dessus et l'obélisque devant. Il remplace tout ce qui suit la partie dessinée de l'avenue.
+- **Défaut** : le contour des façades est en creux, et `plan` coupe en éventail. Deux triangles beiges recouvraient les arbres gris-vert, des deux côtés, exactement dans leur plan : l'arrondi choisissait la teinte. Façades coupées en deux contours convexes : même nombre de triangles, rien d'autre ne change dans le paquet.
+- **Essai** : `client/test/t1389-horizon.test.ts`, rouge sur v18 (huit recouvrements). Mesures : `PROGRESS.md`.
+- **Limites** : jamais revu à l'écran. Le dessin reste pauvre : ni place de la Concorde, ni masse des Tuileries, façades sans relief, bord du haut en pente comme un fronton.

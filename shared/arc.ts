@@ -102,6 +102,18 @@ export function surface(v: Voie, s: number, z: number): number {
   return d;
 }
 
+/** Plus grande avancée de chaque rangée du relief de chaque groupe, un rien au-dessus (arrondi de l'interpolation). */
+const RANGEES = RELIEFS.map(g => { const o = new Float64Array(RELIEF_H); for (let j = 0; j < RELIEF_H; j++) { let m = 0; for (let i = 0; i < RELIEF_L; i++) m = Math.max(m, g[j * RELIEF_L + i]); o[j] = RELIEF_PAS * m * (1 + 1e-12); } return o; });
+/** Borne de `surface(v, s, z)` quel que soit `s` : ce que la pierre avance au plus à cette hauteur (le dessin y élague sa recherche). */
+export function surfaceMax(v: Voie, z: number): number {
+  let d = lire(PROFIL, z);
+  if (v.groupe < 0) return d;
+  if (z <= ARC.socleH) d = Math.max(d, ARC.socleP + lire(SOCLE, z));
+  const b = (z - ARC.socleH) / 11.8 * (RELIEF_H - 1);
+  if (b >= 0 && b <= RELIEF_H - 1) { const j = Math.min(RELIEF_H - 2, Math.floor(b)), r = RANGEES[v.groupe]; d = Math.max(d, r[j], r[j + 1]); }
+  return d;
+}
+
 // ------------------------------------------------------------------ les prises
 /** Réglages de l'escalade (m, s, part du souffle). */
 export const GRIMPE = {
