@@ -11,7 +11,8 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - **Portes**, clarté de la copie sur celle du vrai mur : copie d'ici chez `haussmann` 0,88 → 1,01 ; copie du boulevard ici 1,13 → 0,99 (B1675) ; chez `mathurins` 0,90 → 1,03. `malesherbes` et `pepiniere` restent propres : 1,00 → 1,14 et 1,02 → 1,17 ; à l'image, les coulures s'arrêtent à la barrière, sans trait.
 - **Monuments** : église, chapelle et Cercle ont leur propre image, restée propre.
 - **Où regarder** : boulevard Haussmann, à l'ombre, au-dessus de « L'Arcade », « Pavot » et « grandoptimal » ; rue Pasquier, au soleil, au-dessus d'« Aroma-Zen » ; boulevard Malesherbes, rive gauche au soleil, l'immeuble clair aux deux vitrines vertes.
-@@A@@
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version en ligne) : porte + 0,2 %, soleil + 0,3 % (sur la v22 de travail, avant la fusion de `malesherbes` v16), ombre + 0,1 %. Appels 124, 138, 86 → 87 ; triangles à moins de 300 près.
+- **Scintillement** en marche avant, sale / propre : porte 1,01, soleil 1,00, ombre 0,99, rue Pasquier 0,99.
 - **Essai** : `t1270-salete.test.mjs`. Pas vu sur un vrai téléphone.
 
 ## T454, le relevé et le brouillon (26 déc.)

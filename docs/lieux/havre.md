@@ -11,7 +11,8 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - **Pied de mur** : 168 triangles de mur au sol, tous éclaboussés, avec `pied_nu`.
 - **Portes**, clarté de la copie sur celle du vrai mur : copie de la rue du Havre chez `haussmann` 0,88 → 0,99 ; copie du boulevard ici 1,13 → 1,01 (B1675) ; chez `tronchet` 0,89 → 1,01. `amsterdam` et `pepiniere` restent propres : 1,01 → 1,10 et 1,06 → 1,22 ; à l'image, un immeuble sans coulures après la gare, pas de couture.
 - **Où regarder** : rue du Havre, au soleil, « Frying Tiger » et le lycée ; en face, à l'ombre, « Théma », « Edenne », « Morgon » ; cour du Havre, les étages au-dessus de « fnak ».
-@@H@@
+- **Temps d'image** (`ab-zones.mjs`, 24 paires, rendu logiciel, contre la version en ligne) : porte − 0,2 %, soleil − 0,3 %, ombre − 0,4 %. Appels 69, 61, 92, les mêmes des deux côtés ; 12 triangles de plus à la porte et au soleil (vue d'`amsterdam`), 0 à l'ombre. Un premier passage à l'ombre différait de 2 appels et 4 346 triangles : écarté, refait.
+- **Scintillement** en marche avant, sale / propre : porte 1,00, soleil 0,99, ombre 1,00.
 - **Essai** : `t1270-salete.test.mjs`. Pas vu sur un vrai téléphone.
 
 ## T387, le brouillon (25 déc.)
