@@ -40,8 +40,9 @@ export function braque(genre: number, v: number, w: number): number {
 /** Un pas de simulation de l'engin `k` mené en (x, y), cap `h`, à `v` m/s. `roule` faux (on y monte, on en descend) : il se redresse. */
 export function menerGuidon(g: Guidon, genre: number, k: number, rue: number, x: number, y: number, h: number, v: number, roule: boolean, ms: number, dt: number): void {
   if (!liste.includes(g)) liste.push(g);
-  // un autre engin, ou repris après coup : il part droit
-  if (g.k !== k || g.genre !== genre) { g.genre = genre; g.k = k; g.v = g.w = g.vers = g.a = 0; g.h = h; }
+  // un autre engin part droit ; un rang appris ou perdu en route (-1 : l'engin d'un autre joueur, inconnu ici) est le même, il garde son angle
+  if (g.genre !== genre || (g.k !== k && g.k !== -1 && k !== -1)) { g.genre = genre; g.v = g.w = g.vers = g.a = 0; g.h = h; }
+  g.k = k;
   if (ms - g.vu > MUET) { g.h = h; g.v = g.w = 0; }
   if (dt <= 0) return;
   const d = Math.atan2(Math.sin(h - g.h), Math.cos(h - g.h)), q = 1 - Math.exp(-dt / T_PAS);

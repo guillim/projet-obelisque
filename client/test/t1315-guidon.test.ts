@@ -35,7 +35,11 @@ vi.mock('../src/audio', () => ({ thud: rien }));
 vi.mock('../src/net', () => ({ net: { online: false } }));
 vi.mock('@shared/concert', async o => ({ ...await o<object>(), nearCrowd: () => false }));
 
-const NOMS = ['trottinette', 'vélo', 'rosalie', 'moto-cross', 'quad', 'scooter', 'moto'], GENRE = [0, 1, 2, 3, 4, 5, 6];
+const NOMS = ['trottinette', 'vélo', 'rosalie', 'moto-cross', 'quad', 'scooter', 'moto'];
+/** Tous les genres du jeu : un genre ajouté à GENRES passe par chaque essai, et y échoue tant qu'il n'a ni axe, ni dessin, ni tolérance. */
+const GENRE = GENRES.map((_, i) => i);
+/** Écart toléré entre main et poignée en butée (m), par genre ; mesuré, pire des dix corps : 6,8 cm, 0, 0, 0,5, 0, 9,1 et 9,1. */
+const MAINS = [0.072, 0.005, 0.005, 0.01, 0.005, 0.095, 0.095];
 type S = { p: THREE.Vector3; x: number[] };
 /** Ce que fait le programme de la carte graphique (GLSL_GUIDON) à un sommet, à l'angle `a`. */
 const tourne = (v: S, a: number): THREE.Vector3 => {
@@ -67,6 +71,7 @@ function traversees(T: S[][], a: number): THREE.Vector3[] {
   return r;
 }
 
+it('chaque genre du jeu a son axe, son nom et sa tolérance', () => { for (const l of [DIRECTIONS, NOMS, MAINS, SELLES]) expect(l.length).toBe(GENRES.length); });
 it.each(GENRE)('genre %i : l’avant tourne à gauche d’un angle positif, l’arrière ne bouge pas', genre => {
   const T = triangles(genre).flat(), D = DIRECTIONS[genre], bas = T.filter(v => v.p.x > 0.2 && v.p.y < 0.3 && v.x[3] > 0), tete = Math.max(...bas.map(v => v.p.x));
   // le nez de chaque roue avant : à gauche (z négatif), et de l'angle demandé
@@ -80,11 +85,15 @@ it.each(GENRE)('genre %i : l’avant tourne à gauche d’un angle positif, l’
   // et la main la suit : même rotation que le maillage
   for (const v of prise) { const a = tourne(v, D.max), b = v.p.clone(); avecGuidon(b, genre, D.max, cote); expect(a.distanceTo(b), NOMS[genre]).toBeLessThan(1e-6); }
 });
-it.each([1, 2, 3, 4, 6])('genre %i : en butée, rien ne traverse le cadre que ce qui le traversait tout droit', genre => {
-  const T = triangles(genre), D = DIRECTIONS[genre], droit = traversees(T, 0);
-  // témoin : au triple de la butée, l'essai voit le contact (le vélo, dégagé, n'en a pas)
-  for (const a of [-D.max, D.max]) { const neufs = traversees(T, a).filter(p => !droit.some(q => q.distanceTo(p) < 0.07)); expect(neufs.map(p => p.toArray().map(v => +v.toFixed(2)))).toEqual([]); }
-  if (genre !== 1) expect(traversees(T, 3 * D.max).some(p => !droit.some(q => q.distanceTo(p) < 0.07))).toBe(true);
+it.each(GENRE)('genre %i : en butée, rien ne traverse le cadre à plus de 7 cm de ce qui le traversait tout droit', genre => {
+  const T = triangles(genre), D = DIRECTIONS[genre], droit = traversees(T, 0), neufs = (l: S[][], a: number) => traversees(l, a).filter(p => !droit.some(q => q.distanceTo(p) < 0.07)).map(p => p.toArray().map(v => +v.toFixed(2)));
+  for (const a of [-D.max, D.max]) expect(neufs(T, a)).toEqual([]);
+  // témoin : une plaque fixe plantée là où le nez de la roue arrive en butée est vue, pour chaque genre
+  const nez = T.flat().filter(v => v.x[3] > 0 && v.p.y < 0.3).reduce((m, v) => (v.p.x > m.p.x ? v : m));
+  for (const a of [-D.max, D.max]) {
+    const n = tourne(nez, a), plaque = [[-0.04, -0.03, 0], [0.04, -0.03, 0], [0, 0.05, 0]].map(([x, y, z]) => ({ p: new THREE.Vector3(n.x + x, n.y + y, n.z + z), x: [0, 0, 0, 0] }));
+    expect(neufs([...T, plaque], a).length, `plaque à ${a}`).toBeGreaterThan(0);
+  }
 });
 it('le matériau lit l’axe et l’angle de l’instance', () => {
   const sc = new THREE.Scene(); buildTrottinettes(sc); const im = sc.getObjectByName('monture-1') as THREE.InstancedMesh, sh = { vertexShader: THREE.ShaderLib.standard.vertexShader } as THREE.WebGLProgramParametersWithUniforms;
@@ -113,8 +122,10 @@ async function monter(genre: number): Promise<number> {
   rendre(J.trotts[k], { x: O.x + 1, y: O.y, h: 0 }); expect(J.boutonTrott()).toBe(true); for (let i = 0; i < 90; i++) image(0, 0);
   expect(J.maTrott.e).toBe(M_ROULE); return k;
 }
+/** Plus grand pas de l'angle en une image de 1/60 s, d'un guidon qu'on lâche en butée (rad). */
+const SAUT = 0.022;
 const ICI = (k: number) => angleGuidon(J.trotts[k].genre, k, NaN, NaN);
-it.each([0, 1, 2, 3, 4])('genre %i, le mien : il braque du côté où je tourne, se redresse en ligne droite, et posé il est droit', async genre => {
+it.each(GENRE)('genre %i, le mien : il braque du côté où je tourne, se redresse en ligne droite, et posé il est droit', async genre => {
   const k = await monter(genre); expect(ICI(k)).toBe(0);
   for (const sg of [1, -1]) {
     // le manche tourne avec le cap : un virage qui dure
@@ -128,19 +139,43 @@ it.each([0, 1, 2, 3, 4])('genre %i, le mien : il braque du côté où je tourne,
   let a = ICI(k), saut = 0; J.boutonTrott(); for (let i = 0; i < 240; i++) { image(0, 0); saut = Math.max(saut, Math.abs(ICI(k) - a)); a = ICI(k); }
   expect(J.maTrott.e).toBe(M_RIEN); expect(a).toBe(0); expect(saut).toBeLessThan(0.05);
 });
-it.each([0, 1, 4, 5, 6])('genre %i, un autre joueur : son guidon se déduit de son cap, même quand aucun engin d’ici ne le représente', genre => {
-  // loin de tout engin : rang -1, reconnu à sa place exacte
-  const r = { id: 7, m: 0, x: O.x + 200, y: O.y + 300, h: 0, fy: GENRES[genre].fy, tilt: 0, z: 0, v: 0 }; H.remotes = [r];
-  const rouler = (w: number, n: number) => { for (let i = 0; i < n; i++) { r.h += w / 60; r.x += Math.cos(r.h) * 4 / 60; r.y += Math.sin(r.h) * 4 / 60; image(0, 0); } };
-  rouler(0, 30); const e = J.distantes.get(7)!; expect(e.k).toBe(-1); const lu = () => angleGuidon(genre, 0, e.x, e.y);
-  expect(Math.abs(lu())).toBeLessThan(1e-3); rouler(1, 60); expect(lu()).toBeGreaterThan(0.12); rouler(-1, 90); expect(lu()).toBeLessThan(-0.12); rouler(0, 90); expect(Math.abs(lu())).toBeLessThan(0.01);
-});
 it('le maillage reçoit l’angle de celui qu’on roule, 0 pour ceux qui sont posés', async () => {
   const k = await monter(1), sc = new THREE.Scene(), w = buildTrottinettes(sc), cam = new THREE.PerspectiveCamera(60, 1, 0.1, 200);
   for (let i = 0; i < 60; i++) image(Math.cos(moi.st.h + 0.8), Math.sin(moi.st.h + 0.8));
   cam.position.set(moi.st.x - 8, 2, -moi.st.y); cam.lookAt(moi.st.x, 1, -moi.st.y); cam.updateMatrixWorld(); w.debut(cam);
   w.poser(1, k + 1, moi.st.x, moi.st.y + 1, 0, 0, 0); w.poser(1, k, moi.st.x, moi.st.y, 0, 0, 0); w.fin();
   const a = (sc.getObjectByName('monture-1') as THREE.Mesh).geometry.getAttribute('aBraq'); expect(a.getX(0)).toBe(0); expect(a.getX(1)).toBeGreaterThan(0.12);
+});/** Un autre joueur qui roule à 4 m/s : sur l'engin d'ici qu'il prend (`connu`), ou sur un engin que rien ne représente ici (rang -1). */
+async function autre(genre: number, connu: boolean) {
+  const { rendre } = await import('../../shared/trottinette'), k0 = J.trotts.findIndex(t => t.genre === genre), x = O.x + 200, y = O.y + 300; expect(k0).toBeGreaterThanOrEqual(0);
+  if (connu) rendre(J.trotts[k0], { x: x + 0.5, y, h: 0 });
+  const r = { id: 7, m: 0, x, y, h: 0, fy: GENRES[genre].fy, tilt: 0, z: 0, v: 0 }; H.remotes = [r];
+  const rouler = (w: number, n: number) => { for (let i = 0; i < n; i++) { r.h += w / 60; r.x += Math.cos(r.h) * 4 / 60; r.y += Math.sin(r.h) * 4 / 60; image(0, 0); } };
+  rouler(0, 30); const e = J.distantes.get(7)!; expect(e.k).toBe(connu ? k0 : -1); return { r, e, k0, rouler };
+}
+const RANGS = GENRE.flatMap(g => [[g, 'inconnu'], [g, 'connu']] as const);
+it.each(RANGS)('genre %i, un autre joueur, rang %s : son guidon se déduit de son cap, des deux côtés, et se redresse', async (genre, rang) => {
+  // rang inconnu : il est dessiné au rang 0 et reconnu à sa place exacte
+  const { e, k0, rouler } = await autre(genre, rang === 'connu'), lu = () => (rang === 'connu' ? ICI(k0) : angleGuidon(genre, 0, e.x, e.y));
+  expect(Math.abs(lu())).toBeLessThan(1e-3); rouler(1, 60); expect(lu()).toBeGreaterThan(0.12); rouler(-1, 90); expect(lu()).toBeLessThan(-0.12); rouler(0, 90); expect(Math.abs(lu())).toBeLessThan(0.01);
+});
+it.each(RANGS)('genre %i, un autre joueur descend en plein virage, rang %s : engin et mains se redressent sans saut', async (genre, rang) => {
+  const { r, e, rouler } = await autre(genre, rang === 'connu'); rouler(1, 60);
+  const pose = () => { const q = {} as Parameters<typeof J.poseTrottDe>[1]; J.poseTrottDe(7, q); return q; }, avant = pose().trottBraq!; expect(avant).toBeGreaterThan(0.12);
+  // à pied : l'engin est posé ici, au rang qu'il avait ou à celui qu'il emprunte
+  r.fy = 0; let a = avant, sautEngin = 0, sautMains = 0, b = avant, vues = 0;
+  for (let i = 0; i < 180; i++) {
+    image(0, 0); expect(e.k).toBeGreaterThanOrEqual(0); const n = ICI(e.k); sautEngin = Math.max(sautEngin, Math.abs(n - a)); a = n;
+    const q = pose(); if (q.trott) { vues++; sautMains = Math.max(sautMains, Math.abs(q.trottBraq! - b)); b = q.trottBraq!; }
+  }
+  expect(vues).toBeGreaterThan(15); expect(a).toBe(0); expect(Math.max(sautEngin, sautMains), `parti de ${avant}`).toBeLessThan(SAUT);
+});
+it('un rang qui change : le même engin s’il était ou devient inconnu, un autre engin part droit', () => {
+  const mener = (g: ReturnType<typeof guidon>, k: number, genre = 1) => { H.ms += 1000 / 60; menerGuidon(g, genre, k, -1, 0, 0, g.h + 0.03, 3, true, H.ms, 1 / 60); montrerGuidons(H.ms); };
+  for (const [de, a, genre, garde] of [[-1, 601, 1, true], [601, -1, 1, true], [601, 602, 1, false], [-1, 601, 3, false]] as const) {
+    H.ms += 10000; const g = guidon(); for (let n = 0; n < 60; n++) mener(g, de); const x = g.a; expect(x).toBeGreaterThan(0.3); mener(g, a, genre);
+    if (garde) { expect(Math.abs(g.a - x)).toBeLessThan(SAUT); expect(angleGuidon(1, a < 0 ? 0 : a, 0, 0)).toBe(g.a); } else expect(g.a).toBeLessThan(0.05);
+  }
 });
 it('un scooter et une moto de la place, qu’on roule : l’avant tourné, l’arrière où il était ; posé, tout droit', () => {
   const props = makeProps(), base = props.findIndex(p => p.kind === PK.DEUX_ROUES), G = gabarits(), r = batirDeuxRoues(props, () => 0), p = r.pres.geometry.attributes.position.array;
@@ -184,6 +219,6 @@ it.each(GENRE)('genre %i : en butée des deux côtés, les mains sont sur les po
       const p = new THREE.Vector3(b.J[k * 3], b.J[k * 3 + 1], b.J[k * 3 + 2]), c = new THREE.Vector3(m[0], m[1], cote + (k === B.hand_r ? 1 : -1) * m[2]); sans = Math.max(sans, p.distanceTo(c)); avecGuidon(c, genre, a, cote); pire = Math.max(pire, p.distanceTo(c));
     }
   }
-  expect(pire, NOMS[genre]).toBeLessThan(genre < 5 ? 0.07 : 0.1); // témoin : sans tourner avec lui, la main serait loin de sa poignée
+  expect(pire, NOMS[genre]).toBeLessThan(MAINS[genre]); // témoin : sans tourner avec lui, la main serait loin de sa poignée
   expect(sans).toBeGreaterThan(0.1);
 });
