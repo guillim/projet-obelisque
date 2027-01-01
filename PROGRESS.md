@@ -13239,7 +13239,7 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Un code par pseudo** (`jeu/envois.ts`) : `obelisque.code` devient `{n, code, tous}`, l'ancien format est relu. `sc: 1` (qui fait émettre un code neuf et annule l'ancien) ne part plus que si ce téléphone n'a aucun code pour ce pseudo.
 - **Coller un code** : `lireCode` ôte espaces et tirets et met en capitales ; champ porté de 12 à 60 caractères. Le mode d'emploi est dans la carte `demanderCode`, donc partout où l'on demande un code.
 - **Défaut trouvé au passage** : la police des champs de la carte était écrite en CSS invalide (`inherit` dans `font`), donc petite, ce qui fait zoomer iOS. Corrigé.
-- **Secret** : le rapport de bug et le comptage ne lisent pas le stockage local (relu, et test sur les sources) ; le code ne part que vers `/pseudo`.
+- **Secret** : le rapport de bug ne lit pas le stockage local (relu, et test sur les sources) ; le comptage n'y lit que `obelisque.jour` (relu) ; le code ne part que vers `/pseudo`.
 - **Essais** : `test/t1410.test.mjs`, 13 essais ; six sabotages (codes écrasés, ancien format ignoré, code collé coupé à 12, copie refusée annoncée réussie, bouton montré sans serveur, double envoi) le font chacun échouer.
 - **Poids** : page 5 493 655 → 5 510 231 octets (+16 576), compressée +4 726.
 - **Sonde** (Chromium, dix langues, 568 × 320, 667 × 375, 844 × 390 avec encoches, avec et sans code) : rien ne sort de l'écran, boutons et champs d'au moins 44 px, bas du champ du pseudo à 90 px au plus du haut. En portrait au doigt, l'écran « Tourne ton téléphone » couvre la page, comme le reste de l'accueil.
@@ -13258,3 +13258,15 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - **Retour à l'ancien serveur** : un pseudo à deux téléphones ou plus n'en reconnaît aucun jusqu'à ce que l'un retape le code (les autres sortent alors).
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
+
+## B1820 : page PSEUDO, défauts de la relecture (1er janv. 2027)
+
+Les cinq constats ont été retrouvés dans le code avant correction (1 par lecture : réécrire `textContent` remplace le texte sélectionné ; non vu sur WebKit).
+
+1. `peindre()` ne réécrit le code que s'il change : la sélection posée quand la copie est refusée reste.
+2. Un code incomplet ne part plus (`codeComplet`, carte et `envois.reprendre`) : huit signes du serveur, ni O, I, 0, 1. Texte `codeIncomplet` (dix langues).
+3. `lireCode` convertit les chiffres arabes, persans et devanagari et les lettres cyrilliques АВЕЅЈКМНРСТУХ ; une lettre ou un chiffre inconnu reste, donc rien d'amputé ne part.
+4. La carte propose le code que le téléphone garde pour ce pseudo, sans alors renvoyer vers l'ancien téléphone (reste « cinq au plus »).
+5. Pendant « J'ai un code », les annonces du serveur (code réservé, pseudo à choisir) attendent la fermeture, une à la fois ; le code accepté, la question du pseudo est abandonnée.
+
+Essais : `b1820.test.mjs` (5) ; neuf sabotages le font chacun échouer. Non fait : aucun navigateur, vitest entier, iPhone, traductions non relues, place de la carte à 568 × 320 non regardée. Serveur et base inchangés.
