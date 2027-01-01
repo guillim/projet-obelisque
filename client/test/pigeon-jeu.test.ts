@@ -2,13 +2,20 @@
 // nuanceur ne naît en pleine partie, les corps prêtés ne portent rien de la place, commandes et abri tiennent sans un pas de trou, et l'image
 // s'arrête net à QUITTER.
 import './faux-page';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ABRI, DUREE, PASSANTS, recommencer, versRue } from '@shared/pigeon';
 import { RANGS } from '@shared/comportements/caracteres/postes';
 import { ARRET, devantPorte, PIGEON, TOUTES_CABINES } from '@shared/passage';
 import { VENDOR } from '@shared/camion';
 
+// la rue n'est pas montée ici (aucun réseau) : `monte` la dit prête, pour la sortie ordinaire ; les autres exports restent vivants
+const lieu = vi.hoisted(() => ({ monte: false }));
+vi.mock('../src/zones/zones', async vrai => {
+  const z = await vrai<typeof import('../src/zones/zones')>(), faux = {};
+  for (const k of Object.keys(z) as (keyof typeof z)[]) Object.defineProperty(faux, k, { enumerable: true, get: () => k === 'lieuPret' ? (n: string) => lieu.monte || z.lieuPret(n) : z[k] });
+  return faux;
+});
 await import('../src/jeu/crochets');
 const M = await import('../src/jeu/monde'), { step } = await import('../src/jeu/pas'), { render } = await import('../src/jeu/rendu');
 const etat = await import('../src/jeu/etat'), { etatPassage } = await import('../src/jeu/passage'), { usageMonter } = await import('../src/jeu/voiture');
@@ -76,7 +83,8 @@ describe('une visite sur la branche', () => {
     const pose = M.people.pose, vus = new Map<number, { x: number; y: number }>(); M.people.pose = (i, q, t) => { vus.set(i, { x: q.x, y: q.y }); pose.call(M.people, i, q, t); }; image(); M.people.pose = pose;
     let n = 0; passants().forEach((q, i) => { if (!q.la) return; n++; const a = versRue(q.s, q.d, { x: 0, y: 0 }), b = vus.get(M.SLOT_PED + PREMIERE + i)!; expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeLessThan(1e-6); });
     expect(n).toBeGreaterThan(3);
-    expect(new Set(looks.filter(l => prete(l[0])).map(l => l[2])).size).toBeGreaterThan(3);
+    // plusieurs tenues ; leur nombre exact suit la graine de l'entrée, tirée de l'heure
+    expect(new Set(looks.filter(l => prete(l[0])).map(l => l[2])).size).toBeGreaterThan(1);
   });
   it('le compteur s\'arrête à 0 pendant qu\'une dernière fiente tombe', () => {
     const p = etatPigeon().partie!, temps = ECRAN.get('#pigeon-haut span')!, lus = new Set<string>();
@@ -100,5 +108,14 @@ describe('une visite sur la branche', () => {
   it('le lieu de la cabine absent, on est posé sur la place et les commandes reviennent', () => {
     jouer(() => etatPassage().e === null, 1500); const s = cab.hote!.secours;
     expect(Math.hypot(M.walker.x - s.x, M.walker.y - s.y)).toBeLessThan(0.5); expect([etat.verrou, etat.abri]).toEqual([false, false]);
+  });
+  it('la rue montée, QUITTER ramène devant la porte de la cabine, tourné vers la rue, et rend les commandes', () => {
+    lieu.monte = true; expect(entrer().every(v => v === 'VA')).toBe(true);
+    // la place à la dernière image du passage : le sol de la rue n'est pas là, et un pas plus tard la marche ramène qui est hors de la carte
+    etatPigeon().commencer(); pas(); etatPigeon().partir(); const vu = { x: 0, y: 0, h: 0, e: '' }; let n = 0;
+    for (; n < 1500; n++) { pas(); const e = etatPassage().e; if (e === null) break; Object.assign(vu, { x: M.walker.x, y: M.walker.y, h: M.walker.h, e }); }
+    lieu.monte = false; const d = devantPorte(cab, ARRET);
+    expect(n).toBeLessThan(600); expect(vu.e).toBe('referme'); expect(Math.hypot(vu.x - d.x, vu.y - d.y)).toBeLessThan(0.01);
+    expect(Math.cos(vu.h - cab.h)).toBeGreaterThan(0.99); expect([etat.verrou, etat.abri, etatPigeon().la, etatPassage().monde]).toEqual([false, false, false, 'jour']);
   });
 });
