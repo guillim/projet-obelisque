@@ -2422,3 +2422,11 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | dropped | builder-visual | Essai presque invisible à la caméra de jeu ; le propriétaire : « il faut les retirer, ça n'apporte rien ». Retiré par T1361 |
 | B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire | dropped | | Sans objet : l'essai est retiré. Ne pas le refaire sans qu'il le demande |
 | T1396 | Pente de la place de Clichy à la gare Saint-Lazare, dessinée seulement | review | | `docs/domaines/decor/monde.md` |
+| T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | done | builder-gameplay | PR 540, relue ; suites : T1385, B1780. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
+
+## Tâches archivées : T1372b (1er janv., PR 535)
+
+| ID | Tâche | État | Agent | Notes |
+|---|---|---|---|---|
+| T1372b | La vie par fenêtre, essai sur `haussmann` | done | builder-visual | PR 535 fusionnée le 1er janvier. 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Suite : T1395, B1763, B1764. Pas vérifié sur iPhone |
+| T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | done | builder-gameplay | PR 543 ; relue, saut à plat corrigé par T1386 |
