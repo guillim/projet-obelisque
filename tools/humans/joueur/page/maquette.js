@@ -1,6 +1,7 @@
 // Maquette T1402, hors du jeu : deux têtes de joueurs en gros plan, en temps réel. Données de tools/humans/joueur/*.py dans d/.
 import * as T from 'three';
 import {PEAU, OEIL, LARME, BRIN, TISSU, FOND, OMBRE, OMBREBRIN} from './nuances.js';
+import {monteLeger} from './leger.js';
 const nu = new URLSearchParams(location.search), toile = document.querySelector('canvas');
 const r = new T.WebGLRenderer({canvas: toile, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: nu.has('nu')});
 r.outputColorSpace = T.LinearSRGBColorSpace; r.autoClear = false; r.info.autoReset = false;
@@ -30,6 +31,7 @@ const soleilCam = new T.OrthographicCamera(-26, 26, 26, -26, 1, 120);
 const ruban = n => { const p = [], i = []; for (let k = 0; k <= n; k++) { p.push(k / n, -1, k / n, 1); if (k < n) i.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2); } return [new Float32Array(p), i]; };
 let tete = null, regard = null, etat = {tete: 'a', vue: 'face', d: 60, ombre: false}, decor;
 async function monte(nom) {
+ if (nom.length > 1) { scene.clear(); ombres.clear(); ajoute(scene, new T.BoxGeometry(2, 2, 2), decor, -5); regard = [new T.Matrix3(), new T.Matrix3()]; const C = TETES[nom[0]], l = await monteLeger(nom[0], C, {scene, ombres, ajoute, mat, val, geo, diffusion, OMBRE, regard}); tete = {globes: l.globes.map(g => new T.Vector4(...g)), c: l.globes, C, octets: l.octets}; etat.tete = nom; return; }
  const C = TETES[nom], [d, c0, n0, c1, n1, iris, blanc] = await Promise.all([lire(nom + '-tete'), image(nom + '-c0.jpg', 1), image(nom + '-n0.png'), image(nom + '-c1.jpg', 1), image(nom + '-n1.png'), image(`iris-${nom}.jpg`, 1), image('blanc.jpg', 1)]);
  // Sous le maillot, la peau rentre de deux centimètres : le tissu tombe sur un autre torse que celui de la tête.
  for (let i = 0; i < d.pos.length; i += 3) { const e = Math.hypot(d.pos[i] / (nom === 'a' ? 7.5 : 8.3), (d.pos[i + 2] + 2) / (nom === 'a' ? 7 : 7.6)), k = d.pos[i + 1] < -9.5 ? Math.min(2, Math.max(0, (e - .94) * 9)) : 0; for (let c = 0; c < 3; c++) d.pos[i + c] -= d.nor[i + c] * k; }

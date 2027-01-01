@@ -4,7 +4,7 @@ import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {join, resolve, normalize} from 'node:path';
 const {chromium} = createRequire(resolve('client/package.json'))('playwright'), [, , dos, sortie, liste] = process.argv;
-const TY = {html: 'text/html', js: 'text/javascript', json: 'application/json', jpg: 'image/jpeg', png: 'image/png'};
+const TY = {html: 'text/html', js: 'text/javascript', json: 'application/json', jpg: 'image/jpeg', png: 'image/png', ktx2: 'application/octet-stream'};
 const s = createServer(async (q, a) => { try { const u = normalize(decodeURIComponent(q.url.split('?')[0])), p = u === '/' ? 'index.html' : u, b = await readFile(join(dos, p)); a.setHeader('content-type', TY[p.split('.').pop()] || 'application/octet-stream'); a.end(b); } catch { a.statusCode = 404; a.end(); } }).listen(0, '127.0.0.1');
 await new Promise(f => s.once('listening', f)); await mkdir(sortie, {recursive: true});
 const n = await chromium.launch({...(process.env.NAVIGATEUR ? {executablePath: process.env.NAVIGATEUR} : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), p = await n.newPage({viewport: {width: 844, height: 390}, deviceScaleFactor: 3});

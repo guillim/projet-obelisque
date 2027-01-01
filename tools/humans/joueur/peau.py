@@ -112,7 +112,7 @@ def fondu(p,nom):
     """dégradé de la coupe : 0 à ras près de l'oreille et de la nuque, 1 où la pleine longueur commence"""
     y,z=p[...,1],p[...,2];bas,haut,_=OREILLE[nom];return np.clip((y-(haut-2.6)+sm(-1.,-7.5,z)*(3.4+.25*haut)+1.7*sm(-.3,1.2,z)*sm(haut,bas,y))/6.6+.05*bruit(p*.5,79),0,1)
 if __name__=='__main__':
-    nom,sortie=sys.argv[1:3];os.makedirs(sortie,exist_ok=True);K=TON[nom];F=np.load(f'{nom}-forme.npz');PX=np.load(f'{nom}-peaux.npz');g=K['graine'];r=np.random.default_rng(g)
+    nom,sortie=sys.argv[1:3];NU='nu' in sys.argv[3:];os.makedirs(sortie,exist_ok=True);K=TON[nom];F=np.load(f'{nom}-forme.npz');PX=np.load(f'{nom}-peaux.npz');g=K['graine'];r=np.random.default_rng(g)
     T=tri(F['Q']);TV=tri(F['QT']);M=np.concatenate([F['M'],F['M'][F['Q'][:,2]!=F['Q'][:,3]]]);cy=float(F['globes'][:,1].mean())
     # teinte du dessous, sommet par sommet : la couleur de la peau nue voisine s'étend sous les cheveux et derrière la tête, sans raccord entre les deux cartes
     nu_=lambda p:np.clip(sm(0,.25,dessous(p,nom))+oreille(p,F)+sm(2.5,0,p[...,2])*sm(-7,-5,p[...,1]),0,1)
@@ -133,6 +133,8 @@ if __name__=='__main__':
         if K['detail']:
             d=np.log(PX[f'p0m{m}'].mean(-1)+.004);d=d-fl(d,9 if m==0 else 4);c=c*np.exp(np.clip(d,-.5,.5)*K['detail']*.6)[...,None]
         H0=(cheveux(Pl,None,nom)*(1-pavillon(Pl,F))*(.45+.55*sm(0,.42,fondu(Pl,nom)))).astype(np.float32);B0=(up(barbe(nom,F),S)*cou(Pl,nom) if m==0 else np.zeros((S,S))).astype(np.float32);B0=np.clip(B0,0,1)
+        # « nu » : la même peau sans poil ni grain de beauté, fond commun du palier léger
+        if NU: H0=H0*0;B0=B0*0
         C=np.stack([up(c[...,i],S) for i in range(3)],-1);C=np.maximum(C,.002)
         med=np.median(C[v&(np.abs(Pl[...,0])<6)&(Pl[...,1]<2)&(Pl[...,1]>-4)&(Pl[...,2]>4)],0) if m==0 else Z['med'];Z['med']=med;print('teinte médiane',np.round(med,3))
         # cuir chevelu, oreilles et derrière de la tête : la photo n'y est pas bonne, on repart de la teinte médiane et de son grain
@@ -192,12 +194,12 @@ if __name__=='__main__':
         if m==0:
             so=up(sourcil(nom),S);C=C*(1-np.clip(fl(so,7*k),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*(.9 if nom=='a' else .62));rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda u,v_:np.where(u<50,np.pi,0)+np.where(u<50,1,-1)*.35)
             # duvet de la lèvre, du front : trois fois rien
-        ombre=fl(poil,5*k)
-        sousc=(.72 if nom=='a' else .66)*(.45+.55*sm(0,.6,fondu(Pl,nom)));C=C*(1-np.clip(fl(H0,(26 if nom=='a' else 16)*k)*sousc+B0*(.30 if nom=='a' else .30),0,1)[...,None]*np.array([1.,.94,.86] if nom=='a' else [1.,1.,1.],np.float32));C=C*(1-poil[...,None])+np.array(K['poil'],np.float32)*poil[...,None]
+        poil=poil*(not NU);ombre=fl(poil,5*k)
+        sousc=.72*(.45+.55*sm(0,.6,fondu(Pl,nom))) if nom=='a' else .66*(.66+.34*sm(0,.6,fondu(Pl,nom)));C=C*(1-np.clip(fl(H0,(26 if nom=='a' else 16)*k)*sousc+B0*(.30 if nom=='a' else .30),0,1)[...,None]*np.array([1.,.94,.86] if nom=='a' else [1.,.95,.91],np.float32));C=C*(1-poil[...,None])+np.array(K['poil'],np.float32)*poil[...,None]
         ta=np.zeros((S,S),np.float32);face_=aire*(1-np.clip(H0+B0+(lv if m==0 else 0),0,1));nr=K['rousseur'] if m==0 else K['rousseur']//5
         x,y=semis(r,nr,face_*(up(tache(38,38,12,7)+tache(50,36,8,8)+.3,S) if m==0 else 1),I);ix,iy=x.astype(int),y.astype(int);trous(ta,x,y,(r.uniform(.022,.060,nr)*ech[iy,ix]).astype(np.float32),r.uniform(.08,.30,nr).astype(np.float32),1)
-        ng=len(GRAINS[nom+str(m)][0]);x,y,rg=np.array(GRAINS[nom+str(m)],np.float32);x,y=x*S,y*S;ix,iy=x.astype(int),y.astype(int);gb=np.zeros((S,S),np.float32);trous(gb,x,y,(rg*ech[iy,ix]).astype(np.float32),np.full(ng,1.5,np.float32),1);gb=np.clip(gb,0,1)*.72;h+=gb*.010
-        C=C*(1-ta[...,None]*np.array([.35,.55,.65],np.float32))*(1-gb[...,None]*np.array([.62,.76,.82],np.float32))
+        ng=len(GRAINS[nom+str(m)][0]);x,y,rg=np.array(GRAINS[nom+str(m)],np.float32);x,y=x*S,y*S;ix,iy=x.astype(int),y.astype(int);gb=np.zeros((S,S),np.float32);trous(gb,x,y,(rg*ech[iy,ix]).astype(np.float32),np.full(ng,1.5,np.float32),1);gb=np.clip(gb,0,1)*.72*(not NU);h+=gb*.010
+        ta=ta*(not NU);C=C*(1-ta[...,None]*np.array([.35,.55,.65],np.float32))*(1-gb[...,None]*np.array([.62,.76,.82],np.float32))
         C=C*(1-.42*np.clip(cav,0,1)*K['pores'])[...,None]*(1-.05*res*chair)[...,None]
         # ---- rugosité : zones grasses, lèvres, sueur
         ru=.50+.05*fbm(Pl,1.2,3,g+140)+.06*fbm(Pl,9,2,g+141)
