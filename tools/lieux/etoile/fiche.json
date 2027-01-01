@@ -1009,7 +1009,14 @@
           -40
         ]
       ],
-      "reperes": []
+      "reperes": [
+        [
+          "parachute",
+          "Base jump",
+          -2110.9,
+          10.12
+        ]
+      ]
     },
     "remplace": [
       "arc-loin",

@@ -190,7 +190,8 @@ describe('ouverte et fermée (page factice)', () => {
     const classe = () => { const s = new Set<string>(); return { add: (c: string) => s.add(c), remove: (c: string) => s.delete(c), contains: (c: string) => s.has(c) }; };
     const elem = (): Record<string, unknown> => { const ec: Record<string, (e: unknown) => void> = {}; return { ec, classList: classe(), style: {}, clientWidth: 667, clientHeight: 375, textContent: '', childElementCount: 0,
       addEventListener: (n: string, f: (e: unknown) => void) => { ec[n] = f; }, append: () => {}, prepend: () => {}, replaceChildren: () => {}, setPointerCapture: () => {}, querySelector: () => toile }; };
-    const g = new Proxy({}, { get: (_t, c) => (c === 'measureText' ? (t: string) => ({ width: t.length * 7 }) : () => {}), set: () => true });
+    const ecrits: string[] = [];
+    const g = new Proxy({}, { get: (_t, c) => (c === 'measureText' ? (t: string) => ({ width: t.length * 7 }) : c === 'fillText' || c === 'strokeText' ? (t: string) => { ecrits.push(t); } : () => {}), set: () => true });
     const toile = { width: 1, height: 1, getContext: () => g }, els: Record<string, ReturnType<typeof elem>> = {}, el = (id: string) => (els[id] ??= elem());
     let images: ((t: number) => void)[] = [], rang = 0; const body = elem();
     vi.stubGlobal('document', { body, createElement: elem }); const fen: Record<string, () => void> = {}; vi.stubGlobal('addEventListener', (n: string, f: () => void) => { fen[n] = f; }); vi.stubGlobal('matchMedia', () => ({ matches: reduit })); vi.stubGlobal('devicePixelRatio', 2);
@@ -203,12 +204,19 @@ describe('ouverte et fermée (page factice)', () => {
     const doigt = (type: string, id: number, x: number, y: number) => (el('carte').ec as Record<string, (e: unknown) => void>)[type]({ pointerId: id, clientX: x, clientY: y, preventDefault: () => {}, target: { closest: () => null } });
     const taille = (w: number, h: number) => { for (const e of [el('carte'), toile]) Object.assign(e, { clientWidth: w, clientHeight: h }); fen.resize(); };
     const bouton = (id: string) => (el(id).ec as Record<string, (e: unknown) => void>).pointerdown({ preventDefault: () => {}, stopPropagation: () => {} });
-    return { m, taille, bouton, tourner, doigt, toile, body: body.classList as ReturnType<typeof classe>, enAttente: () => images.length };
+    return { m, ecrits, taille, bouton, tourner, doigt, toile, body: body.classList as ReturnType<typeof classe>, enAttente: () => images.length };
   };
   it('fermée, elle ne demande aucune image et rend son canevas ; ouverte, une par image', async () => {
     const { m, tourner, toile, enAttente } = await monter();
     expect(enAttente()).toBe(0); m.basculerCarte(); expect(enAttente()).toBe(1); expect(tourner(16)).toBe(1); expect(toile.width).toBe(1334);
     m.basculerCarte(); expect(tourner(32)).toBe(0); expect([toile.width, toile.height]).toEqual([1, 1]);
+  });
+  it('T1289 : aucun nom d\'activité pas trouvée n\'est écrit ; trouvée carte ouverte, elle prend le sien à l\'image suivante', async () => {
+    const { m, tourner, ecrits } = await monter(), A = await import('../src/jeu/activites'), noms = /Playa|on Ice|Grand Prix|Base jump/;
+    m.basculerCarte(); tourner(16);
+    expect(ecrits).toContain('Place de la Concorde'); expect(ecrits.filter(t => noms.test(t))).toEqual([]);
+    A.trouver('patin'); ecrits.length = 0; tourner(32);
+    expect([...new Set(ecrits.filter(t => noms.test(t)))]).toEqual(['Concorde on Ice']);
   });
   it('un doigt déplace, deux pincent ; un doigt encore posé à la fermeture ne reste pas coincé', async () => {
     const { m, doigt } = await monter(); m.basculerCarte(); const v = m.etatCarte().vue;
