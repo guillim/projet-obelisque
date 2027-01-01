@@ -17,14 +17,14 @@ function lacet(J: Float32Array): number {
   q.fromArray(J, NB * 3 + 1 + TETE * 4); q0.fromArray(J, NB * 3 + 1 + 3 * 4).invert(); v.set(1, 0, 0).applyQuaternion(q0.multiply(q));
   return Math.atan2(-v.z, v.x);
 }
-/** Une image : la personne 0 en (0, 0) cap 0, la personne 1 en (x, y), et un témoin (2) seul à 50 m, même profil, même pose, même
+/** Une image : la personne 0 en (0, 0) cap 0, la personne 1 en (x, y), et un témoin (2) seul à 7 m (détaillé lui aussi, donc avec le même visage vivant, T1357), même profil, même pose, même
  *  tirage du maintien (cle, heure) ; `plus` : champs donnés à la personne 0 seule (ecartMains : écart de ses mains à celles du témoin). Rend le lacet de la tête de 0 moins celui du témoin : ce que la couche ajoute, quel que soit le maintien. */
 let ecartMains = 0;
 const MAINS = [9, 13], mains = (J: Float32Array) => MAINS.map(m => [J[m * 3], J[m * 3 + 1], J[m * 3 + 2]]);
 function image(x: number, y: number, o: Partial<Pose> = {}, voisin = true, v0 = 0, plus: Partial<Pose> = {}): number {
   t += 1 / HZ + (f++ % 3 - 1) * 0.002;
   if (voisin) b.P.pose(1, { x, y, h: Math.PI, phase: 0, speed: 0 }, t); else b.P.hide(1);
-  const J = b.P.probe(2); b.P.pose(2, { x: 50, y: 50, h: 0, phase: 0, speed: v0, cle: 7, heure: t, ...o }, t); const temoin = lacet(J), mT = mains(J);
+  const J = b.P.probe(2); b.P.pose(2, { x: -5, y: 5, h: 0, phase: 0, speed: v0, cle: 7, heure: t, ...o }, t); const temoin = lacet(J), mT = mains(J);
   b.P.probe(0); b.P.pose(0, { x: 0, y: 0, h: 0, phase: 0, speed: v0, cle: 7, heure: t, ...o, ...plus }, t); const moi = lacet(J);
   ecartMains = Math.max(...mains(J).map((p, k) => Math.hypot(p[0] - mT[k][0], p[1] - mT[k][1], p[2] - mT[k][2])));
   b.P.commit(0, 0);

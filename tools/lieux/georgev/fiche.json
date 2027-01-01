@@ -2,7 +2,7 @@
   "//": "Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
   "rang": 22,
   "paquet": {
-    "version": 18,
+    "version": 19,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -928,6 +928,7 @@
         }
       },
       "sel": 10,
+      "salete": true,
       "caches": {
         "creux": [
           "loin-",
@@ -1302,7 +1303,18 @@
         "haut": 3.9
       }
     ],
-    "pres_coupe": {"entiers": ["georgev-boutiques-ombre", "georgev-boutiques-verre", "georgev-boutiques-relief"], "tailles": [], "fonds": ["georgev-sol"], "autos": true}
+    "pres_coupe": {
+      "entiers": [
+        "georgev-boutiques-ombre",
+        "georgev-boutiques-verre",
+        "georgev-boutiques-relief"
+      ],
+      "tailles": [],
+      "fonds": [
+        "georgev-sol"
+      ],
+      "autos": true
+    }
   },
   "catalogue": {
     "octetsMax": 2097152,

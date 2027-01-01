@@ -235,6 +235,7 @@ Paquet v24 : saleté des façades (`style.salete`, `commun/salete.py`), essai. 1
 
 - **Côté sud** (immeubles ordinaires) : atlas `facade`. Suie sous corniche, balcons, bandeaux et appuis, coulures des bouts d'appui et nappes sur un trumeau sur deux environ, pied éclaboussé, zinc coulé clair sur l'ardoise. Trois dessins, trois forces : celui du milieu passe pour ravalé.
 - **Côté nord** (grands magasins) : atlas `magasins`, mêmes causes, carreau par carreau.
+- **Avant de salir un lieu** : sa bande d'atlas de 27,1 à 28,4 m (`Z_PIED`) doit être libre, `salete.py` ne le vérifie pas. À `elysees` un hôtel y est peint ; à `vendome` les coulures passaient sur ses enseignes et menuiseries, peintes au bas de l'atlas.
 - **Saillies en géométrie** (dalles, consoles, bandeaux, tableaux, arcades) : dégradé dans les couleurs des sommets. Sans lui, l'atlas sali se voyait à peine : ces pièces unies et claires attirent l'œil.
 - **Non fait** : les descentes d'eau pluviale aux mitoyens. Une image ne sait pas où finit une maison ; il faudrait de la géométrie.
 - **Portée** : tout le lieu est sali, hors des 140 m aussi, ainsi que les vues lointaines rangées dans son paquet. `opera` l'est aussi depuis v20 (`opera.md`), `garnier` et `fayette` depuis T1291, `capucines`, `montmartre`, `peletier` et `maubeuge1` depuis T1296 ; les autres lieux suivront. D'ici là, leurs façades, et le boulevard vu de chez eux, restent propres.

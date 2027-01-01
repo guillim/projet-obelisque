@@ -2,7 +2,7 @@
 from ident import *
 import trimesh,json,base64
 from scipy.spatial import cKDTree
-rng=np.random.default_rng(11);K=np.load('cuit.npz');N=K['N'];EX=np.load('ex.npy');nm=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
+rng=np.random.default_rng(11);K=np.load('cuit.npz');N=K['N'];EX=np.load('ex.npy');EL=np.load('el.npy');nm=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def sm(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 sel=(M<2)&(F.max(1)<11248);FF=F[sel];FFT=FT[sel];MM=M[sel]
 tri=P[FF];ar=np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1)
@@ -88,7 +88,7 @@ for c in eR:
     for haut,n in ((True,150),(False,85)):
         k=np.where(((EX[0][ea][:,1]+EX[0][eb][:,1])<-.25)==haut)[0]
         if len(k)<2: print('cils ?',haut,len(k));continue
-        ll=np.linalg.norm(P[ea[k]]-P[eb[k]],axis=1);kk=rng.choice(k,n,p=ll/ll.sum());t=rng.random((n,1));a_=P[ea[kk]]*(1-t)+P[eb[kk]]*t;dl=EX[:,ea[kk]]*(1-t)+EX[:,eb[kk]]*t
+        ll=np.linalg.norm(P[ea[k]]-P[eb[k]],axis=1);kk=rng.choice(k,n,p=ll/ll.sum());t=rng.random((n,1));a_=P[ea[kk]]*(1-t)+P[eb[kk]]*t;dl=EL[:,ea[kk]]*(1-t)+EL[:,eb[kk]]*t
         s=(a_[:,0]-c[0]);sg=np.sign(c[0]);ext=s*sg/1.5;keep=ext>-.88;a_=a_[keep];dl=dl[:,keep];s=s[keep];ext=ext[keep];n=len(a_)
         L=(.62+.22*ext if haut else .34+.1*ext)*rng.uniform(.7,1.1,n);d0=nm(np.stack([s*.35+rng.normal(size=n)*.12,(-.62 if haut else -.55)+0*s+rng.normal(size=n)*.05,1.+0*s],-1));q=a_.copy();q[:,2]+=(.13 if haut else .10);q[:,1]-=(.05 if haut else 0);ps=[q];cu=np.array([0,.52 if haut else .0,0])
         for i in range(4): q=q+d0*(L/4)[:,None];d0=nm(d0+cu);ps.append(q)
