@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 37,
+  "version": 38,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -17,6 +17,8 @@
    ]
   },
   "style": {
+   "salete": true,
+   "pied_nu": true,
    "pas": {
     "position": 128,
     "normal": 64,
@@ -1464,7 +1466,7 @@
   "annexes": [
    {
     "voisin": "mathurins",
-    "version": 4,
+    "version": 5,
     "garde": true,
     "coupe": {
      "murs": 1.0,
@@ -1553,7 +1555,7 @@
    },
    {
     "voisin": "vignon",
-    "version": 5,
+    "version": 6,
     "garde": true,
     "coupe": {
      "murs": 1.2,
@@ -2133,13 +2135,25 @@
    "rogne": [
     "sol"
    ],
+   "deplace": {
+    "facade": [
+     [
+      400,
+      1320,
+      668,
+      1360,
+      160,
+      96
+     ]
+    ]
+   },
    "octets_en_plus": 51200
   }
  },
- "sha256": "0171bec2e5774152f2523013d3f28255ee2d67865c22976186cfdb3be4d681e4",
+ "sha256": "d68cae740226ec20d285c83b5a48c798032c5221fcc1842a7c7a628198f3d496",
  "annexes": {
-  "tronchet-mathurins-v4.txt": "a005358026d32158302187372011ecd0f1135f5953665ed281364e29538d2d04",
-  "tronchet-vignon-v5.txt": "551863c963a35ca00b53958326a61e3e9b7c9713e2331bf5c95ee4ebc86152a0",
+  "tronchet-mathurins-v5.txt": "dbd7ef0b125a17b867e9fc8f9c6d5d97b89bd6dd1f674115a9850a8b1b7aeb1f",
+  "tronchet-vignon-v6.txt": "4aa19305761dc00cbf576a7e8d6f7f34072798c1048303dabe2647051b7ab997",
   "tronchet-vignon-vignon-v3.txt": "171c70321e05226860da3758cd09125064f4fc1abca81c05a7fd74808bc27c03"
  },
  "pres": {

@@ -1,16 +1,18 @@
 // T1270 : la saleté des façades (`style.salete`), peinte dans l'atlas et les couleurs des sommets, sur le boulevard Haussmann, autour de l'Opéra et rue La Fayette (T1291),
-// sur les boulevards des Capucines et Montmartre, rues Le Peletier et de Maubeuge (T1296, T1310 jusqu'à la gare du Nord) ; les autres lieux suivront.
+// sur les boulevards des Capucines et Montmartre, rues Le Peletier et de Maubeuge (T1296, T1310 jusqu'à la gare du Nord),
+// rues Tronchet, Vignon et des Mathurins (T1311) ; les autres lieux suivront.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { empreinte, SALIS } from './lieu/empreintes.mjs';
 import { charger } from './lieu/index.mjs';
+import { otees, rangee } from './lieu/raccord.mjs';
 
 const LIEUX = path.resolve(__dirname, '../../tools/lieux');
 const Z_PIED = 27.1, HAUT = 1.3, ATLAS = 46;
 let sale, opera, propre, garnier, fayette, suite;
-beforeAll(async () => { suite = {}; for (const n of ['capucines', 'montmartre', 'peletier', 'maubeuge1', 'maubeuge2', 'maubeuge3', 'maubeuge4']) suite[n] = (await charger(n)).paquet; sale = (await charger('haussmann')).paquet; opera = (await charger('opera')).paquet; propre = (await charger('havre')).paquet; garnier = (await charger('garnier')).paquet; fayette = (await charger('fayette')).paquet; });
+beforeAll(async () => { suite = {}; for (const n of ['capucines', 'montmartre', 'peletier', 'maubeuge1', 'maubeuge2', 'maubeuge3', 'maubeuge4', 'tronchet', 'vignon', 'mathurins']) suite[n] = (await charger(n)).paquet; sale = (await charger('haussmann')).paquet; opera = (await charger('opera')).paquet; propre = (await charger('havre')).paquet; garnier = (await charger('garnier')).paquet; fayette = (await charger('fayette')).paquet; });
 
 /** Part des sous-faces des saillies dont la couleur change d'un sommet à l'autre (la suie vers le mur). */
 function degrades(P) {
@@ -23,8 +25,12 @@ function degrades(P) {
 const pieds = P => { const h = P.tex.find(t => t.nom === 'facade').h, b = Z_PIED / ATLAS * 2048 - (h < 2048 ? 32 : 0), c = b + HAUT / ATLAS * 2048;
   return P.mailles.filter(m => /^(haussmann|opera|havre)-murs/.test(m.nom)).reduce((t, m) => { const U = m.att.uv.a; let k = 0; for (let i = 1; i < U.length; i += 2) if (U[i] * h > b && U[i] * h < c) k++; return t + k; }, 0); };
 
+/** Le paquet avec son atlas de façades rendu à 2 048 rangs : `tronchet` en a cédé 288 aux photos de ses boutiques (`simple_pres.bandes`). */
+const entiere = (P, B) => { const h = P.tex.find(t => t.nom === 'facade').h; if (!B.length) return P;
+  return { ...P, tex: P.tex.map(t => (t.nom === 'facade' ? { ...t, h: 2048 } : t)), mailles: P.mailles.map(m => (m.modele || !/^z-mur(-dos)?$/.test(m.mat) ? m
+    : { ...m, att: { ...m.att, uv: { ...m.att.uv, a: m.att.uv.a.map((v, i) => (i % 2 ? rangee(v, h, B) / 2048 : v)) } } })) }; };
 /** Pour chaque triangle de mur posé au sol (assise basse) : lit-il la bande éclaboussée ? */
-const auSol = (P, noms) => { const h = P.tex.find(t => t.nom === 'facade').h, b = Z_PIED / ATLAS * 2048 - (h < 2048 ? 32 : 0), c = b + HAUT / ATLAS * 2048, r = [];
+const auSol = (P, noms, B = null) => { if (B) P = entiere(P, B); const h = P.tex.find(t => t.nom === 'facade').h, b = Z_PIED / ATLAS * 2048 - (h < 2048 ? 32 : 0), c = b + HAUT / ATLAS * 2048, r = [];
   for (const m of P.mailles) { if (m.modele || !noms.test(m.nom) || !/^z-mur(-dos)?$/.test(m.mat)) continue; const A = m.att.position.a, U = m.att.uv.a, I = m.idx;
     for (let i = 0; i < I.length; i += 3) { const s = [I[i], I[i + 1], I[i + 2]], hs = s.map(v => A[v * 3 + 1]), haut = Math.max(...hs); if (Math.min(...hs) > 0.05 || haut < 1.15 || haut > 1.35) continue;
       r.push(s.every(v => U[v * 2 + 1] * h > b - 1 && U[v * 2 + 1] * h < c + 1)); } }
@@ -45,7 +51,7 @@ const ecartTeinte = (vue, vrai, tolere = 0.05) => { const M = new Map(); for (co
 describe('T1270 : saleté des façades', () => {
   it('option éteinte partout, sauf au boulevard Haussmann et chez ses voisins salis', () => {
     const oui = fs.readdirSync(LIEUX).filter(n => fs.existsSync(`${LIEUX}/${n}/fiche.json`) && JSON.parse(fs.readFileSync(`${LIEUX}/${n}/fiche.json`, 'utf8')).paquet?.style?.salete);
-    expect(oui).toEqual(['capucines', 'fayette', 'garnier', 'haussmann', 'maubeuge1', 'maubeuge2', 'maubeuge3', 'maubeuge4', 'montmartre', 'opera', 'peletier']);
+    expect(oui).toEqual(['capucines', 'fayette', 'garnier', 'haussmann', 'mathurins', 'maubeuge1', 'maubeuge2', 'maubeuge3', 'maubeuge4', 'montmartre', 'opera', 'peletier', 'tronchet', 'vignon']);
   });
   it('les dessous de balcon et de bandeau noircissent vers le mur, le pied du mur est éclaboussé ; pas dans un lieu propre (`havre`)', () => {
     const [a, o, b] = [sale, opera, propre].map(degrades); for (const q of [a, o, b]) expect(q.n).toBeGreaterThan(200);
@@ -88,6 +94,17 @@ describe('T1270 : saleté des façades', () => {
   it('T1310 : `maubeuge2`, `maubeuge3` et `maubeuge4` aussi, jusqu’à la gare du Nord', () => {
     for (const n of ['maubeuge2', 'maubeuge3', 'maubeuge4']) { const l = auSol(suite[n], new RegExp(`^${n}-murs`)), d = degrades(suite[n]);
       expect(l.length, n).toBeGreaterThan(300); expect(l.filter(Boolean).length / l.length, n).toBeGreaterThan(0.95); expect(d.n, n).toBeGreaterThan(100); expect(d.part, n).toBeGreaterThan(n === 'maubeuge4' ? 0.13 : 0.35); }
+  });
+  // `pied_nu` : sans lui, un triangle au sol sur trois restait net rue des Mathurins (le mur entre et sous les vitrines)
+  it('T1311 : `tronchet`, `vignon` et `mathurins` aussi, jusqu’au mur entre les vitrines', () => {
+    for (const [n, au] of [['tronchet', 200], ['vignon', 700], ['mathurins', 400]]) { const l = auSol(suite[n], new RegExp(`^${n}-murs`), otees(n)), d = degrades(suite[n]);
+      expect(l.length, n).toBeGreaterThan(au); expect(l.filter(Boolean).length / l.length, n).toBeGreaterThan(0.99); expect(d.n, n).toBeGreaterThan(1000); expect(d.part, n).toBeGreaterThan(0.45); }
+  });
+  // Entre `tronchet` et `vignon` ou `mathurins`, aucun triangle de mur commun : rien à y comparer. Avant, 26 % des saillies du boulevard avaient une autre couleur
+  it('T1311 : du boulevard à la rue Tronchet, les mêmes murs et les mêmes saillies des deux côtés de la porte', () => {
+    const E = n => entiere({ haussmann: sale, tronchet: suite.tronchet }[n], otees(n)), vrai = /^(?!loin|repli|voisin|porte)/, [T, H] = [E('tronchet'), E('haussmann')], loin = /^loin-haussmann/, chez = /^(repli|voisin)/;
+    const c = ecartTeinte(teintes(T, loin), teintes(H, vrai)); expect(c.n).toBeGreaterThan(1500); expect(c.part).toBe(0);
+    for (const [vue, de, n] of [[T, H, 500], [H, T, 70]]) { const u = ecartTeinte(teintes(vue, vue === T ? loin : chez, 'uv'), teintes(de, vrai, 'uv'), 0.001); expect(u.n).toBeGreaterThan(n); expect(u.part).toBe(0); }
   });
   // T1310 : avant, `maubeuge1` montrait `maubeuge2` avec son atlas sali (0,93 fois la lumière du vrai mur, médiane), et `maubeuge2` montrait `maubeuge1` avec le sien, propre
   it('T1310 : rue de Maubeuge, un mur dessiné des deux côtés d’une porte lit le même point de la même image', () => {
