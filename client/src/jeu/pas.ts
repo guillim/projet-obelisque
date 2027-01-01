@@ -71,6 +71,7 @@ import { garerCirculation, gelee, marche, pasGlisse, patiner, retenir } from './
 import { enTir, stepBiathlon } from './biathlon';
 import { guider, pasStade } from './stade';
 import { figePolice, pasPoliceJeu } from './police';
+import { HEURTS } from './calins';
 
 export let coinCount = 0;
 export let coinT0 = 0;
@@ -141,7 +142,7 @@ export function step(): void {
   }
   pedCars.length = 0; for (const c of cars) pedCars.push(c.s); for (const a of ai) pedCars.push(a.st);
   tenirEtreintes();
-  stepPeds(peds, avoid, DT, pedGo, world.props, pedVus, pedCars, grimpeurs);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
+  stepPeds(peds, avoid, DT, pedGo, world.props, pedVus, pedCars, grimpeurs, HEURTS);   // une voiture, arrêtée ou non, ne se traverse pas (T51)                                  // bornes, potelets et feux : contournés, ou arrêtent qui titube ou tombe
   for (let i = 0; i < cars.length; i++) {
     if (!simulated(i)) continue;
     const c = cars[i], s = c.s; c.px = s.x; c.py = s.y; c.ph = s.h;

@@ -7,6 +7,7 @@
 // dans la foule (joueur, promeneur, voiture) écarte ceux qu'il touche, qui poussent leurs voisins, puis chacun revient
 // à sa place quand la voie est libre (la foule s'ouvre, puis se referme). Un spectateur frappé, plaqué ou câliné devient le temps
 // de l'action un promeneur ordinaire (client/src/main.ts), puis reprend sa place (out = 1 pendant ce temps).
+import { heurter, type Bouscule } from './bousculade';
 import type { Assis } from './comportements/assis';
 import * as det from './maths';
 
@@ -102,7 +103,8 @@ export interface Crowd {
   /** T482 : première des places tenues par les gens des vitrines (comportements/enfants.ts), dessinés par personnages/enfants.ts. */
   vitr?: number;
 }
-export interface Pusher { x: number; y: number; r: number }
+/** coureur (T1318) : le PNJ qui court derrière ce corps ; la foule lui coûte son allure. */
+export interface Pusher { x: number; y: number; r: number; coureur?: { bo: Bouscule; cvx: number; cvy: number } | null }
 
 // Hauts d'hiver : laine, parkas, sweats (teintes sourdes et quelques vives)
 const SHIRTS = [0x2b3a55, 0x8c2f2a, 0x3e5c46, 0xc9a24a, 0x6a6f7a, 0x1f2126, 0xa8c0d6, 0xd28a6a, 0x54406a, 0xe8e2d2, 0x7a8f4a, 0xb0485a, 0x2f6f8f, 0xd9d4c8];
@@ -230,6 +232,7 @@ function pushOut(c: Crowd): void {
       const i = cl[k]; if (c.out[i] || c.assis?.[i]) continue;
       const dx = specX(c, i) - p.x, dy = specY(c, i) - p.y; if (Math.abs(dx) >= r || Math.abs(dy) >= r) continue;
       const d = det.hypot(dx, dy); if (d >= r) continue;
+      const q = p.coureur; if (q) heurter(q.bo, q.cvx, q.cvy, dx, dy, 0, 0);
       // Pris de face : écarté sur le côté le plus proche de sa place (il s'efface plutôt que d'être poussé devant)
       let nx: number, ny: number;
       if (d > 1e-3) { nx = dx / d; ny = dy / d; } else { const hx = c.hx[i] - p.x, hy = c.hy[i] - p.y, e = det.hypot(hx, hy) || 1; nx = hx / e || 1; ny = hy / e; }
