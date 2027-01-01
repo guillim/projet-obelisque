@@ -12762,6 +12762,7 @@ Résultat, chiffres et limites : `docs/lieux/etoile.md`, section T1294 ; voile :
 - **Piège des essais joués** : une boucle de jeu remplacée par `step` et `render` ne déplace pas la voûte du ciel (`imageDesZones`) ; elle cachait l'ouest d'une tache blanche qui n'existe pas en jeu. Faire tourner de vraies images avant la photo.
 - **Joué** (vraies touches, rendu logiciel) : montée, tour du bloc sans y entrer, arrêt contre lui, équipement, élan et saut des quatre côtés, voile et atterrissage valides, descente par l'escalier, nuit.
 - **Vitest entier de la seconde passe** : 9 379 réussis, 10 rouges, tous dans `arc-pas.test.ts` (T1293), dont le marcheur traversait le bloc central ; son chemin passe maintenant par le tour, vert.
+- **Troisième passe** (v16) : fusion de main (T1341, façades salies ; T1370, classements) et de `t1293-suites`. Paquet régénéré par l'outil, jamais fusionné ; 2 007 632 octets, plafond de `t620` 2 003 000 (1 995 000 sur main) à 2 008 000, le prix de la saleté. La fiche du saut est désormais la carte commune de T1370 : elle attend la fermeture de la carte de Paris, puis reste 6 s ; emporté ailleurs pendant l'attente, la carte du pseudo est relancée (`arc-vue.test.ts`). Joué au navigateur : carte ouverte pendant `range`, rien dessous, fiche à la fermeture, encore là à 5,8 s, partie à 6,2 s.
 - **Non vérifié** : iPhone.
 
 ## T1293 : posé, il reste là, range sa voile et repart
