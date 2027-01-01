@@ -1,0 +1,13 @@
+{
+ "//": "Tenu à la main (docs/lieux/notables.md)",
+ "liste": [
+  {"nom": "Marché aux fleurs des Ternes", "x": -2117, "y": 537, "rang": 1, "etat": "fait", "traits": ["halles vertes à toit de tôle verdie", "étals de bouquets en gradins sous auvent", "au centre de la place, autour du métro"], "sources": ["docs/details-ternes.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/ternes.py halle"},
+  {"nom": "Brasserie La Lorraine", "x": -2082, "y": 528, "rang": 2, "etat": "fait", "traits": ["stores et bannes rouges sur l’angle", "boiseries acajou", "terrasse sur la place"], "sources": ["docs/details-ternes.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/ternes.py devanture_biais"},
+  {"osm": "w70192893", "nom": "Cathédrale Saint-Alexandre-Nevsky", "x": -1852, "y": 602, "rang": 1, "etat": "fait", "traits": ["grande flèche de pierre à huit pans et bulbe doré", "quatre petites flèches à bulbe aux angles", "porche à grand arc sous une lunette de mosaïque"], "sources": ["docs/details-ternes.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/ternes.py cathedrale"},
+  {"osm": "n5313847660", "nom": "Métropolitain, station Ternes", "x": -2112, "y": 526, "rang": 2, "etat": "fait", "traits": ["entourage vert à écussons d’Hector Guimard", "deux candélabres à globes orangés", "au milieu de la place, entre les halles aux fleurs"], "sources": ["docs/details-ternes.md", "OpenStreetMap (étiquettes du relevé)"], "piece": "tools/lieux/commun/ternes.py Guimard"},
+  {"osm": "n8608587717", "nom": "Réactivé, immeuble lisse, devanture bleu nuit fondé en 1928", "x": -1987, "y": 697, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-ternes.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "œuvre signalée au pied d’un immeuble ; rien ne s’en distingue sur les photos du boulevard"},
+  {"osm": "n1321749751", "nom": "Salle Pleyel", "x": -1881, "y": 514, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-ternes.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "rue du Faubourg-Saint-Honoré, à 120 m, derrière les immeubles de la place"},
+  {"osm": "n3668960962", "nom": "École Active Bilingue Monceau (Collège privé)", "x": -2093, "y": 881, "rang": 3, "etat": "pas visible", "traits": [], "sources": ["docs/details-ternes.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "rue de côté, à 143 m, derrière les immeubles"},
+  {"osm": "n6103997385", "nom": "boutique", "x": -2054, "y": 517, "rang": 3, "etat": "rien de particulier", "traits": [], "sources": ["docs/details-ternes.md", "OpenStreetMap (étiquettes du relevé)"], "raison": "panneau d’information sur la place, sans bâtiment"}
+ ]
+}

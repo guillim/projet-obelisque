@@ -256,7 +256,8 @@ describe('moteur', () => {
   it('T736b : un lieu refusé pour toujours ne cache pas les autres : la course part sans lui au bout de l’attente, et le redemande de loin', async () => {
     const L = LIEUX.map(n => ZONES.find(z => z.nom === n)), scene = place(), packs = Object.fromEntries(L.map(z => [nomPaquet(z), paquet(z, [])])), demandes = [];
     vi.stubGlobal('location', { search: '?zonebase=http://essai/', protocol: 'http:' }); vi.stubGlobal('document', { baseURI: 'http://essai/' });
-    vi.stubGlobal('fetch', async (u, o) => { if (!u.includes('/etoile-')) return new Response(packs[u.split('/').pop()]); demandes.push({ t, cache: o.cache }); return new Response('', { status: 404 }); });
+    // l'annexe de l'avenue de Wagram (T1299) manque aussi, mais on ne compte que les demandes du lieu
+    vi.stubGlobal('fetch', async (u, o) => { if (u.includes('/etoile-wagram-')) return new Response('', { status: 404 }); if (!u.includes('/etoile-')) return new Response(packs[u.split('/').pop()]); demandes.push({ t, cache: o.cache }); return new Response('', { status: 404 }); });
     brancherZones({ scene, renderer: { initTexture() {}, compileAsync: async () => {} }, camera: new THREE.PerspectiveCamera(), veille() {} });
     let t = 9000, attente = 0, depart = -1; const g = grille(7);
     // comme jeu/gp.ts : un pas compte l'attente, sur la grille

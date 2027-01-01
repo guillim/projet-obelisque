@@ -21,7 +21,8 @@ const CONNUS = {
   'carrousel > galerie': [244, JAMAIS], 'carrousel > carree': [4, JAMAIS], 'rivoli > carrousel': [1592, JAMAIS], 'rohan > tuileries': [2504, JAMAIS], 'rohan > galerie': [122, JAMAIS], 'garnier > fayette': [208, JAMAIS],
   'vendome > tuileries': [278, JAMAIS], 'havre > mathurins': [132, JAMAIS],
   'augustin > havre': [541, ENTRE('pepiniere')], 'vignon > haussmann': [118, ENTRE('tronchet')], 'royale > malesherbes': [1634, ENTRE('madeleine')], 'tronchet > malesherbes': [291, ENTRE('madeleine')],
-  'pepiniere > haussmann': [167, ENTRE('augustin')], 'pepiniere > mathurins': [44, ENTRE('augustin')], 'vignon > mathurins': [32, ENTRE('tronchet')], 'mathurins > vignon': [31, ENTRE('tronchet')]
+  'pepiniere > haussmann': [167, ENTRE('augustin')], 'pepiniere > mathurins': [44, ENTRE('augustin')], 'vignon > mathurins': [32, ENTRE('tronchet')], 'mathurins > vignon': [31, ENTRE('tronchet')],
+  'ternes > etoile': [291, JAMAIS]
 };
 
 const LIEUX = await Promise.all([...ZONES, ...HORS_JEU].map(mursDe)), lieu = n => LIEUX.find(l => l.cat.nom === n);

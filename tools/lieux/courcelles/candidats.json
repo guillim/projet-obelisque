@@ -1,0 +1,12 @@
+{
+ "//": "Écrit par lieu.py courcelles --notables : ne pas modifier. © les contributeurs d'OpenStreetMap (ODbL)", "emprise": [-1898, 746, -1527, 1105],
+ "liste": [
+  {"osm": "n3670563992", "nom": "Métropolitain, station Monceau", "genre": "classé", "x": -1748, "y": 892, "dist": 0, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n11144474532", "nom": "Frédéric Chopin", "genre": "monument", "x": -1670, "y": 917, "dist": 18, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "n6421666286", "nom": "Hôtel Henri Menier", "genre": "classé", "x": -1692, "y": 827, "dist": 60, "vu": "oui", "facade": 18, "rang": 2},
+  {"osm": "n5251467424", "nom": "Organisation Mondiale de la Santé Animale", "genre": "connu", "x": -1656, "y": 1123, "dist": 76, "vu": "oui", "facade": 19, "rang": 2},
+  {"osm": "n4511012834", "nom": "Alfred de Musset", "genre": "monument", "x": -1582, "y": 910, "dist": 84, "vu": "oui", "facade": 1, "rang": 2},
+  {"osm": "w68828954", "nom": "Maison de Loo", "genre": "classé", "x": -1428, "y": 700, "dist": 333, "vu": "oui", "facade": 26, "rang": 2},
+  {"osm": "n4086285039", "nom": "Ambassade d'Arabie Saoudite", "genre": "ambassade", "x": -1782, "y": 787, "dist": 17, "vu": "non", "facade": 0, "rang": 3}
+ ]
+}

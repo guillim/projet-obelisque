@@ -28,10 +28,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1301–T1331 | Intérieurs automatiques : premier jet fini ; `fayette`, `madeleine`, `royale`, `peletier` attendent T1351 | doing | builder-devanture | Branches `claude/t13*`. Table « Rues à poser » de `devantures-hd.md` |
+| T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T1350–T1352 | Outil de pose : plus rapide (T1350), lieux entiers débloqués, moins de refus | doing | builder-gameplay | Une PR par tâche |
-| T1320 | Lévriers | review | | `jeu/levriers.md` |
-| T1326 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) | review | | `docs/details-capucines.md` |
-| T1295 | Foire : monter les marches du grand huit | review | | `docs/lieux/tuileries-foire.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
 | T972 | **Devantures de la gare, seconde vague (`pepiniere`, `amsterdam`)** : rues et relevé T770 (`docs/details-havre.md`) | todo | builder-devanture-simple | 8 rue d'Amsterdam fait (T1042). Le reste, 25 devantures, est arrêté par le propriétaire (30 déc.) : ne rien lancer sans son accord. Intérieurs : T1230b. Un dessinateur par numéro, `devantures.md` |
@@ -66,6 +64,9 @@ One row per street being built, kept by its own branch (owner, 28 Dec). Read eve
 | rue:saintmartin | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintdenis` → `saintmartin` (2128,6 ; 1458), n (0,993 ; 0,121) ||
 | rue:republique | `claude/peaceful-carson-rl6lf8` (fusionnée) | brouillon, en pause (propriétaire, 30 déc.) | `saintmartin` → `republique` (2550 ; 1553,5), n (0,977 ; 0,215) ||
 | rue:batignolles | `claude/lieu-batignolles` | à relire | `clichy` → `batignolles` (-507 ; 1962) | `clichy` |
+| rue:courcelles | `claude/courcelles-etoile` | à relire | `monceau` → `courcelles` (-1542 ; 1091), n (-0,720 ; -0,694) | `monceau`, `shared/proto.ts` |
+| rue:ternes | `claude/courcelles-etoile` | à relire | `courcelles` → `ternes` (-1886 ; 759), n (-0,720 ; -0,694) | `courcelles`, `shared/proto.ts` |
+| rue:wagram | `claude/courcelles-etoile` | à relire | `ternes` → `wagram` (-2126 ; 476), n (0 ; -1) ; lien `etoile` (-2125 ; 137) | `etoile`, `shared/proto.ts` |
 
 ## Pris ailleurs (relevé du 30 déc.)
 

@@ -12479,6 +12479,18 @@ Résultat, chiffres et limites : `docs/lieux/devantures-hd.md`, « Les boutiques
 - Premier paquet 2 596 octets au-dessus de la v21, alors que l'outil le disait plus léger que le lieu sans photo : la clé `octets_en_moins` (4 408).
 - Outil : 47 s pour refaire le lieu.
 - Non faits : temps d'image, essais de rendu autres que la mesure de l'échange, iPhone.
+
+## T1297 à T1299 : du parc Monceau à l'Étoile (31 décembre)
+
+Résultat, coûts et limites : `docs/lieux/courcelles.md`, `ternes.md`, `wagram.md`. Ici, ce qui a été essayé.
+
+- **Sens du lien** : la normale de `catalogue.liens` entre dans le lieu qui porte le lien. À l'envers, l'annexe coupait l'avenue au lieu de la place.
+- **Annexe `wagram-etoile`** : 4,54 Mio de textures avec l'atlas du voisin recopié, plafond de 4. D'où `atlas_ici` : l'atlas du lieu, déjà en mémoire, a la même disposition.
+- **Annexe `etoile-wagram`** : avec feuillages et volumes, `etoile` passait son plafond de triangles ; murs et sol seulement.
+- **Hôtel de Günsburg** : à cheval sur la porte, dessiné des deux côtés, il laissait des bouts de fenêtres en l'air. Un seul lieu le dessine, `etoile`.
+- **Boîtes d'aire** : le cercle du joueur doit tenir entier dans une boîte. Deux boîtes qui se touchent à peine font un mur invisible ; elles se recouvrent d'un mètre au moins.
+- **Cathédrale Saint-Alexandre-Nevsky** : posée d'abord d'après la photo seule, 5 m à côté de l'axe de la rue, à moitié cachée. Recalée sur les flèches d'OpenStreetMap.
+- **Fusion** : `etoile` était devenu v13 avec la terrasse de l'Arc (T1283) ; la coupe est refaite sur ce paquet, en v14. `t620` lit `etoile` sans annexe : le fond de l'avenue de Wagram n'est ôté qu'avec elle.
 ## T1285 : l'Arc après relecture (31 décembre)
 
 Résultat et chiffres : `docs/lieux/moteur.md`, « Around a monument » ; règle du serveur : `docs/domaines/jeu/arc.md`, « Seen by the others ».
