@@ -100,3 +100,7 @@ Paquet v12 (T702, 29 déc.) : la vue de l'Étoile gagne candélabres et voitures
 - **B1481** : `lansquenet` montrait un mur nu au fond de sa porte ; le noyau de l'immeuble passait 2 à 5 cm devant. `style.dos_porte` -0,6. L'exception `PORTE_NUE` de `t553-commerces` est retirée.
 - **Mesures** : `georgev` 1 641 984 → 1 645 336 octets, `elysees` 1 655 564 → 1 656 056 ; triangles du paquet, instances comprises : 86 170 → 86 383, et `elysees` 54 351 → 54 451.
 - Essais : `client/test/t1033-passage.test.mjs` (deux cas, rouges sur v15 et v17), `t553-commerces.test.mjs`, `t686-raccord.test.mjs` (rien d'`elysees` dans ces 1,4 m).
+
+## T1307 (1er janvier 2027, v18) : 19 intérieurs posés par l'outil
+
+Détail, raisons des façades laissées et défauts : T1307, `PROGRESS.md`. 1 655 780 octets, 50 818 triangles, textures inchangées ; photos des pièces à 11,2 texels/m vues de loin. `elysees` v20 et `etoile` v14 ne changent que pour ranger des murs cachés.
