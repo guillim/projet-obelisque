@@ -12755,6 +12755,7 @@ Résultat, chiffres et limites : `docs/lieux/etoile.md`, section T1294 ; voile :
 - **Repris à l'image** : immeubles pâles devant le Bois (l'anneau peint de la page passait devant les rideaux), arbres en haies, tours et colline trop nettes, bande terne en travers des avenues de l'ouest (la nappe passait devant la chaussée, puis un pavé trop vert).
 - **Piège des essais joués** : une boucle de jeu remplacée par `step` et `render` ne déplace pas la voûte du ciel (`imageDesZones`) ; elle cachait l'ouest d'une tache blanche qui n'existe pas en jeu. Faire tourner de vraies images avant la photo.
 - **Joué** (vraies touches, rendu logiciel) : montée, tour du bloc sans y entrer, arrêt contre lui, équipement, élan et saut des quatre côtés, voile et atterrissage valides, descente par l'escalier, nuit.
+- **Vitest entier de la seconde passe** : 9 379 réussis, 10 rouges, tous dans `arc-pas.test.ts` (T1293), dont le marcheur traversait le bloc central ; son chemin passe maintenant par le tour, vert.
 - **Non vérifié** : iPhone.
 
 ## T1293 : posé, il reste là, range sa voile et repart

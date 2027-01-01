@@ -14,7 +14,7 @@ import { makeGoals } from '@shared/but';
 import { reserver } from '@shared/comportements/vie-zones';
 import { makeProps } from '@shared/world';
 import { makeGrimpe } from '@shared/escalade';
-import { ARC, ESCALIER, REPLATS } from '@shared/arc';
+import { ARC, ESCALIER, REPLATS, SAC } from '@shared/arc';
 import { bon, pied } from './arc-robot';
 import { paquetArc } from './arc-place';
 import { ouvrirZone } from '@shared/world';
@@ -107,8 +107,9 @@ beforeEach(() => {
 function auMur(voie = 1): void { Object.assign(me.st, pied(voie), { vx: 0, vy: 0 }); pas(); expect(V.usageEscalader.pret()).toBe(true); expect(V.usageEscalader.prend()).toBe(true); pas(); }
 function grimper(fin = () => arc.etape === 'terrasse'): void { const r = bon(1), e = { x: 0, y: 0, saut: false, lacher: false }; jusqua(fin, undefined, () => { r(arc.g!, e); stick(e.x, e.y); if (e.saut) appuyer('arc-prise'); }); stick(0, 0); }
 function aller(x: number, y: number, fin = () => Math.hypot(x - marcheur.x, y - marcheur.y) < 0.4): void { etat.setFootYaw(0); jusqua(fin, 3000, () => { const dx = x - marcheur.x, dy = y - marcheur.y, d = Math.hypot(dx, dy) || 1; stick(-dy / d, dx / d); }); stick(0, 0); pas(); }
-function equipe(): void { aller(ARC.x, ARC.y + 5.2); appuyer('arc-agir'); jusqua(() => arc.sac); }
-function auSaut(): void { aller(ARC.x + ARC.demiX + 5, marcheur.y, () => marcheur.x > ARC.x + ARC.demiX - 1.2); pas(20); appuyer('arc-agir'); expect(arc.etape).toBe('saut'); }
+/** Par le chemin de ronde, du côté où l'on est : le bloc central (T1294) barre le milieu. */
+function equipe(): void { const c = marcheur.x < ARC.x ? -1 : 1; aller(ARC.x + c * 8, marcheur.y); aller(ARC.x + c * 8, SAC.y); aller(SAC.x + c * 1.2, SAC.y); appuyer('arc-agir'); jusqua(() => arc.sac); }
+function auSaut(): void { if (marcheur.x < SAC.x) aller(marcheur.x, SAC.y + 1.5); aller(ARC.x + ARC.demiX + 5, marcheur.y, () => marcheur.x > ARC.x + ARC.demiX - 1.2); pas(20); appuyer('arc-agir'); expect(arc.etape).toBe('saut'); }
 const cacher = () => { const d = (globalThis as any).document; for (const v of [true, false]) { d.hidden = v; h.ecoute.visibilitychange.forEach(f => f()); } };
 const chute = () => jusqua(() => arc.s!.etape === 'chute' && arc.s!.z < 25);
 const sortie = () => jusqua(() => arc.etape === 'non', 60 * 90);
@@ -122,8 +123,8 @@ function libre(): void {
   const x = me.st.x, y = me.st.y; let loin = 0;
   for (let i = 0; i < 120; i++) { pas(); loin = Math.max(loin, Math.hypot(me.st.x - x, me.st.y - y)); }
   expect(loin, 'dérive sans stick').toBeLessThan(0.01);
-  // vers le large, loin de la pierre
-  const cap = Math.atan2(y - ARC.y, x - ARC.x); etat.setFootYaw(cap); stick(0, 1); pas();
+  // vers le large, loin de la pierre ; posé près des bornes (à 32 m), le long de leur anneau : elles arrêtent le marcheur
+  const cap = Math.atan2(y - ARC.y, x - ARC.x) + (Math.hypot(x - ARC.x, y - ARC.y) > 28 ? Math.PI / 2 : 0); etat.setFootYaw(cap); stick(0, 1); pas();
   const avance = () => (me.st.x - x) * Math.cos(cap) + (me.st.y - y) * Math.sin(cap);
   expect(avance(), 'premier pas').toBeGreaterThan(0); pas(59); expect(avance(), 'une seconde de marche').toBeGreaterThan(3); stick(0, 0);
 }
@@ -133,7 +134,7 @@ const FINS: [string, () => void][] = [
   ['boule de toile', () => { auMur(); grimper(); equipe(); auSaut(); sortie(); }],
   ['LÂCHER en bas', () => { auMur(); jusqua(() => vu('arc-bas'), 300); appuyer('arc-bas'); sortie(); releve(); }],
   ['DESCENDRE sur un rebord', () => { auMur(); grimper(() => arc.g!.geste === 'repos' && me.fly.alt > REPLATS.socle); jusqua(() => vu('arc-bas'), 60); appuyer('arc-bas'); sortie(); }],
-  ['DESCENDRE par l’escalier', () => { auMur(); grimper(); aller(ARC.x + 5, ARC.y - 15); aller(ARC.x + 5, ARC.y - 8); aller(ARC.x, ARC.y - 9.4, () => vu('arc-agir')); appuyer('arc-agir'); sortie(); expect([me.st.x, me.st.y]).toEqual([ESCALIER.bx, ESCALIER.by]); }],
+  ['DESCENDRE par l’escalier', () => { auMur(); grimper(); aller(ARC.x + 8, marcheur.y); aller(ARC.x + 8, ARC.y - 17); aller(ESCALIER.px, ESCALIER.py, () => vu('arc-agir')); appuyer('arc-agir'); sortie(); expect([me.st.x, me.st.y]).toEqual([ESCALIER.bx, ESCALIER.by]); }],
   ['saut interrompu une fois, puis posé', () => { auMur(); grimper(); equipe(); auSaut(); chute(); cacher(); pas(2); expect(arc.etape).toBe('terrasse'); auSaut(); sortie(); }],
   ['saut interrompu deux fois', () => { auMur(); grimper(); equipe(); auSaut(); chute(); cacher(); pas(2); expect(arc.etape).toBe('terrasse'); auSaut(); chute(); cacher(); expect(arc.etape).toBe('non'); }],
   ['téléportation tout près', () => { auMur(); grimper(); V.quitterArc(); me.st.x += 0.5; }],
