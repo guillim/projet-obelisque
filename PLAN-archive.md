@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1360, une carte de résultat commune pour tous les mini-jeux, l'obélisque en jauge du record absolu (`client/src/jeu/carte-resultat.ts`, `docs/domaines/jeu/cartes-resultat.md`) ; le pseudo demandé après la carte ; sortie de secours du pigeon et du Grand Prix sur un trottoir. Non vu : un vrai téléphone.
 - 1er janv. : T1250 (PR 471), pavés et usure des trottoirs sur 140 m du boulevard Haussmann, abandonné et retiré (T1361) sur avis du propriétaire : « ça n'apporte rien ».
 - 1er janv. : T1342, saleté des façades de `bourbon` (v16) et `notredame` (v13) ; `vendome` laissé propre (B1749). Temps d'image non mesuré, décision du propriétaire (1er janv.). Non vu : un vrai téléphone.
 - 1er janv. : T1332, corrections de la relecture de T1318 et T1319 : un policier de la Butte arrêté en pleine poursuite finit son geste au lieu de rester figé (`marcher`, `shared/comportements/police.ts`) ; la caméra s'approche de nouveau 0,8 s après une foule traversée (`enGeste`) ; qui n'est plus coureur, en selle ou caché, oublie geste et élan (`HEURTS.coureur`, `client/src/jeu/calins.ts`). Non vu : images, iPhone.

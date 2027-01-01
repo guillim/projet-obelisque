@@ -25,7 +25,7 @@ export const essais = part => T.jouer(part);
 // ce que la page proposerait au leaderboard (B1144)
 const vu = vi.hoisted(() => []);
 vi.mock('../src/jeu/monde', () => ({ el: () => ({ textContent: '', replaceChildren() {}, append() {} }) }));
-vi.mock('../src/jeu/records', () => ({ noter: (_id, t, tr) => { vu.push({ t, tr }); return false; }, envois: { relancer: () => {}, meilleurs: () => [] } }));
+vi.mock('../src/jeu/records', () => ({ noter: (_id, t, tr) => { vu.push({ t, tr }); return 'inconnu'; }, avant: () => 'inconnu', envois: { relancer: () => {}, meilleurs: () => [] } }));
 
 // le circuit comme en jeu : ses murets, et le droit d'y rouler
 beforeAll(() => { STATICS.push(...BARRIERES); inscrire(COULOIR); });

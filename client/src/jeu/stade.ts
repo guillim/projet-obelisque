@@ -18,7 +18,8 @@ import { cris } from '../audio-foire';
 import { look, readStick, touchesTenues } from '../input';
 import { body, camera, crepes, DT, el, fx, meBody, minds, PED_AMB, peds, shown, walker } from './monde';
 import { ballesRestantes, dire, duree, enTir, geler, monPouls, placer, sEntrainer, serie, setCourse, setPression } from './biathlon';
-import { absolu, noter } from './records';
+import { montrerCarte, type Carte, type Resultat } from './carte-resultat';
+import { absolu, envois, noter } from './records';
 import { debut as debutTrace, finir as finirTrace, makeTrace, noter as noterTrace, sauter } from '@shared/trace/trace';
 import { bloquer, chausser, courseGlace, equip, F, setBalises, setTenue, souffler } from './noel';
 import { footYaw, nowMs, setShake, shake } from './etat';
@@ -106,9 +107,11 @@ export function lancer(k: number): void {
   rivaux.length = 0; for (let i = 0; i < e.coureurs - 1; i++) { const r = rival(i, e.profils), p = glace() ? grilleGlace(i + 1) : grille(i < 1 ? 0 : i + 1); mettreEnPiste(r, p.recul); r.d = p.d; poserRival(r, e); rivaux.push(r); }
   chronos.length = 0; sortie = null; if (e.coureurs === 1) for (let i = 0; i < 7; i++) { const r = rival(i); mettreEnPiste(r, g.recul); poserRival(r, e); chronos.push(r); }
   voisins.length = 0; for (let i = 0; i < e.coureurs; i++) voisins.push({ ph: 'ski', m: 0, d: 0, v: 0 });
-  engager(e.coureurs - 1 + (glace() ? 0 : PUBLIC)); dire(nomDe(e), 4.6, regleDe(e)); geler(true); bloquer(true); resultat?.classList.remove('on');
+  engager(e.coureurs - 1 + (glace() ? 0 : PUBLIC)); dire(nomDe(e), 4.6, regleDe(e)); geler(true); bloquer(true); fermerCarte();
 }
-export function abandonnerStade(): void { if (!e) return; e = null; courseGlace(false); moi.ph = 'non'; rivaux.length = chronos.length = 0; sortie = null; liberer(); geler(false); schuss = aspi = 0; resultat?.classList.remove('on'); }
+export function abandonnerStade(): void { if (!e) return; e = null; courseGlace(false); moi.ph = 'non'; rivaux.length = chronos.length = 0; sortie = null; liberer(); geler(false); schuss = aspi = 0; fermerCarte(); }
+/** Fini pour de bon : le pseudo n'est demandé que maintenant, sa fiche couvrirait la carte d'arrivée. */
+function quitter(): void { abandonnerStade(); envois.relancer(); }
 
 // --- Le schuss : POUSSER tenu ---
 addEventListener('pointerdown', ev => { if (ev.target instanceof Element && ev.target.closest('#pousser')) tenu = true; }, true);
@@ -118,8 +121,8 @@ for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () =
 const tirage = Math.random;
 /** Un pas, après ma glisse. */
 export function pasStade(): void {
-  if (!enNoel()) { if (e) abandonnerStade(); fermerMenu(); return; }
-  if (e && (mode !== 'foot' || (enCourseStade() && equip !== aux()) || (moi.ph === 'fini' && (glace() ? Math.abs(walker.x) > 27 || Math.abs(walker.y) > 38 : walker.x < 107)))) abandonnerStade();
+  if (!enNoel()) { if (e) quitter(); fermerMenu(); return; }
+  if (e && (mode !== 'foot' || (enCourseStade() && equip !== aux()) || (moi.ph === 'fini' && (glace() ? Math.abs(walker.x) > 27 || Math.abs(walker.y) > 38 : walker.x < 107)))) quitter();
   if (deltaT > 0) deltaT -= DT;
   if (glace()) pasGlace(); else pasRelief(); if (!e) return;
   if (moi.ph === 'decompte') {
@@ -171,12 +174,19 @@ function arrive(ev: Evt, t: (typeof TRACES)[number]): void {
 }
 function terminer(): void {
   if (!e) return; courirChronos(60 * 900); if (chronos.length) { classe = 1; for (const r of chronos) if (r.total < moi.total) classe++; } const rec = records[e.id], groupe = e.coureurs > 1; let place = 1; for (const r of rivaux) if (r.ph === 'fini') place++;
+  // à plusieurs, le record gardé est la meilleure place : le meilleur temps a sa propre entrée
+  const cleT = groupe ? `${e.id}.temps` : e.id, avantLui = records[cleT]?.t ?? rec?.t ?? null; if (groupe) records[cleT] = { t: Math.min(+moi.total.toFixed(2), avantLui ?? Infinity), passages: [] };
   const mieux = groupe ? !rec || place < (rec.place ?? 9) || (place === rec.place && moi.total < rec.t) : !rec || moi.total < rec.t;
-  if (mieux) { records[e.id] = { t: +moi.total.toFixed(2), passages: moi.passages.map(x => +x.toFixed(2)), ...(groupe ? { place } : {}) }; try { localStorage.setItem('obelisque.stade.2', JSON.stringify(records)); } catch { /* ignoré */ } }
-  battuAbsolu = noter(e.id, +moi.total.toFixed(2), finirTrace(trace, moi.t, walker.x, walker.y));
-  ding(true); cris(0.5); dire(groupe ? (place === 1 ? mot('victoire') : place < 4 ? mot('podium', { rang: rang(place) }) : rang(place)) : mot('arrivee'), groupe ? 5 : 2.4, groupe ? duree(moi.total) : mot('classementArrive', { t: duree(moi.total) })); fini = 0; nouveau = mieux;
+  if (mieux) records[e.id] = { t: +moi.total.toFixed(2), passages: moi.passages.map(x => +x.toFixed(2)), ...(groupe ? { place } : {}) };
+  if (mieux || groupe) try { localStorage.setItem('obelisque.stade.2', JSON.stringify(records)); } catch { /* ignoré */ }
+  avantMoi = { perso: avantLui, absolu: noter(e.id, +moi.total.toFixed(2), finirTrace(trace, moi.t, walker.x, walker.y), true) };
+  ding(true); cris(0.5); dire(groupe ? (place === 1 ? mot('victoire') : place < 4 ? mot('podium', { rang: rang(place) }) : rang(place)) : mot('arrivee'), groupe ? 5 : 2.4, groupe ? duree(moi.total) : mot('classementArrive', { t: duree(moi.total) })); fini = 0;
 }
-let nouveau = false, battuAbsolu = false;
+/** Mes records et celui de tous, d'avant cette arrivée : la carte s'y compare. */
+let avantMoi: Pick<Resultat, 'perso' | 'absolu'> = { perso: null, absolu: 'inconnu' };
+/** La carte d'arrivée, et ce qu'elle montre déjà (rivaux rentrés). */
+let carte: Carte | null = null, montres = -1;
+function fermerCarte(): void { carte?.fermer(); carte = null; montres = -1; }
 
 // --- Mes skis en relief ---
 /** En course, le stick vers l'avant suit la piste, et ses côtés décalent la trajectoire : au pouce, un virage à 50 km/h ne tiendrait pas autrement. Écrit la direction voulue dans `d`, rend faux si rien ne change. */
@@ -235,7 +245,7 @@ setBalises((m, M) => {
 const O: Pt = { x: 0, y: 0, h: 0 }; const projeterMoi = (t: (typeof TRACES)[number], s: number): Pt => sur(t, s, O);
 
 // --- Affichage ---
-let hudE: HTMLElement | null = null, resultat: HTMLElement | null = null, pousserB: HTMLElement | null = null, libelle = '', page = '';
+let hudE: HTMLElement | null = null, pousserB: HTMLElement | null = null, libelle = '', page = '';
 /** Les nœuds de l'affichage, cherchés une seule fois. */
 const noeuds: Record<string, HTMLElement> = {}, q = (c: string) => noeuds[c] ??= hudE!.querySelector(c) as HTMLElement, mettre = (x: HTMLElement, t: string) => { if (x.textContent !== t) x.textContent = t; };
 /** Un voile plein écran : hors de la page tant qu'il ne se voit pas, sinon le téléphone le compose pour rien par-dessus le jeu. */
@@ -259,13 +269,11 @@ export function hudStade(): void {
 #stade .bon .p{background:rgba(206,32,48,.95)}body.vise #stade .bon{bottom:calc(58px + var(--sb))}#stade .duel{position:absolute;inset:0;display:none;box-shadow:inset 0 0 22vmin rgba(214,20,40,.75)}
 #stade .vent{position:absolute;inset:0;width:100%;height:100%;display:none}
 body.stade #biathlon .msg{top:calc(84px + env(safe-area-inset-top));font-size:clamp(22px,7vmin,42px)}body.stade #tag,body.stade #coins{display:none}
-#epreuves,#resultat{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,14,36,.66);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + var(--sb));box-sizing:border-box}#epreuves.on,#resultat.on{display:flex}#epreuves h2,#resultat h2{margin:0;font-size:20px;letter-spacing:.04em}
+#epreuves{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,14,36,.66);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + var(--sb));box-sizing:border-box}#epreuves.on{display:flex}#epreuves h2{margin:0;font-size:20px;letter-spacing:.04em}
 #epreuves div{display:flex;gap:10px;width:100%;max-width:940px}#epreuves div button{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;text-align:start;padding:13px;border:0;border-radius:16px;background:linear-gradient(160deg,#2a4f9e,#17305f);color:#fff;font:inherit;font-size:13px}#epreuves div button:nth-child(2){background:linear-gradient(160deg,#a43a4a,#5f1c2b)}#epreuves div button:nth-child(3){background:linear-gradient(160deg,#c07a1c,#6b3c0c)}#epreuves b{font-size:clamp(14px,2.25vw,17px)}#epreuves i{font-style:normal;opacity:.85;font-size:12px}#epreuves em{font-style:normal;font-weight:800;color:#ffe08a;margin-top:auto}
-#epreuves div button:nth-child(4){background:linear-gradient(160deg,#1f8a63,#0d4633)}#epreuves em+em{margin-top:0;color:#fff}#epreuves footer,#resultat footer{display:flex;gap:10px}#epreuves footer button,#resultat footer button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;background:rgba(255,255,255,.17);color:#fff;font:inherit;font-weight:700;font-size:14px}#resultat footer button:first-child{background:#1a8e5c}
-#resultat{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:18px;background:rgba(8,18,46,.88);padding:16px 22px;min-width:270px;max-height:94vh}#resultat table{font-size:14px;border-spacing:9px 1px}#resultat td:nth-child(3){font-variant-numeric:tabular-nums;text-align:right}#resultat tr.moi{color:#ffd23a;font-weight:800}#resultat p{margin:0;font-size:13px;opacity:.85}#resultat .voile{opacity:0;animation:devoile .4s ease-out forwards}@keyframes devoile{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#epreuves div button:nth-child(4){background:linear-gradient(160deg,#1f8a63,#0d4633)}#epreuves em+em{margin-top:0;color:#fff}#epreuves footer{display:flex;gap:10px}#epreuves footer button{border:0;border-radius:99px;padding:10px 18px;min-height:44px;background:rgba(255,255,255,.17);color:#fff;font:inherit;font-weight:700;font-size:14px}
 @media (orientation:portrait){#epreuves div{flex-direction:column;max-width:360px}#stade ol{top:calc(74px + env(safe-area-inset-top))}}`;
     document.head.append(st); hudE = document.createElement('div'); hudE.id = 'stade'; hudE.innerHTML = '<canvas class="vent" width="320" height="180"></canvas><div class="duel"></div><div class="tab"><b></b><i></i><span class="c"></span><span class="d"></span></div><ol></ol><div class="bon"><span class="s">' + mot('schuss') + '</span><span class="m">' + mot('cote') + '</span><span class="a">' + mot('aspiration') + '</span><span class="p">' + mot('pression') + '</span></div>'; document.body.append(hudE);
-    resultat = document.createElement('div'); resultat.id = 'resultat'; document.body.append(resultat); resultat.addEventListener('click', ev => { const b = (ev.target as HTMLElement).closest('button'); if (!b || !e) return; const k = TOUTES.indexOf(e); abandonnerStade(); if (b.dataset.k === '0') lancer(k); else if (b.dataset.k === '1') ouvrirMenu(); });
     peindreVent(hudE.querySelector('canvas')!);
     pousserB = el('pousser').querySelector('b');
   }
@@ -283,11 +291,23 @@ body.stade #biathlon .msg{top:calc(84px + env(safe-area-inset-top));font-size:cl
     const d = q('.tab .d'); mettre(d, deltaT > 0 ? delta : ''); d.classList.toggle('moins', delta[0] === '−'); d.classList.toggle('plus', delta[0] === '+');
     if (due && rivaux.length) { const m0 = chemin(moi, e), l2 = rivaux.map(r => ({ n: r.p.nom, m: r.ph === 'fini' ? 1e6 - r.total : chemin(r, e!), a: r.ph === 'tir' ? mot('auTir') : r.ph === 'anneau' ? mot('anneau') : '' })).concat({ n: toi, m: m0, a: '' }).sort((a, b) => b.m - a.m), p = l2.map((x, i) => `<li${x.n === toi ? ' class="moi"' : ''}>${i + 1} ${x.n}<u>${x.a || (x.n === toi || x.m > 1e5 ? '' : `${x.m > m0 ? '+' : '−'}${Math.abs(Math.round(x.m - m0))} m`)}</u></li>`).join(''); if (p !== page) { page = p; liste.innerHTML = p; } }
   }
-  if (due && e && moi.ph === 'fini' && fini > 2.2 && resultat) {
-    const clm = chronos.length > 0, tous = clm ? chronos : rivaux, L = [...tous.filter(r => r.ph === 'fini').map(r => ({ n: r.p.nom, t: r.total, f: r.fautes })), { n: toi, t: moi.total, f: moi.fautes }].sort((a, b) => a.t - b.t), reste = tous.filter(r => r.ph !== 'fini').sort((a, b) => chemin(b, e!) - chemin(a, e!)), rec = records[e.id], a = absolu(e.id);
-    // contre la montre, le classement se dévoile du dernier au premier, puis ma place
-    const h = `<h2${clm ? ` class="voile" style="animation-delay:${0.3 + L.length * 0.38}s"` : ''}>${clm ? mot('surN', { rang: rang(classe), n: L.length }) : nomDe(e)}${battuAbsolu ? mot('titreRecordAbsolu') : nouveau ? mot('titreRecord') : ''}</h2><table>${L.map((x, i) => `<tr class="${x.n === toi ? 'moi ' : ''}${clm ? 'voile' : ''}"${clm ? ` style="animation-delay:${((L.length - 1 - i) * 0.38).toFixed(2)}s"` : ''}><td>${i + 1}</td><td>${x.n}</td><td>${i ? `+${(x.t - L[0].t).toFixed(1)}` : duree(x.t)}</td><td>${glace() ? '' : x.f ? (x.f > 1 ? mot('fautes', { n: x.f }) : mot('uneFaute')) : mot('zeroFaute')}</td></tr>`).join('')}${reste.map(r => `<tr><td></td><td>${r.p.nom}</td><td>${mot('enPiste')}</td><td></td></tr>`).join('')}</table>${clm ? `<p>${nomDe(e)} · ${mot('tonTemps', { t: duree(moi.total) })}${rec && !nouveau ? ` · ${mot('record')} ${duree(rec.t)}` : ''}</p>` : ''}${a ? `<p>${mot('recordAbsoluDe', { t: duree(a.t), nom: propre(a.nom) })}</p>` : ''}<footer><button data-k="0">${mot('recommencer')}</button><button data-k="1">${mot('autreEpreuve')}</button><button data-k="2">${mot('fermer')}</button></footer>`;
-    if (h !== resultat.dataset.h) { resultat.dataset.h = h; resultat.innerHTML = h; } resultat.classList.add('on');
-  }
+  if (due && e && moi.ph === 'fini' && fini > 2.2) montrerArrivee(e);
+}
+/** La carte d'arrivée, réécrite quand un rival passe la ligne à son tour. */
+function montrerArrivee(ep: Epreuve): void {
+  const tous = chronos.length ? chronos : rivaux, rentres = tous.filter(r => r.ph === 'fini'); if (rentres.length === montres) return; montres = rentres.length;
+  const L = rentres.map(r => ({ nom: r.p.nom, t: r.total, moi: false })).concat({ nom: toi, t: moi.total, moi: true }).sort((a, b) => a.t - b.t);
+  const reste = tous.filter(r => r.ph !== 'fini').sort((a, b) => chemin(b, ep) - chemin(a, ep)), k = TOUTES.indexOf(ep);
+  const r: Resultat = {
+    jeu: nomDe(ep), lieu: ep.piste ? 'Place de la Concorde' : 'Jardin des Tuileries', mesure: 'temps', sens: 'bas', score: moi.total, legende: mot('carteTemps'), ...avantMoi,
+    sceau: { texte: rang(L.findIndex(x => x.moi) + 1), sous: bloc(`/ ${tous.length + 1}`) },
+    details: ep.piste ? [] : [{ nom: '', valeur: !moi.fautes ? mot('zeroFaute') : moi.fautes > 1 ? mot('fautes', { n: moi.fautes }) : mot('uneFaute') }],
+    classement: [...L.map((x, i) => ({ rang: i + 1, nom: x.nom, valeur: i ? bloc(`+${(x.t - L[0].t).toFixed(1)}`) : duree(x.t), moi: x.moi })), ...reste.map(x => ({ rang: null, nom: x.p.nom, valeur: mot('enPiste'), enCours: true }))],
+  };
+  if (carte) { carte.maj(r); return; }
+  carte = montrerCarte(r, { boutons: [
+    { texte: mot('recommencer'), principal: true, fait: () => { abandonnerStade(); lancer(k); } },
+    { texte: mot('autreEpreuve'), fait: () => { abandonnerStade(); ouvrirMenu(); } },
+    { texte: mot('fermer'), fait: quitter }] });
 }
 export const etatStade = () => ({ epreuve: e?.id ?? null, moi: { ...moi, passages: [...moi.passages] }, rivaux: rivaux.map(r => ({ nom: r.p.nom, ph: r.ph, x: r.x, y: r.y, v: r.v, tour: r.tour, s: r.s, pose: r.pose, total: r.total, fautes: r.fautes })), chronos: chronos.map(r => ({ nom: r.p.nom, ph: r.ph, total: r.total, fautes: r.fautes })), sortie: !!sortie, pouls: monPouls(), cadence: F.cadence, schuss, aspi, presse, poudre, vise, v: hypot(walker.vx, walker.vy), pente: pente(walker.x, walker.y, walker.h), descend: pente(walker.x, walker.y, walker.h) < -0.05, air: enLairSkis(), classe, ecart: ecart.d, corps: corps.length, records, cap: footYaw, look: look.active, camera: camera.position.y });

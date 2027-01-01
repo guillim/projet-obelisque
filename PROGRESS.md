@@ -12943,6 +12943,15 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Triangles à l'écran** : les mêmes dans 10 vues sur 14 dès la première passe. Les écarts des quatre autres vues (de -767 à +116) viennent de la foule : aux trois vues comptées maillage par maillage, deux sont identiques, et la troisième ne diffère que par un passant proche et son ombre (`lot-foule-0`, `ombres-toutes`), ce qui fait aussi varier les appels d'un.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit. Temps d'image non mesuré, décision du propriétaire (1er janv.).
 
+## T1360 : la carte de résultat commune, appliquée à tous les mini-jeux (1er janvier)
+
+- Étape 1 : le modèle (`client/src/jeu/carte-resultat.ts`), l'obélisque en jauge du record absolu, style validé par le propriétaire sur images. Étape 2 : pigeon, Grand Prix, stade, descente à bosses, saut de l'Arc, tour de la place, étoiles. L'ancien HTML et CSS de chaque écran a disparu. La foire et le looping n'ont pas de score de fin.
+- Record absolu : seulement les tableaux que le serveur tient déjà. Pigeon et Arc comparent au record personnel (`absolu: 'perso'`, une ligne par jeu à changer). À l'Arc, l'ouverture la plus basse gagne (`sens: 'bas'`, essai dans `arc-vue.test.ts`).
+- Trouvé en regardant le vrai jeu : la fiche du pseudo couvrait les cartes du stade, du tour et des étoiles, et au Grand Prix la demande partait dès l'arrivée. Elle attend maintenant que la carte soit partie. « Recommencer » était coupé en plein mot à trois boutons ; le classement sortait de la carte debout sur un petit écran. La mesure (1 280 cartes : 8 écrans, 10 langues, 16 cas) cherche maintenant ces deux défauts , et n'en trouve plus. Au classement du Grand Prix, « Vous » devient « Toi », comme sur la carte.
+- Perdu : les trois meilleurs tours du tableau sur les résultats du Grand Prix, les fautes de chaque rival au stade.
+- Pigeon, suites de relecture : sortie de secours de (-96 ; 14), sur la chaussée, à (-105 ; 20), trottoir ouest, surface vérifiée par l'essai ; essai de la sortie par la porte, rue montée. Parapluies laissés à 5 dessins au plus : un seul demanderait une couleur par exemplaire, donc un programme de plus en pleine partie, ce que T1331 a retiré. Un essai tirait ses tenues de l'heure et pouvait échouer (4 tenues exigées, 3 vues une fois) : il en demande deux.
+- Page : 5 342,45 → 5 360,34 ko (gzip 2 671,91 → 2 678,13), contre le même `main` sans la tâche.
+- Pas lancé : essais de rendu, vitest entier, temps d'image (rien ne se crée pendant une manche). Pas vérifié sur iPhone.
 ## T1361 : retrait du sol pavé des trottoirs, essai T1250 (1er janvier)
 
 - **Décision (propriétaire)**, avant/après vu : « il faut les retirer, ça n'apporte rien ». Essai presque invisible à la caméra de jeu ; ne pas le refaire sans qu'il le demande.
