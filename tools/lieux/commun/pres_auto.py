@@ -254,7 +254,9 @@ def joues(nom):
     """Ferme les bouts d'une boutique `auto` là où ses retours n'atteignent pas la pierre d'à côté : un soubassement voisin qui avance, un mur au-dessus du bandeau (B1108). Écrit `joues` dans `devantures.json`."""
     import annexe as AN
     vues = releve(nom); l = {p['cle'] for p in fiches.fiches()[nom]['paquet']['pres'] if p.get('auto')}; [v.pop('joues', None) for v in vues.values()]; R = pieces(nom, {c: v for c, v in vues.items() if c in l})
-    f = fiches.fiches()[nom]; doc, b = AN.lire(os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, f)))
+    f = fiches.fiches()[nom]; ici = os.path.join(fiches.SORTIE, fiches.nom_paquet(nom, f))
+    if not os.path.exists(ici): return      # comme `retraits` : sans paquet, rien à mesurer (il se bâtit après)
+    doc, b = AN.lire(ici)
     mailles = [(m['nom'], *tableaux(m, b), m) for m in dessinees(doc) if not re.search('loin|repli|verre', m['nom'])]
     for cle, r in R.items():
         pierre, simple = [np.empty((0, 3, 3))], [np.empty((0, 3, 3))]
