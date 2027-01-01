@@ -284,7 +284,7 @@ La piste 1, livrée. Une devanture sans métier (Edenne, Théma, une boutique à
 
 - **Ce qui se fige** (`FIGER`, `aFiger`) : à plus de 0,3 m derrière la façade, dos au soleil, sans métal, **rugosité d'au moins 160/255** sur tout le rectangle d'atlas, sans carte répétée, et aucun sommet commun avec un triangle resté éclairé. Edenne 1 806 triangles sur 4 334, Théma 1 302 sur 5 828. Dehors, glace, laiton et salle au soleil restent éclairés. Les boutiques d'un métier (Paulo, Land&Donkeys, Roi) n'y passent pas.
 - **Pourquoi 160 et non 128** : les objets satinés pendus de Théma (rugosité 150 environ) montraient 13 sur 255 en vue rasante, un peu plus saturés à l'agrandissement ×4. Ils restent éclairés.
-- **Condition, comme T743** : la lumière est celle de l'arrivée ; un monde qui la change ferme les lieux. Le Grand Prix la change sans fermer : pas de devanture HD, avec ou sans métier, dans ses cinq lieux (tenu par `t767-salle-figee.test.mjs`).
+- **Condition, comme T743** : la lumière est celle de l'arrivée ; un monde qui la change ferme les lieux. Le Grand Prix la change sans fermer : de son entrée à sa sortie, aucune devanture HD n'est montrée, chargée ni assemblée, dans aucun lieu (`gelerPres`, `zones/zones.ts`, appelé par `jeu/gp.ts` avant le soir et après le retour du jour) ; un chantier en cours est abandonné, la vitrine peinte reste. Elles reviennent ensuite avec la lumière de la place (T1303, tenu par `t1303-gp-devantures.test.mjs`). Ses cinq lieux peuvent donc en porter.
 - **Limite** : si la lumière changeait devant une devanture déjà montée, sa salle garderait sa clarté de jour ; aucun chemin de jeu connu n'y mène (relecture du 29 déc.).
 - **Clarté tenue par les essais** (t767, t743) : chaque sommet mat des vraies salles, à 2 % près, contre un calcul fait à part (`client/test/lumiere-attendue.mjs` ; pire écart mesuré 1,1 %) ; voile entre des bornes calculées de même ; rugosité de 160 ; formule du pixel. Pas tenus : le laiton des vraies salles, l'image rendue.
 
@@ -1509,7 +1509,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | l'une l'autre, de proche en proche |
 | `batignolles` | 32 / 42 | `clichy`, `villiers` |
 | `villiers` | 26 / 31 | `batignolles`, `monceau` |
-| `elysees` | 30 / 43 | `georgev`, `rondpoint` |
+| `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
 | `georgev` | 24 / 43 | `elysees`, `etoile` |
 | `rondpoint` | 19 / 20 | `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
