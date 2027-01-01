@@ -5,7 +5,7 @@ import type { Camp, EtatPartie, Evenement, ObjetId, Soldat } from '@shared/assau
 import { ARMES, OBJETS } from './armes';
 import { dessinerCharge } from './armes-petites';
 import { avantBras, mainCoupe, mainDroite, mainPoing, POIGNET_COUPE, POIGNET_D, POIGNET_POING } from './gants';
-import { MATIERE, SOMMET, SORTIE, uniformes } from './lumiere';
+import { MATIERE, SOMMET, uniformes } from './lumiere';
 import { Mailleur } from './mailleur';
 import { creerFlamme } from './flamme';
 
@@ -24,7 +24,8 @@ void main() {
 	vec3 d = vVue - uEclat; float e = uForce / ( 1.0 + dot( d, d ) * 9.0 );
 	vec3 c = matiere( vec3( 1.0, 0.66, 0.3 ) * e ); c += vec3( 1.0, 0.12, 0.05 ) * uVoyant * step( 0.8, vTeinte.r ) * step( vTeinte.g, 0.1 );
 	gl_FragColor = vec4( c, 1.0 );
-	${SORTIE}
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
 }`;
 const doux = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** 0 → 1 entre a et b, reste, 1 → 0 entre c et d. */
@@ -36,7 +37,7 @@ export interface Main { groupe: THREE.Group; pas(dt: number, s: Soldat | null, e
 
 export function creerMain(): Main {
   const groupe = new THREE.Group(), proj = { value: new THREE.Matrix4() }, jour = { value: 1 }, eclat = { value: new THREE.Vector3() }, force = { value: 0 }, voyant = { value: 0 };
-  const matiere = (nb: number) => { const p = Array.from({ length: 5 }, () => new THREE.Matrix4()); return { p, nb, mat: new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, fog: true, uniforms: uniformes({ uPieces: { value: p }, uProj: proj, uJour: jour, uEclat: eclat, uForce: force, uVoyant: voyant }) }) }; };
+  const matiere = (nb: number) => { const p = Array.from({ length: 5 }, () => new THREE.Matrix4()); return { p, nb, mat: new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, uniforms: uniformes({ uPieces: { value: p }, uProj: proj, uJour: jour, uEclat: eclat, uForce: force, uVoyant: voyant }) }) }; };
   const A = matiere(3), BR = matiere(5), poser = (g: THREE.BufferGeometry, m: THREE.Material, o = -20) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; q.matrixAutoUpdate = false; q.visible = false; groupe.add(q); return q; };
   const armes = {} as Record<ObjetId | 'charge', THREE.Mesh>;
   for (const id of OBJETS) { const m = new Mailleur(); ARMES[id].dessin(m); armes[id] = poser(m.geometrie(), A.mat); }

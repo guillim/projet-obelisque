@@ -4,7 +4,7 @@ import type { Camp } from '@shared/assaut/types';
 import type { Mailleur, V3 } from './mailleur';
 
 export const TENUE = {
-  attaque: { manche: '#9c6232', taches: 0.5, gant: '#5f4a34', plaque: '#a88a58', paume: '#33261b', veste: '#a8632c', pantalon: '#7e6a4a', echarpe: '#d9c196', gilet: '#5d4a33', botte: '#4a3422' },
+  attaque: { manche: '#9c6232', taches: 0.5, gant: '#5f4a34', plaque: '#a88a58', paume: '#33261b', veste: '#a8632c', pantalon: '#7e6a4a', echarpe: '#b9a37c', gilet: '#5d4a33', botte: '#4a3422' },
   defense: { manche: '#4f6076', taches: 0.55, gant: '#3b434d', plaque: '#6d7986', paume: '#20252b', veste: '#4d6078', pantalon: '#36414f', echarpe: '#2b333d', gilet: '#272e37', botte: '#1b1d21' },
 } as const;
 /** Poignets, par rapport au centre de la prise. */

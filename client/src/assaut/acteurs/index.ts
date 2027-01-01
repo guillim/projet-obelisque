@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type { EtatPartie, Evenement } from '@shared/assaut/types';
 import { libererAtlas } from './atlas';
+import { chauffer } from './chauffe';
+import { creerEffets, PLACES } from './effets';
 import { libererDetail } from './lumiere';
 import { creerMain } from './main';
 import { creerObjets } from './objets';
@@ -20,12 +22,13 @@ export interface Acteurs {
   liberer(): void;
 }
 export async function creerActeurs(renderer: THREE.WebGLRenderer): Promise<Acteurs> {
-  const groupe = new THREE.Group(), objets = creerObjets(MAX + 7), soldats = creerSoldats(objets), ombres = creerOmbres(soldats, objets), main = creerMain();
-  groupe.add(soldats.groupe, objets.mesh, ombres.mesh);
+  const groupe = new THREE.Group(), objets = creerObjets(MAX + PLACES), soldats = creerSoldats(objets), ombres = creerOmbres(soldats, objets), main = creerMain(), effets = creerEffets(soldats, objets, main);
+  groupe.add(soldats.groupe, objets.mesh, ombres.mesh, ...effets.meshes);
+  await chauffer(renderer, groupe, main, soldats, objets, ombres, effets.meshes); effets.vider(); soldats.vider(); main.vider();
   return {
     groupe, enMain: main.groupe,
-    pas(dt, e, ev, moi, cam) { cam.updateMatrixWorld(); const s = e.soldats[moi] ?? null; soldats.pas(dt, e, ev, moi, cam); ombres.pas(renderer, e, soldats); main.pas(dt, s, e, ev, cam, s ? soldats.jour[moi] : 1); },
-    vider() { soldats.vider(); main.vider(); },
-    liberer() { soldats.liberer(); ombres.liberer(); objets.liberer(); main.liberer(); libererAtlas(); libererDetail(); groupe.removeFromParent(); },
+    pas(dt, e, ev, moi, cam) { cam.updateMatrixWorld(); const s = e.soldats[moi] ?? null; soldats.pas(dt, e, ev, moi, cam); main.pas(dt, s, e, ev, cam, s ? soldats.jour[moi] : 1); effets.pas(dt, e, ev, moi, cam); ombres.pas(renderer, e, soldats); },
+    vider() { effets.vider(); soldats.vider(); main.vider(); },
+    liberer() { effets.liberer(); soldats.liberer(); ombres.liberer(); objets.liberer(); main.liberer(); libererAtlas(); libererDetail(); groupe.removeFromParent(); },
   };
 }

@@ -20,6 +20,11 @@ const tourne = (o: THREE.Quaternion, rx: number, ry: number, rz: number) => o.se
 /** Point du repère des armes → repère du corps, tourné par `r`. */
 const arme = (out: THREE.Vector3, x: number, y: number, z: number, r: THREE.Quaternion) => out.set(-z, y, x).applyQuaternion(r);
 
+/** Arme en travers du dos, canon en bas à gauche. */
+const DOS = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -0.6, 0.8), new THREE.Vector3(0, 0.8, 0.6))), Q3 = new THREE.Quaternion(), VERT = new THREE.Vector3(0, 1, 0);
+/** Os écartés d'un corps à terre : angle (rad) au plus, autour de la verticale. */
+const ETALE: readonly (readonly [number, number, number])[] = [['thigh_l', 0.3, 1], ['calf_l', 0.55, 1], ['foot_l', 0.6, 1], ['ball_l', 0.6, 1], ['thigh_r', -0.3, 2], ['calf_r', 0.25, 2], ['foot_r', 0.3, 2], ['ball_r', 0.3, 2], ['upperarm_l', 0.75, 3], ['lowerarm_l', 1.2, 3], ['hand_l', 1.3, 3], ['upperarm_r', -0.9, 4], ['lowerarm_r', -0.3, 4], ['hand_r', -0.4, 4]].map(([n, a, g]) => [B[n as string], a as number, g as number]);
+
 /** Un pied : balle du pied au monde (repère du jeu), posé ou en l'air. */
 interface Pied { x: number; y: number; z: number; cap: number; vole: boolean; t: number; duree: number; x0: number; y0: number; z0: number; cap0: number; talon: number; talon0: number }
 const pied = (): Pied => ({ x: 0, y: 0, z: 0, cap: 0, vole: false, t: 0, duree: 0.3, x0: 0, y0: 0, z0: 0, cap0: 0, talon: 0, talon0: 0 });
@@ -32,15 +37,16 @@ export class Pose {
   private tTir = 9; private tCoup = 9; private tLance = 9; private sens = 1; private force = 0; private total = 0; private temps = 0; private tArme = 9; private enMain: ObjetId = 'couteau';
   private cz = 0; private vz = 0; private cy = 0; private vy = 0;
   // mort
-  private tMort = -1; private chute = 0; private vrille = 0; private cap = 0; private Q0 = Array.from({ length: NB }, () => new THREE.Quaternion()); private p0 = new THREE.Vector3();
+  private tMort = -1; private chute = 0; private vrille = 0; private graine = 0; private cap = 0; private Q0 = Array.from({ length: NB }, () => new THREE.Quaternion()); private p0 = new THREE.Vector3();
 
   tirer(recul: number): void { this.tTir = 0; this.force = recul; }
   couper(): void { this.tCoup = 0; this.sens = -this.sens; }
   lancer(): void { this.tLance = 0; }
   /** Coup reçu, venant de la direction (ax, az) du repère du corps. */
   encaisser(ax: number, az: number, f: number): void { this.vz += ax * f * 5; this.vy += az * f * 4; }
-  tomber(ax: number, az: number, graine: number): void { this.tMort = 0; this.chute = (ax > 0 ? 1 : 0) + (az > 0 ? 2 : 0); this.vrille = ((graine * 0.618) % 1 - 0.5) * 1.1 + az * 0.35; for (let b = 0; b < NB; b++) this.Q0[b].copy(this.os.Q[b]); this.p0.copy(this.os.P[0]); }
+  tomber(ax: number, az: number, graine: number): void { this.tMort = 0; this.graine = graine; this.chute = (ax > 0 ? 1 : 0) + (az > 0 ? 2 : 0); this.vrille = ((graine * 0.618) % 1 - 0.5) * 1.1 + az * 0.35; for (let b = 0; b < NB; b++) this.Q0[b].copy(this.os.Q[b]); this.p0.copy(this.os.P[0]); }
   get morte(): boolean { return this.tMort >= 0; }
+  get depuisMort(): number { return this.tMort; }
   get objet(): ObjetId { return this.enMain; }
   renaitre(): void { this.tMort = -1; this.neuf = true; this.tTir = this.tCoup = this.tLance = 9; this.cz = this.cy = this.vz = this.vy = 0; }
 
@@ -77,7 +83,7 @@ export class Pose {
 
   /** Appuis : un pied posé garde sa place au monde ; il s'envole à son tour vers le point où le corps sera. */
   private marcher(dt: number, s: Soldat, sp: number, avance: boolean, cy: number, sy: number): void {
-    const f = 1 + 0.14 * sp, D = 0.6 - 0.32 * Math.min(1, sp / 5.2), capH = s.yaw + this.hanche, av = this.phase; if (avance) this.phase += f * dt;
+    const f = 0.95 + 0.215 * sp, D = 0.6 - 0.28 * Math.min(1, sp / 5.2), capH = s.yaw + this.hanche, av = this.phase; if (avance) this.phase += f * dt;
     let autre = this.pieds[0].vole || this.pieds[1].vole;
     for (let i = 0; i < 2; i++) {
       const p = this.pieds[i], cote = i ? -1 : 1;
@@ -97,8 +103,8 @@ export class Pose {
       }
       if (p.vole) {
         p.t = Math.min(1, p.t + dt / p.duree); const t = p.t, r = (1 - t) * p.duree, a = avance ? D / f * 0.42 : 0, e = t * t * (3 - 2 * t), cx = s.x + ix + s.vx * (r + a), cyy = s.y + iy + s.vy * (r + a);
-        p.x = vers(p.x0, cx, e); p.y = vers(p.y0, cyy, e); p.z = vers(p.z0, s.z, e) + Math.sin(Math.PI * Math.min(1, t * 1.02)) * (avance ? 0.05 + 0.12 * Math.min(1, sp / 5.2) : 0.05); p.cap = p.cap0 + tour1(ic - p.cap0) * e;
-        const fin = avance && !this.envers ? -0.2 : 0; p.talon = vers(p.talon0, fin, sstep(0.15, 0.9, t)) + Math.sin(Math.PI * t) * (avance ? 0.35 : 0.15); if (t >= 1) { p.vole = false; p.z = s.z; }
+        p.x = vers(p.x0, cx, e); p.y = vers(p.y0, cyy, e); p.z = vers(p.z0, s.z, e) + Math.sin(Math.PI * Math.min(1, t * 1.02)) * (avance ? 0.05 + 0.17 * Math.min(1, sp / 5.2) * (1.25 - 0.5 * t) : 0.05); p.cap = p.cap0 + tour1(ic - p.cap0) * e;
+        const fin = avance && !this.envers ? -0.2 : 0; p.talon = vers(p.talon0, fin, sstep(0.15, 0.9, t)) + Math.sin(Math.PI * t) * (avance ? this.envers ? 0.3 : 0.6 * (1.2 - t) : 0.15); if (t >= 1) { p.vole = false; p.z = s.z; }
       }
     }
   }
@@ -125,22 +131,25 @@ export class Pose {
     // la charge, à genoux : les deux mains devant, l'arme dans le dos
     if (occ > 0.02) { const t = this.temps; c.set(0.52, -o.P[0].y + 0.24 + Math.abs(Math.sin(t * 6)) * 0.03, 0.12 + Math.sin(t * 7.7) * 0.03); c.y += o.P[0].y; g.lerp(c, occ); q.slerp(tourne(q2, 0, 0.2, -0.75), occ); }
     arme(c, ...POIGNET_D, q).add(g); pole.set(-0.35, -1, longue ? 0.75 : 0.45); o.plier(BRAS[1], c, pole); o.Q[B.hand_r].copy(q);
-    if (occ > 0.5) { ancre.set(-0.27, 0.2, 0.02).applyQuaternion(o.Q[B.spine_03]).add(o.P[B.spine_03]); q2.setFromAxisAngle(v.set(1, 0, 0), 0).premultiply(o.Q[B.spine_03]); E.set(0.9, 0, 0, 'XYZ'); q2.multiply(Q3.setFromEuler(E)).multiply(Y180); E.order = 'YZX'; this.arme.compose(ancre, q2.multiply(Y90), UN); } else this.arme.compose(ancre.copy(g), q2.copy(q).multiply(Y90), UN);
+    if (occ > 0.5) this.arme.compose(ancre.set(-0.33, 0.2, 0.13).applyQuaternion(o.Q[B.spine_03]).add(o.P[B.spine_03]), q2.copy(o.Q[B.spine_03]).multiply(DOS), UN); else this.arme.compose(ancre.copy(g), q2.copy(q).multiply(Y90), UN);
     this.arme.premultiply(this.racine);
 
     // main gauche
     let gx = A.prise[0], gy = A.prise[1], gz = A.prise[2] * 0.88;
     if (inc > 0 && this.total > 0) { const pr = sstep(0.04, 0.16, u) * (1 - sstep(0.7, 0.84, u)), ce = sstep(0.24, 0.38, u) * (1 - sstep(0.46, 0.64, u)); gx += (A.chargeur[0] - gx) * pr; gy += (A.chargeur[1] - gy) * pr; gz += (A.chargeur[2] - gz) * pr; gy -= ce * 0.24; gz += ce * 0.12; gx -= ce * 0.1; this.poing = true; }
     arme(c, gx, gy, gz, q).add(g); arme(v, ...(this.poing ? POIGNET_POING : POIGNET_COUPE), q).add(c); q2.copy(q);
-    if (A.gauche === 'libre' || lance) { v.set(lame ? 0.3 : 0.34, lame ? -0.1 : -0.16 + (lance ? 0.16 : 0), lame ? -0.14 : -0.2).add(ep); tourne(q2, -0.5, -0.5, 0.7); this.poing = true; }
+    if (A.gauche === 'libre' || lance) { v.set(lame ? 0.33 : lance ? 0.44 : 0.3, lame ? -0.24 : lance ? -0.1 : -0.34, lame ? -0.1 : -0.2).add(ep); tourne(q2, -0.4, -0.45, lance ? 0.5 : 0.25); this.poing = true; }
     if (occ > 0.02) { c.set(0.5, 0.26 + Math.abs(Math.sin(this.temps * 5 + 1)) * 0.03, -0.13); v.lerp(c, occ); q2.slerp(tourne(Q3, 0, -0.2, -0.75), occ); this.poing = true; }
     pole.set(-0.1, -1, -0.5); o.plier(BRAS[0], v, pole); o.Q[B.hand_l].copy(q2);
   }
   private mort(dt: number, s: Soldat): void {
-    const o = this.os, k = CHUTES[this.chute]; this.tMort += dt; this.poing = true; this.armeVue = false; const t = this.tMort, w = sstep(0, 0.17, t); melange.sample(k, Math.min(1, t / (k.dur * 0.92)) * (k.n - 1));
+    const o = this.os, k = CHUTES[this.chute]; this.tMort += dt; this.poing = true; this.armeVue = false; const t = this.tMort, w = sstep(0, 0.17, t); melange.sample(k, Math.min(1, t * (0.45 + Math.min(t, 0.55)) / k.dur) * (k.n - 1));
     for (let b = 0; b < NB; b++) { q.fromArray(melange.ab, b * 4).normalize().multiply(CORR[b]); o.Q[b].copy(this.Q0[b]).slerp(q, w); }
+    const et = sstep(0.25, 0.95, t), dos = this.chute & 1 ? -1 : 1; for (let k2 = 0; k2 < ETALE.length; k2++) { const [b, a, g2] = ETALE[k2], h = 0.25 + 0.75 * ((this.graine * 0.37 * g2 + g2 * 0.29) % 1); o.Q[b].premultiply(q.setFromAxisAngle(VERT, a * h * et * dos)); }
     const i = NB * 4; c.set(melange.ab[i], melange.ab[i + 1], melange.ab[i + 2]).multiplyScalar(HANCHE).add(REPOS[0]); o.P[0].copy(this.p0).lerp(c, w); o.tout();
     let bas = 9; for (let b = 0; b < NB; b++) bas = Math.min(bas, o.P[b].y - CHAIR[b]); const d = bas < 0 ? -bas : -bas * sstep(0.35, 0.8, t); for (let b = 0; b < NB; b++) o.P[b].y += d;
+    // les mains finissent au sol
+    if (et > 0) for (let i = 0; i < 2; i++) { const m = BRAS[i], h = o.P[m.c]; c.copy(h); c.y += (Math.min(h.y, 0.06) - h.y) * et; pole.set(0, 0.5, i ? 1 : -1); q2.copy(o.Q[m.b]); q.copy(o.Q[m.c]); o.plier(m, c, pole); o.Q[m.c].copy(q.premultiply(q2.invert()).premultiply(o.Q[m.b])); }
     this.racine.makeRotationY(this.cap + this.vrille * sstep(0.02, 0.6, t)).setPosition(s.x, s.z, -s.y);
   }
 
@@ -153,4 +162,3 @@ export class Pose {
     for (let l = 0; l < 3; l++) { out[k + l * 4] = vu ? e[l] : 0; out[k + l * 4 + 1] = vu ? e[l + 4] : 0; out[k + l * 4 + 2] = vu ? e[l + 8] : 0; out[k + l * 4 + 3] = e[l + 12]; }
   }
 }
-const Q3 = new THREE.Quaternion(), Y180 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);

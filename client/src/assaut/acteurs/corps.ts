@@ -22,7 +22,7 @@ const pied = (c: 'l' | 'r'): Poids => (_x, y, z) => y > 0.1 ? [B[`calf_${c}`], B
 const bras = (c: 'l' | 'r'): Poids => x => { const a = Math.abs(x); return a < 0.27 ? [B[`upperarm_${c}`], B[`clavicle_${c}`], k01(0.1, 0.19, a)] : [B[`lowerarm_${c}`], B[`upperarm_${c}`], k01(0.325, 0.4, a)]; };
 
 export function coudre(camp: Camp, fin: boolean): THREE.BufferGeometry {
-  const m = new Mailleur(fin), t = TENUE[camp], os: number[] = [], A = new THREE.Vector3(), att = camp === 'attaque';
+  const m = new Mailleur(fin); m.leger = !fin; const t = TENUE[camp], os: number[] = [], A = new THREE.Vector3(), att = camp === 'attaque';
   const peser = (p: Poids, f: () => void) => { const a = m.sommets; f(); for (let k = a; k < m.sommets; k++) { m.lire(k, A); const [b0, b1, w] = p(A.z, A.y, -A.x); os.push(b0, b1, Math.round(w * 255), 0); } };
   /** Manchon de tissu : points et rayons lissés, `n` anneaux, bourrelets de `pli` mètres. */
   const manchon = (pts: readonly V3[], ray: readonly (readonly [number, number])[], n: number, pli: number, cotes: number, cote: V3 = [1, 0, 0], bouts = true) => {
@@ -30,8 +30,8 @@ export function coudre(camp: Camp, fin: boolean): THREE.BufferGeometry {
     for (let k = 0; k <= N; k++) { const u = k / N, q = u * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(q)), f = q - i, e = fin ? pli * (Math.sin(k * 2.4 + pts[0][0] * 50) * 0.6 + (k % 2 ? 0.55 : -0.35)) : 0; c.getPoint(u, A); P.push([A.x, A.y, A.z]); R.push([ray[i][0] + (ray[i + 1][0] - ray[i][0]) * f + e, ray[i][1] + (ray[i + 1][1] - ray[i][1]) * f + e * 1.2]); }
     m.tube(P, R, cotes, cote, bouts);
   };
-  const poche = (x: number, y: number, z: number, sx: number, sy: number, sz: number, tour: number, hex: string, rabat = true) => m.dans([x, y, z], [0, tour, 0], () => { m.encre(hex, sangle).pave(0, 0, 0, sx, sy, sz, 0.007); if (fin && rabat) m.pave(0, sy * 0.3, -sz * 0.12, sx * 1.06, sy * 0.42, sz * 0.92, 0.006); });
-  const sanglette = (pts: V3[], l: number, e: number, hex: string, cote: V3 = [1, 0, 0]) => m.encre(hex, sangle).tube(pts, pts.map(() => [l, e] as const), 6, cote, false);
+  const poche = (x: number, y: number, z: number, sx: number, sy: number, sz: number, tour: number, hex: string, rabat = true) => m.dans([x, y, z], [0, tour, 0], () => { m.encre(hex, sangle).pave(0, 0, 0, sx, sy, sz, 0.007); if (fin && rabat) m.pave(0, sy * 0.3, -sz * 0.12, sx * 1.06, sy * 0.42, sz * 0.92, 0); });
+  const sanglette = (pts: V3[], l: number, e: number, hex: string, cote: V3 = [1, 0, 0]) => m.encre(hex, sangle).tube(pts, pts.map(() => [l, e] as const), 4, cote, false);
 
   m.repere(new THREE.Matrix4().makeRotationY(-Math.PI / 2), () => {
     // pantalon, veste
@@ -83,12 +83,12 @@ export function coudre(camp: Camp, fin: boolean): THREE.BufferGeometry {
         // écharpe au cou, gilet léger : bande, bretelles, chargeurs, sacoche, petit sac et couverture roulée
         m.encre(t.echarpe, drap(1, 0.22)); manchon([[0, 1.455, -0.012], [0, 1.49, -0.014], [0, 1.53, -0.012], [0, 1.575, -0.014], [0, 1.6, -0.02]], [[0.115, 0.118], [0.128, 0.13], [0.108, 0.112], [0.096, 0.102], [0.075, 0.084]], 9, 0.006, 16, [1, 0, 0], false); m.dans([0.018, 1.395, -0.158], [-0.12, 0, 0.1], () => m.profil([[-0.008, 0.075], [-0.008, 0.02], [0, -0.1], [0.006, -0.1], [0.012, 0.075]], -0.05, 0.05, 0.004));
         m.encre(t.gilet, sangle); m.tube([[0, 1.13, 0], [0, 1.14, 0], [0, 1.3, -0.004], [0, 1.31, -0.004]], [[0.172, 0.126], [0.187, 0.142], [0.204, 0.15], [0.19, 0.134]], 18, [1, 0, 0], false); for (const s of [-1, 1]) sanglette([[s * 0.1, 1.29, -0.148], [s * 0.112, 1.42, -0.142], [s * 0.115, 1.492, -0.06], [s * 0.112, 1.5, 0.02], [s * 0.1, 1.42, 0.128], [s * 0.07, 1.28, 0.146]], 0.021, 0.006, t.gilet);
-        for (let k = 0; k < 4; k++) { const x = -0.123 + k * 0.082, [a, z, r] = devant(x, 0.176); poche(a, 1.205, z, 0.07, 0.145, 0.05, r, k % 2 ? '#6b5639' : '#75603f'); if (fin) m.dans([a, 1.285, z], [0, r, 0], () => m.encre('#2d2d2e', { rug: 0.4, metal: 0.7 }).pave(0, 0, 0, 0.055, 0.03, 0.024, 0.004)); }
+        for (let k = 0; k < 4; k++) { const x = -0.123 + k * 0.082, [a, z, r] = devant(x, 0.176); poche(a, 1.205, z, 0.07, 0.145, 0.05, r, k % 2 ? '#6b5639' : '#75603f'); if (fin) m.dans([a, 1.285, z], [0, r, 0], () => m.encre('#2d2d2e', { rug: 0.4, metal: 0.7 }).pave(0, 0, 0, 0.055, 0.03, 0.024, 0)); }
         poche(-0.205, 1.02, 0.03, 0.05, 0.15, 0.14, 0, '#7c6746'); poche(0, 1.3, 0.19, 0.25, 0.28, 0.11, 0, '#6e5a3c', false); if (fin) poche(0, 1.24, 0.25, 0.17, 0.13, 0.045, Math.PI, '#75603f'); m.dans([0, 1.465, 0.185], [0, Math.PI / 2, 0], () => m.encre('#cdb78e', drap(0.9, 0.2)).tour([[-0.16, 0], [-0.16, 0.05], [-0.155, 0.056], [0.155, 0.056], [0.16, 0.05], [0.16, 0]], 12)); if (fin) for (const s of [-1, 1]) m.dans([s * 0.09, 1.465, 0.185], [0, Math.PI / 2, 0], () => m.encre('#3a2c1e', sangle).tour([[-0.011, 0.058], [-0.009, 0.0605], [0.009, 0.0605], [0.011, 0.058]], 12));
       } else {
         // gilet lourd : coque, col, plastron, chargeurs, pan, dos, radio
         m.encre(t.gilet, { rug: 0.9, metal: 0, plis: 0.22, taches: 0.25 }); manchon([[0, 1.075, -0.002], [0, 1.09, -0.002], [0, 1.2, -0.004], [0, 1.33, -0.006], [0, 1.43, -0.006], [0, 1.495, 0.002], [0, 1.515, 0.004]], [[0.175, 0.13], [0.203, 0.158], [0.209, 0.166], [0.214, 0.17], [0.19, 0.156], [0.135, 0.118], [0.1, 0.09]], 6, 0, 16, [1, 0, 0], false); m.encre('#323b46', drap(0.3, 0.2)).tube([[0, 1.5, 0], [0, 1.505, 0], [0, 1.565, -0.008], [0, 1.57, -0.008]], [[0.085, 0.085], [0.112, 0.112], [0.1, 0.104], [0.08, 0.084]], 14, [1, 0, 0], false);
-        m.encre('#333d49', sangle).profil([[-0.13, 1.25], [-0.13, 1.44], [-0.178, 1.432], [-0.196, 1.38], [-0.196, 1.25]], -0.125, 0.125, 0.014, 0.012); if (fin) for (let k = 0; k < 3; k++) m.encre('#1e242b', sangle).pave(0, 1.29 + k * 0.042, -0.197, 0.235, 0.014, 0.006, 0.002);
+        m.encre('#333d49', sangle).profil([[-0.13, 1.25], [-0.13, 1.44], [-0.178, 1.432], [-0.196, 1.38], [-0.196, 1.25]], -0.125, 0.125, 0.014, 0.012); if (fin) for (let k = 0; k < 3; k++) m.encre('#1e242b', sangle).pave(0, 1.29 + k * 0.042, -0.197, 0.235, 0.014, 0.006, 0);
         for (let k = 0; k < 3; k++) { const x = -0.09 + k * 0.09, [a, z, r] = devant(x, 0.196); poche(a, 1.165, z, 0.08, 0.135, 0.05, r, '#3a4551'); } for (const s of [-1, 1]) poche(s * 0.208, 1.17, 0.0, 0.05, 0.14, 0.12, 0, '#2f3842');
         poche(0, 1.3, 0.19, 0.27, 0.3, 0.085, 0, '#2f3842', false); if (fin) { poche(-0.06, 1.24, 0.24, 0.11, 0.15, 0.045, Math.PI, '#3a4551'); poche(0.07, 1.24, 0.24, 0.1, 0.15, 0.045, Math.PI, '#3a4551'); } m.encre('#15181b', dur).pave(-0.125, 1.41, -0.168, 0.045, 0.1, 0.032, 0.006).tube([[-0.14, 1.45, -0.165], [-0.143, 1.62, -0.15]], [0.0045, 0.003], 6);
         m.encre('#2f3842', sangle).pave(0, 0.955, -0.142, 0.15, 0.15, 0.018, 0.007);

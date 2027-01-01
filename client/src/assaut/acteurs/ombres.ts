@@ -10,7 +10,7 @@ import { MAX, OS_GLSL, type Soldats } from './soldats';
 const CL = 128, CH = 96, COL = 5, LIG = 2;
 /** Case, en mètres : le long de l'ombre de −1,3 à 2,9, en travers ± 1,55. */
 const L0 = -1.3, L1 = 2.9, TR = 1.55;
-export interface Ombres { mesh: THREE.Mesh; pas(r: THREE.WebGLRenderer, e: EtatPartie, s: Soldats): void; liberer(): void }
+export interface Ombres { mesh: THREE.Mesh; pas(r: THREE.WebGLRenderer, e: EtatPartie, s: Soldats): void; /** Programmes et géométries envoyés à la carte avant la manche. */ chauffer(r: THREE.WebGLRenderer): void; liberer(): void }
 export function creerOmbres(soldats: Soldats, objets: Objets): Ombres {
   const monde = mondeAssaut(), rt = new THREE.WebGLRenderTarget(CL * COL, CH * LIG, { depthBuffer: false, generateMipmaps: false, format: THREE.RedFormat }), n = Math.sqrt(SOLEIL.x * SOLEIL.x + SOLEIL.y * SOLEIL.y);
   const pied = Array.from({ length: MAX }, () => new THREE.Vector4()), uPied = { value: pied }, uDir = { value: new THREE.Vector3(-SOLEIL.x / n, SOLEIL.y / n, n / SOLEIL.z) };
@@ -39,6 +39,7 @@ void main() {
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 1; const blanc = new THREE.Color(0, 0, 0), avant = new THREE.Color();
   return {
     mesh,
+    chauffer(r) { lots[0].instanceCount = lots[1].instanceCount = g.instanceCount = 1; const c = r.getRenderTarget(); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(c); },
     liberer() { rt.dispose(); mC.dispose(); mO.dispose(); mat.dispose(); g.dispose(); lots[0].dispose(); lots[1].dispose(); },
     pas(r, e, s) {
       let nq = 0, na = 0, nd = 0; const P = aP.array, R = aR.array, Fo = aF.array;

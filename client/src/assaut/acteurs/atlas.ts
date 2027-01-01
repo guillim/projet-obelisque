@@ -21,7 +21,7 @@ export function atlasEffets(): THREE.DataTexture {
     case_(CASE.flaque + k, (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), f = n3(Math.cos(a) * 0.7 + s + 3, Math.sin(a) * 0.7 + s) * 0.6 + n7(Math.cos(a) * 0.5 + s, Math.sin(a) * 0.5) * 0.25, l = 0.46 + f * 0.55; return [ss(l, l - 0.09, r), ss(l, l - 0.3, r), ss(l - 0.02, l - 0.16, r)]; });
     const fis = Array.from({ length: 5 }, () => [al() * 6.28, 0.5 + al() * 0.45] as const);
     case_(CASE.trou + k, (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), f = n7(x * 1.6 + s, y * 1.6), trou = ss(0.24, 0.15, r + (f - 0.5) * 0.1), ecl = ss(0.62, 0.42, r + (f - 0.5) * 0.55); let fi = 0; for (const [b, l] of fis) { let e = a - b; e -= Math.round(e / 6.2831853) * 6.2831853; if (Math.abs(e) < 0.6 && r < l) fi = Math.max(fi, ss(0.045, 0.01, Math.abs(e * r + (f - 0.5) * 0.12)) * ss(l, l * 0.5, r)); } return [Math.max(trou, ecl * 0.85, fi * 0.7), 0.5 + (x * -0.45 + y * 0.6) * ecl, trou > 0.3 || fi > ecl ? 0 : 1]; });
-    case_(CASE.brulure + k, (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), f = n15(Math.cos(a) * 0.9 + s, Math.sin(a) * 0.9 + s), g = fbm(x * 2 + s, y * 2); return [ss(1, 0.1, r + (f - 0.5) * 0.5) * (0.55 + 0.6 * g), 0.5, 0]; });
+    case_(CASE.brulure + k, (x, y) => { const r = Math.hypot(x, y), a = Math.atan2(y, x), f = n15(Math.cos(a) * 1.3 + s, Math.sin(a) * 1.3 + s), g = fbm(x * 2.2 + s, y * 2.2), h = ss(0.95, 0, r + (g - 0.5) * 0.7 + (f - 0.5) * 0.22); return [h * h * (0.62 + 0.5 * g), 0.5, 0]; });
     case_(CASE.gouttes + k, (x, y) => { const q = n7(x * 1.9 + s * 3, y * 1.9 + s), r = Math.hypot(x, y); return [ss(0.7, 0.78, q) * ss(0.95, 0.6, r), 0.8, 0.6]; });
   }
   for (let k = 0; k < 8; k++) {
@@ -30,7 +30,7 @@ export function atlasEffets(): THREE.DataTexture {
     case_(CASE.sang + k, (x, y) => { const f = n7(x * 1.5 + s, y * 1.5) - 0.5; let m = ss(0.3, 0.2, Math.hypot(x * 1.1, y + 0.42) + f * 0.32); for (const [gx, gy, gr, al2] of g) { const a = Math.atan2(gx, gy + 0.5), u = (x - gx) * Math.cos(a) - (y - gy) * Math.sin(a), v = (x - gx) * Math.sin(a) + (y - gy) * Math.cos(a); m = Math.max(m, ss(gr * 1.15, gr * 0.75, Math.hypot(u, v / al2))); } return [m, 0.5 + f, 0.3 + m * 0.5]; });
   }
   case_(CASE.etincelle, (x, y) => [Math.exp(-x * x * 30) * ss(1, 0.2, Math.abs(y)), 0.5, Math.exp(-x * x * 90)]);
-  for (let k = 0; k < 2; k++) case_(CASE.eclat + k, (x, y) => { const a = Math.atan2(y, x), r = Math.hypot(x, y), l = 0.5 + 0.28 * Math.sin(a * (3 + k) + k) + 0.12 * Math.sin(a * 5 + 2); return [ss(l, l - 0.1, r), 0.5 + x * 0.4 + y * 0.5, 0.5]; });
+  for (let k = 0; k < 2; k++) case_(CASE.eclat + k, (x, y) => { let d = -1; for (let j = 0; j < 5; j++) { const a = j * 1.257 + Math.sin(j * 3.7 + k * 2) * 0.42; d = Math.max(d, x * Math.cos(a) + y * Math.sin(a) - 0.5 - 0.22 * Math.sin(j * 5.1 + k)); } return [ss(0.06, -0.06, d), x * 0.9 + y * 0.5 > 0.1 ? 0.95 : 0.35, 0.5]; });
   case_(CASE.anneau, (x, y) => { const r = Math.hypot(x, y); return [Math.exp(-(((r - 0.78) / 0.1) ** 2)) * (0.6 + 0.6 * n7(x, y)), 0.5, 0.5]; });
   case_(CASE.halo, (x, y) => { const r = Math.hypot(x, y); return [ss(1, 0, r) ** 2, 0.5, 0.5]; });
   const tex = new THREE.DataTexture(d, t, t, THREE.RGBAFormat); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; return tex;
