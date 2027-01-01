@@ -15,6 +15,7 @@ import { PLACE, ROYALE_MURS } from '@shared/zones';
 import { peindrePignon, uvPignon } from './decor/pignon';
 import { JOUR, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, suivreRenvois, T36 } from './soleil';
 import { voiler } from './zones/pres-lumiere';
+import { PRETES } from './decor/outils';
 import { cuireHiver, peindreHiver } from './decor/hiver-loin';
 import { QUAI } from './pierre';
 import { sansFeuilles } from './decor/feuillage';
@@ -912,7 +913,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   { const brume = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { brume.call(mat, s, r); s.uniforms.uFeuNuit = FEUILLAGE_LOIN; s.uniforms.uSolNuit = SOL_LOIN; s.uniforms.uMurNuit = MUR_LOIN; s.uniforms.uMurOmbre = MUR_LOIN_OMBRE; s.uniforms.uTemple = TEMPLE_LOIN;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uFeuNuit, uSolNuit, uMurNuit, uMurOmbre, uTemple;').replace('#include <color_vertex>', `#include <color_vertex>\n if ( uv.y > ${((V_ZINC[1] + V_FEU[0]) / 2).toFixed(3)} && uv.y < ${(V_FEU[1] + 0.005).toFixed(3)} ) vColor.rgb *= uFeuNuit; else if ( uv.y > ${V_SOL_SEUIL.toFixed(3)} ) vColor.rgb *= uSolNuit; else vColor.rgb *= -position.z > ${TEMPLE_Y.toFixed(1)} && -position.z < ${(2 * MADELEINE.y - TEMPLE_Y).toFixed(1)} && abs(position.x) < 23.0 ? uTemple : mix( uMurOmbre, uMurNuit, smoothstep( ${LOIN_JOUR.de.toFixed(2)}, ${LOIN_JOUR.a.toFixed(2)}, vColor.g ) );`); }; }
   // T743 : ce programme sert aussi aux toits de la rue Royale et au dedans des devantures proches
-  const zinc = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); voiler(mat, zinc);
+  const zinc = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true }); voiler(mat, zinc); PRETES.plat = zinc;
   const pont = poserPont(V, new Maille(lum), bank, far, mat);   // pont à pylônes (T562)
   const serre = serrerSud(V);   // T782
   const gv = V.geo(true), ville = new THREE.Mesh(gv.geo, mat);

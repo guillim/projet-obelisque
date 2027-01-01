@@ -5,6 +5,16 @@ import { aoSol } from '../contact';
 import { hdMonu } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+/** T1397 : matières du décor dont le programme est déjà lié au chargement, prêtées à un lieu monté plus tard. `plat` : image × couleur
+ *  de sommets, sans éclairage (les lointains) : géométrie SANS normales, leur présence entre dans la clé ; `carte` : image au soleil, reçoit les ombres ; `grille` : image à trous, sans éclairage. */
+export const PRETES = {} as Record<'plat' | 'carte' | 'grille', THREE.Material & { map: THREE.Texture | null }>;
+/** Une copie de la matière prêtée avec une autre image : même texte, même clé, donc aucun programme de plus. Hors de la trame (devant.ts). */
+export function preter(nom: keyof typeof PRETES, map: THREE.Texture): THREE.Material & { map: THREE.Texture | null } {
+  const base = PRETES[nom], m = base.clone(); m.map = map; m.name = `${base.name}-pretee`; m.userData = { devant: false };
+  m.customProgramCacheKey = () => base.customProgramCacheKey().replace('|devant1', '|devant');
+  m.onBeforeCompile = (sh, r) => base.onBeforeCompile.call(m, sh, r);
+  return m;
+}
 export function rng(seed: number) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296); }
 export type G = CanvasRenderingContext2D;
 export function canvasTex(w: number, h: number, draw: (g: G, w: number, h: number) => void, srgb = true): THREE.CanvasTexture {

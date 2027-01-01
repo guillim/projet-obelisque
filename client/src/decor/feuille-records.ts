@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CABINE_DEMI } from '@shared/passage';
-import { rng, type G } from './outils';
+import { PRETES, rng, type G } from './outils';
 
 /** Une épreuve : son nom, et de la première à la troisième place [pseudo, temps] ; une place sans temps reste une ligne à remplir. */
 export interface Bloc { titre: string; lignes: readonly (readonly [string, string])[] }
@@ -89,7 +89,7 @@ export function creerFeuille(i: number, penche: number, coin: 1 | -1, eclat: num
   const cv = document.createElement('canvas'); cv.width = TOILE_L; cv.height = TOILE_H;
   const g = cv.getContext('2d')!, tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const maille = new THREE.Mesh(geometrie(penche, coin), new THREE.MeshLambertMaterial({ map: tex })); maille.name = `feuille-records-${i}`;
-  (maille.material as THREE.MeshLambertMaterial).color.setScalar(eclat);
+  (maille.material as THREE.MeshLambertMaterial).color.setScalar(eclat); PRETES.carte = maille.material as THREE.MeshLambertMaterial;
   maille.matrixAutoUpdate = false; maille.visible = false; maille.userData.mobile = true;
   let ecrit = '';
   FEUILLES.set(i, { maille, ecrire(c) { const k = JSON.stringify(c); if (k === ecrit) return false; ecrit = k; peindreFeuille(g, c); tex.needsUpdate = true; return true; } });

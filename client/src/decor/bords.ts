@@ -5,7 +5,7 @@ import { AMBASSADE } from './notables-loin';
 import * as THREE from 'three';
 import { EDGE, WORLD } from '@shared/world';
 import { OSM_HORSES } from '@shared/map-data';
-import { canvasTex, lam, T } from './outils';
+import { canvasTex, lam, PRETES, T } from './outils';
 import { aile, groupe, marly, morceau, paire, proche } from './chevaux';
 import { cuireMarbre, marbre, texturesMarbre } from './marbre';
 import { grimeMaterial } from '../saison';
@@ -71,7 +71,7 @@ export function bords(d: Decor): void {
   // la caméra repasse son plan (rien ne saute), son ombre reste au sol.
   // B886 : un paquet de zone en dérive ses grilles (nom) avec un seuil presque nul : ses barreaux se fondent au lieu d'être coupés
   // (uniforme, même programme). Ici le seuil reste 0,4 : les lances lointaines doivent disparaître (T250).
-  const fenceMat = new THREE.MeshBasicMaterial({ map: fence, transparent: true, alphaTest: 0.4 }); fenceMat.name = 'grille-fer'; fenceMat.userData.seuilZone = 0.02;
+  const fenceMat = new THREE.MeshBasicMaterial({ map: fence, transparent: true, alphaTest: 0.4 }); fenceMat.name = 'grille-fer'; fenceMat.userData.seuilZone = 0.02; PRETES.grille = fenceMat;
   const sideL = WORLD.halfH - EDGE.gateHalf, sideZ = (WORLD.halfH + EDGE.gateHalf) / 2;
   fence.repeat.x = Math.round(sideL / 0.53);
   for (const sz of [-1, 1]) d.fondre('grille-ouest', add(grilleGeo(sideL), fenceMat, -WORLD.halfW - 0.5, 1.7, sz * sideZ, Math.PI / 2));
