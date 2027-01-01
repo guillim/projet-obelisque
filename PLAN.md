@@ -293,7 +293,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1647 | (T1261) Bouton « Partager » dans le jeu (feuille de partage du téléphone) : il enverrait l'adresse `/jouer`. |
 | B1648 | (T1261) Icône d'écran d'accueil et nom court (`apple-touch-icon`), depuis `docs/marketing/logo/`. |
 | B1672 | (essais) `t1231-reaction` compare `run` sur une seule fenêtre, témoin échauffé 900 fois : même faiblesse que t1230 (corrigé, `reguliers` de `jauge-alloc.ts`) ; l'y passer, fenêtre d'un cycle entier. |
-| B1700 | Arc : classement mondial du saut (ouverture la plus basse), rejoué par le serveur. |
 | B1701 | Arc : gestes entre deux joueurs sur la terrasse (câlin, coup), refusés aujourd'hui. |
 | B1702 | Arc : laisser la voile planer au-delà de 30 m, vers les avenues. |
 | B1703 | Arc : roulé d'atterrissage, suspentes visibles et corps posé au sol. |

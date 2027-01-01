@@ -4,7 +4,7 @@ import { randomInt } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cleanName } from '../shared/names';
 import { PAGE_HOTE } from '../shared/proto';
-import { cleNom, IDS, lignes, ranger, tableau, type EpreuveRec, type Ligne, type Tableau } from '../shared/records';
+import { cleNom, IDS, lignes, rang, ranger, tableau, type EpreuveRec, type Ligne, type Tableau } from '../shared/records';
 import { verifier } from '../shared/trace/verif';
 import { empreinte, type Base, type Pseudo } from './base';
 import { adresse, cadence, origineAdmise, quotaEcritures, reseauDe } from './garde';
@@ -94,7 +94,7 @@ export function ouvrirLeaderboard(base: Base, change: (l: Ligne[]) => void, surR
       // la même trace, au même pseudo, à la même épreuve et au même temps : le téléphone n'a pas reçu la confirmation, rien à réécrire
       const deja = await base.memeTrace(tr);
       if (deja && (deja.cle !== cle || deja.epreuve !== e || deja.secondes !== s)) return [422, { why: 'doublon' }];
-      const mieux = deja ? null : await base.meilleur(e, cle), ajoute = !deja && (mieux === null || s < mieux);
+      const mieux = deja ? null : await base.meilleur(e, cle), ajoute = !deja && (mieux === null || rang(e, s) < rang(e, mieux));
       if ((!p || m.sc === 1 || ajoute) && plein(qui)) return [429, { why: 'quota' }];
       // un envoi compte pour une écriture, dès la première qui a réussi
       let compte = qui === undefined; const ecrit = () => { if (!compte) { compte = true; quota.compter(qui!, maintenant()); } };

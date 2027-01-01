@@ -18,6 +18,8 @@ import { icone } from './icones';
 import { t } from './langue';
 import { camera, DT, fade, fx, meBody, people, scene, SLOT_ME, walker, wPrev } from './monde';
 import { libre } from './neige-butte-vue';
+import { EPREUVE_SAUT } from '@shared/records';
+import { noter } from './records';
 import { figePolice, policeTient } from './police';
 import { mode, type UsageMonter } from './voiture';
 
@@ -279,7 +281,7 @@ function garder(hauteur: number, montee: number): void {
   const r = garde(), n = mieuxArc(r, hauteur, montee); if (n !== r) try { localStorage.setItem(CLE_RECORD_ARC, JSON.stringify(n)); } catch { /* ignoré */ }
 }
 function ecrireNote(n: NoteSaut): void {
-  const h = Math.round(n.hauteur * 10) / 10, m = t('arcMetres'), avant = garde().hauteur; if (n.valide) garder(n.hauteur, 0);
+  const h = Math.round(n.hauteur * 10) / 10, m = t('arcMetres'), avant = garde().hauteur; if (n.valide) { garder(n.hauteur, 0); noter(EPREUVE_SAUT, n.hauteur, arc.preuve); }
   const r = garde(), neuf = n.valide && r.hauteur !== avant;
   // sous la limite, l'arrondi ne doit pas afficher « 4,0 m : trop tard »
   const lu = n.valide ? Math.max(H_MIN, h).toFixed(1) : (Math.floor(n.hauteur * 10) / 10).toFixed(1);

@@ -12900,3 +12900,13 @@ Résultat, chiffres et endroits à regarder : sections T1340 des fiches des deux
 - Vrai aussi en le lisant : qui `HEURTS.coureur` refusait (en selle, caché) gardait `bo` et son élan (`cvx`, que la foule lit). Oubliés là (`calins.ts`), sauf le corps prêté à la police.
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
+
+## T1370 : tableaux communs du pigeon et du saut de l'Arc (1er janv.)
+
+- Épreuves `pigeon-1` (points, le plus grand devant) et `arc-1` (hauteur d'ouverture, **la plus basse devant** : c'est le score du saut, pas « le plus haut »), dernières d'`IDS`, dans `RECENTES`. Le numéro de l'identifiant monte quand la règle change le résultat d'une relecture.
+- Stockage : colonne `secondes`, `server/schema.ts` inchangé. Sens du tri : `rang` (tableau, mémoire, serveur, file de la page) et `ORDRE` (trois requêtes SQL).
+- Contrôle : film des gestes rejoué par la règle (`shared/trace/jeux.ts`). Bornes : pigeon 25 à 47 500, Arc 4 à 52 m. Envoi : moins de 16 000 octets (pigeon), 5 000 (Arc) dans les essais ; pire relecture pigeon construite pour l'essai sous 500 ms exigé.
+- Essais : nouveaux `jeux-classes*`, ajouts à `pigeon-jeu` et `arc-vue` ; `gp-record` suit les deux épreuves ajoutées. Sens du tri retiré (`rang` neutre) : 2 essais rouges sur les nouveaux.
+- Compatibilité, essai hors dépôt sur serveur HTTP local en mémoire, code de `origin/main` contre le neuf : page neuve/serveur neuf (envois acceptés) ; page d'avant/serveur neuf (lit ses temps) ; serveur d'avant sur des lignes neuves (les ignore) ; page neuve/serveur d'avant (rien ne part, tout attend, aucun refus). Un retour à un serveur d'avant effacerait à tort les traces des meilleurs pigeons (son ménage trie en croissant) : sans effet sur le tableau.
+- Page : +1 450 octets (5 337 192 à 5 338 642), gzip +891.
+- Reste : brancher `recordAbsolu` sur les cartes de fin après T1360. Pas lancé : navigateur, vitest entier, Postgres, iPhone.

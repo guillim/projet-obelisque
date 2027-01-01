@@ -1,7 +1,7 @@
 // Les temps qui partent au leaderboard (T706), sans DOM ni jeu : en attente sur le téléphone jusqu'à ce que le serveur les confirme (hors ligne,
 // serveur endormi), tableau reçu qui remplace celui du téléphone, pseudo réservé et son code. Le jeu n'attend jamais.
 import { cleanName } from '@shared/names';
-import { entrerait, IDS, lignes, RECENTES, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
+import { entrerait, IDS, lignes, rang, RECENTES, rangerTout, tableau, type EpreuveRec, type Tableau } from '@shared/records';
 
 export interface Memoire { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
 export interface Monde {
@@ -126,17 +126,17 @@ export function creerEnvois(m: Monde) {
     meilleurs(id: EpreuveRec): [string, number][] { return recu ? T[id] : VIDE; },
     /** Des temps attendent sans pseudo (notés `muet`) : la carte le demande. */
     relancer(): void { if (m.api && attend() && !pseudo()) demander(null); },
-    /** Le meilleur temps du tableau, et de qui ; null tant qu'on n'en sait rien. */
+    /** Le meilleur du tableau (temps, points ou hauteur), et de qui ; null tant qu'on n'en sait rien. */
     absolu(id: EpreuveRec): { nom: string; t: number } | null { const q = recu ? T[id][0] : undefined; return q ? { nom: q[0], t: q[1] } : null; },
-    /** Je viens de finir, `trace` à l'appui (null : la course ne compte pas) : vrai si c'est mieux que le record absolu connu.
+    /** Je viens de finir (`t` : temps, points ou hauteur), `trace` à l'appui (null : cela ne compte pas) : vrai si c'est mieux que le record absolu connu.
      *  `muet` : pas de carte maintenant (on roule), `relancer` la demandera. */
     noter(id: EpreuveRec, t: number, trace: string | null, muet = false): boolean {
       if (!m.api || !trace) return false;
       const s = Math.round(t * 100) / 100, a = this.absolu(id), vieux = file[id];
-      if ((vieux && vieux.s <= s) || !entre(id, s)) return false;
+      if ((vieux && rang(id, vieux.s) <= rang(id, s)) || !entre(id, s)) return false;
       file[id] = { s, tr: trace, v: m.version }; garder();
       if (pseudo()) void envoyer(); else if (!muet) demander(null);
-      return !!a && s < a.t;
+      return !!a && rang(id, s) < rang(id, a.t);
     },
     /** Le pseudo choisi sur la carte : les temps en attente partent sous ce nom. */
     nommer(nom: string): void { posee = undefined; ecrire(PSEUDO, nom); void envoyer(); },

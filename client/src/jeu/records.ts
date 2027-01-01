@@ -1,5 +1,5 @@
 // Records absolus (leaderboard, T706) côté jeu : branche les envois (jeu/envois.ts) sur la page, la carte du pseudo et le serveur.
-import type { EpreuveRec } from '@shared/records';
+import { EPREUVE_PIGEON, EPREUVE_SAUT, type EpreuveRec } from '@shared/records';
 import { apiServeur, net } from '../net';
 import { creerEnvois, type Memoire } from './envois';
 import { demanderPseudo, montrerCode } from './fiche-pseudo';
@@ -20,6 +20,12 @@ export const envois = creerEnvois({
   refuse: () => net.onAvis('temps'),
 });
 export const absolu = (id: EpreuveRec) => envois.absolu(id);
+/** T1370 : le record de tous les joueurs d'un jeu, et de qui : `valeur` en points pour le pigeon (le plus grand), en mètres d'ouverture
+ *  pour le saut de l'Arc (le plus bas). Null tant que le serveur n'a rien dit (artefact, hors ligne, serveur d'avant, personne encore). */
+export function recordAbsolu(jeu: 'pigeon' | 'arc'): { nom: string; valeur: number } | null {
+  const a = envois.absolu(jeu === 'pigeon' ? EPREUVE_PIGEON : EPREUVE_SAUT);
+  return a && { nom: a.nom, valeur: a.t };
+}
 /** Mon dernier tour en voiture vient de battre le record absolu (affiché le temps de l'éclair du chrono). */
 export const neuf = { tour: false };
 export const noter = (id: EpreuveRec, t: number, trace: string | null, muet?: boolean): boolean => envois.noter(id, t, trace, muet);

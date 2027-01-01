@@ -2,12 +2,18 @@
 // nuanceur ne naît en pleine partie, les corps prêtés ne portent rien de la place, commandes et abri tiennent sans un pas de trou, et l'image
 // s'arrête net à QUITTER.
 import './faux-page';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ABRI, DUREE, PASSANTS, recommencer, versRue } from '@shared/pigeon';
 import { RANGS } from '@shared/comportements/caracteres/postes';
 import { ARRET, devantPorte, PIGEON, TOUTES_CABINES } from '@shared/passage';
 import { VENDOR } from '@shared/camion';
+import { EPREUVE_PIGEON } from '@shared/records';
+import { verifier } from '@shared/trace/verif';
+
+// T1370 : ce que la page envoie au tableau commun
+const envoyes = await vi.hoisted(async () => [] as [string, number, string | null][]);
+vi.mock('../src/jeu/records', async vrai => ({ ...await vrai<typeof import('../src/jeu/records')>(), noter: (id: string, v: number, tr: string | null) => { envoyes.push([id, v, tr]); return false; } }));
 
 await import('../src/jeu/crochets');
 const M = await import('../src/jeu/monde'), { step } = await import('../src/jeu/pas'), { render } = await import('../src/jeu/rendu');
@@ -84,6 +90,17 @@ describe('une visite sur la branche', () => {
     let apres = 0; jouer(() => { lus.add(temps.textContent); if (p.t > DUREE) apres++; return p.fini; });
     expect(apres).toBeGreaterThan(10); expect([...lus]).toEqual(['1 s', '0 s']);
     for (let i = 0; i < 60; i++) pas(); etatPigeon().commencer(); expect(etatPigeon().etape).toBe('jeu'); for (let i = 0; i < 300; i++) pas();
+  });
+  it('T1370 : la manche finie s’envoie au tableau, et le serveur la rejoue au même score', () => {
+    const [id, score, preuve] = envoyes[envoyes.length - 1];
+    expect([id, score]).toEqual([EPREUVE_PIGEON, etatPigeon().partie!.score]);
+    expect(verifier(EPREUVE_PIGEON, score, preuve!)).toBeNull();
+    // REJOUER repart d'un film neuf : la seconde manche, jouée au stick et au bouton, se relit seule
+    etatPigeon().commencer(); const p = etatPigeon().partie!;
+    for (let i = 0; i < 400; i++) { if (i % 90 === 0) etatPigeon().tirer(); pas(); }
+    jouer(() => p.fini, 20_000); const dernier = envoyes[envoyes.length - 1];
+    expect(envoyes).toHaveLength(2); expect(dernier[1]).toBe(p.score); expect(verifier(EPREUVE_PIGEON, p.score, dernier[2]!)).toBeNull();
+    for (let i = 0; i < 60; i++) pas(); etatPigeon().commencer(); for (let i = 0; i < 300; i++) pas();
   });
   it('QUITTER en pleine manche : la même image jusqu\'au noir, quel que soit le moment entre deux pas', () => {
     const photo = (alpha: number): string => { image(alpha); return objets().filter(o => o.isInstancedMesh).map(o => Array.from(o.instanceMatrix.array.slice(0, o.count * 16)).join()).join('|') + M.camera.matrixWorld.elements.join(); };

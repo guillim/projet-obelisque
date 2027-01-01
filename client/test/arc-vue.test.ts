@@ -4,6 +4,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ARC, CLE_RECORD_ARC, ESCALIER, FACES, lireRecordArc, REPLATS, VOIES } from '@shared/arc';
 import { bon, pied } from './arc-robot';
 import { placeArc } from './arc-place';
+import { EPREUVE_SAUT } from '@shared/records';
+import { verifier } from '@shared/trace/verif';
+
+// T1370 : ce que la page envoie au tableau commun
+const envoyes = await vi.hoisted(async () => [] as [string, number, string | null][]);
+vi.mock('../src/jeu/records', () => ({ noter: (id: string, v: number, tr: string | null) => { envoyes.push([id, v, tr]); return false; } }));
 
 const h = await vi.hoisted(async () => {
   const pages = new Map<string, any>(), ecoute: Record<string, (() => void)[]> = {}, classes = new Set<string>(), garde = new Map<string, string>();
@@ -82,6 +88,8 @@ describe("la boucle entière, par les boutons", () => {
     jusqua(() => arc.s!.z < 9); appuyer('arc-ouvrir'); fiche();
     expect(arc.note.valide).toBe(true); const lu = lireRecordArc(h.garde.get(CLE_RECORD_ARC) ?? null), premiere = arc.montee;
     expect(lu.hauteur).toBeCloseTo(arc.note.hauteur, 1); expect(lu.montee).toBe(premiere); expect(h.pages.get('arc-note').innerHTML).toContain('arcMedaille');
+    const [id, ouverte, preuve] = envoyes[envoyes.length - 1];
+    expect([id, ouverte]).toEqual([EPREUVE_SAUT, arc.note.hauteur]); expect(verifier(EPREUVE_SAUT, Math.round(ouverte * 100) / 100, preuve!)).toBeNull();
     sansRetour();
     // le second saut passe par une seconde montée : le sac est de nouveau sur son présentoir, et la note donne le temps de celle-ci
     auMur(); expect(arc.montee).toBe(0); pas(300); grimper(); pas(); expect(arc.sac).toBe(false); auBord(); expect(vu('arc-agir')).toBe(false);

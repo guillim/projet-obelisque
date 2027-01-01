@@ -6,7 +6,8 @@ import { POINTE_SKI } from '../glisse';
 import { COINS } from '../proto';
 import { ANNEAU, EPREUVES, projeter, sur, TIR, traceDe, type Epreuve, type Pt, type Trace as Piste } from '../stade';
 import { VITESSE } from '../vitesse';
-import { EPREUVE_GP, PLANCHERS, type EpreuveRec } from '../records';
+import { EPREUVE_GP, EPREUVE_PIGEON, EPREUVE_SAUT, PLANCHERS, type EpreuveRec } from '../records';
+import { rejouerPigeon, rejouerSaut } from './jeux';
 import { BORD, courbure, demi, DEPART_S, grille, LONGUEUR, PILOTES, projeter as projeterGp, type Projection } from '../gp';
 import { ASPI, F1_DRS, ZONES_DRS } from '../drs';
 import { CLE, lire, SAUT, type Point } from './trace';
@@ -172,8 +173,13 @@ function tourGp(l: Point[], s: number): string | null {
   return Math.abs(LONGUEUR + fin - de - couru) < 5 ? impossible(l) : 'tour';
 }
 const COURSES: Record<string, Epreuve> = Object.fromEntries([...EPREUVES, VITESSE].map(e => [e.id, e]));
-/** Null : le temps tient ; sinon ce qui cloche (un mot). */
+/** Null : le temps (ou le score, ou la hauteur) tient ; sinon ce qui cloche (un mot). */
 export function verifier(id: EpreuveRec, secondes: number, trace: unknown): string | null {
+  // les deux jeux classés : la trace est la suite des gestes, rejouée (trace/jeux.ts)
+  if (id === EPREUVE_PIGEON || id === EPREUVE_SAUT) {
+    const v = id === EPREUVE_PIGEON ? rejouerPigeon(trace) : rejouerSaut(trace);
+    return v === null ? 'trace' : Math.round(v * 100) / 100 === secondes ? null : 'score';
+  }
   const l = lire(trace);
   if (!l || l.length < 3 || l[0].t !== 0) return 'trace';
   if (!(secondes >= PLANCHERS[id])) return 'plancher';
