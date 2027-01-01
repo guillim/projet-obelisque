@@ -12535,6 +12535,18 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1304 : boulevard Malesherbes, 37 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py malesherbes --rue`, aucune retouche par boutique, aucun code touché : 37 façades posées sur 67. 81 min de machine, puis environ 20 min pour recouper la rue sans deux boutiques que le contrôle du lieu refusait (trois rues en même temps sur quatre cœurs).
+
+- **Lieu v16** : 1 846 156 octets (+6 488), 42 433 triangles (−1 091), textures inchangées (23,8 Mio), photos à 9,0 texels/m (Paulo, fait à la main : 42,0, contre 37,6) ; 37 paquets, 893 372 octets, le plus lourd 40 896. `augustin` v22 : murs cachés rangés. `pepiniere`, `royale` et `madeleine` inchangés.
+- **Laissées de côté, 30** (raison dans `devantures.json`) : 5 étoile de soleil, 4 mur, 3 « sommets lus », 2 arrêt du joueur, 1 clarté, 1 garniture, 1 retour du mur ; au tri, 3 trop étroites ou trop larges, 3 locaux vides, 6 sans garniture (voyages 2, auto, envois, garage, plans de travail), et Paulo, déjà fait à la main.
+- **B1716, une banque à dix façades** : pour la garniture, l'outil ôte le chiffre du nom et donne un seul décor à `mgenereuse` et à ses sœurs (T1063) ; l'essai des doublons (`copies`, `pres-auto.mjs`) compare le nom entier et refuse ce même décor. Les baies changent donc de garniture à tour de rôle, environ 50 des 81 min, et trois sur dix restent peintes à côté de sept faites. « Sommets lus » n'est que le refus de leur première garniture. Dire « même maison » d'une seule façon des deux côtés.
+- **B1717, l'arrêt du joueur** : `mmallet` et `mgermain` passent tous les essais de l'outil, puis `marche-mur-invisible` y compte 4 cases. La photo de loin remplace la vitrine en relief par un plan à 1,2 ou 1,3 m du joueur ; la glace, à 0,8 m, est bien dessinée mais la règle ne la compte pas (matière rangée avec l'eau). Écartées, règle inchangée. `mgermain` portait aussi `pepiniere > malesherbes` de 127 à 131 points (`t715`) en coupant un mur de `pepiniere`. L'outil devrait lancer ces deux contrôles avant de finir.
+- **Relancer l'outil sur une rue dont toutes les boutiques ont déjà leur paquet tombe** (`intrus`, liste vide) : contourné en ôtant les 37 paquets neufs, rebâtis identiques à l'octet.
+- **À l'image** (navigateur logiciel, 6 vues, 3 boutiques de près) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est nettement floue juste avant l'échange. « Compote », un bar à salades, reçoit un intérieur d'épicerie. Les 34 autres n'ont pas été regardées de près.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
 ## T1303 : avenue des Champs-Élysées, 16 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py elysees --rue`, aucune retouche par boutique : 16 façades posées sur 43. Dernière passe 14 min 33 s ; environ 2 h 40 en tout avec les passes perdues à trouver les deux défauts ci-dessous (trois rues en même temps sur quatre cœurs).
