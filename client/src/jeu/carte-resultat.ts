@@ -206,6 +206,14 @@ function remplir(carte: HTMLElement, r: Resultat, v: Vue, boutons: HTMLElement |
   return liste;
 }
 
+/** Un bouton agit dès l'appui ; au lever du doigt, la page envoie encore un clic, sur ce qui se trouve alors dessous (un menu que le bouton
+ *  vient d'ouvrir) : il est avalé. Le clic d'un clavier ou d'un script (`detail` 0) passe, et l'appui suivant libère les clics. */
+function avaler(): void {
+  const clic = (ev: MouseEvent) => { if (ev.detail === 0) return; ev.preventDefault(); ev.stopImmediatePropagation(); finir(); };
+  const finir = () => { removeEventListener('click', clic, true); removeEventListener('pointerdown', finir, true); };
+  addEventListener('click', clic, true); addEventListener('pointerdown', finir, true);
+}
+
 /** Montre une carte dans la page. Le jeu la ferme lui-même ; `maj` la réécrit (record arrivé du serveur, rival à l'arrivée) sans rejouer l'entrée, sauf si elle apprend que le record absolu est battu. */
 export function montrerCarte(r: Resultat, o: Options = {}): Carte {
   if (!style) { style = document.createElement('style'); style.textContent = STYLE; document.head.append(style); }
@@ -214,7 +222,7 @@ export function montrerCarte(r: Resultat, o: Options = {}): Carte {
   if (compacte) {
     el.setAttribute('role', 'status');
     const { toucher } = o;
-    if (toucher) { carte.style.pointerEvents = 'auto'; carte.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toucher(); }); }
+    if (toucher) { carte.style.pointerEvents = 'auto'; carte.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); avaler(); toucher(); }); }
   }
   else {
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', r.jeu);
@@ -223,7 +231,7 @@ export function montrerCarte(r: Resultat, o: Options = {}): Carte {
       const nes = o.boutons.map(b => {
         const e = noeud('button', b.principal ? 'or' : '', b.texte) as HTMLButtonElement; e.type = 'button'; e.disabled = true;
         let doigt = -Infinity;
-        e.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); doigt = ev.timeStamp; if (!e.disabled) b.fait(); });
+        e.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); doigt = ev.timeStamp; if (!e.disabled) { avaler(); b.fait(); } });
         // le clavier ne donne qu'un clic (detail 0) ; celui que le script « zoom » de la page refait après une double tape a déjà eu son doigt
         e.addEventListener('click', ev => { if (ev.detail === 0 && ev.timeStamp - doigt > 1000 && !e.disabled) b.fait(); });
         return e;
