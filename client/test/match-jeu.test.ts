@@ -1,16 +1,21 @@
 // T1400 : le match dans le jeu entier, chargé sans navigateur (faux-page.ts) : rien au chargement, on entre, une panne laisse à Paris, la croix rend
 // Paris exactement comme il était.
 import './faux-page';
+// @ts-expect-error module Node, absent des types du client
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { N_J, SITE } from '@shared/match-types';
 import { versNord } from '../src/jeu/carte-plan';
 import type { Hote } from '../src/jeu/teleport-plan';
+import { chargerPaquet } from './banc-tenue';
 
 const faux = vi.hoisted(() => ({ charger: null as null | ((s: AbortSignal, a: (n: number) => void) => Promise<{ octets: number }>), attendre: 0, envoyes: [] as Record<string, unknown>[], relances: 0 }));
 vi.mock('../src/decor/parc', async vrai => {
   const P = await vrai<typeof import('../src/decor/parc')>();
-  return { chargerParc: (...a: Parameters<typeof P.chargerParc>) => (faux.charger ?? P.chargerParc)(...a), monterParc: (...a: Parameters<typeof P.monterParc>) => faux.attendre-- > 0 ? null : P.monterParc(...a) };
+  // sans réseau : le vrai paquet, lu sur le disque par la même lecture
+  const duDisque = async (_s: AbortSignal, avance: (n: number) => void) => { const t = readFileSync(new URL(`../public/match/${P.PARC.FICHIER}`, import.meta.url), 'latin1'); avance(t.length); return P.lireParc(t); };
+  return { chargerParc: (...a: Parameters<typeof P.chargerParc>) => (faux.charger ?? duDisque)(...a), monterParc: (...a: Parameters<typeof P.monterParc>) => faux.attendre-- > 0 ? null : P.monterParc(...a) };
 });
 vi.mock('../src/net', async vrai => ({ ...await vrai<typeof import('../src/net')>(), sendState: (o: Record<string, unknown>) => { faux.envoyes.push(o); } }));
 vi.mock('../src/jeu/records', async vrai => { const R = await vrai<typeof import('../src/jeu/records')>(); return { ...R, envois: { ...R.envois, relancer: () => { faux.relances++; } } }; });
@@ -40,7 +45,7 @@ const vus = () => new Map(M.scene.children.map(o => [o, o.visible]));
 const camera = () => [M.camera.fov, ...M.camera.projectionMatrix.elements];
 const marcheur = () => JSON.stringify([M.walker, M.cars.map(c => c.s)]);
 
-beforeAll(() => { for (let i = 0; i < 3; i++) boucle(); });
+beforeAll(async () => { M.world.hater(); await chargerPaquet({ P: M.people, J: new Float32Array(0), S: M.scene }, true); for (let i = 0; i < 3; i++) boucle(); }, 120_000);
 
 describe('le match au Parc des Princes', () => {
   it('au chargement de la page : aucun objet du match, et la ville tourne', () => {
