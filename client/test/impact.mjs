@@ -36,6 +36,7 @@ export const REGLES = [
   [/^shared\/(noel|glisse|biathlon)\.ts$|^client\/src\/(neige|equipement|audio-noel)\.ts$|^client\/src\/decor\/(noel|noel-objets|traineau|betes)\.ts$|^client\/src\/jeu\/(actions\/)?(noel|biathlon|patinoire|traineau)\.ts$|^client\/src\/personnages\/glisse\.ts$/, ['noel', 'passage', 'nuit']],
   [/^shared\/stade\.ts$|^client\/src\/(decor|jeu)\/stade\.ts$/, ['stade', 'noel']],
   [/^shared\/foire(-rail)?\.ts$|^client\/src\/audio-foire\.ts$|^client\/src\/decor\/foire(-geo)?\.ts$|^client\/src\/jeu\/(actions\/)?foire\.ts$/, ['foire']],
+  [/^shared\/levriers\.ts$|^client\/src\/audio-levriers\.ts$|^client\/src\/decor\/levriers?\.ts$|^client\/src\/jeu\/(actions\/)?levriers(-vue|-bourse)?\.ts$/, ['levriers']],
   [/^shared\/(sprint|contourne)\.ts$|^client\/src\/jeu\/(actions\/)?sprint\.ts$/, ['parc', 'mouvement', 'demarrage']],
   [/^shared\/(montures|trottinette)\.ts$|^client\/src\/jeu\/(montures-geo|trottinettes?|actions\/trottinette)\.ts$|^client\/src\/personnages\/(selle|trottinette)\.ts$/, ['parc', 'demarrage']],
   [/^shared\/(festival|playa)\.ts$|^client\/src\/decor\/(festival|elephants|artifice|feu)\.ts$/, ['passage', 'nuit', 'playa']],

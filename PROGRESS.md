@@ -12203,6 +12203,12 @@ Départ : f8b43875a (T1241) + cdad1d59d (T1243), puis 30ade2fae (basilique, T124
 - **Arrivée réelle** (vrai serveur, en ligne, doigt simulé, rendu logiciel) : appui long, « Butte Montmartre », arrivée en 3,6 s, retour à la Concorde, seconde arrivée en 3,4 s, aucune erreur ; 28 appels et 36 774 triangles à l'arrivée. On garde son cap : on peut arriver dos à la basilique.
 - **Non vérifié** : image par seconde, iPhone, deux téléphones, vitest entier, essais de rendu, bascule de la basilique à 110 m image par image.
 
+## 2026-12-31 — T1295 : les marches du grand huit et de la grande roue se montent
+
+- **Défaut** (capture de Paul) : l'escalier de la gare n'était que dessiné ; le joueur y entrait jusqu'à la taille.
+- **Fait** : l'escalier et le quai du grand huit, et les deux marches de la grande roue, sont des surfaces de `PLATEAUX`. Rambardes et colonnes arrêtent le joueur ; passants, voitures et montures restent au pied (`foire-marches`). Le bouton du grand huit se propose 80 cm plus au sud, devant la première marche.
+- **Vérifié** : `t1295-marches-foire.test.mjs`, et quatre vues en jeu (deux marches, le quai, la grande roue).
+- **Limite** : le plancher de la grande roue reste fermé, ses nacelles y passent.
 ## T1227 à T1231 (réactions) : clôture avant fusion (31 décembre)
 
 - Fusion acceptée par le propriétaire avec l'empoignade réservée aux passants ; l'empoignade du joueur est B1636. Lignes archivées (`PLAN-archive.md`, « Tâches terminées »), avec une précision après le numéro : T1230 et T1231 ont aussi été pris par les têtes (PR 466).
@@ -12498,6 +12504,22 @@ Résultat et chiffres : `docs/lieux/garnier.md` et `docs/lieux/fayette.md`, sect
 - **Écart restant à la porte `opera` / `garnier`** (B1708) : les deux paquets dessinent les mêmes immeubles avec d'autres colonnes de l'atlas, avant comme après.
 - Deux constructions identiques à l'octet pour les quatre paquets.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
+## T1320 : les courses de lévriers des Invalides (31 décembre)
+
+Règles, fichiers, essais, limites : `docs/domaines/jeu/levriers.md`. Ici, ce qui a été appris.
+
+- **Tirer d'abord, écrire ensuite.** L'arrivée est tirée selon les forces des chiens (celles qui font les cotes), puis la course est écrite à rebours : chaque chien reçoit son heure de passage, et des coups de rein et de mou qui s'annulent avant la ligne. Les doublements sont donc libres sans jamais trahir le tirage.
+- **Les bêtises vont aux derniers tirés** : une chute coûte du temps, elle ne peut tomber que sur qui en a à perdre. Seul le trébuchement touche les premiers.
+- **Un maillage mobile ne se dessine pas s'il manque dans `mailles`** : `mobiles` ne fait que marquer ceux dont la vue est réglée ailleurs (première image : une course sans chien).
+- **Caméra qui ne suit plus le joueur** : l'ouverture du décor devant lui faisait un trou dans le guichet ; `viserSujet(…, false)` la suspend.
+- **Classes d'une lettre** dans une feuille de style de page : elles attrapent celles du jeu (`.g`, `.m`). Préfixées `lv-`.
+- **Essai plus court** : la partie reprend sur l'esplanade (`obelisque.lieu`), en petite fenêtre pendant le chargement ; marcher depuis la place dépassait 100 s.
+- **Chiens refaits à la demande du propriétaire** (« mieux faits, des mouvements bien fluides ») : la première version emboîtait des volumes raides. Un corps d'une seule surface sur 29 os, des pieds posés qui ne glissent pas, le dos qui se plie et se tend.
+- **Les à-coups venaient de la course, pas des chiens** : vingt points par seconde lus en ligne droite changent la vitesse vingt fois par seconde. Une courbe, et l'œil ne voit plus rien.
+- **Un `SkinnedMesh` ne s'affiche pas dans le jeu** (rien, sans erreur) : `elague.ts` retire `USE_SKINNING` des programmes. Il s'affichait dans l'aperçu isolé : regarder dans le vrai jeu.
+- **Une caméra lissée sur une cible rapide traîne** de vitesse × durée du lissage : elle avance d'abord du déplacement de la cible, puis ne lisse que l'écart. À l'essai, avancer aussi `Date.now` : la course suit l'heure, pas les images.
+- Non fait : iPhone.
 
 ## T1300 : une rue entière d'intérieurs d'une seule commande (31 décembre)
 
@@ -12950,6 +12972,15 @@ Résultat, chiffres et endroits à regarder : sections T1341 de `docs/lieux/geor
 - Essais : quatre nouveaux (`t1318.test.ts`, `t1260-allure.test.ts`), rouges sans la correction. Aucun seuil existant changé.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
 
+## T1350 : `pres_auto.py … --rue` plus rapide (1er janvier)
+
+Marche à suivre et temps : `docs/lieux/devantures-hd.md` (« Une rue entière », « Une nouvelle rue : temps »). Aucune borne ni essai changé.
+
+- **Mesure, `monceau` (19 façades, 14 posées, même départ)** : 3 469 s avant, 769 s après ; `shared/lieux`, `client/public/zones`, `tools/lieux/monceau`, `metiers.json` identiques à l'octet près (`diff -r`). Avant, `t995` prenait 2 533 s en 15 passes : environ 130 de ses 150 s sondent les murs cachés, lieu par lieu, et chaque garniture essayée repassait tout.
+- **Gains** : une garniture essayée repasse seule (`t743`, `b1108` de cette boutique), puis tout ; deux vitest à la fois ; `utiles` ôte en cours de route les sondes des lieux non recoupés et `B1161` (photos d'`amsterdam`) ; à la reprise, la première passe n'est pas refaite.
+- **Tri préalable** (`--essai`) : sur `peletier` de `main`, refus `t758` (0,0210 pour moins de 0,01) en 205 s, avant la pose.
+- **Dans `--rue`** : `t715`, `t282`, `t556`, `t854`, `t666`, `t1028`, `lieu.mjs` ; délai dépassé relancé ; panne d'une boutique ou d'une façade : laissée de côté.
+- **Non fait** : les coupes des voisins sont refaites si une boutique tombe après les murs (aucun voisin recoupé sur `monceau`, donc non mesuré) ; rue de 30 boutiques non mesurée.
 ## T1342 : la saleté des façades à `bourbon` et `notredame`, pas à `vendome` (1er janvier)
 
 Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `docs/details-notredame.md` et `docs/lieux/vendome.md`.
