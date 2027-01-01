@@ -641,6 +641,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Tâches terminées
 | T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | done | builder-gameplay | PR 525. Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
+| T1301–T1331 | Intérieurs automatiques, premier jet, 16 lieux | done | builder-devanture | Une PR par rue. Reste : boutiques refusées, `augustin` (B1685), rues non commencées (`devantures-hd.md`, « Rues à poser »). Non testé sur iPhone. |
+| T1350–T1352 | Outil de pose : plus rapide, moins de refus | done | builder-gameplay | PR 529, 532, 533 |
 | T1234 | Corrections de la relecture de T1233 : bonnet de h4, mèches du héros, dérivées | done | builder-visual | PR 496, fusion acceptée par le propriétaire (1er janv.). Trois tests ajoutés. Reste : iPhone. `docs/domaines/personnages/tete.md` |
 | T1233 | Cheveux et barbe des 8 passants proches en brins | done | builder-visual | PR 493, fusion acceptée par le propriétaire (31 déc.). Limite de + 5 % de temps d'image tenue. Restes : iPhone, moins de relief que le héros. `docs/domaines/personnages/tete.md` |
 | T1231 | **Têtes des passants proches à la même qualité** : même maillage et mêmes programmes, visages, âges, peaux et coiffures variés | done | builder-visual | PR 479, fusion acceptée par le propriétaire (31 déc.). Huit visages, un groupe, 5 appels au plus. 3 570, 2 067, 589 triangles. Temps d'image + 0,5 à + 4,3 % sur sept vues. 127 programmes. Restes : iPhone, défauts à 1 m (tete.md), carte de couleur (journal, à numéroter). `docs/domaines/personnages/tete.md` |
@@ -2328,6 +2330,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1285 | Arc : corrections de la relecture | done | builder-visual | PR 487. Montée allégée, caméra, serveur ; temps d'image dans le bruit. Pas testé : iPhone, sons, fluidité pendant la chute. Jeu du chat gardé tel quel (propriétaire, 31 déc.) |
 | T1372 | Lévriers : la carte de résultat commune | done | builder | Avec un pari : gain de la course face à mon meilleur gain d'une course, arrivée et paris dans la liste ; sans pari, panneau inchangé. Les listes de carte défilent au doigt (tous les jeux). Vu en Chrome logiciel à 844 × 390 et 568 × 320. Reste : iPhone réel. |
 | T1320 | Lévriers | review | | `jeu/levriers.md` |
+| T1373 | Lévriers : retour au chenil, cadrage, cotes au tiercé, six scénarios de course | review | | `jeu/levriers.md` |
 | T1326 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) | review | | `docs/details-capucines.md` |
 | T1295 | Foire : monter les marches du grand huit | review | | `docs/lieux/tuileries-foire.md` |
 | T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |

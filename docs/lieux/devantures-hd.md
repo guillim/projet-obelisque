@@ -1557,7 +1557,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
 | `madeleine` | 14 / 40 | posée (T1313, 12 façades) : `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
-| `royale` | 10 / 13 | `madeleine`, `malesherbes` |
+| `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
 | `clichy`, `esplanade`, `notredame` | aucune façade relevée | |
