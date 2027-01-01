@@ -18,6 +18,7 @@
  "lingerie": {"version": 1, "sha256": "56d30fb61d4fda4317cb7bf9fda52ac3a0f05832b09d725e615035851dde8c6e"},
  "maison": {"version": 1, "sha256": "272a07430eb7f94e8cbbf196ec7e173453d5a2be549e4642f7e5ee4dd0d52e1b"},
  "maroquinerie": {"version": 1, "sha256": "2436231163b1e7f4e14ffa67ebe887bc5a948bd7ebefa56906366fa953aa2e7a"},
+ "mcdonard": {"version": 1, "sha256": "90467a0bf66d2389d8b7488d7d8dae0ad483d8b3cbe0bfecf55111e710746c75"},
  "opticien": {"version": 1, "sha256": "74a8685709fe6b2cacba36e6a2ca329a4db839ac543cd05206726a9ddaa2c472"},
  "pharmacie": {"version": 1, "sha256": "787c10f3c8603613dcfa7db1ba82522a7d1dd21a71cb094794b96fba8398d28f"},
  "quincaillerie": {"version": 1, "sha256": "14b60bcf307b9d2ca6ff222c48362c100b7f5021c5db118995f07635ce113a94"},

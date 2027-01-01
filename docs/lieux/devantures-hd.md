@@ -19,6 +19,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `pharmacie` | `metier_pharmacie.py`, `garnir_pharmacie.py` | `moderne`, `ancien` | 2,4 à 14 m |
 | `agence` | `metier_agence.py`, `garnir_agence.py` | `agence` (banques), `guichets` (poste, courrier) | 2,4 à 14 m |
 | `rapide` | `metier_rapide.py`, `garnir_rapide.py` | `grec`, `burger`, `roti` (menus) | 2,4 à 14 m |
+| `mcdonard` | `metier_mcdonard.py` (réglages), `chaine_rapide.py`, `garnir_mcdonard.py` | une chaîne, par clé de boutique (T1390) | 3,5 à 14 m |
 | `asiatique` | `metier_asiatique.py`, `garnir_asiatique.py` | `japon`, `chine`, `vietnam`, `grillades` : 4 décors (2 pour les grillades) | 2,4 à 14 m |
 | `salonthe` | `metier_salonthe.py`, `garnir_salonthe.py` | `salon` (tables, gâteaux), `marchand` (boîtes, vrac, sans siège) : 4 décors chacun | 2,4 à 14 m |
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
@@ -933,6 +934,35 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Piège** : `pres_auto.py` écarte de 24 cm au plus toute pièce qui étincelle au soleil ; dans une rangée serrée, elle entre dans sa voisine. Garder l'inox, l'acier et le laiton à 0,5 de rugosité au moins (`t1051` le vérifie).
 
 **Garnitures** (`garnir_agence.py`, `garnir_rapide.py`) : bureau de conseil toujours présent, au fond et face à la porte quand la boutique est étroite et percée au milieu ; guichets pour `poste` et `am-courrier`. Un `grill` est kebab ou burger selon son enseigne (`BOUTIQUES`), sinon un voisin sur deux ; `cy-mangoustan` et `cy-delta`, cantines asiatiques, et `peio`, charcuterie basque aux jambons pendus, sont écartées. Essai à blanc sur 24 vraies façades de cinq lieux (3,5 à 8,9 m) : à la première garniture, aucun défaut à la sonde ; 10 bâties en entier, lumière cuite, 1 221 à 5 646 triangles, 3 à 7 s chacune.
+
+### Les chaînes de restauration rapide (T1390)
+
+`tools/lieux/commun/chaine_rapide.py` est la base ; une chaîne est un fichier `metier_<nom>.py` de **réglages** (`REGLAGES`), plus `CH.installer(globals(), REGLAGES)`. Comptoir, cuisine, caisses, sièges viennent de `metier_rapide.py`, non modifié. Première chaîne : `mcdonard` (« McDonard's », nom du jeu) : chêne clair, vert sombre, touches de jaune.
+
+- **Jamais** d'emblème, de mascotte, de slogan, de produit réel, de prix, ni de grande forme jaune arrondie ; des plats en français (burger, frites, salade, muffin).
+- **Ce qui se lit** : à 8 m, les menus allumés sous le caisson de bois, les bornes, le grand burger peint au-dessus des banquettes ; à 3 m, caisses, vitrine de desserts, fontaine, plateau servi, poubelle de tri.
+- **Réglages** : `couleurs`, `matieres` ; `cuisine` et `salon` (un dessin de `MOTIFS` et ses teintes) ; `menus` (fond, encre, titre, plats de `PLATS`), `borne`, `affiche`, `panneaux` ; `bas` et `comptoir` (matière) ; `chaises`, `tabouret`, `lampe`. Un autre mur se dessine dans `MOTIFS`, un autre plat dans `PLATS`.
+- **Chaîne suivante** : `metier_<nom>.py`, `garnir_<nom>.py` (ses clés dans `BOUTIQUES`, ôtées de `garnir_rapide.py`), une ligne dans `metiers.json`, puis `lieu.py --metier <nom>` et `pres_auto.py <lieu> --poser <clé>`.
+- **`disposer(L, porte)`** range toute façade de 3,5 à 14 m : comptoir du côté le plus large, bornes face à la porte, salon de l'autre côté ; les pièces les moins utiles partent les premières quand les triangles manquent.
+- **Pas de pièce tournée de 90 ou 180 degrés** : à l'ombre elle sort orangée. `face_a` la dessine déjà tournée (chaises, `tri-droite`, `tri-gauche`).
+
+| Pièce | Triangles | Taille (m) |
+|---|---|---|
+| `menu-0` à `menu-3` | 28 | 1,15 × 0,44 |
+| `borne-a`, `borne-b` | 72 | 0,58 × 0,40 × 1,86 |
+| `banquette` | 40 | 1,16 × 0,54 × 1,03 |
+| `desserts` | 705 | 0,80 × 0,34 × 0,40 |
+| `boites`, `fontaine` | 186, 246 | 1,00 et 0,60 de large |
+| `tri-droite`, `tri-gauche` | 108 | 0,87 × 0,50 × 1,24 |
+| `affiche`, `panneau-borne`, `panneau-retrait` | 26 | 0,56, 1,27 et 0,90 de large |
+| `tambour` (lampe) | 76 | 0,48 × 0,85 |
+| `chaise-verte`, `chaise-jaune`, `tabouret-vert` | 86, 86, 116 | 0,42 et 0,36 de large |
+
+**Mesuré** : paquet du métier 176 716 octets, atlas 704 × 640 (2,43 Mio) ; bancs de 4,8 et 10,6 m : 3 305 et 4 967 triangles sur 6 000.
+
+**Posé** : `wa-donard` (`wagram`, 9 m, paquet d'adresse 21 400 octets). **Les autres** : `macadams-g` (`georgev`) fait 18,7 m pour 14 au plus ; `mcdonard` (`havre`) et `ita34-rapide` (`capucines`, parcelle `italiens_034`) ont une façade refaite par numéro, absente du relevé des devantures simples, et `havre` n'a plus que 2 512 octets de marge ; `macadams` (`rivoli`) est sous les arcades, bâti par `galerie_rivoli.py`, sans devanture simple.
+
+**Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue.
 
 ### Cinq commerces de passage (T1062, lot A)
 
