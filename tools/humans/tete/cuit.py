@@ -162,23 +162,40 @@ EX=[mix(LR('eyeBlink',1)),
  mix({'browInnerUp':.75,**LR('browOuterUp',.75),**LR('eyeWide',.8),'jawOpen':.34,'mouthFunnel':.10}),
  mix({'browInnerUp':.95,**LR('browDown',.35),**LR('eyeWide',.75),**LR('mouthStretch',.6),**LR('mouthLowerDown',.35),**LR('mouthFrown',.25),'jawOpen':.14}),
  mix({**LR('browDown',.95),**LR('eyeSquint',.55),**LR('noseSneer',.42),**LR('mouthPress',.7),**LR('mouthFrown',.4),'mouthShrugLower':.6,'mouthRollUpper':-.15,'jawForward':.2})]
-# T1323, les expressions livrées (rangs : tete-heros.ts, HUMEURS) : clignement, sourire (un côté plus fort), surprise, peur, colère, douleur, tristesse.
+# T1340, les expressions livrées (rangs : tete-heros.ts, HUMEURS) : clignement, sourire (un côté plus fort), surprise, peur, colère, douleur, tristesse.
 # La douleur ne ferme pas les paupières : le clignement le fait, à l'ouverture de chaque visage (`clin`).
 EL=[mix(LR('eyeBlink',1)),
- mix({**LR('mouthSmile',1.,.84),**LR('cheekSquint',1.,.82),**LR('eyeSquint',.32,.26),**LR('mouthUpperUp',.38,.30),**LR('mouthDimple',.35,.22),**LR('browOuterUp',.14,.06),'jawOpen':.04}),
+ mix({**LR('mouthSmile',1.,.84),**LR('cheekSquint',.74,.60),**LR('eyeSquint',.15,.11),**LR('mouthUpperUp',.38,.30),**LR('mouthDimple',.35,.22),**LR('browOuterUp',.14,.06),'jawOpen':.04}),
  mix({'browInnerUp':.85,**LR('browOuterUp',.90,.78),**LR('eyeWide',.85),'jawOpen':.32,'mouthFunnel':.12}),
  mix({'browInnerUp':1.25,**LR('browDown',.50),**LR('eyeWide',1.15),**LR('mouthStretch',1.05,.90),**LR('mouthLowerDown',.55),**LR('mouthFrown',.35),**LR('mouthUpperUp',.12),'jawOpen':.15}),
- mix({**LR('browDown',1.30,1.20),**LR('eyeSquint',.22),**LR('cheekSquint',.15),**LR('noseSneer',.66,.56),**LR('mouthPress',1.15),**LR('mouthFrown',.55),'mouthShrugLower':.45,'jawForward':.25}),
+ mix({**LR('browDown',1.22,1.12),**LR('eyeSquint',.05),**LR('noseSneer',.66,.56),**LR('mouthPress',1.15),**LR('mouthFrown',.55),'mouthShrugLower':.45,'jawForward':.25}),
  mix({**LR('browDown',1.05,.85),'browInnerUp':.45,**LR('eyeSquint',.90,1.),**LR('cheekSquint',1.,1.1),**LR('noseSneer',.75,.85),**LR('mouthUpperUp',.50,.56),**LR('mouthLowerDown',.50,.56),**LR('mouthStretch',.72,.80),**LR('mouthSmile',.10,.14),'jawOpen':.02}),
  mix({'browInnerUp':1.30,**LR('browDown',.25),**LR('eyeSquint',.30),**LR('mouthFrown',1.10,.95),'mouthShrugLower':.60,**LR('mouthPress',.25),**LR('mouthStretch',.18),**LR('cheekSquint',.15)})]
 # le crâne (`dos`) ne bouge pas : le visage s'immobilise à leur couture du front et des tempes, sinon une fente s'y ouvre. Ailleurs `dos` passe aussi derrière les paupières et les lèvres : ne jamais s'y fier pour immobiliser.
 dv,vv=np.unique(F[M==1]),np.unique(F[M==0]);co=vv[cKDTree(P[dv]).query(P[vv])[0]<1e-4];co=co[P[co,1]>4];fr=np.ones(len(P));fr[vv]=sm(0,3,cKDTree(P[co]).query(P[vv])[0]);EL=[e*fr[:,None] for e in EL];print('couture du front',len(co),'points')
 dt=np.unique(F[np.isin(M,[2,3])])
-# lèvres serrées (colère, tristesse) : les dents, cachées, reculent, sinon elles percent entre les lèvres des visages à bouche entrouverte
-for k,re in ((4,2.2),(6,1.)): EL[k][dt]=EL[k][dt]-P[dt]*[.22,0,0]-[0,0,re]
+# le clignement passe devant le globe, cornée comprise : sur un visage à l'œil saillant, l'iris perçait la paupière fermée (T1340)
+for m in (4,6):
+    c=P[np.unique(F[M==m])];c=(c.min(0)+c.max(0))/2;q=P[vv]+EL[0][vv]-c;r_=np.linalg.norm(q,axis=1);d=np.linalg.norm(EL[0][vv],axis=1);EL[0][vv]+=q/r_[:,None]*(.09*sm(.1,.4,d)*sm(3.4,2.4,r_)*(P[vv,1]>3.3))[:,None]
+# lèvres serrées (colère, tristesse) : les dents reculent et chaque rangée s'écarte de la fente, sinon elles se voient entre les lèvres des visages à bouche entrouverte ; seul le fond, sombre, y reste
+hd=np.where(np.linalg.norm(EX[2][dt],axis=1)>.2,-1.,1.)[:,None]
+for k,re,ec in ((4,2.2,1.1),(6,1.,.7)): EL[k][dt]=EL[k][dt]-P[dt]*[.22,0,0]-[0,0,re]+hd*[0,ec,0]
+# et la peau des commissures descend d'un bloc : repliée sur elle-même, elle faisait une arête claire (T1340)
+for k in (4,6):
+    for g in (1,-1):
+        co=vv[(P[vv,0]*g>0)&(np.abs(P[vv,1]+3.1)<1)&(P[vv,2]>6.7)];co=P[co[np.argmin(np.abs(np.abs(P[co,0])-2.45)+np.abs(P[co,1]+3.3))]];ic=vv[np.linalg.norm(P[vv]-co,axis=1)<2.4];w=np.exp(-((P[ic][:,None]-P[ic][None])**2).sum(-1)/(2*.42**2));m_=(w@EL[k][ic])/w.sum(1)[:,None];l=sm(1.9,.8,np.linalg.norm(P[ic]-co,axis=1))[:,None];EL[k][ic]=EL[k][ic]*(1-l)+m_*l
 # commissures : la peau s'y plie vers le haut et prenait le ciel de face, un éclat clair ; là où l'occlusion la dit cachée, sa normale reste tournée vers le bas
-NL=[nrm(P+e) for e in EL];cm_=vv[(np.abs(P[vv,0])>1.5)&(np.abs(P[vv,0])<4)&(np.abs(P[vv,1]+3.1)<2.2)&(P[vv,2]>6.7)];po=sm(.97,.75,A[cm_])
+NL=[nrm(P+e) for e in EL];cm_=vv[(np.abs(P[vv,0])<4)&(np.abs(P[vv,1]+3.1)<2.2)&(P[vv,2]>6.7)];mi=sm(1.1,1.6,np.abs(P[cm_,0]));po=sm(.60+.37*mi,.40+.35*mi,A[cm_]);pc=sm(1.1,.5,np.hypot(np.abs(P[cm_,0])-2.55,P[cm_,1]+3.4))
 for k in (4,6): n_=NL[k][cm_];n_[:,1]+=(np.minimum(n_[:,1],-.55)-n_[:,1])*po;NL[k][cm_]=n_/np.linalg.norm(n_,axis=1,keepdims=True)
+peau_=np.zeros(len(P));peau_[vv]=1
+# paupière fermée : sa normale tournait vers le bas, sous l'arcade, et n'y prenait que le rebond brun du sol ; fermée, elle suit le globe qu'elle couvre. En douleur le clignement est déjà là : l'expression n'y ajoute rien (T1340)
+for m in (4,6):
+    c=P[np.unique(F[M==m])];c=(c.min(0)+c.max(0))/2;q=P+EL[0]-c;d=np.linalg.norm(EL[0],axis=1)
+    w=(sm(1.9,1.2,np.abs(q[:,0]))*sm(1.9,1.,q[:,1])*sm(-1.3,-.9,q[:,1])*np.maximum(sm(.1,.3,d),sm(.3,.6,q[:,1]))*sm(-.2,.1,N[:,2])*peau_)[:,None]
+    n_=q*[.8,.6,1]+[0,.5,0];n_/=np.linalg.norm(n_,axis=1,keepdims=True)+1e-9;n_=NL[0]*(1-w)+n_*w;NL[0]=n_/(np.linalg.norm(n_,axis=1,keepdims=True)+1e-9);NL[5]=NL[5]*(1-w)+N*w
+# l'écart de normale sert à neuf visages : là où le dessous de la lèvre du haut et la commissure de l'un regardaient déjà vers le ciel, un éclat clair ; l'écart y penche donc vers le bas et vers l'avant (l'autre moitié du remède : passants.py, `levre`)
+ha=sm(-.1,-.45,N[cm_,1])*(np.linalg.norm(EX[2][cm_],axis=1)<.9)*sm(-4.2,-3.9,P[cm_,1])*sm(-2.2,-2.6,P[cm_,1])
+for k,g in ((1,.7),(3,.9),(4,.9),(5,.9),(6,.7)): q_=g*np.maximum(ha,pc);NL[k][cm_,1]-=.45*q_;NL[k][cm_,2]+=.6*q_
 G_=[]
 for nom,ms in (('visage',[0]),('dos',[1]),('gencive',[2]),('dents',[3])):
     f=np.isin(M,ms);k=np.stack([F[f].ravel(),FT[f].ravel()],1);u,inv=np.unique(k,axis=0,return_inverse=True);v=u[:,0];uv=VT[u[:,1]].copy()

@@ -1,4 +1,4 @@
-// Visage vivant (T1323) : à l'arrêt, un visage n'est jamais figé. Ce fichier dit ce que font les sourcils, les lèvres, les yeux et la tête d'une
+// Visage vivant (T1340) : à l'arrêt, un visage n'est jamais figé. Ce fichier dit ce que font les sourcils, les lèvres, les yeux et la tête d'une
 // personne que rien n'occupe, à l'instant `t` : une fonction pure de sa clé (son tirage) et du temps, sans état ni allocation ; visage.ts l'efface sous
 // une humeur, un geste ou la marche. Deux couches : des dérives lentes qui ne s'arrêtent jamais (bruits de périodes sans rapport entre elles), et des
 // petits gestes tirés par tranche de temps (lèvres pressées ou entrouvertes, coin qui tire, déglutition, sourcil levé, regard qui va ailleurs).
@@ -38,9 +38,10 @@ export function reposer(cle: number, t: number): Repos {
   r.coteH = (0.35 * (tirage(cle, 3, 0) < 0.5 ? -1 : 1) + 0.5 * derive(cle, 15, s, 7.1));
   // lèvres : un geste par tranche, presque toujours ; un seul à la fois
   const gl = geste(cle, 20, s, 3.4, 0.9, 2.3, 0.28, 0.5), kl = tirage(cle, 21, Math.floor(s / 3.4)), dl = derive(cle, 22, s, 1.25) * 0.65 + derive(cle, 23, s, 0.71) * 0.35;
-  const avale = kl >= 0.80 && kl < 0.92 ? gl : 0;
-  r.coin = 0.085 + 0.08 * dl + (kl < 0.24 ? 0.20 * gl : 0) + 0.06 * avale; r.ouvre = Math.max(0, 0.05 - 0.09 * dl) + (kl >= 0.24 && kl < 0.50 ? 0.17 * gl : 0);
-  r.presse = (kl >= 0.50 && kl < 0.68 ? 0.34 * gl : 0) + 0.30 * avale; r.moue = (kl >= 0.68 && kl < 0.80 ? 0.20 * gl : 0) + Math.max(0, 0.08 * derive(cle, 24, s, 1.6));
+  // jointes : un rien de pression les tient fermées, les dents derrière (le visage du héros est sculpté bouche entrouverte) ; elles ne s'ouvrent qu'en un geste, une tranche sur quatre
+  const avale = kl >= 0.80 && kl < 0.92 ? gl : 0, bee = kl >= 0.24 && kl < 0.50 ? 0.17 * gl : 0;
+  r.coin = 0.085 + 0.08 * dl + (kl < 0.24 ? 0.20 * gl : 0) + 0.06 * avale; r.ouvre = bee;
+  r.presse = Math.max(0, 0.13 - 0.05 * dl - 0.9 * bee) + (kl >= 0.50 && kl < 0.68 ? 0.28 * gl : 0) + 0.30 * avale; r.moue = (kl >= 0.68 && kl < 0.80 ? 0.20 * gl : 0) + Math.max(0, 0.08 * derive(cle, 24, s, 1.6));
   r.coteB = (0.3 * (tirage(cle, 4, 0) < 0.5 ? -1 : 1) + 0.6 * derive(cle, 25, s, 5.3));
   // tête : elle tourne, penche et respire ; l'inspiration la relève à peine ; avaler l'abaisse
   const dy = 0.030 * derive(cle, 30, s, 2.9) + 0.012 * derive(cle, 31, s, 1.1), souffle = Math.sin(s * 1.52) + 0.25 * Math.sin(s * 0.61 + 1);

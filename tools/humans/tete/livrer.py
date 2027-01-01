@@ -11,8 +11,8 @@ from PIL import Image
 import trimesh
 ICI=os.path.dirname(os.path.abspath(__file__)); CLIENT=os.environ.get('CLIENT',os.path.join(ICI,'../../../client'))
 VERSION='v1';FORME='v2'   # cartes, puis formes et expressions : chacune change de nom quand elle change (paquet.ts)
-# triangles des trois niveaux (peau, bouche, coque des cheveux), brins livrés, points par brin (de près, à la caméra de jeu), côté des cartes et blocs ASTC
-REGLAGES=dict(peau=2400,peau1=1300,peau2=420,bouche=440,coque=1000,coque1=900,coque2=260,cheveux=1300,barbe=700,sourcils=120,pts=5,ptsb=3,effile=26,carte=512,carten=512,bloc=6,blocn=6)
+# triangles des trois niveaux (peau, coque des cheveux), brins livrés, points par brin (de près, à la caméra de jeu), côté des cartes et blocs ASTC
+REGLAGES=dict(peau=2400,peau1=1300,peau2=420,coque=1000,coque1=900,coque2=260,cheveux=1300,barbe=700,sourcils=120,pts=5,ptsb=3,effile=26,carte=512,carten=512,bloc=6,blocn=6)
 # place de chaque corps : centre des yeux au repos (x, y), en mètres, mesuré sur le corps du paquet
 YEUX={'h1':(0.0944,1.686)}
 OS=dict(tete=5,cou=4,dos=3)
@@ -63,20 +63,30 @@ def cache_soleil(p,no,part,T):
     P_=1/(1+np.exp(-w@X.T));print('ombre propre : écart moyen',round(float((np.abs(P_-V)*W).sum()/W.sum()),3));return np.clip(w,-12,12)
 
 def bouche(G,dans):
-    # ---- bouche : gencives et dents, ce que les lèvres montrent ; fond sombre derrière
-    b=[];o=0;Tb=[]
-    for nom in ('gencive','dents'):
-        g=G[nom];t=g['i'][(g['p'][g['i']][:,:,2].mean(1)>6.2)];b.append(dict(g,uv=np.tile(dans('gencive' if nom=='gencive' else 'dent',np.array([.5,.5])),(len(g['p']),1)),ao=np.where(nom=='dents',1.,1.)*np.clip(.02+.73*sm(8.,10.4,g['p'][:,2]),0,1)));Tb.append(t+o);o+=len(g['p'])
-    # un ruban couleur de dent, un peu en retrait, derrière chaque rangée : une fois allégées, les dents laissaient entre elles des coins noirs
-    d=b[-1];bas=np.linalg.norm(d['m'][2],axis=1)>.2;av=d['p'][:,2]>6.2
-    for rangee in (bas&av,~bas&av):
-        q=np.where(rangee)[0];X=np.linspace(-1.75,1.75,15);ici=[q[np.abs(d['p'][q,0]-x)<.28] for x in X];zf=flou(np.array([d['p'][i,2].max() for i in ici])[None],1.)[0]-.16;y0=np.array([d['p'][i,1].min() for i in ici]);y1=np.array([d['p'][i,1].max() for i in ici])
-        r_=np.concatenate([np.stack([X,y0+(y1-y0)*t_,zf],1) for t_ in (.12,.88)]);n_=nm(np.stack([X*.25,0*X,1+0*X],1));pr_=cKDTree(d['p'][q]).query(r_)[1];k=np.arange(14);t=np.concatenate([np.stack([k,k+1,k+16],1),np.stack([k,k+16,k+15],1)])
-        b.append(dict(p=r_,no=np.tile(n_,(2,1)),uv=np.tile(dans('dent',np.array([.5,.5])),(30,1)),ao=np.tile(.62*np.clip(.02+.73*sm(8.,10.4,zf),0,1),2),**{k:d[k][:,q[pr_]] for k in MORPHES}));Tb.append(t+o);o+=30
-    bo={k:np.concatenate([q[k] for q in b],1 if k in MORPHES else 0) for k in ('p','no','uv','ao',*MORPHES)};Tb=np.concatenate(Tb)
-    # l'interstice des deux dents du milieu se lisait comme un trait noir : les bords y prennent la clarté de la face
-    mi=(np.abs(bo['p'][:,0])<.12)&(bo['p'][:,2]>8);bo['no'][mi]=nm(bo['no'][mi]*[.15,1,1]+[0,0,.6])
-    return bo,Tb
+    """Les deux arcades, construites et non allégées : les 10 750 triangles du modèle, réduits à 300 ou 440, laissaient des éclats gris, et ses dents du bas traversaient celles du haut.
+    Par dent, deux colonnes sur la face et un creux de chaque côté ; par rangée, la gencive, la face, le tranchant. La rangée du bas passe derrière celle du haut. Chaque rangée bouge d'un bloc, comme la mâchoire qui la porte (T1340)."""
+    d=G['dents'];p=d['p'];bas=np.linalg.norm(d['m'][2],axis=1)>.2;xs=np.linspace(0,2.4,13);zs=np.array([p[~bas][np.abs(np.abs(p[~bas][:,0])-x)<.15][:,2].max() for x in xs]);a=np.linalg.lstsq(np.c_[np.ones(13),xs**2,xs**4],zs,rcond=None)[0]
+    X=np.linspace(0,3.1,200);Z=a[0]+a[1]*X**2+a[2]*X**4;S=np.r_[0,np.cumsum(np.hypot(np.diff(X),np.diff(Z)))];b=[];Tb=[];o=0
+    for haut,larg,rec in((1,(.84,.66,.76,.70,.66,.92),0.),(0,(.54,.60,.68,.70,.68,.92),.24)):
+        # colonnes : abscisse le long de l'arc, creux entre deux dents (1) ou face (0), côté vers lequel la face s'arrondit
+        e=np.r_[0,np.cumsum(larg)];q=[(0.,1,0)]
+        for u,v in zip(e[:-1],e[1:]): q+=[(u+.17*(v-u),0,-1),(v-.17*(v-u),0,1),(v,1,0)]
+        q=np.array([(-s_,c_,-g_) for s_,c_,g_ in q[:0:-1]]+q);s_,c_,g_=q.T;x=np.interp(np.abs(s_),S,X)*np.sign(s_);z=np.interp(np.abs(s_),S,Z);pente=(np.interp(np.abs(s_)+.02,S,Z)-np.interp(np.abs(s_)-.02,S,Z))/.04*np.sign(s_);n=nm(np.stack([-pente,np.sqrt(np.clip(1-pente**2,.02,1))],1))
+        h=1 if haut else -1;t_=np.stack([n[:,1],-n[:,0]],1);nf=nm(n+t_*(g_*.28)[:,None]);ici=np.stack([x,z],1)-n*(rec+.03+.07*c_)[:,None]
+        bord=(-3.36+.03*x**2+.07*c_ if haut else -3.27+.045*x**2-.05*c_);col=(-2.34+.03*x**2-.26*c_ if haut else -4.20+.05*x**2+.20*c_)
+        L=lambda y,r,ny,k,zo,nn: dict(p=np.stack([(ici-n*r)[:,0],y,(ici-n*r)[:,1]],1),no=nm(np.stack([nn[:,0],0*x+ny,nn[:,1]],1)),uv=np.tile(dans(zo,np.array([.5,.5])),(len(x),1)),ao=k*np.clip(.02+.73*sm(8.,10.4,(ici-n*r)[:,1]+rec),0,1))
+        k=(1-.13*c_)*(1. if haut else .9);R_=[L(col+h*1.3,.25,.1*h,.7,'gencive',n),L(col,-.02,.1*h,.85,'gencive',n),L(col,0.,.18*h,.9*k,'dent',nf),L(bord,.05,-.22*h,k,'dent',nf),L(bord+h*.1,.34,-.9*h,.7*k,'dent',n)]
+        sel=bas if not haut else ~bas;A_=np.c_[p[sel],np.ones(sel.sum())]
+        for q in R_:
+            A1=np.c_[q['p'],np.ones(len(x))]
+            for m in('l','ln'): q[m]=np.stack([A1@np.linalg.lstsq(A_,f[sel],rcond=None)[0] for f in d[m]])
+            # `m` ne sert plus ici qu'à ranger ses sommets parmi ceux qui bougent
+            q['m']=q['l'][:5]
+        b+=R_;nc=len(x);j=np.arange(nc-1)
+        for u,v in((0,1),(2,3),(3,4)):
+            u,v=o+u*nc+j,o+v*nc+j;t=np.concatenate([np.stack([u,v,u+1],1),np.stack([u+1,v,v+1],1)]);Tb.append(t if haut else t[:,::-1])
+        o+=5*nc
+    bo={k:np.concatenate([q[k] for q in b],1 if k in MORPHES else 0) for k in ('p','no','uv','ao',*MORPHES)};return bo,np.concatenate(Tb)
 
 def main(m,sortie,R):
     MA=json.load(open('maille.json'));K=np.load('meches.npz');yx=np.array([y[:3] for y in MA['yeux']]);OX,OY=YEUX[m];C0=yx.mean(0)
@@ -97,7 +107,7 @@ def main(m,sortie,R):
     Ts=allege(pe['p'],T,at,[.5]*3+[.6]*2+[.35]*15,[R['peau'],R['peau1'],R['peau2']],[1,0,0])
     parties.append(dict(pe,part=0,L=Ts))
     bo,Tb=bouche(G,dans)
-    L=allege(bo['p'],Tb,np.concatenate([bo['no'],bo['uv']*4]+[e for e in bo['m']],1),[.12]*3+[.5]*2+[.1]*15,[R['bouche']],[0]);vide=np.zeros((0,3),int);parties.append(dict(bo,part=1,L=[L[0],vide,vide]))
+    vide=np.zeros((0,3),int);parties.append(dict(bo,part=1,L=[Tb,vide,vide]))
     s=trimesh.creation.uv_sphere(count=[8,10]);q=s.vertices*[3.4,3.0,4.0]+[0,-4.2,4.9];n=len(q)
     # il suit la mâchoire : la moitié de ce que font les lèvres du bas
     e={k:np.zeros((nx,n,3)) for k,_,_,nx in TABLES};parties.append(dict(p=q,no=nm(-s.vertices),uv=np.tile(dans('gencive',np.array([.5,.5])),(n,1)),ao=np.full(n,.03),**e,part=1,L=[s.faces[:,::-1],s.faces[:,::-1],vide]))

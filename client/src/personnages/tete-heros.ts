@@ -44,8 +44,8 @@ const POINTS_LOIN = (k: number): number[] => k > 5 ? Array.from({ length: Math.c
 export const N_HUMEURS = 6, R_SOURIRE = 0, R_SURPRISE = 1, R_PEUR = 2, R_COLERE = 3, R_DOULEUR = 4, R_TRISTESSE = 5;
 /** Ce que visage.ts écrit par personne : les humeurs des yeux et des sourcils, celles de la bouche, l'écart entre les deux côtés (haut, bas), la hauteur du regard (rad). */
 export const LARGE_MINE = N_HUMEURS * 2 + 3;
-/** Part de paupière que ferme chaque humeur, à l'ouverture de chaque visage (`clin`) : la douleur les serre, la colère et la tristesse les baissent. */
-const PAUPIERES = [0.06, 0, 0, 0.06, 0.86, 0.18];
+/** Part de paupière que ferme chaque humeur, à l'ouverture de chaque visage (`clin`) : la douleur les serre, la tristesse les baisse ; la colère les rouvre un peu sous ses sourcils bas (T1340). */
+const PAUPIERES = [0, 0, 0, -0.06, 1, 0.22];
 const LARGE = 256, F = 27;   // largeur de la table des expressions ; texels d'une fiche
 const OS = [B.head, B.neck_01, B.spine_03];
 /** Le bonnet, uniforme sur les corps, vient ici de la fiche : un visage par personne dans le même dessin. */
@@ -57,13 +57,13 @@ vec4 signes( uint a ) { return max( vec4( ivec4( int( a << 24 ), int( a << 16 ),
 vec4 octets( uint a ) { return vec4( ( uvec4( a, a >> 8, a >> 16, a >> 24 ) ) & 255u ) / 255.0; }
 vec4 fiche( int k ) { return texelFetch( uFiches, ivec2( k, int( aRang + 0.5 ) ), 0 ); }
 mat4 osT( int k ) { vec4 a = fiche( k * 3 ), b = fiche( k * 3 + 1 ), c = fiche( k * 3 + 2 ); return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 ); }
-// T1323 : les yeux et les sourcils ont leurs poids, la bouche les siens, mêlés entre 2 et 4,4 cm sous les yeux ; ecart : un côté plus fort que l'autre. Une expression au repos ne lit rien
+// T1340 : les yeux et les sourcils ont leurs poids, la bouche les siens, mêlés entre 2 et 4,4 cm sous les yeux ; ecart : un côté plus fort que l'autre. Une expression au repos ne lit rien
 void exprimer( int ligne, inout vec3 p, inout vec3 n ) {
 	if ( ligne < 0 ) return;
 	float taille = fiche( 22 ).w, bas = smoothstep( 0.020, 0.044, ( fiche( 16 ).y - p.y ) / taille ); vec4 ecart = fiche( 26 ), a = mix( fiche( 9 ), fiche( 24 ), bas ), b = fiche( 25 );
 	float cote = 1.0 - mix( ecart.x, ecart.y, bas ) * clamp( p.z * 60.0, -1.0, 1.0 ), w[ 7 ]; w[ 0 ] = fiche( 10 ).x; w[ 1 ] = a.x * cote; w[ 2 ] = a.y * cote; w[ 3 ] = a.z; w[ 4 ] = a.w * cote; w[ 5 ] = mix( b.x, b.z, bas ); w[ 6 ] = mix( b.y, b.w, bas );
 	for ( int k = 0; k < 7; k ++ ) { if ( w[ k ] < 0.004 ) continue; int o = ligne * 7 + k; ivec4 m = texelFetch( uMorphe, ivec2( o % ${LARGE}, o / ${LARGE} ), 0 );
-		p += w[ k ] * uEch * taille * vec3( m.xyz ); if ( m.w != 0 ) n += w[ k ] * ( vec3( float( m.w & 31 ), float( ( m.w >> 5 ) & 31 ), float( ( m.w >> 10 ) & 31 ) ) - 16.0 ) / 15.0; }
+		p += w[ k ] * uEch * taille * vec3( m.xyz ); if ( m.w != 0 ) n += min( w[ k ], 1.0 ) * ( vec3( float( m.w & 31 ), float( ( m.w >> 5 ) & 31 ), float( ( m.w >> 10 ) & 31 ) ) - 16.0 ) / 15.0; }
 }
 `;
 // Poil : deux reflets le long de la fibre (Kajiya-Kay), un clair vers la pointe, un coloré vers la racine ; les mêmes pour un brin et pour la coque.
@@ -117,7 +117,7 @@ const COULEUR = `vec4 txC = texture( map, vec3( vMapUv, vChevA.w ) ), txN = text
 		{ vec2 on = smoothstep( vec2( -0.0035 ), vec2( 0.0045 ), min( vec2( vA.x, vB.x ), vec2( vA.y, vB.y ) ) ) * smoothstep( vec2( 0.003 ), vec2( 0.008 ), vec2( vA.z, vB.z ) ); gOmb -= 9.0 * max( on.x, on.y ); }
 		// barbe et sourcils peints : la première moitié de la carte cache la peau, la seconde donne le ton du poil ; un poil isolé (peau à demi cachée) n'est pas noir
 		diffuseColor.rgb = mix( txC.rgb * vPeau.rgb, vBarbe.rgb * ( 0.38 + 0.7 * max( 1.0 - txC.a * 2.0, 0.0 ) + 1.52 * max( txC.a * 2.0 - 1.0, 0.0 ) ), poil ); gRug = mix( gRug, 0.75, poil ); }
-	else if ( part == 1 ) { gOcc = vAo.x; diffuseColor.rgb *= vec3( 1.40, 1.30, 1.12 ) * gOcc * gOcc; gRug = 0.7; }
+	else if ( part == 1 ) { gOcc = vAo.x; /* les lèvres leur cachent le soleil */ gOmb = - 2.0; diffuseColor.rgb *= vec3( 1.40, 1.30, 1.12 ) * gOcc * gOcc; gRug = 0.7; }
 	else if ( part == 2 ) {
 		vec3 d = refract( normalize( vA - vC ), normalize( vA ), 0.75 ); vec2 q = vA.xy + d.xy * max( ( vA.z - 0.90 ) / max( - d.z, 0.15 ), 0.0 );
 		gIris = 1.0 - smoothstep( 0.93, 1.03, length( q ) / 0.395 );
@@ -159,9 +159,9 @@ const NORMALE = `if ( vPart < 0.5 ) { float rel = 1.0 - smoothstep( 8.5, 12.5, l
 		// des boucles (vAo.y) : la fibre peinte en vert, cosinus du double de son angle
 		if ( vAo.y > 0.5 ) { normal = normalize( normal + 6.0 * ( tbn[ 0 ] * pente.x + tbn[ 1 ] * pente.y ) ); gFibre = tbn[ 0 ] * sqrt( txC.g ) + tbn[ 1 ] * sqrt( 1.0 - txC.g ); gFibre = normalize( gFibre - normal * dot( gFibre, normal ) ); } }`;
 
-// le liseré du soir et celui du ciel blanchissent un tissu, pas un cheveu : sur le poil ils gardent sa teinte ; et rien ne s'allume là où la tête se fait de l'ombre
-const BORD_POIL = BORD.replace('vec3( 0.7 ), 0.5 )', 'vec3( 0.7 ), 0.5 * gPeau * gPeau )').replace('vec3( 0.6 ), 0.3 )', 'vec3( 0.6 ), 0.3 * gPeau )').replace(/float solG = vSoleil/g, 'float solG = 1.0 / ( 1.0 + exp( - gOmb ) ) * vSoleil');
-if (BORD_POIL.split('* gPeau )').length !== 3 || BORD_POIL.split('- gOmb').length !== 3) throw new Error('tête : liseré introuvable');
+// le liseré du soir et celui du ciel blanchissent un tissu, pas un cheveu : sur le poil ils gardent sa teinte ; et rien ne s'allume là où la tête se fait de l'ombre, ni sous les lèvres (T1340 : l'envers de la lèvre y luisait en éclats clairs)
+const BORD_POIL = BORD.replace('vec3( 0.7 ), 0.5 )', 'vec3( 0.7 ), 0.5 * gPeau * gPeau )').replace('vec3( 0.6 ), 0.3 )', 'vec3( 0.6 ), 0.3 * gPeau )').replace('bord *= bord; bord *= bord;', 'bord *= bord; bord *= bord; if ( part < 2 ) bord *= smoothstep( 0.4, 0.9, gOcc );').replace(/float solG = vSoleil/g, 'float solG = ( part < 2 ? smoothstep( 0.4, 0.9, gOcc ) : 1.0 ) / ( 1.0 + exp( - gOmb ) ) * vSoleil');
+if (!BORD_POIL.includes('if ( part < 2 )') || BORD_POIL.split('* gPeau )').length !== 3 || BORD_POIL.split('- gOmb').length !== 3) throw new Error('tête : liseré introuvable');
 
 /** Ce que les deux matériaux d'un groupe de têtes lisent. */
 export interface Donnees { fiches: THREE.DataTexture; morphe: THREE.DataTexture; forme: THREE.DataTexture; brin: THREE.DataTexture }

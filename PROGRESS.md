@@ -12810,7 +12810,7 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
 - **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
 
-## T1323 : des expressions plus fortes et un visage jamais immobile (1er janvier)
+## T1340 : des expressions plus fortes et un visage jamais immobile (1er janvier)
 
 - **Expressions** (`cuit.py`, `EL`) : sourire, surprise, peur et colère resculptés, douleur et tristesse nouvelles. Déplacement de peau le plus grand (mm) : clin 9,6, sourire 20,1, surprise 13,9, peur 14,4, colère 13,4, douleur 18,0, tristesse 9,9. Dans les deux fichiers de têtes, seules les tables `morphe`, `morphn` et l'échelle `ech` changent ; forme, peau, cheveux et cartes identiques.
 - **Qui montre quoi** : coup = sursaut puis douleur ; chute = sursaut, peur 0,7 s, puis douleur ; recul, protection, figé = peur ; emote triste = tristesse. Avant, douleur et tristesse étaient une peur affaiblie.

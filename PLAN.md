@@ -24,7 +24,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
-| T1323 | Visages : expressions plus fortes, douleur et tristesse, visage jamais immobile à l'arrêt | review | builder-visual | Parties 1 à 3 ; les rides dans la peau sont écartées. Neuf têtes, joueur homme et femme compris. 0 triangle, 0 appel, 0 programme. Reste : dents anguleuses et paupières closes sombres vues de très près (B1735), avis iPhone. `tete.md` |
+| T1340 | Visages : expressions plus fortes, douleur et tristesse, visage jamais immobile à l'arrêt | review | builder-visual | Parties 1 à 3 ; les rides dans la peau sont écartées. Neuf têtes, joueur homme et femme compris. 0 triangle, 0 appel, 0 programme. Reste : dents anguleuses et paupières closes sombres vues de très près (B1735), avis iPhone. `tete.md` |
 | T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel sale contre propre. Reste : avis du propriétaire |
@@ -311,13 +311,11 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. |
 | B1712 | (T1302, T1307) Pièces brillantes (`rapide`, `telephones`, `couture`) à l'ombre : l'essai de clarté compte autrement que le moteur. Avec B1686. |
 | B1715 | (T1303, T1307) `elysees` : `traineau`, `montboisseau` sans fond ; `pabloruban` en double, comme Saint Laurier de `georgev`. |
-| B1715 | (T1231) Bord de paupière brun en dents de scie pendant un clignement, à 0,6 m. |
 | B1716 | (T1231) Couleur du visage des passants lue dans l'atlas de leur corps au lieu d'une carte à part : environ 1,2 Mo de moins à charger (estimation). |
 | B1730 | (T1310) `peletier` v17, `vignon` v20, `mathurins` v11 : rebâtis, pas identiques à l'octet. `PROGRESS.md`, T1310 et T1311 |
 | B1731 | (T1312) Saillies encore claires dans les vues lointaines de `havre`, `augustin` chez `haussmann`, `mathurins-augustin-v3`, `pepiniere-augustin-v6`, `pepiniere-havre-v9` : au prochain bâti |
 | B1732 | (T1312) `havre` : 2,5 Ko libres ; le serrer sans perte (`annexe.serrer`) en rend 54 |
 | B1733 | (T1312) Murs lisant l'image du lieu et non celle de l'annexe : rebâtir `madeleine-malesherbes-v6`, `mathurins-augustin-v3`, `pepiniere-augustin-v6`, `vignon-madeleine-v3` |
-| B1735 | (T1323) Dents du maillage de près très anguleuses quand la bouche s'ouvre (peur, douleur, sourire), à moins de 0,5 m : les redessiner plus lisses, sans triangle. |
 | B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |

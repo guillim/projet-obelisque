@@ -17,7 +17,7 @@ function lacet(J: Float32Array): number {
   q.fromArray(J, NB * 3 + 1 + TETE * 4); q0.fromArray(J, NB * 3 + 1 + 3 * 4).invert(); v.set(1, 0, 0).applyQuaternion(q0.multiply(q));
   return Math.atan2(-v.z, v.x);
 }
-/** Une image : la personne 0 en (0, 0) cap 0, la personne 1 en (x, y), et un témoin (2) seul à 7 m (détaillé lui aussi, donc avec le même visage vivant, T1323), même profil, même pose, même
+/** Une image : la personne 0 en (0, 0) cap 0, la personne 1 en (x, y), et un témoin (2) seul à 7 m (détaillé lui aussi, donc avec le même visage vivant, T1340), même profil, même pose, même
  *  tirage du maintien (cle, heure) ; `plus` : champs donnés à la personne 0 seule (ecartMains : écart de ses mains à celles du témoin). Rend le lacet de la tête de 0 moins celui du témoin : ce que la couche ajoute, quel que soit le maintien. */
 let ecartMains = 0;
 const MAINS = [9, 13], mains = (J: Float32Array) => MAINS.map(m => [J[m * 3], J[m * 3 + 1], J[m * 3 + 2]]);
