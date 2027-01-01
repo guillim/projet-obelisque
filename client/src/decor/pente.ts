@@ -37,18 +37,17 @@ export function voitPente(x: number, y: number): boolean {
 const OEIL = { x: 0, y: 0 };
 /** À mettre dans les `uniforms` d'un nuanceur écrit à la main qui se sert de PENTE_VUE. */
 export const PENTE_U = { uPente: { value: OEIL } };
-const f = (v: number) => v.toFixed(5);
+/** Un nombre de nuanceur, court : ce texte part dans chaque programme (`elague.test.ts` en compte les caractères). */
+const f = (v: number, d = 5) => { const s = String(+v.toFixed(d)); return s.includes('.') ? s : `${s}.`; };
 /** Le même calcul pour les nuanceurs (z du rendu = -y du jeu), et ce qu'on ajoute à une position de vue ; sans effet sans perspective (ombres). */
-export const PENTE_GLSL = `
-float denivele( vec2 p ) {
-	vec2 d = vec2( p.x - ${f(PENTE.x)}, - p.y - ${f(PENTE.y)} ); float s = dot( d, vec2( ${f(PENTE.ax)}, ${f(PENTE.ay)} ) );
-	if ( s <= ${f(S0)} ) return 0.0;
-	float a = min( s, ${f(S1)} ) - ${f(S0)}, b = clamp( s - ${f(S1)}, 0.0, ${f(S2 - S1)} ), c = clamp( s - ${f(S2)}, 0.0, ${f(S3 - S2)} );
-	return ${f(P)} * ( a * a * ${(1 / (2 * (S1 - S0))).toFixed(8)} + b + c - c * c * ${(1 / (2 * (S3 - S2))).toFixed(8)} ) * ( 1.0 - smoothstep( ${f(T0)}, ${f(T1)}, dot( d, vec2( ${f(PENTE.ay)}, ${f(-PENTE.ax)} ) ) ) );
-}
-uniform vec2 uPente;
-vec3 penteVue( vec2 p ) { return uPente.y > 0.0 && projectionMatrix[ 2 ][ 3 ] < - 0.5 ? viewMatrix[ 1 ].xyz * ( denivele( p ) - uPente.x ) : vec3( 0.0 ); }
-#define PENTE_VUE( p ) penteVue( p )
+export const PENTE_GLSL = `uniform vec2 uPente;
+vec3 penteVue(vec2 p){
+if(uPente.y==0.||projectionMatrix[2][3]>-.5)return vec3(0);
+vec2 d=vec2(p.x-${f(PENTE.x)},-p.y-${f(PENTE.y)});float s=dot(d,vec2(${f(PENTE.ax)},${f(PENTE.ay)})),h=0.;
+if(s>${f(S0)}){float a=min(s,${f(S1)})-${f(S0)},c=clamp(s-${f(S2)},0.,${f(S3 - S2)});
+h=${f(P)}*(a*a*${f(1 / (2 * (S1 - S0)), 8)}+clamp(s-${f(S1)},0.,${f(S2 - S1)})+c-c*c*${f(1 / (2 * (S3 - S2)), 8)})*(1.-smoothstep(${f(T0)},${f(T1)},dot(d,vec2(${f(PENTE.ay)},${f(-PENTE.ax)}))));}
+return viewMatrix[1].xyz*(h-uPente.x);}
+#define PENTE_VUE(p) penteVue(p)
 `;
 
 // Les matières de Three.js : la position de vue sort de `project_vertex`, celle d'une image tournée vers la caméra de son propre nuanceur. Three.js
@@ -56,11 +55,11 @@ vec3 penteVue( vec2 p ) { return uPente.y > 0.0 && projectionMatrix[ 2 ][ 3 ] < 
 const blocs = THREE.ShaderChunk as unknown as Record<string, string>, fin = 'mvPosition = modelViewMatrix * mvPosition;';
 if (!blocs.project_vertex.includes(fin)) throw new Error('pente : project_vertex a changé');
 blocs.project_vertex = blocs.project_vertex.replace(fin, `#ifdef PENTE_VUE
-	vec2 penteXZ = ( modelMatrix * mvPosition ).xz;
+vec2 penteXZ=(modelMatrix*mvPosition).xz;
 #endif
 ${fin}
 #ifdef PENTE_VUE
-	mvPosition.xyz += PENTE_VUE( penteXZ );
+mvPosition.xyz+=PENTE_VUE(penteXZ);
 #endif`);
 for (const l of Object.values(THREE.ShaderLib)) if (l.vertexShader.includes('#include <project_vertex>')) { l.vertexShader = PENTE_GLSL + l.vertexShader; l.uniforms = { ...l.uniforms, ...PENTE_U }; }
 const image = 'vec4 mvPosition = modelViewMatrix[ 3 ];', sp = THREE.ShaderLib.sprite;

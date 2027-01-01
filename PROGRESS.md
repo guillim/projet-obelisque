@@ -13195,6 +13195,8 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Sol** : les triangles tendus d'un bout à l'autre des deux arrondis passaient jusqu'à 2,7 m au-dessus de la rue ; `affinerSol` les coupe au chargement. Écart restant : moins de 3 cm, 13 mm pour un long triangle. Mobilier : ses pièces courtes restent entières et droites, `travees.ts` les reconnaît à leurs cotes (essai `t1111`).
 - **Ligne blanche de `wagram`** (v1 → v2, défaut de T1297 trouvé en mesurant) : la fiche disait `[…, 99, 0.1]`, lu comme un trait de 99 m répété tous les 10 cm ; 34 760 m² de peinture empilée, les deux tiers du temps d'image vers le nord. Ligne continue (`0, 0`) ; les lignes de côté redeviennent des tirets (3 m tous les 6 m).
 - **Gare et train** : vus à plat de l'intérieur, sinon les quais de cent mètres penchent.
+- **Au montage, pas à la lecture** (`pencher`, appelé par `zones.ts` après `relever`) : redressées dès la lecture du paquet, les façades n'étaient plus reconnues par ce qui retire les vitrines simples. Hauteur sous l'œil calculée une fois par image (`PENTE_U`), plus à chaque sommet.
+- **Taille des programmes** : plafond de 4,3 M inchangé ; la place vient des commentaires des personnages, envoyés à la carte pour rien (`alleger`, `elague.ts`).
 - **Reflets du ciel** : le nuanceur interne de Three.js lit le même bloc sans notre en-tête et ne se compilait plus (tout devenait brun) ; le bloc est gardé par `#ifdef PENTE_VUE`.
 - **Limites** : les bouts d'un immeuble de plus de 40 m penchent encore un peu ; la caméra ignore la pente, donc un mur en contrebas l'arrête comme à plat. Pas vérifié sur iPhone.
 
