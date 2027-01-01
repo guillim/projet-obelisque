@@ -26,7 +26,7 @@ const VUES = {
     'porte-pontneuf-aller': [1844, -268, -27], 'porte-pontneuf-retour': [1857, -275, 153] },
   notredame: { parvis: [2385, -330, 0], 'parvis-loin': [2320, -332, 3], 'parvis-ouest': [2420, -330, 180], 'flanc-sud': [2470, -382, 25], 'cite-nord': [2282, -236, 75],
     'porte-orfevres-aller': [2263, -360, -2], 'porte-orfevres-retour': [2277, -361, 178], potelets: [2595.3, -287.3, 330], kiosque: [2630, -295.5, 185] },
-  // T1390 : la vie par fenêtre, rue à l'ombre et place au soleil
+  // T1395 : la vie par fenêtre, rue à l'ombre et place au soleil
   clichy: { 'facades-ombre': [-375, 1779, 145], 'facades-soleil': [-458, 2007, 60] },
   // T1111 : là où le mobilier détaillé ajoute le plus de triangles
   // T1312 : là où la saleté emplit le plus l'écran

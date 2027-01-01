@@ -16,7 +16,7 @@ const semer = p => { let n; const g = grainesDeVie(p.mailles, p.mats); while (!(
 const empreinte = (...a) => a.reduce((h, t) => h.update(new Uint8Array(t.buffer, t.byteOffset, t.byteLength)), createHash('sha1')).digest('hex').slice(0, 12);
 /** Les trois dessins de l'atlas (`A.DESSINS`) : départ, nombre et largeur des travées. */
 const DESSINS = [[0, 3, 9.2 / 3], [9.2, 2, 3.45], [16.1, 2, 3.45]];
-/** T1390 : les lieux allumés et leurs maillages de mur (`<lieu>-murs` suivi de…). Les `-murs-ombre` sans fenêtre de sept lieux n'y sont pas.
+/** T1395 : les lieux allumés et leurs maillages de mur (`<lieu>-murs` suivi de…). Les `-murs-ombre` sans fenêtre de sept lieux n'y sont pas.
  *  Un lieu de plus : sa ligne ici, puis son relevé plus bas. */
 const ALLUMES = { haussmann: ['', '-dos'], havre: ['-b', '-dos-b', '-ombre-a', '-ombre-b'], garnier: ['', '-dos'], amsterdam: ['-a', '-b', '-dos-a', '-dos-b', '-ombre-a', '-ombre-b'],
   clichy: ['', '-dos'], malesherbes: ['', '-dos'], mathurins: ['', '-dos'], vignon: ['', '-dos'], fayette: ['', '-dos', '-ombre'], maubeuge1: ['', '-dos'],
@@ -160,7 +160,7 @@ it('aucun autre lieu, ni les fenêtres de nuit des palais, n\'entre dans ce calc
     const p = await lire(cat); if (!p) continue;
     // sur un atlas raccourci (`tronchet`, 1 760 lignes), le décor calculé tomberait à côté des vitres
     if (p.mailles.some(m => VIE_LIEUX.test(m.nom))) { const { l, h } = p.tex.find(t => t.nom === 'facade'); expect([cat.nom, l, h]).toEqual([cat.nom, 1024, 2048]); }
-    // T1390 : les bouts de rue d'un voisin (annexes) entrent dans le paquet avant le calcul : ils gardent leur verre
+    // T1395 : les bouts de rue d'un voisin (annexes) entrent dans le paquet avant le calcul : ils gardent leur verre
     for (const x of cat.annexes ?? []) { const q = await lire(paquetAnnexe(cat.nom, x)); expect(q, cleAnnexe(x)).not.toBeNull(); joindreAnnexe(p, cleAnnexe(x), q); }
     const avant = p.mailles.map(m => m.att.aFen && empreinte(m.att.aFen.a));
     for (const m of p.mailles) if (m.att.aFen) { let haut = 0; for (let i = 2; i < m.att.aFen.a.length; i += 4) haut = Math.max(haut, m.att.aFen.a[i]); expect(haut, `${cat.nom} ${m.nom}`).toBeLessThan(1.01); }

@@ -28,7 +28,7 @@ const MEME = 0.6;
 /** Maillages qui la reçoivent : les murs de ces lieux (`<lieu>-murs…`), sur un atlas entier, sans fenêtre à deux décors (`t1372b.test.mjs`). Nom entier : `maubeuge1`
  *  n'entraîne pas `maubeuge3`. Pas leur image chez un voisin (`loin-haussmann-mur…`) : l'atlas de `tronchet` est raccourci, le décor y tomberait à côté des vitres. */
 export const VIE_LIEUX = new RegExp(`^(?:${['haussmann',
-  // T1390
+  // T1395
   'havre', 'garnier', 'amsterdam', 'clichy', 'malesherbes', 'mathurins', 'vignon', 'fayette', 'maubeuge1', 'maubeuge2', 'maubeuge4', 'capucines', 'bourbon', 'batignolles', 'notredame',
   'villiers', 'monceau', 'butte', 'courcelles', 'ternes', 'wagram'].join('|')})-murs(?:-|$)`);
 
