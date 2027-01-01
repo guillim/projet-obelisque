@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { empreinte, SALIS } from './lieu/empreintes.mjs';
 import { charger } from './lieu/index.mjs';
 import { otees, rangee } from './lieu/raccord.mjs';
+import { deBase64, decompresser } from '../src/zones/paquet';
 
 const LIEUX = path.resolve(__dirname, '../../tools/lieux');
 const Z_PIED = 27.1, HAUT = 1.3, ATLAS = 46;
@@ -121,6 +122,19 @@ describe('T1270 : saleté des façades', () => {
     expect(n).toBeGreaterThan(300); expect(dedans).toBe(0);
     const v = JSON.parse(fs.readFileSync(`${LIEUX}/havre/fiche.json`, 'utf8')); expect(v.paquet.style.pied_nu).toBe(true);
     for (const f of fs.readdirSync(path.resolve(__dirname, '../public/zones')).filter(q => /^havre-pepiniere-v/.test(q))) expect(fs.statSync(path.resolve(__dirname, '../public/zones', f)).size, f).toBeLessThan(150000);
+  });
+  // le rebâti d'`augustin` ôtait 8 potelets et un feu trop près d'un arbre ou d'un réverbère (`degage`, T710) : `passages_tenus` les décale
+  it('T1312 : les passages du boulevard à `augustin` gardent leurs feux et leurs potelets, à moins de 1 m', () => {
+    const S = suite.augustin.sim.solides, pres = (tag, x, y) => Math.min(...S.filter(s => s.tag === tag).map(s => Math.hypot(s.x - x, s.y - y)));
+    for (const [tag, x, y] of [['feu', -224.85, 955.55], ['potelet', -226.56, 955.37], ['potelet', -230.53, 970.73], ['potelet', -232.85, 970.13], ['potelet', -246.08, 951.33], ['potelet', -180.04, 983.8], ['potelet', -318.03, 949.72], ['potelet', -549.62, 905.01], ['potelet', -576.96, 962.54]]) expect(pres(`zone-${tag}`, x, y), `${tag} ${x} ; ${y}`).toBeLessThan(1);
+    expect([S.filter(s => s.tag === 'zone-feu').length, S.filter(s => s.tag === 'zone-potelet').length]).toEqual([28, 69]);
+  });
+  // sans matériau à elle, l'annexe portait l'atlas de `malesherbes` et ses murs lisaient celui d'`augustin`, coupé : ni les mêmes rangs ni le même dessin
+  it('T1312 : les murs et les feuilles de `malesherbes` vus d’`augustin` lisent l’image que porte leur annexe', async () => {
+    const d = path.resolve(__dirname, '../public/zones'), t = fs.readFileSync(path.join(d, fs.readdirSync(d).find(f => /^augustin-malesherbes-v\d+\.txt$/.test(f))), 'utf8');
+    const b = Buffer.from(await decompresser(deBase64(t))), doc = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString('utf8')), lues = new Set(doc.mats.flatMap(m => Object.values(m.tex)));
+    expect(doc.tex.map(q => q.nom)).toContain('facade'); expect(doc.tex.map(q => q.nom).filter(n => !lues.has(n))).toEqual([]);
+    for (const m of ['z-mur', 'z-mur-dos', 'z-feuilles']) { expect(doc.mailles.some(q => q.mat === m), m).toBe(true); expect(doc.mats.some(q => q.nom === m), m).toBe(true); }
   });
   // Entre `tronchet` et `vignon` ou `mathurins`, aucun triangle de mur commun : rien à y comparer. Avant, 26 % des saillies du boulevard avaient une autre couleur
   it('T1311 : du boulevard à la rue Tronchet, les mêmes murs et les mêmes saillies des deux côtés de la porte', () => {

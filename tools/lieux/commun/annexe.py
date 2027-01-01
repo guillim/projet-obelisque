@@ -330,7 +330,8 @@ def annexe(nom, fiche, F, a, principal):
         else: gardees.append(t)
     mats = [{**m, 'tex': {u: nom_de.get(v, v) for u, v in m['tex'].items()}} for m in mats if any(e['mat'] == m['nom'] for e in mailles)]
     utiles = {v for m in mats for v in m['tex'].values()}; gardees = [t for t in gardees if t['nom'] in utiles]
-    mats = [m for m in mats if m not in doc['mats']]
+    portees = {t['nom'] for t in gardees}                                         # T1312 : un matériau pareil à celui du lieu, mais dont l'annexe porte l'atlas, n'est pas le même : sans lui ses murs lisaient l'atlas d'ici, coupé (B1733)
+    mats = [m for m in mats if m not in doc['mats'] or portees & set(m['tex'].values())]
     zone = '%s-%s' % (nom, k)
     b64, _ = Z.paquet(zone, a['version'], {'aire': [], 'solides': [], 'trottoirs': []}, {'gens': [], 'garees': [], 'mobilier': []}, mailles, gardees, mats)
     dest = os.path.join(fiches.SORTIE, '%s-v%d.txt' % (zone, a['version'])); fiches.ecrire(dest, b64)
