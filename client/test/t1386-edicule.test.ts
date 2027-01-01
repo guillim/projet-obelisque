@@ -38,4 +38,21 @@ describe('T1386 : le pavillon de l’escalier s’efface devant le joueur, sur l
     voir(ARC.x + 8, ARC.y - 16.8, CAP, 2.3); expect(etatDevant().bouche).toBe(false);
     voir(X, Y, CAP, 3.15, 0); expect(etatDevant().bouche).toBe(false);
   });
+  // T1387 : la garde de hauteur de `surArc`, à 10 cm sous la terrasse : de part et d'autre du seuil
+  it('le pavillon ne compte que pieds à moins de 10 cm sous la terrasse', () => {
+    voir(X, Y, CAP, 3.15, ARC.haut - 0.15); expect(etatDevant().bouche).toBe(false);
+    voir(X, Y, CAP, 3.15, ARC.haut - 0.05); expect(etatDevant().bouche).toBe(true);
+  });
+  it('de la terrasse au saut : les dalles ne se trament à aucune image du fondu', () => {
+    voir(X, Y, CAP, 3.15);
+    // il a passé le bord ouest, un mètre sous la terrasse ; la caméra est encore au-dessus, le fondu court
+    const x = ARC.x - ARC.demiX - 1, pieds = ARC.haut - 1;
+    camera.position.set(x + 2.6, ARC.haut + 3.6, -Y); camera.lookAt(x - 1.7, pieds - 3.2, -Y); camera.updateMatrixWorld(); viserSujet(x, pieds, -Y, 0.3, 0.3);
+    let pire = 0, images = 0;
+    for (let k = 0; k < 40; k++) {
+      regarderDevant(camera, 1 / 60, L, H); if (etatDevant().force > 0) images++;
+      for (let u = 0.2; u <= 2.4; u += 0.2) for (let v = -2; v <= 2; v += 0.5) pire = Math.max(pire, part(ARC.x - ARC.demiX + u, Y + v, 0));
+    }
+    expect(images).toBeGreaterThan(5); expect(pire).toBe(0);
+  });
 });

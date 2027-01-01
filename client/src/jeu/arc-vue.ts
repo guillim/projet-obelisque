@@ -214,7 +214,8 @@ function derriere(cap: number, r: number): number {
  *  descend pas sous celle du repos (2,3 m) jusqu'à 0,9 m, la portée du plan proche ; au ras et au-dessus, elle passe à 0,35 m par-dessus. Toit du
  *  pavillon (dessiné, etoile_sommet.py : il dépasse de 0,18 m la cote de la règle et n'a pas son emprise) et fanion du présentoir : le repos
  *  (2,3 m) est plus bas qu'eux, l'œil passe à 0,57 m au-dessus de leur point le plus haut dès que le plan proche les atteindrait, en pentes douces
- *  (`PENTE_TOIT`, T1386 : à 1,3, la vue au repos montait plus vite qu'avant T1385). Loin de tout : aucun plancher. */
+ *  (`PENTE_TOIT`, T1386 : à 1,3, la vue au repos montait plus vite qu'avant T1385). Loin de tout : aucun plancher. Ces planchers n'existent qu'en
+ *  haut (`partPlancher`, T1387). */
 const TOIT = { x: ESCALIER.x, y: ESCALIER.y - 0.24, hw: 1.18, hh: 1.74, z: ESCALIER.z + 0.18 + 0.57 };
 /** Le fanion et son mât : de 2,2 à 2,7 m, à l'est du sac. */
 const FANION = { x: SAC.x + 0.94, y: SAC.y, hw: 0.38, hh: 0, z: 2.7 + 0.57 };
@@ -232,6 +233,10 @@ function plancherToit(x: number, y: number): number {
   }
   return haut > 0 ? ARC.haut + haut : -Infinity;
 }
+/** T1387 : part des planchers appliquée, d'après la hauteur du corps : entière sur la terrasse et à l'élan, nulle sous l'attique, fondue entre les
+ *  deux (chute, dernier rétablissement). Sans elle, au pied de la grande arche, la pente du toit (à plat, 5,45 m) envoyait à 49,66 m l'œil resté
+ *  sous la voûte. */
+const partPlancher = (z: number): number => Math.max(0, Math.min(1, (z - (ARC.haut - 3)) / 2.5));
 /** T1385 : vitesse à laquelle l'œil redescend après la pierre, en m/s. */
 const DESCEND = 2.5;
 /** L'œil était tenu par la pierre à l'image d'avant. */
@@ -240,7 +245,8 @@ let tenu = false;
  *  bond de plusieurs mètres). Le plancher étant continu, il monte au rythme de sa marche. `neuf` : pas d'image d'avant (`quitteP`). */
 function horsPierre(dt: number, neuf: boolean): void {
   const p = camera.position;
-  let y = Math.max(p.y, plancherToit(p.x, -p.z));
+  const part = partPlancher(M.z), sol = part > 0 ? plancherToit(p.x, -p.z) : -Infinity;
+  let y = sol > p.y ? p.y + part * (sol - p.y) : p.y;
   if (tenu && !neuf) y = Math.max(y, quitteP.y - DESCEND * dt);
   tenu = y > p.y; p.y = y;
 }
