@@ -61,15 +61,18 @@ function jouer(voies: number[], pilotes: (() => PiloteGrimpe)[], hz: number): Re
   const R: Releve = { groupe: [], ailleurs: [], loin: [], oeil: -9, tenues: [], enGeste: [], bassin: 0, membres: 0, gestes: new Set(), durees: [], pire: '', saut: '', bond: '', pireLoin: '', pireTenue: '' }, loin = V.loinArc(), e: EntreeGrimpe = { x: 0, y: 0, saut: false, lacher: false }; let pg = -9, pm = 0, pl = -9, pt = 0.05;
   for (const voie of voies) for (const creer of pilotes) {
     const pil = creer(); if (arc.etape !== 'non') V.quitterArc(); T += 20; h.monde.people.hide(0); h.monde.people.hide(1);
-    Object.assign(h.monde.walker, pied(voie), { vx: 0, vy: 0 }); h.monde.meBody.down = 0; V.pasVueArc(); V.usageEscalader.prend(); V.pasVueArc();
-    const pas = Math.max(1, 60 / hz), images = Math.max(1, hz / 60), f = FACES[VOIES[voie].face]; let t = 0, n = 0, A = corps(), B2 = corps();
+    Object.assign(h.monde.walker, pied(voie), { vx: 0, vy: 0 }); h.monde.meBody.down = 0; V.pasVueArc();
+    // la caméra ordinaire, derrière lui : sans cela, la prise en main (T1388, 3 s au plus) part de là où finissait la montée d'avant
+    const f = FACES[VOIES[voie].face], w0 = h.monde.walker, cam = h.monde.camera; cam.position.set(w0.x + f.nx * 4.5, 2.2, -(w0.y + f.ny * 4.5)); cam.lookAt(w0.x, 1.4, -w0.y);
+    V.usageEscalader.prend(); V.pasVueArc();
+    const pas = Math.max(1, 60 / hz), images = Math.max(1, hz / 60); let t = 0, n = 0, A = corps(), B2 = corps();
     while (arc.etape === 'grimpe' && t < 200) {
       for (let p = 0; p < pas && arc.etape === 'grimpe'; p++) { pil(arc.g!, e); h.stick.x = e.x; h.stick.y = e.y; if (e.saut) h.pages.get('arc-prise').appuyer(); if (e.lacher) { e.lacher = false; h.pages.get('arc-bas').appuyer(); } V.pasVueArc(); t += 1 / 60; }
       if (arc.etape !== 'grimpe') break;
       for (let a = 1; a <= images; a++) {
         const g = arc.g!, w = h.monde.walker, l = Object.assign(ql, { x: w.x, y: w.y, h: w.h, lift: h.monde.meBody.fly.alt, phase: 0, speed: 0, arc: undefined }); T += 1 / hz;
         const p = V.poserArc(Object.assign(q, { phase: 0, speed: 0 }), a / images); h.monde.people.pose(0, p, T);
-        V.imageArc(T, 1 / hz); const c = h.monde.camera.position, cx = c.x - ARC.x, cy = -c.z - ARC.y; if (t > 1.5) R.oeil = Math.max(R.oeil, pierre(voie, cx * f.tx + cy * f.ty, c.y) - (cx * f.nx + cy * f.ny - f.fond));
+        V.imageArc(T, 1 / hz); const c = h.monde.camera.position, cx = c.x - ARC.x, cy = -c.z - ARC.y; R.oeil = Math.max(R.oeil, pierre(voie, cx * f.tx + cy * f.ty, c.y) - (cx * f.nx + cy * f.ny - f.fond));
         R.gestes.add(g.geste); if (!p.arc) { n = 0; continue; }
         [A, B2] = [B2, A]; lireOs(0, voie, B2); const z = B2[0].z, m = enfonce(voie, B2); (voie < 4 && z > 6.5 && z < 17.7 ? R.groupe : R.ailleurs).push(m);
         if (voie < 4 && z > 6.5 && z < 17.7 && m > pg) { pg = m; R.pire = `${voie} ${g.geste} ${g.de}>${g.vers} k ${g.k.toFixed(2)} z ${z.toFixed(1)}`; }
