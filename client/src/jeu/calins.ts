@@ -39,6 +39,7 @@ import { enChemin, garde, pasDe } from './escalade';
 import { MEME_H, memeNiveau } from '@shared/punch';
 import { placePossible, promote } from './foule';
 import { DEVANT, jeBouscule, toucher } from './bousculade';
+import { razBouscule } from '@shared/bousculade';
 
 // --- Autres joueurs ---
 export interface RemoteVisual extends Range { slot: number; label: THREE.Sprite | null; x: number; y: number; phase: number; name: string; color: number; chute: VueChute; arc: LoinArc }
@@ -256,7 +257,13 @@ net.onBalloons = l => l.forEach((v, i) => { if (i < balloons.left.length) balloo
 const assisPnj = (i: number) => { for (const c of caracteres.c) if (c.rang === i) return c.assis > 0; return false; };
 const enFile = (i: number) => crepes.line.includes(i);
 export const HEURTS: Heurts = {
-  coureur(i) { const c = caracteres.c[CYCLISTE]; return shown(i) && !pretes[i] && !(c.rang === i && c.velo !== SANS_VELO); },
+  coureur(i) {
+    // le corps prêté à la police : son élan et son geste sont à elle (police-chasse.ts)
+    if (pretes[i]) return false;
+    const c = caracteres.c[CYCLISTE]; if (shown(i) && !(c.rang === i && c.velo !== SANS_VELO)) return true;
+    // T1332 : le pas ne l'avancera plus, le dessin le lit encore : oublié, avec l'élan que la foule lirait
+    const p = peds[i]; razBouscule(p.bo, DT); p.cvx = p.cvy = 0; return false;
+  },
   entre(i, k) {
     if (k >= 0) return !shown(k) || entreEux(i, k, minds, peds) || hugPair.get(PEDK(i)) === PEDK(k) || (enRixe(i) && enRixe(k)) || (enFile(i) && enFile(k)) || assisPnj(k);
     // les personnes à éviter : moi d'abord, puis les autres joueurs dans l'ordre de `remotes` (pas.ts)

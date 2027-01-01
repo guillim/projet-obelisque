@@ -12,7 +12,8 @@ export const COURSE_PNJ = 2.4;
 /** m : centres de deux personnes qui se touchent, deux PNJ (2 x BODY_R) puis un PNJ et un joueur (calins.ts, sepFromPeople). */
 const ENTRE_PNJ = 0.72, AU_JOUEUR = 0.8, PNJ_SENTI = ENTRE_PNJ + FRAYE.devant, JOUEUR_SENTI = AU_JOUEUR + FRAYE.devant;
 
-/** Ce que le jeu sait et que la simulation ignore. `coureur` : ses jambes sont à stepPeds (ni policier, qui a sa règle, ni cycliste).
+/** Ce que le jeu sait et que la simulation ignore. `coureur` : ses jambes sont à stepPeds (ni policier, qui a sa règle, ni cycliste) ; qui
+ *  répond faux pour un autre que le policier doit oublier son geste et son élan : le pas n'y touchera plus (T1332).
  *  `entre` : i et k se touchent sans se bousculer ; k >= 0 : le PNJ k, k < 0 : la personne à éviter de rang -1 - k. */
 export interface Heurts { coureur(i: number): boolean; entre(i: number, k: number): boolean }
 
