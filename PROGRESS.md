@@ -12942,3 +12942,9 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Marche de 0,7 m, 14 images** (écart moyen d'une image à ses voisines, moitié haute) : `bourbon` 5,32 puis 5,35 au soleil, 7,41 puis 7,39 dans la rue ; `notredame` 6,35 puis 6,11, et 4,43 puis 4,49 à l'ombre. Pas de scintillement de plus.
 - **Triangles à l'écran** : les mêmes dans 10 vues sur 14 dès la première passe. Les écarts des quatre autres vues (de -767 à +116) viennent de la foule : aux trois vues comptées maillage par maillage, deux sont identiques, et la troisième ne diffère que par un passant proche et son ombre (`lot-foule-0`, `ombres-toutes`), ce qui fait aussi varier les appels d'un.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone, la nuit. Temps d'image non mesuré, décision du propriétaire (1er janv.).
+
+## T1361 : retrait du sol pavé des trottoirs, essai T1250 (1er janvier)
+
+- **Décision (propriétaire)**, avant/après vu : « il faut les retirer, ça n'apporte rien ». Essai presque invisible à la caméra de jeu ; ne pas le refaire sans qu'il le demande.
+- **Retiré** : `client/src/zones/trottoirs.ts`, son appel et son étape `yield` au montage (`zones.ts`), `t1250-trottoirs.test.ts` (il ne portait que sur la fonction retirée), les vues `trottoir-nord` et `trottoir-sud` d'`ab-zones.mjs`, la section du moteur et celle de `haussmann`. B1530 abandonné. Aucun paquet touché, sol de la place inchangé.
+- **Vérifié** : `npm run types` propre ; 130 fichiers vitest (zones et ceux qui les lisent) verts, 3 219 essais, 19 déjà sautés ; `vite build` ; `docs.mjs`. Page 5 342 456 → 5 340 352 octets (- 2 104). Aucun essai de rendu, vitest entier non lancé, rien vu sur iPhone.

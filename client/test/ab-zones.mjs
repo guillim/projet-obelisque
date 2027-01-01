@@ -37,8 +37,7 @@ const VUES = {
   etoile: { 'pied-arc': [-2104, -19, 180], 'face-arc': [-2070, -3.5, 180], 'anneau-2036': [-2036, 33, 350], 'anneau-2100': [-2100, 88, 75], 'anneau-2193': [-2193, -62, 224], 'anneau-2240': [-2240, -3.5, 180] },
   rondpoint: { 'vers-est': [-700, -3, 0], 'vers-ouest': [-800, -3, 180], 'palais-face': [-678, -80, 307], 'palais-biais': [-690, -90, 340] },
   // T1070 : mobilier commun : kiosque et platane, bouche de métro, rang de potelets et d'arbres
-  // T1250 : `trottoir-nord`, `trottoir-sud`, là où les pavés et les dalles usées remplissent le bas de l'image
-  haussmann: { 'trottoir-nord': [106.7, 1059.2, 14.2], 'trottoir-sud': [166.5, 1055.3, 194.2], kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
+  haussmann: { kiosque: [-54.3, 998.6, 194], metro: [50.5, 1042.4, 194], potelets: [10, 1032.2, 14],
     // T1270 : les façades remplissent l'image (angle au soleil, front sud longé, grands magasins)
     'facades-coin': [72.9, 1046.0, -9.8], 'facades-trottoir': [132.9, 1045.2, 200.2], 'facades-magasins': [131.5, 1050.5, 42.2] },
   // T1270 : l'immeuble de la porte vu du trottoir d'en face, l'angle au soleil, le trottoir nord longé
