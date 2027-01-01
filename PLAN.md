@@ -27,7 +27,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1232 | **Passants de loin ressemblant aux nouveaux** : corps de foule, public et silhouettes reprennent cheveux, peau et barbe de la tête sculptée | review | builder-visual | Budgets tenus. Reste : iPhone, relais en mouvement, coque sans mèches à 32 m. `personnages/foule.md` |
 | T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1312 | Saleté des façades : `havre`, `augustin` | review | builder-visual | v31, v23. 0 triangle, 0 appel, + 0,3 % au pire. Reste : avis du propriétaire |
-| T1301–T1313 | Intérieurs automatiques, suite : `monceau`, `rondpoint`, `madeleine` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
+| T1301–T1314 | Intérieurs automatiques, suite : `rondpoint`, `madeleine`, `fayette` | doing | builder-devanture | `pres_auto.py <lieu> --rue`, une PR par rue. Faites et à faire : table « Rues à poser » de `devantures-hd.md` |
 | T880 | Bd des Batignolles | review | | `docs/lieux/batignolles.md` |
 | T1210 | Bd des Batignolles, Rome – Villiers | review | | `docs/lieux/villiers.md` |
 | T1251 | Bd de Courcelles, Villiers – parc Monceau | review | | `docs/lieux/monceau.md` |
@@ -50,9 +50,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | review | builder-visual | Peint au montage (`zones/trottoirs.ts`) : 0 appel, 0 texture, page + 2 047 octets, temps d'image dans le bruit. Bord intérieur des pavés fondu sur 0,8 m. Reste : avis du propriétaire, puis B1530. Rien vu sur iPhone. |
-| T1287 | Arc : plus de REMONTER sur la fiche, il faut ré-escalader pour ressauter (propriétaire, 31 déc.) | review | builder-gameplay | PR 492. Fiche vue au navigateur, trois sauts rejoués. Reste : fusion |
-| T1288 | Arc : le voile sable qui efface l'écran pendant le saut (propriétaire, 1er janv.) | review | builder-gameplay | PR 492. Classe `vol` de l'écran de chargement posée sur body. Reproduit puis corrigé au navigateur. Reste : fusion |
-| T1289 | Carte : repère « Base jump » à l'Arc ; « ? » sans nom sur chaque activité tant qu'on n'y est pas entré (propriétaire, 1er janv.) | review | builder-gameplay | PR 492. Vue au navigateur. Skis de la Butte : toujours secrets, pas même un « ? ». Reste : fusion |
+| T1292 | Arc et carte : corrections de la relecture de la PR 492 | review | builder-gameplay | Une seule reprise au bord par montée si la page est cachée pendant le saut ; clé du Grand Prix dans `activites.ts` ; patinage de vitesse en attente d'envoi |
+| T1293 | Arc : rester où l'on atterrit, ranger son parachute | doing | builder-gameplay | Même place, même cap, même vue après le saut ; toile ramassée ; fiche de score qui ne bloque plus, sans QUITTER ni REMONTER |
 
 ## Rues en cours
 
@@ -318,7 +317,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1730 | (T1310) `peletier` v17, `vignon` v20, `mathurins` v11 : rebâtis, pas identiques à l'octet. `PROGRESS.md`, T1310 et T1311 |
 | B1731 | (T1312) Prochain bâti de `haussmann` : saillies encore claires dans ses vues lointaines de `havre`, `augustin` ; à peine visible |
 | B1732 | (T1312) `havre` : 2,5 Ko libres ; le serrer sans perte (`annexe.serrer`) en rend 54 |
-| B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725). Avec B1686. |
+| B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
+| B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
 | B1722 | (T1306) `mistigri` (`maubeuge3`) porte le nom d'une vraie chaîne : à renommer. |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |

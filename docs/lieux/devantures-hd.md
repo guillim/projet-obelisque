@@ -1518,7 +1518,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `fayette` | 21 / 28 | `opera`, `peletier` |
 | `peletier` | 17 / 22 | `fayette`, `opera` |
 | `mathurins` | 17 / 34 | 16 posées |
-| `monceau` | 15 / 19 | `villiers` |
+| `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
 | `madeleine` | 14 / 40 | `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
 | `royale` | 10 / 13 | `madeleine`, `malesherbes` |

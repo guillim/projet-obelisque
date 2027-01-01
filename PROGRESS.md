@@ -12535,6 +12535,18 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1309 : boulevard de Courcelles, `monceau`, 14 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py monceau --rue`, une commande, aucune retouche, outil non modifié : 14 façades posées sur 19, 49 min 52 s de machine (trois rues en même temps sur quatre cœurs), dont environ 31 min à essayer douze garnitures chez Repar Phone.
+
+- **Lieu v2 → v3** : 1 632 340 → 1 636 212 octets, 36 526 → 36 299 triangles, textures 20,132 Mio inchangées, photos de loin à 17,9 texels/m. 14 paquets, 315 156 octets, le plus lourd 34 340.
+- **Voisin** : `villiers` v3 → v4, deux triangles de sa vue lointaine de `monceau` rangés ; aucun sommet perdu, photos toujours à 12,9 texels/m, ses 24 paquets de boutique identiques à l'octet.
+- **Laissées de côté, 5** (vitrine peinte intacte) : 4 sans garniture (voyages, laverie, épicerie, fleurs), `morepar` pour la clarté (0,115, borne 0,02, même valeur aux douze garnitures : B1712).
+- **Vu** (navigateur logiciel : deux vues du boulevard, `moloretto` et `molenotte` de part et d'autre de l'échange, `monicolao`, `banque`, `mocave` et `moclub` des deux biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 8 autres n'ont pas été regardées de près.
+- **B1727, pièce qui ne va pas avec l'enseigne** (même cause que B1718) : « Kaplan Retouches » (`mokapland`) est rangée sous le commerce `bazar` et reçoit jouets et ballons ; la garniture de couture existe. À traiter dans la PR dédiée.
+- **B1728, tableaux de fenêtres et de portes en plein soleil sur une façade à l'ombre** : au rez-de-chaussée, côté `monicolao`, le flanc de chaque baie sort crème vif. Déjà là avant la pose (les maillages des murs n'ont pas changé) ; cause non recherchée.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
 ## T1308 : rue de Maubeuge, `maubeuge2`, 24 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py maubeuge2 --rue`, une commande, aucune retouche, outil non modifié : 24 façades posées sur 48, 58 min 28 s de machine (trois rues en même temps sur quatre cœurs), dont 38 min à essayer des garnitures de rechange.
@@ -12600,7 +12612,7 @@ Demande du propriétaire : la fiche du saut n'offre plus de remonter ; pour ress
 
 Seul autre retour au bord sans nouvelle montée, gardé (T1284, voulu) : page cachée pendant l'élan ou la chute, avant l'ouverture (`reprendreSaut`). Il permet de refaire un saut mal parti en changeant d'application.
 
-Aucun test de rendu : la fiche à un bouton n'a pas été vue à l'écran.
+Vue ensuite dans un navigateur, avant la fusion : la fiche n'a que QUITTER, rien n'est coupé, et l'on peut ré-escalader et ressauter. Pas vue sur un téléphone.
 
 ## T1289 : sur la carte, « ? » tant qu'une activité n'est pas trouvée (31 décembre)
 
@@ -12619,7 +12631,7 @@ Correction : la classe s'appelle `arc-vol`. L'écran de chargement n'est pas tou
 
 Essai `test/classes-body.test.ts`, sans navigateur : il relève les classes que `client/src` pose sur `<body>` et échoue si une feuille d'`index.html` en vise une sans nommer `body`. Rouge sur le code d'avant (`vol : .vol`, `vol : .vol svg`, `vol : .vol`), vert après. Aucune autre collision dans `index.html`. Il ne lit pas les feuilles que le code injecte.
 
-Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur un téléphone.
+Vue ensuite dans un navigateur, avant la fusion, avec « Réduire les animations » : le voile y est reproduit sur le code d'avant et n'y est plus après. Pas vue sur un téléphone.
 ## T1310 : la saleté des façades à `maubeuge2`, `maubeuge3` et `maubeuge4` (31 décembre)
 
 Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maubeuge1.md` à `maubeuge4.md`. Ici, ce qui a été appris.
@@ -12660,6 +12672,11 @@ Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tron
 - Les 19 boutiques laissées gardent leur vitrine peinte et leur raison (`devantures.json`) : le propriétaire veut une PR dédiée plus tard, aucun contrôle n'est assoupli pour elles.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1292 : Arc et carte, corrections de la relecture de la PR 492 (1er janvier)
+
+- Page cachée pendant l'élan ou la chute : une seule reprise au bord par montée (`arc.repris`, remise à zéro par une nouvelle escalade). La fois suivante, `sortir()` : debout à la sortie de l'escalier, sans fiche ni record, caméra du sol prise d'emblée et tournée comme lui. Voile ouverte : inchangé.
+- Joueurs d'avant (`activites.ts`) : un temps du Grand Prix en attente est reconnu à son préfixe `gp-` (tiré d'`EPREUVE_GP`, tracés d'avant compris ; la clé `gp` cherchée n'existait pas), un temps de patinage de vitesse aussi. L'essai lit la file écrite par `envois.ts`.
+- Vérifié sans navigateur seulement. Pas vu : le retour d'une page cachée dans le jeu, un téléphone.
 ## T1232 : passants de loin ressemblant à leur tête sculptée (1er janvier)
 
 **Livré**
@@ -12691,6 +12708,7 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 **Restent** : coque sans mèches ni reflet (cheveux sombres unis à 32 m), pointes sur les côtés de h3 et f3, visage en éclats de h3 et h4 au niveau 2 (déjà là avant), fente sombre dans le bonnet clair de h3 entre 34 et 46 m, tête carrée des silhouettes.
 
 **Non faits** : `regression`, `multi`, `perf`, `proches.mjs`, `npm run check`, vitest entier (GitHub), relais en mouvement image par image, iPhone.
+- **Suite (essai au navigateur)** : après l'arrêt en pleine chute, le champ restait à 72° au sol au lieu de 60°. La remise à zéro (champ, vue de l'Arc, ESCALADER d'avant la montée) est dans `sortie()`, par où passent tous les arrêts, avec ou sans fondu ; la reprise au bord pose corps et boutons sans attendre le premier pas. Essais rouges sur l'ancien code (4 sur 52), et chaque remise retirée seule fait rougir. Page cachée toujours simulée ; ni téléphone ni vraie mise en arrière-plan.
 ## T1234 : corrections de la relecture de T1233 (31 décembre)
 
 - **Bonnet et cheveux gris** : le nuanceur des brins ne cachait sous la laine que les familles 0 et 1 ; les cheveux gris de h4 partagent la famille 2 avec sa barbe. 74 de ses 467 brins de famille 2 ont un point au-dessus du bord du bonnet. La règle prend maintenant les familles 0 à 2 : sa barbe reste au moins 49 mm sous le bord, les sourcils du héros 22 mm, les cils (famille 3) ne sont pas concernés. Aucun autre passant n'a de brin de famille 2.

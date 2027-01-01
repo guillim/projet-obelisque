@@ -2,7 +2,7 @@
   "//": "Boulevard de Courcelles, de la place Prosper-Goubaux (métro Villiers) à la rotonde du parc Monceau (docs/details-monceau.md). Troisième morceau de la liaison Clichy – Étoile. `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e, le parc à x < 0. Enfant de `villiers`.",
   "rang": 67,
   "paquet": {
-    "version": 2,
+    "version": 3,
     "constructeur": "monceau",
     "releve": {
       "bbox": [
@@ -1381,7 +1381,192 @@
           126.18
         ]
       ]
-    }
+    },
+    "pres": [
+      {
+        "cle": "monicolao",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1302.027,
+        "y": 1292.927,
+        "nx": 0.589217,
+        "ny": -0.807975,
+        "demi": 3.5,
+        "haut": 2.93
+      },
+      {
+        "cle": "moangel",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1245.064,
+        "y": 1334.466,
+        "nx": 0.589203,
+        "ny": -0.807985,
+        "demi": 2.75,
+        "haut": 3.1
+      },
+      {
+        "cle": "mokapland",
+        "metier": "bazar",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1232.136,
+        "y": 1343.893,
+        "nx": 0.589201,
+        "ny": -0.807986,
+        "demi": 2.3,
+        "haut": 2.93
+      },
+      {
+        "cle": "moloretto",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1227.612,
+        "y": 1347.193,
+        "nx": 0.589202,
+        "ny": -0.807986,
+        "demi": 3.0,
+        "haut": 2.93
+      },
+      {
+        "cle": "mopizza",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -1221.633,
+        "y": 1351.553,
+        "nx": 0.589203,
+        "ny": -0.807985,
+        "demi": 2.5,
+        "haut": 3.1
+      },
+      {
+        "cle": "mociseau",
+        "metier": "coiffeur",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1217.189,
+        "y": 1354.793,
+        "nx": 0.589203,
+        "ny": -0.807985,
+        "demi": 2.5,
+        "haut": 2.78
+      },
+      {
+        "cle": "mocave",
+        "metier": "cave",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1183.657,
+        "y": 1379.245,
+        "nx": 0.589203,
+        "ny": -0.807985,
+        "demi": 2.75,
+        "haut": 2.93
+      },
+      {
+        "cle": "mocoiffure",
+        "metier": "coiffeur",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -1177.759,
+        "y": 1383.547,
+        "nx": 0.589202,
+        "ny": -0.807986,
+        "demi": 3.0,
+        "haut": 3.1
+      },
+      {
+        "cle": "banque",
+        "metier": "agence",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1165.074,
+        "y": 1392.797,
+        "nx": 0.5892,
+        "ny": -0.807987,
+        "demi": 4.0,
+        "haut": 2.78
+      },
+      {
+        "cle": "molenotte",
+        "metier": "boulangerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1144.489,
+        "y": 1363.804,
+        "nx": -0.592349,
+        "ny": 0.805682,
+        "demi": 3.0,
+        "haut": 3.1
+      },
+      {
+        "cle": "moathuis",
+        "metier": "opticien",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1150.773,
+        "y": 1359.184,
+        "nx": -0.592363,
+        "ny": 0.805671,
+        "demi": 2.75,
+        "haut": 3.1
+      },
+      {
+        "cle": "mobreteil",
+        "metier": "quincaillerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1155.849,
+        "y": 1355.452,
+        "nx": -0.592357,
+        "ny": 0.805676,
+        "demi": 2.5,
+        "haut": 2.78
+      },
+      {
+        "cle": "moclub",
+        "metier": "vetements",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -1161.328,
+        "y": 1351.424,
+        "nx": -0.592368,
+        "ny": 0.805668,
+        "demi": 3.0,
+        "haut": 2.78
+      },
+      {
+        "cle": "moinfinito",
+        "metier": "coiffeur",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -1246.084,
+        "y": 1289.107,
+        "nx": -0.592357,
+        "ny": 0.805676,
+        "demi": 2.5,
+        "haut": 3.1
+      }
+    ],
+    "pres_coupe": {"entiers": ["monceau-boutiques-ombre", "monceau-boutiques-verre", "monceau-boutiques-relief"], "tailles": [], "fonds": ["monceau-sol"], "autos": true}
   },
   "catalogue": {
     "octetsMax": 2097152,

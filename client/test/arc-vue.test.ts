@@ -1,7 +1,7 @@
 // T1284 : le jeu de l'Arc entier par ses vrais boutons, et toutes les façons d'en sortir : personne ne reste en l'air, verrouillé ou sans
 // boutons. Aucun navigateur : page et jeu factices autour de jeu/arc.ts et jeu/arc-vue.ts ; la règle est la vraie.
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ARC, CLE_RECORD_ARC, FACES, lireRecordArc, REPLATS, VOIES } from '@shared/arc';
+import { ARC, CLE_RECORD_ARC, ESCALIER, FACES, lireRecordArc, REPLATS, VOIES } from '@shared/arc';
 import { bon, pied } from './arc-robot';
 import { placeArc } from './arc-place';
 
@@ -126,6 +126,46 @@ describe.each(MOMENTS)('sortir à tout moment : %s', (nom, aller_) => {
     (globalThis as any).document.hidden = true; h.ecoute.visibilitychange.forEach(f => f()); (globalThis as any).document.hidden = false; h.ecoute.visibilitychange.forEach(f => f()); pas(2);
     expect(arc.etape).toBe(chute ? 'terrasse' : avant); if (chute) { expect(arc.sac).toBe(true); expect(vu('arc-agir')).toBe(true); expect(corps().fly.alt).toBe(ARC.haut); }
     V.quitterArc(); rendu();
+  });
+});
+describe('T1292 : une seule reprise au bord par montée', () => {
+  const cacher = () => { const d = (globalThis as any).document; for (const v of [true, false]) { d.hidden = v; h.ecoute.visibilitychange.forEach(f => f()); } };
+  const images = (n = 1) => { for (let i = 0; i < n; i++) { V.poserArc({} as never, 1); V.imageArc(i / 60, 1 / 60); } };
+  const enChute = () => { auSaut(); jusqua(() => arc.s!.etape === 'chute' && arc.s!.z < 25); images(30); };
+  /** Reprise prise une fois, avec le sac, au bord. */
+  const reprise = () => { cacher(); pas(2); expect([arc.etape, arc.sac, corps().fly.alt]).toEqual(['terrasse', true, ARC.haut]); };
+  it.each<[string, () => void]>([['élan', () => auSaut()], ['chute', enChute]])('la seconde fois (%s) : au pied, debout, sans fiche ni record', (_n, second) => {
+    auMur(); grimper(); equipe(); enChute(); reprise(); second();
+    const record = h.garde.get(CLE_RECORD_ARC); h.jeu.sons = true; h.jeu.cap = 2;
+    cacher(); rendu(); pas(3); rendu();
+    expect([moi().x, moi().y, moi().vx, moi().vy, corps().down, arc.sac]).toEqual([ESCALIER.bx, ESCALIER.by, 0, 0, 0, false]);
+    expect(h.jeu.cap).toBe(moi().h); expect(h.garde.get(CLE_RECORD_ARC)).toBe(record);
+    // la caméra du jeu est rendue d'emblée : aucun vol depuis le haut
+    const cam = h.monde.camera.position; cam.set(1, 2, 3); images(); expect(cam.toArray()).toEqual([1, 2, 3]);
+    // et la montée suivante part de l'image du jeu, sans sauter à la vue du mur
+    auMur(); cam.set(moi().x + 30, 2, -moi().y); images(); expect(cam.x - moi().x).toBeGreaterThan(20);
+  });
+  const chute = () => { enChute(); expect(V.champArc()).toBeGreaterThan(0); };
+  it.each<[string, () => void]>([['page cachée', () => { chute(); reprise(); chute(); cacher(); }], ['déplacé', () => { chute(); Object.assign(moi(), { x: 40, y: 12 }); pas(); }]])(
+    'arrêt en pleine chute (%s) : ni champ élargi ni ESCALADER resté ; la montée suivante part de l’image du jeu', (_n, arreter) => {
+    auMur(); grimper(); equipe(); arreter(); expect(arc.etape).toBe('non'); expect(V.champArc()).toBe(0); images(30); expect(V.champArc()).toBe(0);
+    // avant tout pas, le bouton commun ne propose pas l'escalade d'avant la montée
+    expect(V.usageEscalader.pret()).toBe(false);
+    auMur(); const cam = h.monde.camera.position; cam.set(moi().x + 30, 2, -moi().y); images(); expect(cam.x - moi().x).toBeGreaterThan(20);
+  });
+  it.each<[string, () => void]>([['élan', () => { auSaut(); pas(5); }], ['chute', enChute]])('reprise (%s) : au bord dès la première image, avant tout pas', (_n, sauter) => {
+    auMur(); grimper(); equipe(); sauter(); cacher();
+    expect([vu('arc-ouvrir'), vu('arc-alti'), vu('arc-agir'), corps().fly.alt]).toEqual([false, false, true, ARC.haut]);
+    expect([moi().x, moi().y]).toEqual([marcheur.x, marcheur.y]);
+  });
+  it('une nouvelle escalade rend la reprise', () => {
+    auMur(); grimper(); equipe(); enChute(); reprise(); enChute(); cacher(); rendu();
+    auMur(); grimper(); equipe(); enChute(); reprise();
+  });
+  it('ni la terrasse ni la voile ouverte ne la dépensent ; le saut repris se finit comme un autre', () => {
+    auMur(); grimper(); cacher(); equipe(); cacher(); expect(arc.etape).toBe('terrasse'); enChute(); reprise();
+    auSaut(); jusqua(() => arc.s!.etape === 'chute'); appuyer('arc-ouvrir'); jusqua(() => arc.s!.etape === 'voile'); cacher(); expect([arc.etape, arc.s!.etape]).toEqual(['saut', 'voile']);
+    jusqua(() => arc.etape === 'note'); expect(vu('arc-note')).toBe(true); expect(arc.note.valide).toBe(true);
   });
 });
 describe('les autres fins', () => {
