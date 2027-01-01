@@ -142,7 +142,7 @@ describe('dessin', () => {
   });
   it('T1234 : aucune dérivée dans une branche, où elle n’est pas définie', () => {
     const d = vide(), m = matTete(g, d, d, { fiches: d, morphe: d, forme: d, brin: d }, scene), s = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(s as never, null as never);
-    const code = s.fragmentShader, a = code.indexOf('brutA = fwidth('), fin = code.indexOf('BOUCLES'); expect(a).toBeGreaterThan(0); expect(fin).toBeGreaterThan(a);
+    const code = s.fragmentShader, a = code.indexOf('brutA = fwidth('), fin = code.indexOf('if ( vAo.y > 0.5 ) { vec2 q'); expect(a).toBeGreaterThan(0); expect(fin).toBeGreaterThan(a);
     const apres = code.slice(fin, code.indexOf('#include', fin)); expect(apres).toContain('textureGrad('); expect(apres).not.toMatch(/dFdx|dFdy|fwidth/);
   });
   it('les têtes d’un même corps vont dans le même appel, rien ne porte d’ombre, tout est rendu à l’image suivante', () => {

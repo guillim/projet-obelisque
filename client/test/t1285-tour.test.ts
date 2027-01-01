@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ARC } from '@shared/arc';
+import { pencher } from '../src/decor/pente';   // T1400 : au montage, le sol est coupé là où la pente commence
 import { finTete } from '../src/zones/annexes';
 import { derriere, horsChamp } from '../src/zones/inst';
 import { derrierePlein, GAGNE, MONUMENTS, plageDuTour, SECTEURS, type Tour } from '../src/zones/tour';
@@ -63,7 +64,7 @@ it('ce que l’Arc est dit cacher l’est par ses vraies faces, et ses passages 
   expect(derrierePlein(arc, v(20, 13, 0), loin(-120, 0))).toBe(false); expect(derrierePlein(arc, v(20, 13, 15), loin(-120, 15))).toBe(true); expect(derrierePlein(arc, v(5, 40, 0), loin(-120, 0))).toBe(false);
 }, 60_000);
 it('le tour entier garde l’ordre du paquet ; dès qu’une part sort, la copie rangée, avec les mêmes triangles visibles', async () => {
-  const brut = new Map((await paquetArc()).mailles.map(m => [`zone-etoile-${m.nom}`, m.idx.slice(0, finTete(m))])), cle = (a: ArrayLike<number>, i: number) => `${a[i]},${a[i + 1]},${a[i + 2]}`;
+  const brut = new Map<string, ArrayLike<number> & { slice(a?: number, b?: number): ArrayLike<number> }>((await paquetArc()).mailles.map(m => { pencher(m); return [`zone-etoile-${m.nom}`, m.idx.slice(0, finTete(m))] as const; })), cle = (a: ArrayLike<number>, i: number) => `${a[i]},${a[i + 1]},${a[i + 2]}`;
   // au loin sur l'avenue, face à l'Arc : tout le tour est devant ; au pied du mur, une part est dans le dos
   let entiers = 0, parts = 0, bas = 0; const pasVu = (b: THREE.Box3, h: number) => derriere(camera, b) || horsChamp(camera, b) || h > 12 && (horsChamp(camera, b, true) || derrierePlein(arc, camera.position, b));
   for (const [x, a, h] of [[195, 0, 3], [195, 0, 45], [16, 0, 3], [16, 2.5, 3], [16, 2.5, 45]]) {
