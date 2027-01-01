@@ -627,6 +627,7 @@ export const JEU = {
   pigeonPartir: { fr: 'C’EST PARTI', en: 'LET’S GO', es: '¡VAMOS!', de: 'LOS GEHT’S', it: 'SI PARTE', pt: 'VAMOS LÁ', ru: 'ПОЕХАЛИ', ar: 'هيا بنا', zh: '开始', hi: 'चलो' },
   // T1399 : le match au Parc des Princes (match-hud.ts, match-lecon.ts)
   matchNom: { fr: 'Match au Parc des Princes', en: 'Match at the Parc des Princes', es: 'Partido en el Parc des Princes', de: 'Spiel im Parc des Princes', it: 'Partita al Parc des Princes', pt: 'Jogo no Parc des Princes', ru: 'Матч на «Парк де Пренс»', ar: 'مباراة في بارك دي برانس', zh: '王子公园球场之战', hi: 'पार्क दे प्रिंस का मैच' },
+  matchQuitter: { fr: 'Quitter ?', en: 'Quit?', es: '¿Salir?', de: 'Verlassen?', it: 'Esci?', pt: 'Sair?', ru: 'Выйти?', ar: 'مغادرة؟', zh: '退出？', hi: 'छोड़ें?' },
   matchPasser: { fr: 'Touche pour passer', en: 'Tap to skip', es: 'Toca para saltar', de: 'Tippen zum Überspringen', it: 'Tocca per saltare', pt: 'Toque para pular', ru: 'Коснись, чтобы пропустить', ar: 'المس للتخطي', zh: '点按跳过', hi: 'छोड़ने के लिए छुओ' },
   matchBut: { fr: 'BUT !', en: 'GOAL!', es: '¡GOL!', de: 'TOR!', it: 'GOL!', pt: 'GOL!', ru: 'ГОЛ!', ar: 'هدف!', zh: '进球！', hi: 'गोल!' },
   matchMiTemps: { fr: 'MI-TEMPS', en: 'HALF-TIME', es: 'DESCANSO', de: 'HALBZEIT', it: 'INTERVALLO', pt: 'INTERVALO', ru: 'ПЕРЕРЫВ', ar: 'نهاية الشوط الأول', zh: '中场休息', hi: 'हाफ़ टाइम' },

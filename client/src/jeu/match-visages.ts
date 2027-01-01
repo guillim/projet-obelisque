@@ -16,16 +16,16 @@ const CADRE = { loin: 1.9, pres: 1.45, buste: 1, visage: 0.46, ecart: 0.32 } as 
 /** Demi-largeur (m) laissée libre entre la caméra et le visage. */
 const COULOIR = 1.1;
 
-/** Le buteur que la caméra cherche : celui du but, ou l'avant-centre du camp qui fête un but contre son camp. */
-function celuiDuBut(m: Match): number { const k = m.nButs - 1, c = m.butsCamp[k], i = m.buts[k]; return campDe(i) === c && i % 11 ? i : c * 11 + 9; }
+/** Qui se dit buteur du but `k` ; -1 : contre son camp, ou personne. Un joueur réel n'est jamais montré ni nommé contre son équipe. */
+export function auteurDuBut(m: Match, k: number): number { const i = m.buts[k]; return i >= 0 && campDe(i) === m.butsCamp[k] ? i : -1; }
 /** Le dernier buteur du PSG, sinon le joueur dirigé. */
-function celuiDeLaFin(m: Match): number { for (let k = m.nButs - 1; k >= 0; k--) if (m.butsCamp[k] === PSG && campDe(m.buts[k]) === PSG) return m.buts[k]; return m.actif; }
+function celuiDeLaFin(m: Match): number { for (let k = m.nButs - 1; k >= 0; k--) if (m.butsCamp[k] === PSG && auteurDuBut(m, k) >= 0) return m.buts[k]; return m.actif; }
 
 /** Tient `VISAGES` à l'instant `t` de la phase. `passe` : la carte de fin est là, plus de visage. */
 export function annoncer(m: Match, t: number, passe: boolean): void {
   const V = VISAGES, M = MOMENTS; let debut = Infinity, fin = 0, k = 0; V.n = 0;
   if (m.phase === PHASE.entree) { debut = M.large; fin = Infinity; V.n = 3; for (let i = 0; i < 3; i++) V.rangs[i] = ENTREE[i]; k = Math.max(0, Math.min(2, Math.floor((t - M.large) / M.chacun))); }
-  else if (m.phase === PHASE.but) { if (t < M.ralenti) { debut = M.but; fin = M.ralenti; V.n = 1; V.rangs[0] = celuiDuBut(m); } }
+  else if (m.phase === PHASE.but) { const i = auteurDuBut(m, m.nButs - 1); if (t < M.ralenti && i >= 0) { debut = M.but; fin = M.ralenti; V.n = 1; V.rangs[0] = i; } }
   else if (m.phase === PHASE.fin && !passe) { debut = M.fin; fin = Infinity; V.n = 1; V.rangs[0] = celuiDeLaFin(m); }
   V.vu = t >= debut && t < fin ? V.rangs[k] : -1; V.dans = V.vu >= 0 ? 0 : debut - t;
 }

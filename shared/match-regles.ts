@@ -281,10 +281,11 @@ function gestes(m: Etat): void {
 // --- sorties et remises ---
 function marquer(m: Etat): void {
   const b = m.balle, camp = b.x > 0 ? PSG : ARSENAL, k = m.nButs; compterCadre(m);
-  const t = m.tireur >= 0 && campDe(m.tireur) === camp ? m.tireur : Math.max(0, m.dernier);
+  // -1 : personne ne l'a touché
+  const t = m.tireur >= 0 && campDe(m.tireur) === camp ? m.tireur : m.dernier;
   m.score[camp]++;
   if (k < m.buts.length) { m.buts[k] = t; m.butsMin[k] = m.minute; m.butsCamp[k] = camp; m.nButs++; }
-  m.fete = campDe(t) === camp ? t : camp * 11 + 9; if (m.fete % 11 === 0) m.fete = camp * 11 + 9;
+  m.fete = t >= 0 && campDe(t) === camp ? t : camp * 11 + 9; if (m.fete % 11 === 0) m.fete = camp * 11 + 9;
   m.remise.x = m.remise.y = 0; m.remise.camp = 1 - camp; m.recoit = m.vise = -1; m.ordreT = 0;
   evenement(m, EV.but, t, b.x, b.y); siffler(m); changer(m, PHASE.but);
 }

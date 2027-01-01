@@ -51,6 +51,8 @@ export function prendreToucher(): boolean { const t = touche; touche = false; re
 
 /** Branche la zone des traits et sa toile, nées avec l'écran du match (match-hud.ts). */
 export function brancherTraits(z: HTMLElement, c: HTMLCanvasElement): void {
+  // appel reçu, page quittée : le lever du doigt n'arrive jamais, les traits remarchent au retour
+  addEventListener('blur', annulerTrait); document.addEventListener('visibilitychange', annulerTrait);
   zone = z; toile = c; g = c.getContext('2d');
   z.addEventListener('pointerdown', e => {
     e.preventDefault(); if (doigt !== -1) return;

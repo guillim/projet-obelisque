@@ -4,13 +4,17 @@
 import { creerMatch } from '@shared/match';
 import { SITE, type Match } from '@shared/match-types';
 import { couperVille } from '../audio';
+import { claim, net, sendRelease, sendState } from '../net';
 import { fermerSons } from '../audio-match';
 import { chargerParc, monterParc } from '../decor/parc';
 import { monterBallon } from '../match/ballon';
 import { monterCorps } from '../match/corps';
 import type { PaquetParc } from '../match/types';
 import { trouver } from './activites';
-import { setAbri, setVerrou } from './etat';
+import { abri, figerParis, nowMs, setAbri, setVerrou, verrou } from './etat';
+import { decalerPieces } from './pas';
+import { enTrott, maTrott } from './trottinette';
+import { coteDe, driving, leaveCarTo, mode, myState } from './voiture';
 import { enMatch, fixerMatch } from './match-etat';
 import { montrerCarte, type Carte } from './carte-resultat';
 import { bloc, t } from './langue';
@@ -19,7 +23,7 @@ import { ouvrirLecon } from './match-lecon';
 import { monterMarques } from './match-marques';
 import { cacherParis, rendreParis } from './match-paris';
 import { fermerVue, imagesMatch, nouveauMatch, ouvrirVue, type Plateau } from './match-vue';
-import { body, camera, concertView, NEAR_SPEC, people, renderer, scene, SLOT_SPEC } from './monde';
+import { body, camera, cars, concertView, NEAR_SPEC, people, renderer, scene, SLOT_SPEC, walker, wPrev } from './monde';
 import { envois } from './records';
 import { panneZone, type Panne } from './teleport-panne';
 import type { Hote } from './teleport-plan';
@@ -80,8 +84,36 @@ async function preparer(avance: (octets: number) => void): Promise<Panne | null>
 }
 function viderFoule(): void { concertView.vider(); for (let k = 0; k < NEAR_SPEC; k++) people.ailleurs(SLOT_SPEC + k, false); }
 
+/** T1399 : le match ne change rien à Paris. On y retrouve son véhicule à sa place, arrêté, ses pièces et ses amis : Paris est figé dès le noir
+ *  (`step`), et ceci garde ce qu'il faut rendre. */
+let avant: { verrou: boolean; abri: boolean; t: number } | null = null, lachee = -1;
+function lever(): void {
+  if (!avant) return;
+  figerParis(false); setVerrou(avant.verrou); setAbri(avant.abri); decalerPieces(nowMs - avant.t); avant = null;
+}
+/** Le stade est là : ce qui roule s'arrête, et ma voiture est rendue au serveur le temps du match (on m'y voit debout à côté). */
+function laisser(): void {
+  if (enTrott()) maTrott.v = 0;
+  if (mode !== 'car') return;
+  const c = cars[driving].s; c.vx = c.vy = c.vf = c.slip = 0;
+  if (!net.online) return;
+  const [dx, dy] = coteDe(c);
+  Object.assign(walker, { x: c.x + dx, y: c.y + dy, h: c.h, vx: 0, vy: 0 }); Object.assign(wPrev, { x: walker.x, y: walker.y, h: c.h });
+  sendRelease(driving, c.x, c.y, c.h); cars[driving].touched = 0; lachee = driving;
+}
+/** Au retour : je reprends ma voiture si elle est libre, sinon je suis à pied à côté de sa place. Le serveur de `main` suffit (`re`). */
+async function reprendre(): Promise<void> {
+  const i = lachee; lachee = -1;
+  if (i < 0 || !net.online || mode !== 'car' || driving !== i) return;
+  const aPied = () => { if (mode === 'car' && driving === i) leaveCarTo(walker.x, walker.y, cars[i].s.h); };
+  const chez = net.carOwner[i]; if (chez !== -1 && chez !== net.id) { aPied(); return; }
+  sendState(myState());
+  if (!await claim(i, true)) aPied();
+}
+
 function entrer(): void {
   const p = pret!; pret = null;
+  laisser();
   monterEcran(() => void quitterMatch()); ouvrirLecon(garde().vus);
   fixerMatch(neuf()); ouvrirVue(p);
   for (let i = 0; i < SLOT_SPEC + NEAR_SPEC; i++) people.hide(i);
@@ -91,18 +123,20 @@ function entrer(): void {
   couperVille(true); body.classList.add('match'); trouver('match');
 }
 /** Tout est rendu, sans attendre : Paris, caméra, sons, places de la foule. Sans effet hors du match. */
-export function fermerMatch(): void {
+export function fermerMatch(): void { void fermer(); }
+function fermer(): Promise<void> {
   if (pret) { liberer(pret); pret = null; }
-  if (!enMatch()) return;
+  if (!enMatch()) return Promise.resolve();
   fermerCarte(); fermerSons(); fixerMatch(null); const p = fermerVue(); if (p) liberer(p);
   for (let k = 0; k < NEAR_SPEC; k++) people.hide(SLOT_SPEC + k);
-  concertView.vider(); rendreParis(); couperVille(false); body.classList.remove('match', 'match-gros'); setVerrou(false); setAbri(false);
+  concertView.vider(); rendreParis(); couperVille(false); body.classList.remove('match', 'match-gros'); lever();
+  return reprendre();
 }
 /** La croix : écran noir, Paris, et les scores qui attendaient partent. */
 export async function quitterMatch(): Promise<void> {
   if (!enMatch() || sortie || !hote) return;
   sortie = true;
-  try { await hote.noir(true); fermerMatch(); envois.relancer(); await image(); await image(); }
+  try { await hote.noir(true); await fermer(); envois.relancer(); await image(); await image(); }
   finally { sortie = false; await hote.noir(false); }
 }
 
@@ -111,12 +145,18 @@ export function hoteMatch(h: Hote, avance: (octets: number) => void): Hote {
   hote = h; const site = { x: SITE.x, y: SITE.y, h: 0 }, ici = (p: { x: number; y: number }) => p.x === SITE.x && p.y === SITE.y;
   return {
     ...h,
+    // ni descente de voiture ou d'engin, ni tour, pièces ou amitiés perdus : le stade se charge, ou rien n'a changé
+    descendre() {}, annuler() {},
     // Paris n'a pas été fermé : rien à rouvrir au retour
     charger: p => ici(p) ? preparer(avance) : Promise.resolve(null),
     arrivee: () => site,
     poser: p => { if (ici(p)) entrer(); else h.poser(p); },
     // le verrou et l'abri tiennent tout le match : ni geste, ni coup reçu ; la croix les rend
-    geler(on) { h.geler(on); if (!on && enMatch()) { setVerrou(true); setAbri(true); } },
+    geler(on) {
+      if (on) { avant = { verrou, abri, t: nowMs }; figerParis(true); }
+      h.geler(on);
+      if (!on && enMatch()) { setVerrou(true); setAbri(true); } else if (!on) lever();
+    },
     async noir(on) { if (!on && enMatch()) { const fin = performance.now() + IMAGE_MS; while (imagesMatch() < 2 && performance.now() < fin) await image(); } return h.noir(on); },
   };
 }

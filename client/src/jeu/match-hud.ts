@@ -5,10 +5,12 @@ import { PHASE, PSG, campDe, type Match } from '@shared/match-types';
 import { bloc, t } from './langue';
 import { brancherLecon } from './match-lecon';
 import { brancherTraits } from './match-traits';
+import { auteurDuBut } from './match-visages';
 
 const STYLE = `#match-ecran{display:none;position:fixed;inset:0;z-index:4;pointer-events:none;color:#fff}body.match #match-ecran{display:block}
 body.match .pedal,body.match #emote,body.match #plan,body.match #coins,body.match #tag,body.match #lap,body.match #speed,body.match #lull,body.match #tele-mot{display:none!important}
 #match-quitter{position:absolute;right:calc(12px + var(--sr));top:calc(10px + var(--st));width:44px;height:44px;padding:0;pointer-events:auto;border:1px solid #fff6;border-radius:50%;background:rgba(14,20,32,.6);color:#fff;font:700 18px/1 inherit;font-family:inherit;touch-action:none;-webkit-tap-highlight-color:transparent}
+#match-quitter.sur{width:auto;padding:0 14px;border-radius:22px;font-size:15px;white-space:nowrap}
 #match-traits{position:absolute;right:0;top:0;bottom:0;width:54%;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#match-traits.plein{width:100%}#match-traits.trace~#match-lecon i{visibility:hidden}
 body.match #joyhint svg,body.match-carte #match-score,body.match-carte #match-actif,body.match-carte #match-mot,body.match-carte #joyhint,body.match.match-gros #joyhint,body.match.match-gros #joy{display:none}
 #match-toile{position:absolute;left:0;top:0;width:100%;height:100%;display:none}
@@ -28,28 +30,51 @@ body.match #joyhint svg,body.match-carte #match-score,body.match-carte #match-ac
 #match-lecon i:after{left:-84px;top:-20px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid #fff;box-sizing:border-box;animation-name:match-doigt}
 @keyframes match-sillage{0%{transform:scaleX(0);opacity:1}60%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
 @keyframes match-doigt{0%{transform:none;opacity:1}60%{transform:translateX(128px);opacity:1}100%{transform:translateX(128px);opacity:0}}`;
+/** La croix : écart (px) au-delà duquel le doigt trace et ne touche pas ; temps laissé au second toucher. */
+const GLISSE = 14, ARMEE_MS = 2000;
+let croix: HTMLButtonElement | null = null, armee: ReturnType<typeof setTimeout> | undefined, sur = false;
+function armer(on: boolean): void {
+  clearTimeout(armee); sur = on; if (!croix) return;
+  croix.classList.toggle('sur', on); croix.textContent = on ? t('matchQuitter') : '✕'; croix.setAttribute('aria-label', t(on ? 'matchQuitter' : 'quitterMondeAria'));
+  if (on) armee = setTimeout(() => armer(false), ARMEE_MS);
+}
+/** Les textes de l'écran, récrits à chaque match : la langue a pu changer. */
+function libeller(): void { armer(false); if (passer) passer.textContent = t('matchPasser'); }
+/** La croix agit au relâchement sur elle, sans que le doigt ait glissé : un premier toucher demande, un second quitte. Un trait qui part du coin ne quitte jamais. */
+function brancherCroix(b: HTMLButtonElement, quitter: () => void): void {
+  let doigt = -1, x = 0, y = 0, glisse = false;
+  const loin = (e: PointerEvent) => Math.abs(e.clientX - x) > GLISSE || Math.abs(e.clientY - y) > GLISSE;
+  // hors du registre des actions, que le verrou rend sourd
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); doigt = e.pointerId; x = e.clientX; y = e.clientY; glisse = false; });
+  b.addEventListener('pointermove', e => { if (e.pointerId === doigt && loin(e)) glisse = true; });
+  b.addEventListener('pointercancel', e => { if (e.pointerId === doigt) doigt = -1; });
+  b.addEventListener('pointerup', e => {
+    if (e.pointerId !== doigt) return;
+    doigt = -1; const r = b.getBoundingClientRect();
+    if (glisse || loin(e) || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    if (sur) { armer(false); quitter(); } else armer(true);
+  });
+}
 let ecran: HTMLElement | null = null, score: HTMLElement | null = null, minute: HTMLElement | null = null, actif: HTMLElement | null = null, mot: HTMLElement | null = null, sous: HTMLElement | null = null, titre: HTMLElement | null = null, passer: HTMLElement | null = null;
 const nouveau = (nom: string, id: string, ou: HTMLElement): HTMLElement => { const e = document.createElement(nom); if (id) e.id = id; ou.append(e); return e; };
 /** `quitter` : ce que fait la croix (match-entree.ts). */
 export function monterEcran(quitter: () => void): void {
-  if (ecran) { oublier(); return; }
+  if (ecran) { libeller(); oublier(); return; }
   const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
   ecran = document.createElement('div'); ecran.id = 'match-ecran';
   const toile = nouveau('canvas', 'match-toile', ecran) as HTMLCanvasElement, zone = nouveau('div', 'match-traits', ecran); brancherTraits(zone, toile); brancherLecon(ecran);
   const pan = nouveau('div', 'match-score', ecran), haut = nouveau('div', '', pan), nom = (x: string) => { nouveau('span', '', haut).textContent = x; };
   nom('PSG'); score = nouveau('b', '', haut); nom('ARS'); minute = nouveau('i', '', haut); actif = nouveau('span', 'match-actif', pan);
   mot = nouveau('div', 'match-mot', ecran); titre = nouveau('span', '', mot); sous = nouveau('small', '', mot);
-  passer = nouveau('div', 'match-passer', ecran); passer.textContent = t('matchPasser');
-  const b = nouveau('button', 'match-quitter', ecran) as HTMLButtonElement; b.type = 'button'; b.textContent = '✕'; b.setAttribute('aria-label', t('quitterMondeAria'));
-  // `pointerdown`, hors du registre des actions, que le verrou rend sourd
-  b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); quitter(); });
-  document.body.append(ecran); oublier();
+  passer = nouveau('div', 'match-passer', ecran);
+  croix = nouveau('button', 'match-quitter', ecran) as HTMLButtonElement; croix.type = 'button'; brancherCroix(croix, quitter);
+  document.body.append(ecran); libeller(); oublier();
 }
 const vu = { a: -1, b: -1, minute: -1, actif: -1, mot: -1, gros: -1 };
 /** Un nouveau match : tout se récrit. */
 function oublier(): void { vu.a = vu.b = vu.minute = vu.actif = vu.mot = vu.gros = -1; }
-/** Le dernier buteur, tel qu'il s'écrit. */
-function buteur(m: Match): string { const k = m.nButs - 1, i = m.buts[k]; return bloc(`${EFFECTIF[i].nom} ${m.butsMin[k]}′`); }
+/** Le dernier buteur, tel qu'il s'écrit ; contre son camp, ou sans auteur : l'équipe qui marque. */
+function buteur(m: Match): string { const k = m.nButs - 1, i = auteurDuBut(m, k); return bloc(`${i >= 0 ? EFFECTIF[i].nom : m.butsCamp[k] === PSG ? 'PSG' : 'Arsenal'} ${m.butsMin[k]}′`); }
 /** À chaque image. `gros` : plan rapproché, que l'on peut passer d'un toucher ; `visage` : le corps montré de près, -1 sinon. */
 export function imageEcran(m: Match, gros: boolean, visage: number): void {
   if (!score || !minute || !actif || !mot || !titre || !sous || !passer) return;

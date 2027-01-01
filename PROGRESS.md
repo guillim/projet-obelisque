@@ -13320,3 +13320,9 @@ Détail dans `docs/domaines/jeu/match.md`, « Le contact ». Mesuré sur 3 match
 | touche | 0,350 ; 12 / 12 | 0,350 ; 12 / 12 |
 
 Équilibre et limites : fiche. Toujours jouer en volée au gardien (trajectoire comprise) donnait 35,1 % de défaites sur 1 000 matchs : seul le geste change. Aucun essai de rendu, rien vu dans la page, aucun temps d'image mesuré, aucun iPhone.
+
+## T1399 : défauts trouvés par la relecture du match (1er janv. 2027)
+
+- Entrée au stade : Paris n'était pas rendu (descente de voiture, tour, pièces et amis annulés, même chargement raté pour la descente). Paris est désormais figé et retrouvé ; en ligne, voiture rendue puis reprise (`claim` avec `re`), protocole inchangé. Essai `match-sortie.test.ts`, avec le véritable hôte.
+- Croix en deux touchers au lever ; trait répété ignoré tant qu'une frappe est armée ; fête passée par `unPas` ; contre son camp ou sans auteur : ni nom ni visage ; doigt perdu oublié sur `blur` et `visibilitychange` ; textes récrits à chaque ouverture (la langue est fixée au chargement : sans effet visible en jeu).
+- Équilibre, 1 000 matchs, mêmes graines, avant et après : 42,1 % gagnés, 25,6 % nuls, 32,3 % perdus, 1,83 - 1,56. Aucun essai de rendu, rien vu dans la page, aucun iPhone.

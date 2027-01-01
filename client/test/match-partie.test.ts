@@ -10,8 +10,9 @@ import { Vector3 } from 'three';
 import { SH } from '../src/soleil';
 import { chargerPaquet } from './banc-tenue';
 
-const faux = vi.hoisted(() => ({ doigt: null as null | ((m: Match, t: Trait) => number), graine: 11, pouce: { x: 0, y: 0 }, cartes: [] as { r: Resultat; o: Options; fermee: boolean }[] }));
+const faux = vi.hoisted(() => ({ doigt: null as null | ((m: Match, t: Trait) => number), graine: 11, sons: 0, perdus: [] as (() => void)[], pouce: { x: 0, y: 0 }, cartes: [] as { r: Resultat; o: Options; fermee: boolean }[] }));
 vi.mock('@shared/match', async vrai => { const V = await vrai<typeof import('@shared/match')>(); return { ...V, creerMatch: (_g: number, n?: number) => V.creerMatch(faux.graine, n), jouerTrait: (m: Match, t: Trait) => faux.doigt ? faux.doigt(m, t) : V.jouerTrait(m, t) }; });
+vi.mock('../src/audio-match', async vrai => { const A = await vrai<typeof import('../src/audio-match')>(); return { ...A, sonsDuPas: (...a: Parameters<typeof A.sonsDuPas>) => { faux.sons++; A.sonsDuPas(...a); } }; });
 vi.mock('../src/input', async vrai => ({ ...await vrai<typeof import('../src/input')>(), readStick: () => faux.pouce }));
 vi.mock('../src/decor/parc', async vrai => {
   const P = await vrai<typeof import('../src/decor/parc')>(); return { ...P, chargerParc: async () => P.lireParc(readFileSync(new URL(`../public/match/${P.PARC.FICHIER}`, import.meta.url), 'latin1')) };
@@ -23,16 +24,24 @@ type El = Record<string, unknown> & { lit: (t: string, e: object) => void; class
 const creer = (): El => {
   const o = element() as El, ecoute = new Map<string, ((e: object) => void)[]>(), c = o.classes = new Set<string>();
   o.addEventListener = (t: string, f: (e: object) => void) => { ecoute.set(t, [...ecoute.get(t) ?? [], f]); }; o.lit = (t, e) => { for (const f of ecoute.get(t) ?? []) f({ preventDefault() {}, stopPropagation() {}, ...e }); };
+  o.append = (...x: El[]) => { enfants.set(o, [...enfants.get(o) ?? [], ...x]); };
   o.classList = { add: (k: string) => c.add(k), remove: (k: string) => c.delete(k), contains: (k: string) => c.has(k), toggle: (k: string, on = !c.has(k)) => on ? c.add(k) : c.delete(k) }; o.style = { setProperty() {} } as never; return o;
 };
 document.createElement = creer as never;
+/** Ce qui s'écrit sous l'élément `id` : le faux document ne tient pas d'arbre. */
+const enfants = new Map<object, El[]>();
+const texte = (id: string): string => { const lire = (o: El): string => [o.textContent, ...(enfants.get(o) ?? []).map(lire)].join(' '); return lire(el(id)); };
 const memoire = new Map<string, string>(); Object.assign(localStorage, { getItem: (k: string) => memoire.get(k) ?? null, setItem: (k: string, v: string) => memoire.set(k, v) });
 const debout = { matches: false }; globalThis.matchMedia = ((q: string) => /portrait/.test(q) ? debout : { matches: false, addEventListener() {} }) as never;
 
+// ce qui écoute la page quand elle perd la main (appel reçu, page quittée)
+for (const [cible, nom] of [[globalThis, 'blur'], [document, 'visibilitychange']] as const) {
+  const vrai = (cible as unknown as Window).addEventListener; (cible as unknown as Window).addEventListener = ((t: string, f: () => void, o?: boolean) => { if (t === nom) faux.perdus.push(f); vrai?.call(cible, t, f as never, o); }) as never;
+}
 await import('../src/jeu/crochets');
 const M = await import('../src/jeu/monde'), { step } = await import('../src/jeu/pas'), { render } = await import('../src/jeu/rendu'), etat = await import('../src/jeu/etat');
 const { hoteMatch, fermerMatch } = await import('../src/jeu/match-entree'), { leMatch, enMatch } = await import('../src/jeu/match-etat'), { P, versEcran } = await import('../src/jeu/match-camera');
-const { passerEntree, jouerTrait } = await import('@shared/match'), { joueurMoyen } = await import('./match-banc');
+const { passerEntree, jouerTrait, EFFECTIF } = await import('@shared/match'), { joueurMoyen } = await import('./match-banc');
 M.renderer.render = () => {}; const { VISAGES } = await import('../src/jeu/match-vue');
 
 const el = (id: string) => document.getElementById(id) as unknown as El;
@@ -126,7 +135,37 @@ describe('le match, du doigt à la carte de fin', () => {
     });
     it('après un but, un toucher rend la main en un pas ; sans lui, six secondes', async () => {
       const m = await jouer(); const but = () => { m.phase = PHASE.but; m.phaseT = 1.2; m.nButs = 1; m.buts[0] = 9; fete(m, 9); m.butsCamp[0] = 0; m.remise.camp = 1; }; but();
-      pas(60); image(); expect(m.phase).toBe(PHASE.but); tracer([[200, 200], [201, 201]]); pas(); expect(m.phase).not.toBe(PHASE.but); fermerMatch();
+      pas(60); image(); expect(m.phase).toBe(PHASE.but); const avant = faux.sons; tracer([[200, 200], [201, 201]]); pas(); expect(m.phase).not.toBe(PHASE.but);
+      // chaque pas sauté passe par les sons, le film et la peur : aucun événement ne se perd
+      expect(faux.sons - avant).toBeGreaterThan(200); fermerMatch();
+    });
+  });
+
+  describe('la croix et le doigt', () => {
+    const b = () => el('match-quitter');
+    const e = (x: number, y: number) => ({ pointerId: 9, clientX: x, clientY: y, timeStamp: now });
+    const toucher = (x = 800, y = 30) => { b().lit('pointerdown', e(x, y)); b().lit('pointerup', e(x, y)); };
+    const fini = () => new Promise(r => setTimeout(r, 50));
+    it('un premier toucher demande, deux secondes ; le second quitte ; un trait parti du coin ne quitte jamais', async () => {
+      await entrer(); passerEntree(leMatch()!); pas(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      // poser le doigt ne fait rien ; un trait, même revenu sur la croix, ne demande rien
+      for (let k = 0; k < 2; k++) { b().lit('pointerdown', e(800, 30)); b().lit('pointermove', e(600, 200)); b().lit('pointerup', e(800, 30)); }
+      b().lit('pointerdown', e(800, 30)); b().lit('pointerup', e(880, 30)); b().lit('pointerdown', e(800, 30)); b().lit('pointercancel', e(800, 30)); b().lit('pointerup', e(800, 30));
+      expect([enMatch(), b().textContent]).toEqual([true, '✕']);
+      toucher(); expect([enMatch(), b().textContent]).toEqual([true, 'Quitter ?']);
+      vi.advanceTimersByTime(2100); expect(b().textContent).toBe('✕'); toucher(); expect(enMatch()).toBe(true);
+      vi.advanceTimersByTime(1500); toucher(); vi.useRealTimers(); await fini(); expect(enMatch()).toBe(false);
+    });
+    it('rouvert, la croix ne demande plus', async () => {
+      await entrer(); expect(b().textContent).toBe('✕'); fermerMatch();
+    });
+    it('un doigt perdu (appel reçu, page cachée) ne bloque pas les traits', async () => {
+      for (let k = 0; k < 2; k++) {
+        await entrer(); const m = leMatch()!; pas(); image(); expect(faux.perdus.length).toBeGreaterThanOrEqual(2);
+        el('match-traits').lit('pointerdown', { pointerId: 40 + k, clientX: 200, clientY: 200, timeStamp: now });
+        faux.perdus[faux.perdus.length - 2 + k]();
+        tracer([[200, 200], [201, 201]], 150, 50 + k); pas(); expect(m.phase).toBe(PHASE.engagement); fermerMatch();
+      }
     });
   });
 
@@ -170,6 +209,13 @@ describe('le match, du doigt à la carte de fin', () => {
         await entrer(); const m = leMatch()!; passerEntree(m); pas(60); m.phase = PHASE.but; m.phaseT = 0; m.nButs = 1; m.buts[0] = i; fete(m, i); m.butsCamp[0] = i > 10 ? 1 : 0; m.remise.camp = i > 10 ? 0 : 1;
         for (let k = 0; k < 22; k++) { m.x[k] = m.px[k] = x + 0.3 * (k % 5); m.y[k] = m.py[k] = y + 0.3 * (k % 4); } const o = filmer(m, () => m.phase === PHASE.but && m.phaseT < 3.8); juger(o, `but de ${i}`); expect([...o.vus.keys()]).toEqual([i]);
         expect(el('match-mot').classes.has('visage')).toBe(true); pas(20); image(); expect(V.vu).toBe(-1); fermerMatch();
+      }
+    });
+    it('contre son camp, ou sans que personne l\'ait touché : pas de visage ni de nom, l\'équipe qui marque', async () => {
+      for (const i of [3, -1]) {
+        await entrer(); const m = leMatch()!; passerEntree(m); pas(60); m.phase = PHASE.but; m.phaseT = 0; m.nButs = 1; m.buts[0] = i; m.butsCamp[0] = 1; m.butsMin[0] = 12; m.remise.camp = 0; fete(m, 20);
+        for (let k = 0; k < 60 * 2; k++) { pas(); image(); expect(V.vu).toBe(-1); }
+        expect(el('match-mot').classes.has('visage')).toBe(false); expect(texte('match-mot')).toContain('Arsenal 12′'); expect(texte('match-mot')).not.toContain(EFFECTIF[3].nom); fermerMatch();
       }
     });
     it('au dernier sifflet : le buteur du PSG, sinon le joueur dirigé ; un toucher mène à la carte', async () => {

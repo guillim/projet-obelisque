@@ -209,6 +209,25 @@ describe('le joueur dirigé', () => {
   });
 });
 
+describe('frappe armée, but sans buteur', () => {
+  it.each([
+    ['un joueur', 9, [20, 0] as [number, number]], ['le gardien, ballon en main', 0, undefined],
+  ])('%s : un trait répété toutes les 0,15 s ne relance pas l’élan, la frappe part à son heure', (_nom, qui, place) => {
+    const partir = (repete: boolean) => {
+      const m = plateau(qui, place ? { [qui]: place } : {}); if (!place) { m.mains = 1; m.actif = qui; }
+      let n = 0; expect(jouerTrait(m, vers(m, m.balle.x + 25, m.balle.y))).not.toBe(ORDRE.rien);
+      while (m.balle.porteur === qui && n < 600) { pasMatch(m, REPOS); n++; if (repete && n % 9 === 0 && m.balle.porteur === qui) jouerTrait(m, vers(m, m.balle.x + 25, m.balle.y)); }
+      return n;
+    };
+    const seul = partir(false); expect(seul).toBeLessThan(90); expect(partir(true)).toBe(seul);
+  });
+  it('un ballon que personne n’a touché : le but compte, sans auteur', () => {
+    const m = plateau(9, {}), b = m.balle; poserBalle(m, L - 1, 0); b.vx = 20; m.dernier = m.tireur = -1; prevoir(m);
+    for (let n = 0; n < 120 && m.phase === PHASE.jeu; n++) pasMatch(m, REPOS);
+    expect([m.score[0], m.buts[0], m.butsCamp[0]]).toEqual([1, -1, PSG]);
+  });
+});
+
 describe('tacle, gardien, bloc', () => {
   it('un tacle manqué : au sol, puis debout en moins de deux secondes ; personne d’autre ne tombe', () => {
     const m = plateau(20, { 20: [20, 0], 6: [0, 0] }); tacler(m, 6, 1, 0); const vus = new Set<number>(); let debout = -1;
