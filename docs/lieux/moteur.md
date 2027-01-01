@@ -450,7 +450,7 @@ A mesh or an instance lot of a pack may carry `haut` (`client/src/zones/hauteur.
 - `hors` [x0, y0, x1, y1, z0, z1]: box from which the piece is never seen (the walls of the monument one stands on), 15 cm margin.
 - `fin` [indices kept, height]: above it, the end of the index (small far pieces) is not drawn. `pignons.degager` moves the mark when it cuts a wall. So does `pres_auto.ouvrir_maille`; what it yields to a neighbour lies past the mark, cut to sides of 5 m at most (T1390).
 - `suite` [indices kept, height]: below it, the end of the index is not drawn (tops of ledges, unseen from the street). Not with `fin` on one mesh, nor with `coupes`.
-- `suit` [k, x, y, z]: a landmark drawn at `k` of its distance from the eye (x, y, z), shifted with the camera so that it keeps its true direction.
+- `suit` [k, x, y, z]: a landmark drawn at `k` of its distance from the eye (x, y, z), shifted with the camera so that it keeps its true direction. A flat drawing at that distance keeps all its pieces side by side: two tints overlapping in one plane flicker along the edge when the camera turns (T1389). `plan` cuts a face as a fan: convex outlines only.
 
 Above 12 m, `horsChamp` also culls what lies above or below the image. The box tested is the drawn one (T1285): height scaled by `leve`, and, for a lot of copies whose model spreads over 8 m, the box of all its copies (`vraieBoite`, `inst.ts`; before, the feet ± 8 m only: too small for the raised city).
 

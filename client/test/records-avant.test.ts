@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { lire } from '../src/jeu/carte-resultat';
 import type { EpreuveRec } from '@shared/records';
 
-vi.mock('../src/jeu/fiche-pseudo', () => ({ demanderPseudo() {}, montrerCode() {} }));
+vi.mock('../src/jeu/fiche-pseudo', () => ({ demanderPseudo() {}, montrerCode() {}, apresSaisie: (f: () => void) => f() }));
 const range = new Map<string, string>();
 let coupe = false, tableau: unknown[] = [];
 beforeEach(() => {
