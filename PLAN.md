@@ -46,8 +46,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare basse, fondu de 3 s, jour gris, piste, filets, passants écartés, retour de l'été à l'identique. Aucun programme de plus ; au pire 30 appels et 56 521 triangles sur 60 000. À pied, la piste est fermée. Interface pour T1252 et T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : image par seconde et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
-| T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | review | builder-gameplay | Relecture de la PR 540 |
-| T1395 | La vie par fenêtre sur 21 lieux de plus | review | builder-visual | PR 541. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
+| T1396–T1399 | **Match PSG–Arsenal au Parc des Princes** (propriétaire, 1er janv.) : règles, stade, joueurs, mode et gestes | doing | orchestrator | Solo, sans bouton, traits à l'écran, entrée par la carte. Noms : `docs/personnes-autorisees.md`. B1796–B1803 |
 
 ## Rues en cours
 

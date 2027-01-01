@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1395 (PR 541), la vie par fenêtre sur 21 lieux de plus ; T1385 (PR 543), caméra de l'Arc hors du toit de l'escalier. Non vu : un vrai téléphone.
 - 1er janv. : T1361 (PR 525), essai T1250 du sol des trottoirs retiré ; T1293 (PR 512), à l'Arc on reste où l'on atterrit et on ramasse sa toile. Non vu : un vrai téléphone.
 - 1er janv. : T1372, la carte de résultat commune aux courses de lévriers, quand on a parié : gain de la course face à son meilleur gain, arrivée et paris ; dans tous les jeux, une liste de carte qui déborde défile au doigt (`docs/domaines/jeu/cartes-resultat.md`). Non vu : un vrai téléphone.
 - 1er janv. : T1370, tableaux communs du jeu du pigeon (points, le plus grand) et du saut de l'Arc (hauteur d'ouverture, la plus basse ; B1700), rejoués par le serveur, sans changement de table. Branchés sur les cartes de fin. Requêtes passées sur un Postgres 16 local. Pas essayés : navigateur, Neon, vrai téléphone.
@@ -640,6 +641,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1395 | La vie par fenêtre sur 21 lieux de plus | done | builder-visual | PR 541 fusionnée. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
+| T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | done | builder-gameplay | Suites de la PR 540, PR 543 fusionnée. Détail : `PROGRESS.md` |
 | T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | done | builder-gameplay | PR 525. Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
 | T1301–T1331 | Intérieurs automatiques, premier jet, 16 lieux | done | builder-devanture | Une PR par rue. Reste : boutiques refusées, `augustin` (B1685), rues non commencées (`devantures-hd.md`, « Rues à poser »). Non testé sur iPhone. |
 | T1350–T1352 | Outil de pose : plus rapide, moins de refus | done | builder-gameplay | PR 529, 532, 533 |
