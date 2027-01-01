@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 1er janv. : T1232 (PR 506), passants de loin ressemblant à leur tête sculptée : corps de foule, public et silhouettes. À vérifier : iPhone, relais en mouvement, coût en hiver.
 - 1er janv. : T1234 (PR 496), corrections de la relecture de T1233 : bonnet de h4, mèches du héros sans sa tête sculptée, dérivées des boucles. À vérifier : iPhone.
 - 1er janv. : T1310 (PR 497), saleté des façades de `maubeuge2` (v15), `maubeuge3` (v17) et `maubeuge4` (v14), jusqu'à la gare du Nord ; `maubeuge1` v17. Non vu : un vrai téléphone.
 - 31 déc. : T1296 (PR 490), saleté des façades de `capucines` (v14), `montmartre` (v11), `peletier` (v17) et `maubeuge1` (v15), copies rebâties : `garnier` v13, `fayette` v22, `maubeuge2` v14. Non vu : un vrai téléphone.
