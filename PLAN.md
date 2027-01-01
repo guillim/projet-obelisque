@@ -50,7 +50,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | review | builder-gameplay | Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
 | T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | review | builder-gameplay | Relecture de la PR 538. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
 | T1372b | La vie par fenêtre, essai sur `haussmann` | review | builder-visual | En place : 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Reste : avis du propriétaire, iPhone, suite (B1764) |
-| T1294 | Arc : sommet et vue de Paris plus réalistes depuis la terrasse (propriétaire, 1er janv.) | review | builder-visual | Terrasse vers l'ouest : +5,9 puis +4,9 %, accepté par le propriétaire. Suite : alléger cette vue. Sans visiteurs |
 
 ## Rues en cours
 
