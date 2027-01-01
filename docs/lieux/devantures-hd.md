@@ -1007,7 +1007,7 @@ Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py
 
 **Mesuré (`mcdonard`)** : 5 899 triangles sur 6 000, 77 360 octets, 3,92 Mio ; lieu 2 055 364 octets sur 2 097 152 (marge 41 788, 2 512 avant), 42,0 texels/m.
 
-**Pour `capucines` (`ita34-rapide`, `ita27-rapide`)** : le lieu a son propre constructeur (`boutiques_capucines.py`). Non vérifié : qu'il lise `HD`, et la place qui reste dans sa feuille.
+**Pour `capucines` (`ita34-rapide`, `ita27-rapide`)** : le lieu n'a encore aucune HD (`pres` et `simple.json` à créer) et son constructeur, `boutiques_capucines.py`, n'appelle pas `inscrire` : `HD` n'y sert à rien, rien n'y refuse non plus. Non vérifié : la place qui reste dans sa feuille, et la coupe de ses murs.
 
 **Défauts** : vus de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde un jour de quelques pixels contre Beykoz, comme avant ; un montant coupe un menu selon l'angle.
 

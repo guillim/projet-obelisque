@@ -13241,7 +13241,9 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Outil commun** : `facade_main.py` (relevé d'une façade dans le paquet en ligne, lettre en relief, grand store, nom peint, ombre sous le store) ; `HD` dans un fichier de numéro ; `plaques`, `flancs` par adresse ; `porte(prises=)`. Rien ne change pour qui ne les demande pas. Recette : `devantures-hd.md`, « Une façade refaite par numéro ».
 - **Corrigé en route** : l'ombre posée sur toute la façade la rendait froide (l'échange se voyait) ; la coupe prenait le nom latéral de Beykoz ; filet clair au-dessus du nom et sous la porte.
 - **Autres boutiques** : paquets de `helmia`, `marceau`, `paulino` et de `wa-donard` identiques.
-- **Restes** : de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde, comme avant, un jour de quelques pixels contre Beykoz. **Non vérifié** : iPhone, temps d'image, passage en jeu de la simple à la HD.
+- **Essais qui comptaient trois boutiques** : `t737` en attend quatre ; les bornes des trois premières ne bougent pas, le 119 a sa boîte (1,6 m de saillie et 4,3 m de haut, pour son store et sa balustrade). `t744` garde les trois voisines et vérifie en plus que le 119, à 117 m, n'est pas chargé. Sortie figée de `t971` refaite : seule l'empreinte de la source change.
+- **Restes** : de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde, comme avant, un jour de quelques pixels contre Beykoz.
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant (comparé sur deux photos à 12,5 m), nuit et pluie.
 ## T1410 : la page PSEUDO à l'accueil (1er janv. 2027)
 
 - **Accueil** : sous JOUER et SE CONNECTER, un bouton PSEUDO discret avec le pseudo actuel ; caché là où aucun serveur n'est possible. Il ouvre l'étape `nom` (`jeu/page-pseudo.ts`) : changer de pseudo, code en grand, Copier, « J'ai un code ». Rien n'est fait au démarrage, aucune requête de plus.
