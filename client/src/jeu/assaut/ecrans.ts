@@ -1,0 +1,136 @@
+// Les panneaux de l'Assaut (T1435) : avant la partie, les achats, la pause, le tableau des scores. Un seul à la fois.
+import { prixArticle } from '@shared/assaut/armes';
+import type { ArticleId, Camp, EtatPartie, Niveau } from '@shared/assaut/types';
+import { bloc, t, type Cle } from '../langue';
+import { conseil, possede } from './conseil';
+import { ecrire } from './hud';
+import { heure, nomObjet, nomSoldat } from './noms';
+import type { Reglages } from './reglages';
+
+export type Panneau = 'avant' | 'achats' | 'pause' | 'scores' | null;
+export interface Ordres {
+  jouer(): void; reprendre(): void; quitter(): void; acheter(a: ArticleId): void; fermer(): void;
+  reglages(): Reglages; regler(r: Partial<Reglages>): void;
+}
+export interface Ecrans {
+  readonly ouvert: Panneau;
+  ouvrir(p: Panneau): void;
+  avant(camp: Camp, clavier: boolean): void;
+  /** Tient à jour le panneau ouvert (achats, scores). */
+  voir(etat: EtatPartie, moi: number): void;
+  /** Garde les achats de la manche, que « racheter » reprendra à la suivante. */
+  nouvelleManche(): void;
+}
+
+const NIVEAUX: readonly [Niveau, Cle][] = [['facile', 'asFacile'], ['normal', 'asNormal'], ['difficile', 'asDifficile']];
+const ARTICLES: readonly ArticleId[] = ['pistolet', 'pistolet_lourd', 'pm', 'pompe', 'assaut', 'carabine', 'precision', 'explosive', 'fumigene', 'aveuglante', 'armure', 'casque', 'kit'];
+
+function el<K extends keyof HTMLElementTagNameMap>(nom: K, dans: HTMLElement, texte = '', classe = ''): HTMLElementTagNameMap[K] {
+  const e = document.createElement(nom); if (texte) e.textContent = texte; if (classe) e.className = classe; dans.append(e); return e;
+}
+export function bouton(dans: HTMLElement, texte: string, fait: () => void, classe = ''): HTMLButtonElement {
+  const b = el('button', dans, texte, classe); b.type = 'button';
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!b.disabled) fait(); });
+  return b;
+}
+
+export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
+  const fond = el('div', racine, '', 'as-ecran'), p = el('div', fond, '', 'as-panneau');
+  fond.hidden = true;
+  // la page annule les glissés (input.ts) : un panneau trop haut doit pouvoir défiler
+  p.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
+  fond.addEventListener('pointerdown', e => e.stopPropagation());
+  let ouvert: Panneau = null;
+  let tuiles: { a: ArticleId; b: HTMLButtonElement }[] = [], argent: HTMLElement | null = null, temps: HTMLElement | null = null, rachat: HTMLButtonElement | null = null, conseille: HTMLButtonElement | null = null;
+  let achetes: ArticleId[] = [], dernier: ArticleId[] = [], etatVu: EtatPartie | null = null, moiVu = 0, cleScores = '';
+
+  const acheter = (a: ArticleId): void => { achetes.push(a); ordres.acheter(a); };
+  const rang = (titre: string): HTMLElement => { if (titre) el('p', p, titre); return el('div', p, '', 'as-rang'); };
+  function choix(titre: string, options: readonly [string, boolean, () => void][]): void {
+    const r = rang(titre);
+    const bs: HTMLButtonElement[] = options.map(([texte, on, fait]) => bouton(r, texte, () => { fait(); bs.forEach(b => b.classList.remove('choisi')); bs[options.findIndex(o => o[0] === texte)].classList.add('choisi'); }, on ? 'choisi' : ''));
+  }
+  const niveau = (): void => choix(t('asNiveau'), NIVEAUX.map(([n, cle]) => [t(cle), ordres.reglages().niveau === n, () => ordres.regler({ niveau: n })]));
+
+  function montrer(q: Panneau): void { ouvert = q; fond.hidden = q === null; p.textContent = ''; tuiles = []; argent = temps = null; rachat = conseille = null; cleScores = ''; }
+
+  function achats(): void {
+    const s = etatVu!.soldats[moiVu];
+    const tete = el('h2', p, t('asBoutique'));
+    const ligne = rang(''); temps = el('b', ligne); argent = el('b', ligne);
+    tete.style.marginBottom = '0';
+    const grille = el('div', p, '', 'as-articles');
+    for (const a of ARTICLES) {
+      if ((a === 'kit' && s.camp !== 'defense') || (a === 'assaut' && s.camp !== 'attaque') || (a === 'carabine' && s.camp !== 'defense')) continue;
+      const b = bouton(grille, nomObjet(a), () => acheter(a));
+      el('small', b, `${prixArticle(a)} $`);
+      tuiles.push({ a, b });
+    }
+    const bas = rang('');
+    rachat = bouton(bas, t('asRacheter'), () => { for (const a of dernier) acheter(a); });
+    conseille = bouton(bas, t('asConseille'), () => { for (const a of conseil(etatVu!.soldats[moiVu])) acheter(a); }, 'principal');
+    bouton(bas, t('asFermer'), () => ordres.fermer());
+  }
+
+  function pause(): void {
+    el('h2', p, t('asPause'));
+    for (const [cle, k] of [['asSensibilite', 'sens'], ['asSensViser', 'sensViser']] as const) {
+      const r = rang(''); el('span', r, t(cle));
+      let valeur: HTMLElement;
+      const pas = (d: number): void => { ordres.regler({ [k]: Math.round(Math.min(3, Math.max(0.3, ordres.reglages()[k] + d)) * 10) / 10 }); valeur.textContent = `× ${ordres.reglages()[k].toFixed(1)}`; };
+      bouton(r, '−', () => pas(-0.1)); valeur = el('b', r, `× ${ordres.reglages()[k].toFixed(1)}`); bouton(r, '+', () => pas(0.1));
+    }
+    for (const [cle, k] of [['asTirAuto', 'tirAuto'], ['asFeuGauche', 'feuGauche']] as const)
+      choix(t(cle), [[t('asOui'), ordres.reglages()[k], () => ordres.regler({ [k]: true })], [t('asNon'), !ordres.reglages()[k], () => ordres.regler({ [k]: false })]]);
+    niveau();
+    el('p', p, t('asProchaine'));
+    const bas = rang('');
+    bouton(bas, t('asReprendre'), () => ordres.reprendre(), 'principal');
+    bouton(bas, t('quitter'), () => ordres.quitter());
+  }
+
+  function scores(etat: EtatPartie, moi: number): void {
+    const cle = etat.soldats.map(s => `${s.tues},${s.morts},${s.vivant ? 1 : 0}`).join(';') + etat.score.join();
+    if (cle === cleScores) return;
+    cleScores = cle; p.textContent = '';
+    const camp = etat.soldats[moi].equipe;
+    el('h2', p, `${t('asScores')} · ${bloc(`${etat.score[camp]} – ${etat.score[1 - camp]}`)}`);
+    const table = el('table', p), tete = el('tr', table);
+    for (const x of ['', t('asTues'), t('asMorts'), '$']) el('th', tete, x);
+    for (const e of [camp, 1 - camp]) for (const s of etat.soldats.filter(o => o.equipe === e).sort((a, b) => b.tues - a.tues)) {
+      const tr = el('tr', table, '', s.id === moi ? 'moi' : s.vivant ? '' : 'mort');
+      for (const x of [nomSoldat(s.id, moi), s.tues, s.morts, s.equipe === camp ? s.argent : '']) el('td', tr, String(x));
+    }
+  }
+
+  return {
+    get ouvert() { return ouvert; },
+    ouvrir(q) {
+      if (q === ouvert) return;
+      montrer(q);
+      if (q === 'achats' && etatVu) achats(); else if (q === 'pause') pause(); else if (q === 'scores' && etatVu) scores(etatVu, moiVu);
+    },
+    avant(camp, clavier) {
+      montrer('avant');
+      el('h2', p, t('asTitre'));
+      el('p', p, t('asCamp', { c: t(camp === 'attaque' ? 'asAttaque' : 'asDefense') }));
+      el('p', p, t('asBut'));
+      niveau();
+      for (const c of clavier ? ['asAideClavier'] as const : ['asAideStick', 'asAideVue'] as const) el('p', p, t(c));
+      const bas = rang('');
+      bouton(bas, t('asJouer'), () => ordres.jouer(), 'principal');
+      bouton(bas, t('quitter'), () => ordres.quitter());
+    },
+    voir(etat, moi) {
+      etatVu = etat; moiVu = moi;
+      if (ouvert === 'scores') scores(etat, moi);
+      if (ouvert !== 'achats' || !argent || !temps) return;
+      const s = etat.soldats[moi];
+      ecrire(argent, `${s.argent} $`); ecrire(temps, heure(etat.restant));
+      for (const { a, b } of tuiles) { const a_ = possede(s, a); b.disabled = a_ || prixArticle(a) > s.argent; b.classList.toggle('choisi', a_); }
+      rachat!.disabled = !dernier.some(a => !possede(s, a) && prixArticle(a) <= s.argent);
+      conseille!.disabled = conseil(s).length === 0;
+    },
+    nouvelleManche() { if (achetes.length) dernier = achetes; achetes = []; },
+  };
+}
