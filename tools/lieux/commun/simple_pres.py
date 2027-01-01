@@ -7,6 +7,7 @@ qu'elles accompagnaient s'en vont, l'enseigne et le relief du dehors restent. Le
 le sol, le plafond et le relief peint prennent la teinte de la HD.
 
 `paquet.pres_coupe.cede` (facultatif) : des feuilles du même paquet à trous, resserrées pour donner leurs rangées à `boutiques` : pas un texel de plus.
+`paquet.pres_coupe.deplace` (facultatif, T1311) : `{feuille : [[x0, y0, x1, y1, à droite, vers y 0]]}`, des cartes seules d'une feuille de murs que `cede` nomme, passées dans le vide d'une bande lue (`deplacer`).
 `paquet.pres_coupe.ciel` (facultatif, T1010) : les clés des boutiques sombres dont la photo prend aussi le reflet du ciel que la HD a dans le haut de ses glaces ;
 `paquet.pres_coupe.bords` : 'glace' (facultatif, T901) : le sol et le plafond des baies prennent la teinte que la HD montre au ras de la glace, et non celle du bord de la photo ; une enseigne en drapeau ne passe pas sur le nom ;
 le store, le drapeau et l'allège suivent la lumière de la HD (`deplier`, `unir`).
@@ -199,12 +200,12 @@ def mailles_de(doc, tex):
     mats = {m['nom'] for m in doc['mats'] if m.get('tex', {}).get('map') == tex}; return [m for m in doc['mailles'] if m['mat'] in mats]
 
 
-def resserrer(doc, b, M, neuves, nom, otees):
+def resserrer(doc, b, M, neuves, nom, otees, cartes=()):
     """Remonte les cartes lues de la feuille `nom` (et de son masque) dans ses trous ; rend les octets de carte graphique gagnés."""
     if next(t for t in doc['tex'] if t['nom'] == nom)['c']: return aplatir(doc, b, M, nom)
     t, q = (next((t for t in doc['tex'] if t['nom'] == n), None) for n in (nom, nom + '-m')); W, H = t['l'], t['h']
     if any((M[m['nom']][0]['uv'][M[m['nom']][1]].max() > 1.001) or (M[m['nom']][0]['uv'][M[m['nom']][1]].min() < -0.001) for m in mailles_de(doc, nom)):
-        if gain := bandes(doc, b, M, neuves, nom, otees): return gain
+        if gain := bandes(doc, b, M, neuves, nom, otees, cartes): return gain
         libre = np.array(occupe(doc, M, nom)[0].filter(ImageFilter.MaxFilter(4 * MARGE + 1))) == 0; im = image(doc, b, nom).copy(); im[libre] = im[~libre].mean(0).astype(np.uint8); t['data'] = webp(im, CEDEE); return 0
     if q and q['l'] < 16: q = None                                               # un masque uni n'a pas de places
     r = t['l'] // q['l'] if q else 4; pas = 2 * r; l = [list(x) for x in occupe(doc, M, nom)[1]]; B = []
@@ -236,18 +237,39 @@ def resserrer(doc, b, M, neuves, nom, otees):
     return gain
 
 
-def bandes(doc, b, M, neuves, nom, otees):
+def deplacer(doc, b, M, neuves, nom, cartes):
+    """T1311, `deplace` de la fiche : dans une feuille de murs, une carte seule au milieu de rangées libres ([x0, y0, x1, y1, vers la droite, vers le haut de l'image], en texels, pas de 16)
+    passe avec son bord dans le vide d'une bande gardée : `bandes` ôte alors ses rangées. Mêmes texels lus, même masque."""
+    t, q = (next((t for t in doc['tex'] if t['nom'] == n), None) for n in (nom, nom + '-m')); W, H = t['l'], t['h']; r = W // q['l']; im = image(doc, b, nom).copy(); k = 2 * MARGE
+    masque = AN.tableau(b, *q['o'], '<u1', q['c'] if q.get('plans') else 0).reshape(q['h'], q['l'], q['c']).copy()
+    for x0, y0, x1, y1, dx, dy in cartes:
+        if dx % 16 or dy % 16 or x0 % r or y0 % r or x1 % r or y1 % r: raise SystemExit('feuille %s : une carte se déplace par pas de 16 texels, et ses bords tombent sur ceux du masque' % nom)
+        la = {}; l = mailles_de(doc, nom)
+        for m in l: A, idx = M[m['nom']][:2]; uv = A['uv'] * (W, H); la[m['nom']] = np.unique(idx[((uv[idx] > (x0 - 0.01, y0 - 0.01)) & (uv[idx] < (x1 + 0.01, y1 + 0.01))).all((1, 2))])
+        M2 = {m['nom']: [M[m['nom']][0], M[m['nom']][1][~np.isin(M[m['nom']][1], la[m['nom']]).any(1)]] for m in l}; pris = np.array(occupe(doc, M2, nom)[0]) > 0
+        if not any(map(len, la.values())): raise SystemExit('feuille %s : plus rien ne lit la carte à déplacer, l\'ôter de la fiche' % nom)
+        if pris[y0 - k:y1 + k, x0 - k:x1 + k].any() or pris[y0 - dy - k:y1 - dy + k, x0 + dx - k:x1 + dx + k].any(): raise SystemExit('feuille %s : la carte à déplacer ou sa place est lue par d\'autres murs' % nom)
+        im[y0 - dy - k:y1 - dy + k, x0 + dx - k:x1 + dx + k] = im[y0 - k:y1 + k, x0 - k:x1 + k].copy(); a = lambda v: slice((v[0] - k) // r, (v[1] + k) // r); masque[a((y0 - dy, y1 - dy)), a((x0 + dx, x1 + dx))] = masque[a((y0, y1)), a((x0, x1))].copy()
+        for n, s in la.items():
+            if len(s): M[n][0]['uv'][s] += np.array((dx / W, -dy / H), M[n][0]['uv'].dtype); neuves.add(n)
+    return im, masque
+
+
+def bandes(doc, b, M, neuves, nom, otees, cartes=()):
     """T901 : une feuille répétée dans sa largeur (les murs) : ses cartes ne se déplacent pas de côté, mais ses bandes de rangées que plus rien ne lit s'ôtent
     d'un bord à l'autre, le reste remonte tel quel ; `otees[nom]` les garde ([début, fin] dans la feuille entière : les essais des murs relisent la bonne rangée). Rien si une carte se répète aussi en hauteur, ou sans bande de `BANDE` rangées."""
     t, q = (next((t for t in doc['tex'] if t['nom'] == n), None) for n in (nom, nom + '-m')); H = t['h']; r = H // q['h'] if q else 1; l = mailles_de(doc, nom)
     if any(M[m['nom']][0]['uv'][M[m['nom']][1]][..., 1].max() > 1 or M[m['nom']][0]['uv'][M[m['nom']][1]][..., 1].min() < 0 for m in l): return 0
+    neuve = deplacer(doc, b, M, neuves, nom, cartes) if cartes else None
     lue = (np.array(occupe(doc, M, nom)[0].filter(ImageFilter.MaxFilter(4 * MARGE + 1))) > 0).any(1); garde = np.ones(H, bool); y = 0
     for y0, y1 in np.flatnonzero(np.diff(np.r_[0, (~lue).astype(int), 0])).reshape(-1, 2):
         a, c = -(-y0 // 16) * 16, y1 // 16 * 16                                    # au pas de 16 : le masque et les réductions de la carte graphique tombent juste
         if c - a >= BANDE: garde[a:c] = False; otees.setdefault(nom, []).append([int(a), int(c)])
-    if garde.all(): return 0
-    rang = np.r_[0, np.cumsum(garde)]; haut = int(rang[-1]); t['data'] = webp(np.ascontiguousarray(image(doc, b, nom)[garde]), MURS); t['h'] = haut; gain = (H - haut) * t['l'] * 4
-    if q: m = AN.tableau(b, *q['o'], '<u1', q['c'] if q.get('plans') else 0).reshape(q['h'], q['l'], q['c'])[garde[::r]]; gain += (q['h'] - len(m)) * q['l'] * 4; q['h'] = len(m); q['data'] = (m.transpose(2, 0, 1) if q.get('plans') else m).tobytes()
+    if garde.all():
+        if neuve: raise SystemExit('feuille %s : carte déplacée sans une rangée à ôter' % nom)
+        return 0
+    rang = np.r_[0, np.cumsum(garde)]; haut = int(rang[-1]); t['data'] = webp(np.ascontiguousarray((neuve[0] if neuve else image(doc, b, nom))[garde]), MURS); t['h'] = haut; gain = (H - haut) * t['l'] * 4
+    if q: m = (neuve[1] if neuve else AN.tableau(b, *q['o'], '<u1', q['c'] if q.get('plans') else 0).reshape(q['h'], q['l'], q['c']))[garde[::r]]; gain += (q['h'] - len(m)) * q['l'] * 4; q['h'] = len(m); q['data'] = (m.transpose(2, 0, 1) if q.get('plans') else m).tobytes()
     for m in l: uv = M[m['nom']][0]['uv']; v = uv[:, 1] * H; y = np.clip(np.floor(v), 0, H - 1).astype(int); uv[:, 1] = (v - y + rang[y]) / haut; neuves.add(m['nom'])
     return gain
 
@@ -368,7 +390,7 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
     tete = {n: np.concatenate([x[1] for x in v]) for n, v in bouts.items()}
     for n in M: M[n][1] = tete[n]
     libres_d_annexes(nom, fiche, doc, [*cedes, *regle.get('rogne', ())])
-    rangees = {}; gain = sum(resserrer(doc, b, M, neuves, c, rangees) for c in cedes); plus = gain // (t['l'] * 4) // 8 * 8
+    rangees = {}; gain = sum(resserrer(doc, b, M, neuves, c, rangees, regle.get('deplace', {}).get(c, ())) for c in cedes); plus = gain // (t['l'] * 4) // 8 * 8
     o, _ = occupe(doc, M, FEUILLE); W, H = t['l'], t['h']; pris_ = np.array(o.filter(ImageFilter.MaxFilter(2 * MARGE + 1))) == 0; reserve = sum(rogner(doc, b, M, neuves, c) for c in regle.get('rogne', ())) // (W * 4) // 8 * 8
     def agrandie(plus):
         """La feuille avec `plus` rangées : ses places libres, et leurs plus grands rectangles."""
