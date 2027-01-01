@@ -12535,6 +12535,18 @@ Résultat, chiffres et endroits à regarder : sections T1296 de `docs/lieux/capu
 - **Temps d'image et scintillement** : douze vues, 24 paires, de − 1,4 à + 2,0 % ; variation d'un pixel de mur en avançant, sale / propre, de 0,89 à 1,06 sur huit vues.
 - Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
 
+## T1309 : boulevard de Courcelles, `monceau`, 14 intérieurs posés par l'outil (1er janvier)
+
+`pres_auto.py monceau --rue`, une commande, aucune retouche, outil non modifié : 14 façades posées sur 19, 49 min 52 s de machine (trois rues en même temps sur quatre cœurs), dont environ 31 min à essayer douze garnitures chez Repar Phone.
+
+- **Lieu v2 → v3** : 1 632 340 → 1 636 212 octets, 36 526 → 36 299 triangles, textures 20,132 Mio inchangées, photos de loin à 17,9 texels/m. 14 paquets, 315 156 octets, le plus lourd 34 340.
+- **Voisin** : `villiers` v3 → v4, deux triangles de sa vue lointaine de `monceau` rangés ; aucun sommet perdu, photos toujours à 12,9 texels/m, ses 24 paquets de boutique identiques à l'octet.
+- **Laissées de côté, 5** (vitrine peinte intacte) : 4 sans garniture (voyages, laverie, épicerie, fleurs), `morepar` pour la clarté (0,115, borne 0,02, même valeur aux douze garnitures : B1712).
+- **Vu** (navigateur logiciel : deux vues du boulevard, `moloretto` et `molenotte` de part et d'autre de l'échange, `monicolao`, `banque`, `mocave` et `moclub` des deux biais) : ni trou, ni mur debout, ni lame grise, ni vitrine superposée. La photo de loin est floue juste avant l'échange. Les 8 autres n'ont pas été regardées de près.
+- **B1727, pièce qui ne va pas avec l'enseigne** (même cause que B1718) : « Kaplan Retouches » (`mokapland`) est rangée sous le commerce `bazar` et reçoit jouets et ballons ; la garniture de couture existe. À traiter dans la PR dédiée.
+- **B1728, tableaux de fenêtres et de portes en plein soleil sur une façade à l'ombre** : au rez-de-chaussée, côté `monicolao`, le flanc de chaque baie sort crème vif. Déjà là avant la pose (les maillages des murs n'ont pas changé) ; cause non recherchée.
+- Non faits : `regression`, `multi`, `perf`, vitest entier, iPhone.
+
 ## T1308 : rue de Maubeuge, `maubeuge2`, 24 intérieurs posés par l'outil (1er janvier)
 
 `pres_auto.py maubeuge2 --rue`, une commande, aucune retouche, outil non modifié : 24 façades posées sur 48, 58 min 28 s de machine (trois rues en même temps sur quatre cœurs), dont 38 min à essayer des garnitures de rechange.
