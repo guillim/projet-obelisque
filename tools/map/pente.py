@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T1396 : les immeubles posés sur la pente de Clichy, pour client/src/decor/pente.ts. Chaque maison garde ses étages de niveau ; seul son
+"""T1400 : les immeubles posés sur la pente de Clichy, pour client/src/decor/pente.ts. Chaque maison garde ses étages de niveau ; seul son
 pied suit le trottoir. Lit les rangées de façades que la construction de chaque lieu écrit (tools/lieux/<lieu>/rangees.json) et écrit
 client/src/decor/pente-maisons.ts. À relancer quand un de ces lieux change : python3 tools/map/pente.py (--verifie : compare seulement).
 

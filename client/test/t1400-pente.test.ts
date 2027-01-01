@@ -1,4 +1,4 @@
-// T1396 : la pente de Clichy (src/decor/pente.ts) : plate là où le jeu l'est, montante dans la rue d'Amsterdam, et tout ce qui se dessine la suit.
+// T1400 : la pente de Clichy (src/decor/pente.ts) : plate là où le jeu l'est, montante dans la rue d'Amsterdam, et tout ce qui se dessine la suit.
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
 import { ZONES } from '@shared/zones';
@@ -14,7 +14,7 @@ const paquetLu = async (nom: string) => { const cat = ZONES.find(z => z.nom === 
 const aire = (nom: string) => ZONES.find(z => z.nom === nom)!.aire;
 const SOURCES = import.meta.glob('../src/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
-describe('T1396 : le terrain', () => {
+describe('T1400 : le terrain', () => {
   test('la rue d’Amsterdam monte sans arrêt de la gare à la place de Clichy, puis les boulevards redescendent jusqu’à l’Étoile', () => {
     const rue = Array.from({ length: 40 }, (_, k) => denivele(-170 - k * 7.69, 1323 + k * 17.28)), haut = denivele(-470, 1997);
     for (let k = 1; k < rue.length; k++) expect(rue[k]).toBeGreaterThan(rue[k - 1]);
@@ -38,7 +38,7 @@ describe('T1396 : le terrain', () => {
   });
 });
 
-describe('T1396 : ce qui se dessine', () => {
+describe('T1400 : ce qui se dessine', () => {
   test('tout nuanceur écrit à la main suit la pente, ou dit pourquoi il n’en a pas besoin', () => {
     const PLATS: Record<string, string> = {
       'caracteres/gardienne-sol.ts': 'mouillé d’un trottoir de la place', 'caracteres/bulle.ts': 'posée à l’écran, sa hauteur passe par penteVue', 'decor/foire-moule.ts': 'fête foraine des Tuileries', 'decor/sud.ts': 'la Seine',
@@ -56,7 +56,7 @@ describe('T1396 : ce qui se dessine', () => {
   });
 });
 
-describe('T1396 : les lieux', () => {
+describe('T1400 : les lieux', () => {
   test('les rangées de maisons sont à jour : chaque niveau est celui du sol devant l’immeuble', () => {
     expect(MAISONS_PENTE.length).toBeGreaterThan(300);
     for (const r of MAISONS_PENTE) { const L = Math.hypot(r[2] - r[0], r[3] - r[1]); let u0 = 0;

@@ -1,4 +1,4 @@
-// T1396 : la pente de Clichy. De la gare Saint-Lazare à la place de Clichy, la rue d'Amsterdam monte de 25 m (altitudes de l'IGN) ; les
+// T1400 : la pente de Clichy. De la gare Saint-Lazare à la place de Clichy, la rue d'Amsterdam monte de 25 m (altitudes de l'IGN) ; les
 // boulevards redescendent ensuite vers l'Étoile. Un seul plan incliné colle à ce terrain : il part de zéro derrière la gare, monte de 5 %
 // dans l'axe de la rue (3,4 % en vrai : à taille réelle, la descente ne se voyait pas), et les boulevards, presque en travers, perdent 1,6 % jusqu'à revenir à zéro avant l'Étoile, sans raccord.
 //
