@@ -5,12 +5,12 @@ import { charger } from './lieu/index.mjs';
 const { paquet } = await charger('vignon');
 /** Mètres le long de l'axe de la rue depuis la rue de Sèze, et en travers (l'est est positif). */
 const axe = (x, y) => [-0.2075 * (x - 131) + 0.9782 * (y - 668), 0.9782 * (x - 131) + 0.2075 * (y - 668)];
-/** Triangles qui lisent les cases de la maison dans l'atlas de façades (23 × 46 m ; 3,12 à 9,18 m par 24,04 à 28,48 m) : sommets [s, d, z]. */
+/** Triangles qui lisent les cases de la maison dans l'atlas de façades (23 × 46 m ; 3,12 à 9,18 m par 33,9 à 38,34 m) : sommets [s, d, z]. */
 const jaunes = paquet.mailles.filter(m => m.att.uv && /murs/.test(m.nom)).flatMap(m => {
   const P = m.att.position.a, U = m.att.uv.a, r = [];
   for (let i = 0; i < m.idx.length; i += 3) {
     const t = [0, 1, 2].map(j => m.idx[i + j]);
-    if (t.every(v => { const u = U[2 * v] * 23, w = U[2 * v + 1] * 46; return u > 3.09 && u < 9.21 && w > 24 && w < 28.51; })) r.push(t.map(v => [...axe(P[3 * v], -P[3 * v + 2]), P[3 * v + 1]]));
+    if (t.every(v => { const u = U[2 * v] * 23, w = U[2 * v + 1] * 46; return u > 3.09 && u < 9.21 && w > 33.86 && w < 38.37; })) r.push(t.map(v => [...axe(P[3 * v], -P[3 * v + 2]), P[3 * v + 1]]));
   }
   return r;
 });

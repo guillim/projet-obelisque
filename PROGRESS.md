@@ -12591,7 +12591,7 @@ Aucun test de rendu : la correction n'a été vue ni dans un navigateur ni sur u
 
 Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maubeuge1.md` à `maubeuge4.md`. Ici, ce qui a été appris.
 
-- **Relevés** : ceux de `maubeuge3` et `maubeuge4` ont été retéléchargés. Bâtis propres, `maubeuge4`, `3`, `2`, `1` et `peletier` redonnent les paquets publiés à l'octet près.
+- **Relevés** : ceux de `maubeuge3` et `maubeuge4` ont été retéléchargés. Bâtis propres, `maubeuge4`, `3`, `2`, `1` et `peletier` redonnaient les paquets publiés à l'octet près ; plus `peletier` depuis T1301 (ligne « Cascade réelle », B1730).
 - **Aucun code cette fois** : les constructeurs `magenta` et `chapelle` héritent de `croisee`, corrigé par T1296. Atlas, saillies et pied vérifiés dans chaque paquet.
 - **Cascade réelle** : `maubeuge4` v14, `maubeuge3` v17, `maubeuge2` v15, et `maubeuge1` v17 pour sa seule vue de `maubeuge2`, rebâti après fusion sur v16 (T1301, intérieurs). `fayette` v22 se rebâtit à l'octet près, `peletier` v17 aussi avant cette fusion : non montés. Depuis T1301, `peletier` rebâti diffère de 48 octets, avec ou sans T1310 : le sol lointain de `maubeuge1` y serait découpé comme chez lui. Aucun lieu propre ne tient une copie de ces lieux.
 - **Porte `maubeuge1` / `maubeuge2`** : un lieu sali à côté d'un lieu propre ne se voit pas dans `att.color`, il faut lire l'atlas. Rapport médian copie / vrai mur : 0,93 (608 triangles) et 1,05 (284) avant, 1,00 après ; 1,00 aux autres portes.
@@ -12601,6 +12601,18 @@ Résultat, chiffres et endroits à regarder : sections T1310 de `docs/lieux/maub
 - **Images et temps d'image** pris avant la fusion des intérieurs de `maubeuge1` (T1301), non repris après.
 - **`havre` v30 ne se rebâtit pas à l'octet** : 2 072 508 octets contre 2 070 872 publiés (v29 : 2 072 060 contre 2 070 308, déjà avant T1296).
 - **Comparer deux images** : les nuages glissent avec l'horloge du jeu ; sans `__game.clock` fixé à la même valeur, l'avant et l'après n'ont pas la même lumière.
+## T1311 : la saleté des façades à `tronchet`, `vignon` et `mathurins` (1er janvier)
+
+Résultat, chiffres et endroits à regarder : sections T1311 de `docs/lieux/tronchet.md`, `vignon.md` et `mathurins.md`. Ici, ce qui a été appris.
+
+- **« Rien à coder » faux une troisième fois**, pour quatre raisons : croisées peintes de la maison jaune sur la bande du pied (`maisons_mauroy.py`) ; rangées cédées aux photos sur la même bande (`pres_coupe.deplace`) ; pied resté net entre et sous les vitrines (`mur_nu`, corrigé par `style.pied_nu`) ; éclaboussure du bas des vitrines passée en trait sur les croisées une fois déplacées (`FA.cases`). Le dernier ne se voyait qu'à l'image, les essais étaient verts : avant de salir un lieu, chercher ce qui est peint dans les bandes 27,1 à 28,4 m et 33,7 à 38,9 m de son atlas.
+- **`pied_nu` est éteint par défaut** : les lieux déjà salis gardent un pied net entre leurs vitrines et se rebâtissent comme avant. L'allumer chez eux est le sujet de B1683.
+- **Aucun des trois ne se rebâtit propre à l'octet** : causes dans leurs fiches. `vignon` et `mathurins` portent donc deux petits écarts venus d'outils changés depuis leur publication.
+- **Ni `haussmann`, ni `madeleine`, ni `augustin` rebâtis** : `haussmann`, déjà salie, tenait une copie de `tronchet` qui s'accorde maintenant au vrai mur ; `madeleine` n'a que 20 triangles de mur de `tronchet` dans sa vue lointaine ; `augustin` n'en a que 7 en commun avec `mathurins` (6 % d'écart).
+- **Temps d'image** : huit vues à 24 paires et une à 48, de − 0,7 à + 0,5 %. Lire aussi les appels et les triangles de `ab-zones.mjs` : un écart de 14 appels trahissait une vue incomplète d'un côté, à refaire. Scintillement sale / propre : de 0,93 à 1,05 sur six vues.
+- **Coulures sur les cadres des boutiques peintes** (rue Pasquier) : même image qu'à `garnier`, même force qu'à `haussmann`. Elles s'y voient plus parce que le rez-de-chaussée dessiné y est en plein soleil et dégagé. Les raccourcir se fait dans `salete.py` et change l'atlas de tous les lieux salis : à décider pour tous, pas pour un seul.
+- **Photographier une vue lointaine** : le jeu ouvre le voisin trop vite ; bloquer le téléchargement de son paquet garde la vue lointaine à l'écran.
+
 ## T1301 : début de la rue de Maubeuge, 34 intérieurs posés par l'outil (31 décembre)
 
 `pres_auto.py maubeuge1 --rue`, une commande, aucune retouche : 56 min de machine, à trois rues en même temps sur 4 cœurs ; puis 20 min pour recouper la rue sur le v15 de T1296 (mur sali), arrivé dans `main` entre-temps : mêmes 34 boutiques, paquets identiques à l'octet.
