@@ -12734,4 +12734,5 @@ Foule debout, relais vers la silhouette (50 → 56 m, cinq personnes d'un groupe
 - Autre joueur, en courant : arrêté 46 % gardés, venant vers moi 28 %, courant avec moi 100 %.
 - Vu à la caméra de jeu sur deux profils (rendu logiciel) ; roulis et bras renforcés après la première planche, où le choc en courant ne se lisait pas de dos. Temps d'image non mesuré, rien sur iPhone.
 - Relecture : à skis, sur l'Arc et au volant, `courir` n'est pas appelé ; un faux pas en cours y gardait sa pose figée et un contact comptait encore. `oublierBouscule` efface l'état à chaque pas dans ces trois cas (`jeu/pas.ts`).
+- Essais GitHub de la PR : les membres d'une bagarre qui me vise, collés à moi au départ, me tenaient à 1,3 m/s et me frappaient (`t400-course.test.ts`, « au coup » : 3 coups à chacun des 8 caps, 5 à 14 m ; sans compter ces contacts : 0 coup, 65 à 71 m). Ils ne comptent plus (`entreNous`, `jeu/calins.ts`) ; un passant heurté pendant la fuite coûte toujours (41 % gardés).
 - Commits nommés T1314 : le numéro a changé avant la PR, déjà pris par les intérieurs automatiques.

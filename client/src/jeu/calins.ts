@@ -168,8 +168,9 @@ export function faceHug(id: number, h: number, x: number, y: number): number {
 export const DOUX = 0.05;
 // m : plus serrés que cela, je recule aussi de toute la correction ; acculé, il ne peut pas céder sa part, et en courant sur lui je le traversais
 const SERRE = 0.5;
-/** T1316 : on se touche sans se bousculer : mon ami à mes côtés, mon partenaire de câlin, la file où j'attends aussi. */
-const entreNous = (i: number): boolean => (minds[i].fr > 0 && minds[i].fl === K_ME) || hugWith.has(PEDK(i)) || (crepes.line.includes(crepes.n) && crepes.line.includes(i));
+/** T1316 : on se touche sans se bousculer : mon ami à mes côtés, mon partenaire de câlin, la file où j'attends aussi ; et qui se bat contre
+ *  moi : en courant je leur échappe (T400), les heurter en partant ne me retient pas. */
+const entreNous = (i: number): boolean => (minds[i].fr > 0 && minds[i].fl === K_ME) || minds[i].bg?.cible === K_ME || hugWith.has(PEDK(i)) || (crepes.line.includes(crepes.n) && crepes.line.includes(i));
 export function sepFromPeople(): void {
   const mx = walker.x, my = walker.y;
   // T1222 : pendant l'étreinte je tiens ma place (stepHugs). Un tiers trop proche me repoussait, l'étreinte me ramenait, à chaque pas :

@@ -6,7 +6,7 @@ import { makeWalker } from '@shared/walker';
 import { makeCrepes } from '@shared/comportements/file-crepes';
 import { makeLap } from '@shared/lap';
 import { makeBalloons } from '@shared/balloon';
-import { donnerCaracteres, makeMinds, type Mind } from '@shared/npc';
+import { C_BAGARREUR, donnerCaracteres, makeMinds, type Mind } from '@shared/npc';
 import { makeCrowd, specX, specY } from '@shared/concert';
 import { addAmbient, type AmbCrowd } from '@shared/ambiance';
 import { makeGoals } from '@shared/but';
@@ -50,7 +50,7 @@ const world = { props: makeProps() }, BASE = addAmbient(makeCrowd(), world.props
 // foule.ts lit l'emprise de la foule et le mobilier à son chargement
 Object.assign(M, { crowd: BASE, world, NEAR_SPEC: 24, concertView: { near: PRES, reactions: rien } });
 const { step } = await import('../src/jeu/pas');
-const { impacts, K_ME } = await import('../src/jeu/coups');
+const { impacts, K_ME, receivePunch } = await import('../src/jeu/coups');
 const { hugged, onHug, PEDK, posing } = await import('../src/jeu/calins');
 const { duos } = await import('../src/jeu/plaquage');
 const { setNearPlayer } = await import('../src/jeu/etat');
@@ -186,6 +186,26 @@ describe('T1316 : bousculer quelqu\'un me ralentit et me déséquilibre', () => 
     expect(cas(() => { minds[0].fr = 100; minds[0].fl = K_ME; }).part).toBeGreaterThan(0.97);
     expect(cas(() => { onHug(1, PEDK(0)); posing.clear(); }).part).toBeGreaterThan(0.97);
     expect(cas(() => { const q = (M.crepes as ReturnType<typeof makeCrepes>); q.line.push(0, q.n); }).fort).toBe(0);
+  });
+
+  // T400 : en courant j'échappe à un groupe de bagarreurs ; le témoin est le même contact, leur bagarre visant quelqu'un d'autre
+  it('je fuis ceux qui se battent contre moi : les heurter ne coûte rien, le passant d\'après coûte toujours', () => {
+    const fuite = (cible: number) => {
+      rue(0, 0); for (let i = 0; i < 3; i++) { debout(i, 0.85, (i - 1) * 0.7); minds[i].pers.caractere = C_BAGARREUR; minds[i].g = peds[i].grp = 7; }
+      // un pas à leur place : la bagarre juge leur distance sur celle du pas d'avant
+      un(); receivePunch(K_ME, 1, 1, 0, 1, 0); const pris = minds[1].bg?.cible === K_ME;
+      for (let i = 0; i < 3; i++) minds[i].bg!.cible = cible;
+      H.y = COURSE; let touche = 0, t = 0; const y0 = me.st.y;
+      duree(0.6, () => { t++; for (let i = 0; i < 3; i++) if (Math.hypot(peds[i].st.x - me.st.x, peds[i].st.y - me.st.y) < 0.85 && v() > 1.5) touche++; });
+      const loin = me.st.y - y0, a = me.st.y + 3, l = me.st.x - 33; debout(3, a, l);
+      // avant qu'ils ne me rattrapent, ralenti par ce passant
+      const suite = suivre(0.8, () => { if (me.st.y < a - 0.85) debout(3, a, l); });
+      return { pris, touche, loin, suite };
+    };
+    const moi = fuite(K_ME), autre = fuite(PEDK(20)); BOUSCULE.seuil = 1e9; const sans = fuite(K_ME); BOUSCULE.seuil = SEUIL;
+    dire('fuite : 0,6 s', moi.loin.toFixed(2), 'm, visant un autre', autre.loin.toFixed(2), 'm ; passant ensuite', moi.suite.part.toFixed(2), 'sans la règle', sans.suite.part.toFixed(2));
+    expect(moi.pris).toBe(true); expect(moi.touche).toBeGreaterThan(0); expect(moi.loin).toBe(sans.loin); expect(autre.loin).toBeLessThan(0.7 * moi.loin);
+    expect(moi.suite.avant).toBeGreaterThan(6); expect(moi.suite.part).toBeLessThan(0.6); expect(moi.suite.fort).toBe(1);
   });
 
   it('un faux pas contre la façade ouest : je ne la traverse pas, et je repars', () => {
