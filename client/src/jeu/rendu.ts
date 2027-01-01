@@ -31,6 +31,7 @@ import { enTrain, imageTrain, preparerTrain, vueTrain } from './train';
 import { vueTraineau } from './traineau';
 import { imagePatinoire } from './patinoire';
 import { partSprint } from './sprint';
+import { poseBouscule } from './bousculade';
 import { driving, mode } from './voiture';
 import { coteVu, vueChute } from '@shared/chute';
 import { ranger } from './rang-joueurs';
@@ -386,7 +387,7 @@ export function render(alpha: number, dt: number): void {
     if (maPente() > 0) { q.floor = truckFloor(x, y); surPente(q, x, y, enVol() ? maPente() : hauteurPente(x, y), meBody.z); }
     q.grimpe = maVue(alpha); q.pente = penteDe(maGrimpe, meBody.fly, x, y) ?? q.pente; q.elan = elanDe(maGrimpe); q.hang = holding(meBody.fly) ? 1 : 0; q.tilt = meBody.tilt; q.avant = meBody.av === 1;
     q.hug = (posing.get(net.id) ?? 0) > nowMs; q.avec = hugSlot(net.id); q.lull = lulled(); q.act = an?.act; q.actT = an?.actT; q.hold = crepes.hold[crepes.n] > 0; q.sert = pren === crepes.n;
-    people.pose(SLOT_ME, poserArc(poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseSaisi(K_ME, poseActions(duoPose(K_ME, q))))))), alpha), nowMs / 1000);
+    people.pose(SLOT_ME, poserArc(poseMaTrott(poseEmote(net.id, SLOT_ME, poseBatte(-1, poseGlisse(-1, poseSaisi(K_ME, poseActions(duoPose(K_ME, poseBouscule(q)))))))), alpha), nowMs / 1000);
     // T64a : dans la cabine du passage, porte fermée, on ne me dessine pas
     if (dedans()) people.hide(SLOT_ME);
     // Caméra : le pouce droit la fait tourner ; sinon elle se replace doucement derrière la marche

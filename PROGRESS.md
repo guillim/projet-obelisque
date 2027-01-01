@@ -12736,6 +12736,17 @@ Propriétaire (version en ligne) : « ramené au début du point d'escalade » a
 - Les autres joueurs : rien de neuf sur le réseau, ils voient un marcheur pendant le rangement (comme pendant la note).
 - Aucun navigateur : le geste, la toile et la place de la fiche ne sont pas vus à l'écran.
 - Relecture de T1292, même `sortie()` : `suite` remise à zéro, `wPrev` suit un corps déplacé d'un coup, et à la seconde page cachée la bulle d'aide dit « Saut interrompu : remonte pour ressauter » (6 s). Essais gardant aussi `finSonArc()` et `camPrete = false` au retour ; chaque remise retirée seule fait rougir un essai.
+## T1316 : bousculer quelqu'un me ralentit et me déséquilibre (1er janvier)
+
+- Cause : `sepFromPeople` et `stepConcert` écartaient les autres (ou ma position), jamais ma vitesse. Règle pure `shared/bousculade.ts`, câblage `jeu/bousculade.ts`, appelée dans les boucles existantes ; deux poses dans `personnages/reaction.ts`.
+- Plafond d'allure plutôt qu'une vitesse coupée : l'accélération de 34 m/s² rendait une coupure en 0,2 s.
+- Mesures (`T1316_MESURE=1 npx vitest run test/t1316.test.ts --silent=false`). De face, passant arrêté : marche 1,50 à 1,34 m/s (90 % gardés, repris en 0,22 s, sans geste) ; course 6,20 à 2,05 (33 %, 1,30 s, épaule) ; sprint 10,0 à 2,72 (27 %, 2,00 s, faux pas). En frôlant : 100 %, 78 % (0,40 s), 69 % (0,73 s).
+- Public du concert, 14,3 m, avec la règle / sans : marche 10,8 / 9,6 s, course 9,5 / 2,3 s, sprint 9,3 / 1,4 s ; un faux pas au plus, jamais sous 1 m/s. Passants à trois de front, 6 s : course 28,8 m contre 35,8, sprint 27,9 contre 55,8.
+- Autre joueur, en courant : arrêté 46 % gardés, venant vers moi 28 %, courant avec moi 100 %.
+- Vu à la caméra de jeu sur deux profils (rendu logiciel) ; roulis et bras renforcés après la première planche, où le choc en courant ne se lisait pas de dos. Temps d'image non mesuré, rien sur iPhone.
+- Relecture : à skis, sur l'Arc et au volant, `courir` n'est pas appelé ; un faux pas en cours y gardait sa pose figée et un contact comptait encore. `oublierBouscule` efface l'état à chaque pas dans ces trois cas (`jeu/pas.ts`).
+- Essais GitHub de la PR : les membres d'une bagarre qui me vise, collés à moi au départ, me tenaient à 1,3 m/s et me frappaient (`t400-course.test.ts`, « au coup » : 3 coups à chacun des 8 caps, 5 à 14 m ; sans compter ces contacts : 0 coup, 65 à 71 m). Ils ne comptent plus (`entreNous`, `jeu/calins.ts`) ; un passant heurté pendant la fuite coûte toujours (41 % gardés).
+- Commits nommés T1314 : le numéro a changé avant la PR, déjà pris par les intérieurs automatiques.
 ## T1321 : écran de chargement, des phrases qui ne bougent plus (1er janvier)
 
 - **Défaut** (capture du propriétaire, iPhone, 667 x 375) : deux phrases à la fois, pleinement visibles, toutes deux tranchées. T458, T473 et T760 gardaient une bande de douze lignes déplacée derrière une fenêtre : tout décalage faux, quelle qu'en soit la cause, montre deux moitiés.
