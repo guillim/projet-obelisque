@@ -13048,3 +13048,12 @@ Chiffres et endroits à regarder : sections T1342 de `docs/lieux/bourbon.md`, `d
 - **Cause, vue en photos** : huit secondes avant la course suivante, la caméra du vainqueur le suivait jusque dans la tente du chenil, où chaque chien s'effaçait d'un coup au milieu d'une toile ouverte, presque l'un dans l'autre, le leurre en gros plan.
 - **Corrigé** : deux rideaux dans la tente, les chiens s'effacent et paraissent entre les deux (à terre pendant la course) ; retour à la file, du premier au dernier ; caméra fixe dehors (`rentree`, et `sortie` au cycle suivant). Le vainqueur est filmé du côté de la piste, la lice ne lui coupe plus les pattes. Pendant les paris, le chien montré était à moitié sous le panneau : recadré à sa droite.
 - **Tiercé** : cote de chaque chien, et sa chance de finir dans les trois premiers à la place de sa forme ; dix langues. Ni tirage, ni rapports, ni courses changés.
+
+## T1352 : moins de boutiques refusées par la pose automatique
+
+- Clarté (B1712) : le moteur n'ôtait rien au soleil direct d'une salle, l'essai lui ôtait tout ce que la matière renvoie. Les deux ôtent la seule part de Fresnel au demi-angle, comme Three (`pres-lumiere.ts`, `lumiere-attendue.mjs`).
+- Mur (B1686) : `t995` lit `boutsCaches` du moteur au lieu de n'accepter que `<lieu>/voisin`. Un bout d'une rue fermée ou d'une autre boutique reste un mur (cas rouge). Planche de 6 vues (rue de la Pépinière) : aucun mur visible.
+- Retour du mur : l'outil pose des joues de bout jusqu'à la pierre d'à côté là où le retour de la devanture simple ne l'atteint pas (`joues`). `b1108` inchangé.
+- Rejoué à blanc dans une copie jetable, 93 boutiques écartées sur 112, 48 passent : clarté 15 sur 21, retour du mur 12 sur 25, mur 13 sur 23, garniture 4 sur 6, autres 4 sur 18. Les gains ne sont pas tous démontrés dus à T1352 (pas de rejeu témoin sans la correction). Aucune boutique livrée.
+- Reste : étoile de soleil (0 sur 8, et plusieurs boutiques y arrivent après leur premier refus), plancher de triangles des façades de 6 à 12 m (bureaux), `b1108` entre deux devantures en saillie ou à une baie ouverte au pied, mobilier du lieu dans la salle (6), clarté 0,023 à 0,039 (6, cause non cherchée).
+- Pas lancé : `regression`, vitest entier. Pas vérifié sur iPhone.
