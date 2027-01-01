@@ -11,7 +11,7 @@ import { coudre, type Cousu } from './cousu';
 import type { CorpsMatch, MonterCorps } from './types';
 
 /** Corps d'homme du paquet : rang, profil de secours, taille du modèle (m), gain qui ramène sa peau à celle du plus clair. */
-export const MODELES = { court: { rang: 0, profil: 0, stature: 1.8, peau: 1 }, long: { rang: 6, profil: 8, stature: 1.82, peau: 1.45 } } as const;
+export const MODELES = { court: { rang: 0, profil: 0, stature: 1.8, peau: 1 }, long: { rang: 6, profil: 8, stature: 1.82, peau: 1.45 }, crepu: { rang: 3, profil: 0, stature: 1.81, peau: 3.2 } } as const;
 const lin = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const rvb = (h: number): [number, number, number] => [lin(h >> 16 & 255), lin(h >> 8 & 255), lin(h & 255)];
 /** Nombres de tenue (foule.ts) du joueur `i` : maillot, short, cheveux, gain de la peau, taille, carrure, maintien. */
@@ -21,7 +21,7 @@ export function nombres(i: number, a: Allure): Float32Array {
 }
 export const habitDe = (i: number, a: Allure): Habit => {
   const m = MODELES[a.corps], t = tenueDe(i);
-  return { corps: m.rang, profil: m.profil, coiffure: 0, haut: rvb(t.haut), bas: rvb(t.bas), motif: codeFoot(i === N_CORPS - 1 || i < N_J / 2 ? 0 : 1, t.uni, a.chaussures, a.barbe, a.coupe) };
+  return { corps: m.rang, profil: m.profil, coiffure: 0, haut: rvb(t.haut), bas: rvb(t.bas), motif: codeFoot(i === N_CORPS - 1 || i < N_J / 2 ? 0 : 1, t.uni, a.chaussures, a.barbe, a.coupe, a.visage, a.clairs) };
 };
 
 // Champs du geste de football, que la couche T1400 ajoute à `Pose`
@@ -29,7 +29,7 @@ type PoseMatch = Pose & { foot: number; footT: number; footD: number; footK: num
 const TOUR = Math.PI * 2, REBUT = new THREE.Vector3();
 
 export const monterCorps: MonterCorps = (place0): CorpsMatch | null => {
-  if (!people.modelePret(MODELES.court.rang) || !people.modelePret(MODELES.long.rang)) return null;
+  if (Object.values(MODELES).some(m => !people.modelePret(m.rang))) return null;
   concertView.near.fill(-1);
   const poses: PoseMatch[] = [];
   for (let i = 0; i < N_CORPS; i++) {

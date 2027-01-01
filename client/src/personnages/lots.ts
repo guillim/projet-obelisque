@@ -61,10 +61,12 @@ uniform highp sampler2D uLot; int lotLigne; ivec2 lotOu; ${plan.avant ?? ''} ${p
   return tete + vs.replace('void main() {', `void main() {
 	{ int lotJ = ${plan.niveau}; lotLigne = lotJ * ( textureSize( uLot, 0 ).x / ${texels} ) + gl_InstanceID; lotOu = ivec2( gl_InstanceID * ${texels}, lotJ ); ${m} ${lu}}`);
 }
+/** T1398 : les commentaires et les retraits d'un nuanceur ne partent pas à la carte : ce texte compte dans le plafond du chargement (test/elague.test.ts). */
+export const sansNotes = (s: string): string => s.replace(/^[ \t]*\/\/.*\n|[ \t]+\/\/.*$|^[ \t]+/gm, '');
 /** Fait lire au matériau (sur place) ses valeurs d'instance dans les fiches `f` ; `rang` : premier sommet du second morceau (PAR_RANG). */
 export function lotir<T extends THREE.Material>(mat: T, plan: Plan, f: Fiches, rang = 0): T {
   const avant = mat.onBeforeCompile, cle = mat.customProgramCacheKey, tex = { value: f.tex }, nv = { value: rang };
-  mat.onBeforeCompile = (sh, r) => { avant.call(mat, sh, r); sh.uniforms.uLot = tex; if (plan.avant) sh.uniforms.uLotNv = nv; sh.vertexShader = texteLot(sh.vertexShader, plan, f.texels); };
+  mat.onBeforeCompile = (sh, r) => { avant.call(mat, sh, r); sh.uniforms.uLot = tex; if (plan.avant) sh.uniforms.uLotNv = nv; sh.vertexShader = sansNotes(texteLot(sh.vertexShader, plan, f.texels)); sh.fragmentShader = sansNotes(sh.fragmentShader); };
   mat.customProgramCacheKey = () => cle.call(mat) + '-lot';
   return mat;
 }

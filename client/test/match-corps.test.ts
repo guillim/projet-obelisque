@@ -44,7 +44,7 @@ describe('T1398 : les corps du match', () => {
   });
   it('à la caméra du match : 23 corps, aucun détaillé, aucune tête à part', () => {
     image(); expect(M.people.drawn()).toBe(N_CORPS); const tris = M.people.tris();
-    // mesuré : 26221 triangles, tous au niveau de détail le plus léger
+    // mesuré : 27751 triangles, tous au niveau de détail le plus léger
     expect(tris[0]).toBe(0); expect(tris[1]).toBe(0); expect(tris[2]).toBeGreaterThan(20000); expect(tris[2]).toBeLessThan(30000);
   });
   it('les dos : un seul maillage de 2112 triangles, plaqué derrière le buste, et aucun programme de plus', () => {
@@ -87,12 +87,21 @@ describe('T1398 : allures et tenues', () => {
     expect(ALLURES).toHaveLength(N_CORPS); expect(ALLURES[22]).toMatchObject({ dos: '', numero: 0 });
     for (const a of ALLURES) { expect(a.taille).toBeGreaterThan(1.6); expect(a.taille).toBeLessThan(2.05); expect(a.peau).toBeGreaterThanOrEqual(0.25); expect(a.peau).toBeLessThanOrEqual(1); }
   });
-  it('les cinq tenues se distinguent ; le code garde camp, chaussures, barbe et coupe', () => {
+  it('les cinq tenues se distinguent ; le code garde camp, chaussures, barbe, coupe, visage et yeux', () => {
     expect(new Set([0, 1, 11, 12, 22].map(i => tenueDe(i).haut)).size).toBe(5);
-    const vus = new Set<number>(); for (const camp of [0, 1]) for (const uni of [false, true]) for (let ch = 0; ch < 4; ch++) for (let b = 0; b < 4; b++) for (let q = 0; q < 4; q++) {
-      const x = Math.fround(codeFoot(camp, uni, ch, b, q)), e = Math.floor(x * 128 + 0.5); vus.add(x); expect(Math.floor(x)).toBe(FOOT.psg + camp); expect(x % 1 >= 0.5).toBe(uni); expect(e % 4).toBe(q); expect(Math.floor(e / 4) % 4).toBe(b); expect(Math.floor(x % 1 * 8 + 0.01) & 3).toBe(ch);
+    const vus = new Set<number>(); for (const camp of [0, 1]) for (const uni of [false, true]) for (let ch = 0; ch < 4; ch++) for (let b = 0; b < 4; b++) for (let q = 0; q < 4; q++) for (let v = 0; v < 2; v++) for (const clairs of [false, true]) {
+      const x = Math.fround(codeFoot(camp, uni, ch, b, q, v, clairs)), e = Math.floor(x * 128 + 0.01); expect(x * 128 % 1 >= 0.49).toBe(v === 1); expect(Math.floor(x * 512 + 0.5) % 2).toBe(+clairs); vus.add(x); expect(Math.floor(x)).toBe(FOOT.psg + camp); expect(x % 1 >= 0.5).toBe(uni); expect(e % 4).toBe(q); expect(Math.floor(e / 4) % 4).toBe(b); expect(Math.floor(x % 1 * 8 + 0.01) & 3).toBe(ch);
     }
-    expect(vus.size).toBe(256); expect(BARBE.pleine).toBe(3); expect(CRANES.bouclee).toBe(3);
+    expect(vus.size).toBe(1024); expect(BARBE.pleine).toBe(3); expect(CRANES.bouclee).toBe(3);
+  });
+  it('têtes : au moins trois visages, dont deux sur les peaux foncées, aux cheveux crépus ; yeux bruns sauf mention', () => {
+    const visage = (a: (typeof ALLURES)[number]) => a.corps + a.visage, fonces = ALLURES.filter(a => a.peau < 0.65);
+    expect(new Set(ALLURES.map(visage)).size).toBeGreaterThanOrEqual(3); expect(new Set(fonces.map(visage)).size).toBeGreaterThanOrEqual(2);
+    // le corps à cheveux crépus, à une coupe peinte : sans elle il garderait sa boule d'origine, et un autre corps ses mèches lisses
+    for (const a of fonces) { expect(a.corps, a.dos).toBe('crepu'); expect(a.coupe, a.dos).not.toBe(CRANES.corps); expect(a.clairs, a.dos).toBe(false); }
+    expect(ALLURES.filter(a => a.clairs).length).toBeLessThan(ALLURES.length / 2);
+    // le gain de la peau d'un corps la ramène à la même clarté, à 10 % près : luminance des trois peaux du paquet
+    const lum = [0.376, 0.117, 0.279]; [K.MODELES.court, K.MODELES.crepu, K.MODELES.long].forEach((m, k) => expect(Math.abs(m.peau * lum[k] / lum[0] - 1), String(k)).toBeLessThan(0.1));
   });
   it('aucun passant ni joueur de Paris n’atteint les codes du football', () => {
     let max = 0; for (let i = 0; i < 4000; i++) max = Math.max(max, motifDe(grainePromeneur(i))); expect(max).toBeGreaterThan(1); expect(max).toBeLessThan(FOOT.psg);
@@ -103,15 +112,15 @@ describe('T1398 : allures et tenues', () => {
     const v = (...a: (number | number[])[]) => { const l = a.flat(); return l.length === 1 ? [l[0], l[0], l[0]] : l; };
     const mix = (a: number | number[], b: number | number[], k: number): number | number[] => Array.isArray(a) ? a.map((x, j) => x + ((b as number[])[j] - x) * k) : a + ((b as number) - a) * k;
     const env = { abs: Math.abs, max: Math.max, floor: Math.floor, mix, vec3: v, vec4: v, fract: (x: number) => x - Math.floor(x), step: (e: number, x: number) => x < e ? 0 : 1, smoothstep: (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); } };
-    const corpsG = FOOT_GLSL.slice(FOOT_GLSL.indexOf(') {') + 3, FOOT_GLSL.lastIndexOf('}')).replace(/\b(?:const )?(?:float|bool|vec3|int) (?=\w+ =)/g, 'let ').replace(/p\.x/g, 'p[0]').replace(/p\.y/g, 'p[1]').replace(/p\.z/g, 'p[2]').replace(/\bint\(/g, '(')
+    const corpsG = FOOT_GLSL.slice(FOOT_GLSL.indexOf('){') + 2, FOOT_GLSL.lastIndexOf('}')).replace(/\b(?:const )?(?:float|bool|vec3|int) (?=\w+=)/g, 'let ').replace(/p\.x/g, 'p[0]').replace(/p\.y/g, 'p[1]').replace(/p\.z/g, 'p[2]').replace(/\bint\(/g, '(')
       // l'ombre de la taille sur le short n'est pas dans le jumeau : il rend la teinte de base
-      .replace(/vec4\( S \* \([^;]*\), 1\.0 \);/, 'vec4( S, 1.0 );');
+      .replace(/vec4\(S\*\([^;]*\),1\.0\);/, 'vec4( S, 1.0 );');
     const glsl = new Function(...Object.keys(env), 'p', 'code', 'H', 'S', 'corps', 'bras', 'px', 'peau', corpsG.replace(/corps\.x/g, 'corps[0]').replace(/corps\.y/g, 'corps[1]')) as (...a: unknown[]) => number[];
     const H = [0.2, 0.01, 0.02], S = [0.7, 0.71, 0.69]; let n = 0; const matieres = new Set<number>();
     for (const code of [0, 1].flatMap(k => [false, true].map(u => codeFoot(k, u, 2, 1, 3)))) for (let y = 0.0213; y < 1.75; y += 0.031) for (let z = -0.6217; z < 0.63; z += 0.0231) for (const x of [-0.1, 0.1]) for (const peau of [0, 1]) {
       const a = glsl(...Object.values(env), [x, y, z], code, H, S, [0.21, 1.428], 0.5, 1e-6, peau), [b, m] = tenueFoot([x, y, z], code, H, S, { x: 0.21, y: 1.428 }, 0.5, peau);
       expect(a[3], `${code} ${x} ${y} ${z}`).toBe(m); if (m === PEINT.tissu || m === PEINT.chaussure) b.forEach((q, j) => expect(a[j], `${code} ${x} ${y} ${z}`).toBeCloseTo(q, 2)); matieres.add(m); n++;
     }
-    expect(n).toBeGreaterThan(20000); expect(matieres.size).toBe(4); 
+    expect(n).toBeGreaterThan(20000); expect(matieres.size).toBe(4);
   });
 });
