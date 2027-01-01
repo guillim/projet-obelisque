@@ -219,14 +219,14 @@ export function flaner(p: Partie, dt: number): void {
 
 // ------------------------------------------------------------------ record du téléphone
 export const CLE_RECORD_PIGEON = 'obelisque.pigeon';
-export interface RecordPigeon { score: number; tetes: number; combo: number; /** aide déjà lue */ vu: boolean }
+export interface RecordPigeon { score: number; tetes: number; combo: number; /** aide déjà lue */ vu: boolean; /** une partie finie au moins : 0 point est alors un record */ joue?: boolean }
 export function lireRecordPigeon(texte: string | null): RecordPigeon {
   let o: unknown = null; try { o = JSON.parse(texte ?? 'null'); } catch { /* abîmé : comme s'il n'y en avait pas */ }
   const n = (o && typeof o === 'object' ? o : {}) as Partial<RecordPigeon>, dans = (v: unknown, max: number): number => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : 0);
-  return { score: dans(n.score, 60000), tetes: dans(n.tetes, 60), combo: dans(n.combo, COMBO_MAX), vu: n.vu === true };
+  return { score: dans(n.score, 60000), tetes: dans(n.tetes, 60), combo: dans(n.combo, COMBO_MAX), vu: n.vu === true, ...((n.joue === true || dans(n.score, 60000) > 0) && { joue: true }) };
 }
 /** Le record après une partie ; `neuf` : le score est battu. */
 export function noterRecord(r: RecordPigeon, p: Pick<Partie, 'score' | 'tetes' | 'meilleur'>): { r: RecordPigeon; neuf: boolean } {
   const neuf = p.score > r.score;
-  return { neuf, r: { score: Math.max(r.score, p.score), tetes: Math.max(r.tetes, p.tetes), combo: Math.max(r.combo, p.meilleur), vu: true } };
+  return { neuf, r: { score: Math.max(r.score, p.score), tetes: Math.max(r.tetes, p.tetes), combo: Math.max(r.combo, p.meilleur), vu: true, joue: true } };
 }

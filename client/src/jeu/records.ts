@@ -1,6 +1,7 @@
 // Records absolus (leaderboard, T706) côté jeu : branche les envois (jeu/envois.ts) sur la page, la carte du pseudo et le serveur.
-import { EPREUVE_PIGEON, EPREUVE_SAUT, type EpreuveRec } from '@shared/records';
+import { entrerait, rang, tableau, type EpreuveRec } from '@shared/records';
 import { apiServeur, net } from '../net';
+import type { Resultat } from './carte-resultat';
 import { creerEnvois, type Memoire } from './envois';
 import { demanderPseudo, montrerCode } from './fiche-pseudo';
 
@@ -20,15 +21,26 @@ export const envois = creerEnvois({
   refuse: () => net.onAvis('temps'),
 });
 export const absolu = (id: EpreuveRec) => envois.absolu(id);
-/** T1370 : le record de tous les joueurs d'un jeu, et de qui : `valeur` en points pour le pigeon (le plus grand), en mètres d'ouverture
- *  pour le saut de l'Arc (le plus bas). Null tant que le serveur n'a rien dit (artefact, hors ligne, serveur d'avant, personne encore). */
-export function recordAbsolu(jeu: 'pigeon' | 'arc'): { nom: string; valeur: number } | null {
-  const a = envois.absolu(jeu === 'pigeon' ? EPREUVE_PIGEON : EPREUVE_SAUT);
-  return a && { nom: a.nom, valeur: a.t };
+/** Le record absolu comme la carte de résultat l'attend : à lire AVANT `envois.noter`, qui peut le remplacer. */
+export function avant(id: EpreuveRec): Resultat['absolu'] { const a = absolu(id); return a ? { v: a.t, nom: a.nom } : envois.connu() ? 'aucun' : 'inconnu'; }
+/** Le même, face à ce temps : sans trace la course ne compte pas, un temps qui l'aurait battu le rend donc « inconnu », et la carte
+ *  n'annonce pas un record que le serveur n'aura jamais. */
+export function faceA(id: EpreuveRec, t: number, trace: string | null): Resultat['absolu'] {
+  // `rang` : au pigeon, battre le tableau c'est faire plus grand
+  const a = avant(id); return trace || (typeof a === 'object' && rang(id, t) >= rang(id, a.v)) ? a : 'inconnu';
 }
-/** Mon dernier tour en voiture vient de battre le record absolu (affiché le temps de l'éclair du chrono). */
-export const neuf = { tour: false };
-export const noter = (id: EpreuveRec, t: number, trace: string | null, muet?: boolean): boolean => envois.noter(id, t, trace, muet);
+/** Note mon temps et rend le record absolu d'AVANT, pour la carte. */
+export function noter(id: EpreuveRec, t: number, trace: string | null, muet?: boolean): Resultat['absolu'] {
+  const a = faceA(id, t, trace); envois.noter(id, t, trace, muet); return a;
+}
+/** Pigeon et Arc (T1370), `t` null : rien à noter (saut manqué). Tant que le serveur de cette visite n'annonce pas leur tableau (serveur
+ *  d'avant, pas de réponse), la carte compare à mon record. La carte du pseudo attend `envois.relancer()`. */
+export function noterJeu(id: EpreuveRec, t: number | null, trace: string | null): Resultat['absolu'] {
+  const a = t === null ? avant(id) : noter(id, t, trace, true);
+  if (!envois.tient(id)) return 'perso';
+  // tableau vide et score hors des bornes : il n'entrera jamais, ce n'est pas le premier record
+  return t !== null && a === 'aucun' && !entrerait(tableau(), id, 'zz', t) ? 'perso' : a;
+}
 net.onRecords = l => envois.recevoir(l);
 // de retour en ligne ou sur la page : ce qui attend repart sans attendre son heure
 if (typeof addEventListener === 'function') {

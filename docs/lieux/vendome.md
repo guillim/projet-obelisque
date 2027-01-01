@@ -290,3 +290,6 @@ Paquets : `vendome` v11 (1 214 280 octets, 58 % ; v10 poussée entre-temps avec 
 - Galeries de la rue de Castiglione (B1004), relief de y 224 à 242 (B1005), nuit : inchangés.
 
 **Non vérifié** : aucune suite de rendu, aucun temps d'image, rien sur iPhone ; vitest entier non lancé (129 fichiers ciblés, 1 429 essais verts) ; la barrière de la rue de la Paix et le trait de la carte non vus sur capture ; triangles au pire, octets téléchargés et textures des deux paquets non remesurés.
+
+## T1342 : pas de saleté ici (1er janv. 2027), paquet v12 inchangé
+Essai retiré (B1749). Le bas de son atlas de façades porte ses propres peintures : les coulures noires passaient sur des enseignes, des menuiseries et des rideaux. Ses murs et reliefs viennent de `Ordonnance` (`vendome.py`), qui n'écoute pas `salete` : aucune pierre de la place ne se salissait. En plus, le rebâti propre n'est pas le paquet en ligne (1 203 272 octets contre 1 211 156, 12 triangles de mobilier en moins).

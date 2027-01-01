@@ -27,7 +27,8 @@ Everything that goes through the Postgres base. The Grand Prix lap and its repla
 - **Only rewritings are refused:** a film changed on purpose (another start point, another stick value) gives the same result and passes, so one run can still fill the three places under three pseudos.
 - **The lowest Arc opening that counts is 4.07 m** (the next step of the fall is 3.91, too late; stick and face change nothing; swept 1 Jan). On a tie the first stays: once three pseudos hold 4.07 the Arc board no longer moves.
 - A POST whose address is unknown (relay without the header) has no rate limit, as before T1370; for the two games each such send can cost a replay.
-- To settle when the cards are wired: the pseudo card can open over the end-of-round card.
+- The end cards compare with these boards (`cartes-resultat.md`). For pigeon and Arc the pseudo is asked only once the server has announced the event and the card has gone; a « pseudo taken » answer (409) can still open its panel over a card.
+- The page is published before the server restarts: meanwhile the cards show my own record, named so, and the finished rounds wait on the phone (best one per game), sent at the first page opened after the restart.
 - Anyone can reserve a free name; hammering a name's code blocks its recovery for a while (kept on purpose).
 - Quota: a bot with many networks gets 100 on each; players behind one shared address share the 100; a restart starts the count at zero.
 - Cancelling a time moves up a row whose trace is gone.
@@ -47,7 +48,7 @@ Everything that goes through the Postgres base. The Grand Prix lap and its repla
 One line per test; what each proves in full: `histoire/classement.md`, "Checks".
 
 - `test/leaderboard.test.mjs` (T706): the page's queue against the server's routes, no browser: solo offline then online, name taken and given back by code, every refusal, origin and rate, restart, cancellation, base down, blocked storage, « Plus tard », a hung request, a reload overlapping a write. `LEADERBOARD_PG=<url of an empty base>` adds the same on a real Postgres (run once on 28 Dec against Postgres 16) … Also: `test/verif.test.ts`, `test/courses.ts`.
-- `test/jeux-classes.test.ts`, `jeux-classes-serveur.test.mjs` (T1370, robots in `jeux-robots.ts`): replay equals the played run, refusals, sort direction, memory base with rows already there; `pigeon-jeu` and `arc-vue` check that the page's own film replays. The two new events on Postgres are at the end of `leaderboard.test.mjs` (they empty the throwaway base first).
+- `test/jeux-classes.test.ts`, `jeux-classes-serveur.test.mjs` (T1370, robots in `jeux-robots.ts`): replay equals the played run, refusals, sort direction, memory base with rows already there; `jeux-classes-carte.test.ts` (what each end card compares with: old server, empty, beaten, tied, missed, offline); `pigeon-jeu` and `arc-vue` check that the page's own film replays. The two new events on Postgres are at the end of `leaderboard.test.mjs` (they empty the throwaway base first).
 - `test/stats.test.mjs`, `test/comptage.test.ts` (T970, sans navigateur) : totaux, origine et formes refusées, cadence, base muette ou en panne, vidage à l'arrêt, clé absente ou fausse, jour de Paris, durée comptée une fois ; Postgres avec `LEADERBOARD_PG`.
 - `test/t727.test.mjs` (T727): the 100 writes, what does not count, /64, flood of addresses, erased traces and their replay, a cancelled row, the phone's 429; with `LEADERBOARD_PG` (**it drops the two tables: a throwaway base only**) the same on Postgres plus the upgrade of a T706 table. Run once on 28 Dec against Postgres 16, not in CI, not on Neon.
 
