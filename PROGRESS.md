@@ -12751,3 +12751,12 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 - **Roues cuites** (intermédiaire, lointain) : tournées dans le même shader ; écart sous 0,0025 rad d'un niveau à l'autre, de 6 à 60 m par pas de 0,2 m. La coque garde ses roues droites.
 - **Coût** : aucun appel de dessin, matière ni texture de plus ; page de 5 277 389 à 5 279 434 octets (+2 045). Temps d'image : non mesuré.
 - **Essais** : `braquage-t1316.test.ts` et `grille-t1316.test.ts`. Sur le code d'avant, 7 des 9 tombent ; les deux qui passent (la loi, la borne) ne lisent que le fichier nouveau et les géométries.
+
+## T1321 : écran de chargement, des phrases qui ne bougent plus (1er janvier)
+
+- **Défaut** (capture du propriétaire, iPhone, 667 x 375) : deux phrases à la fois, pleinement visibles, toutes deux tranchées. T458, T473 et T760 gardaient une bande de douze lignes déplacée derrière une fenêtre : tout décalage faux, quelle qu'en soit la cause, montre deux moitiés.
+- **Correctif** : plus de bande, de déplacement ni de fenêtre. Douze phrases empilées dans la même case, chacune avec sa seule animation d'opacité sur le tour entier, même `startTime` donné par le script. Sans animation, la première seule se voit.
+- **Cause : compatible, pas prouvée.** Décalages en pixels du portrait gardés par WebKit après rotation (1,446 ligne au lieu de 1) : rejoués dans Chrome, ils donnent la même image à 2 à 4 pixels de capture près, dont 2 se retrouvent sur le temps restant. Chrome n'a pas le défaut ; aucun WebKit ici.
+- **Vu dans Chrome**, écran seul, mouvement réduit : 667 x 375, 390 x 844 et 320 x 568 pendant 29,5 s chacun (1 032 à 1 035 relevés), puis ouverture en portrait tournée en paysage, fil principal bloqué 4 s et rotation pendant le blocage (320 relevés) : jamais deux phrases, jamais une phrase hors de sa place. Dix langues, phrases, panne, réseau lent, temps restant et bouton à 320 x 568, 390 x 844, 568 x 250, 568 x 320 et 667 x 375 : rien de tranché ni hors de l'écran.
+- **Essais** : trois nouveaux dans `ecran-charge.test.mjs`. Rouges avec : fenêtre remise, `transform` remis, départ commun retiré, fondus qui se recouvrent, opacité de repos retirée ; tout le fichier est rouge sur l'ancienne page, qui n'a plus la même structure.
+- **Coût** : page 5 278 828 → 5 278 725 octets (-103) ; couches dessinées 16 → 27, surface des phrases cinq fois moindre. Temps par image non mesuré. **Pas vérifié** : iPhone, WebKit, tests de rendu, vitest entier.
