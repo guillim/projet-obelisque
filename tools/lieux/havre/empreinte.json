@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 29,
+  "version": 30,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -1751,7 +1751,7 @@
    "cede": "magasins"
   }
  },
- "sha256": "5b611d839c41a14103b121510af34bfd763c4ecc8adb81945fcfaba8dce75003",
+ "sha256": "50b7395d9e160c2ea58ed4a61c71d2b61a0fde8f529f817337bd6575a70c7886",
  "annexes": {
   "havre-pepiniere-v9.txt": "7bc3972fada2ffa23bb753abf6dfc9d01611e2f5bf979e01cd2b24891ebcdec5"
  },

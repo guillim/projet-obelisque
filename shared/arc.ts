@@ -566,6 +566,19 @@ export function mieuxArc(r: RecordArc, hauteur: number, montee: number): RecordA
 // ------------------------------------------------------------------ vu des autres (réseau)
 /** Ce que fait un joueur à pied à l'Arc : champ `ar` de son état, puis dernier champ de sa ligne d'instantané (docs/domaines/reseau/relais.md). */
 export const ETAPE_ARC = { rien: 0, grimpe: 1, terrasse: 2, chute: 3, voile: 4, boule: 5 } as const;
-/** Hauteur (m) admise par le serveur sur l'Arc et à moins de 60 m de son emprise. */
+/** Hauteur (m) admise par le serveur pour qui est vraiment dans une étape de l'Arc (`etapeAdmise`). */
 export const H_ARC = 52;
-export const presArc = (x: number, y: number): boolean => Math.abs(x - ARC.x) <= ARC.demiX + 60 && Math.abs(y - ARC.y) <= ARC.demiY + 60;
+/** Au-dessus (m), on est en l'air ; dessous, la chute, la voile et la boule ne valent plus que RECEPTION_MS : finir, se recevoir, se relever (la boule de toile dure 2,4 s). */
+export const EN_AIR = 3;
+const RECEPTION_MS = 4000;
+/** La paroi commence où l'on peut dire ESCALADER (`voieSous`), piédestal compris, avec une marge pour les sauts de côté. */
+const PAROI = GRIMPE.portee + ARC.socleP + 0.5;
+/**
+ * T1285 : l'étape annoncée, si l'endroit et la hauteur la rendent possible ; sinon 0, et le joueur est un piéton comme un autre. La paroi : à portée
+ * de la pierre. La terrasse : en haut. La chute, la voile et la boule : dans le cercle du saut, en l'air ou à peine posé (`air` : ms depuis qu'il était plus haut qu'EN_AIR).
+ */
+export function etapeAdmise(ar: number, x: number, y: number, z: number, air: number): number {
+  const dx = Math.abs(x - ARC.x), dy = Math.abs(y - ARC.y), E = ETAPE_ARC;
+  if (ar === E.grimpe || ar === E.terrasse) return dx <= ARC.demiX + PAROI && dy <= ARC.demiY + PAROI && (ar === E.grimpe || z >= ARC.haut - 1) ? ar : E.rien;
+  return ar >= E.chute && ar <= E.boule && dx * dx + dy * dy <= (REGLES_SAUT.rayon + 3) ** 2 && (z > EN_AIR || air < RECEPTION_MS) ? ar : E.rien;
+}

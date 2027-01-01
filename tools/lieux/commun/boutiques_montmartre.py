@@ -209,7 +209,7 @@ DECALES = {
 LAMPES = {-11.3: (219.4, 246.4, 275.8, 302.0, 322.2, 355.4, 373.0), 8.0: (248.2, 276.4, 310.6, 338.2, 357.6, 377.0)}
 # terrasses des cafés : rive, nu de la devanture au sol, de u0 à u1, distance de la première table au nu, couleur des chaises (None : le bois du modèle)
 ROUGE_CHAISE, ORANGE_CHAISE = (176, 34, 30), (222, 98, 32)
-DOREE = (-18.0, -38.3), (-18.0, -20.5)                                                  # T1296 : la façade de la Maison dorée, dessinée par `capucines` : son noyau s'arrête ici aussi sous la corniche
+DOREE = (-18.0, -38.3), (-18.0, -20.5)                                                  # T1321 : la façade de la Maison dorée, dessinée par `capucines` : son noyau s'arrête ici aussi sous la corniche
 TERRASSES = [('IS', 17.3, 23.4, 32.0, 0.8, ROUGE_CHAISE), ('MN', -17.9, 252.4, 263.6, 0.8, ROUGE_CHAISE), ('MN', -18.2, 327.2, 334.8, 1.0, None), ('MS', 15.4, 244.6, 253.4, 0.8, ORANGE_CHAISE),
              ('MS', 15.4, 254.9, 262.7, 0.8, None), ('MS', 15.4, 337.6, 342.4, 0.8, None), ('MS', 15.4, 344.4, 350.0, 0.8, None), ('MS', 15.4, 351.2, 355.8, 0.8, None)]
 # mobilier du relevé de la Ville et d'OpenStreetMap : pièce, u, t (glissé d'un mètre et demi au plus). Le kiosque du 23 (217 au relevé) est posé devant le 21, sans enseigne : à sa place, il cachait Le Phénix
@@ -265,6 +265,7 @@ def construire(nom, fiche):
             FA = self.FA; x0, y0, x1, y1 = g; L = math.hypot(x1 - x0, y1 - y0); t = ((x1 - x0) / L, (y1 - y0) / L); p = lambda s, d, z: (x0 + t[0] * s + nx * d, y0 + t[1] * s + ny * d, z); c = (222, 210, 186)
             M = FA.soleil if nx * VERS_SOLEIL[0] + ny * VERS_SOLEIL[1] > DOS else FA.dos; image = lambda a, b, z0, z1, u, w, v, h: M.face([p(a, -CREUX, z0), p(b, -CREUX, z0), p(b, -CREUX, z1), p(a, -CREUX, z1)], (nx, ny, 0), uv=[(q / MA.AL, r / MA.AH) for q, r in ((u, v), (u + w, v), (u + w, v + h), (u, v + h))])
             grand = max(vides, key=lambda q: q[1] - q[0]); pas, demi, zb, zt = ((2.5, 0.58, 1.1, 3.2), (3.3, 1.1, 0.7, 3.3), (2.8, 0.66, 0.5, 3.3))[dessin]
+            pied = MA.Z_PIED if FA.salete else MA.Z_REFEND                          # T1296 : ces murs aussi ont le pied éclaboussé
             for a, b, haut in vides:
                 n = max(1, round((b - a) / pas)); w = (b - a) / n; porte = n // 2 if (a, b, haut) == grand else -1; bords = [a]
                 for j in range(n):
@@ -277,10 +278,10 @@ def construire(nom, fiche):
                     else: image(u, v, z0, z1, (j * 5 + k) % 17 * MA.L_CROISEE + 0.02, MA.L_CROISEE - 0.04, MA.Z_CROISEE + 0.01, 1.98)
                     for e, q, f in ((u, 1, 0.6), (v, -1, 0.95)): FA.P.plan([p(e, -CREUX, z0), p(e, 0, z0), p(e, 0, z1), p(e, -CREUX, z1)], c, (t[0] * q, t[1] * q, 0), f)
                     FA.P.plan([p(u, -CREUX, z1), p(v, -CREUX, z1), p(v, 0, z1), p(u, 0, z1)], c, (0, 0, -1), 0.5)
-                    if j != porte: FA.P.plan([p(u, -CREUX, z0), p(v, -CREUX, z0), p(v, 0, z0), p(u, 0, z0)], c, (0, 0, 1)); FA.mur_nu(u, v, 0.0, z0)
+                    if j != porte: FA.P.plan([p(u, -CREUX, z0), p(v, -CREUX, z0), p(v, 0, z0), p(u, 0, z0)], c, (0, 0, 1)); FA.mur_nu(u, v, 0.0, z0, pied)
                     FA.mur_nu(u, v, z1, haut)
                 bords.append(b)
-                for u, v in zip(bords[::2], bords[1::2]): FA.mur_nu(u, v, 0.0, haut)
+                for u, v in zip(bords[::2], bords[1::2]): FA.mur_nu(u, v, 0.0, haut, pied)
 
         def pilastre(self, rive, y, g, nx, ny):
             """Pilastre blanc de 0,9 m sur 0,28 m de saillie, du premier étage à la corniche ; rien si `y` n'est pas sur ce front."""

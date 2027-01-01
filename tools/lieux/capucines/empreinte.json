@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 14,
+  "version": 15,
   "constructeur": "boutiques_capucines",
   "releve": {
    "bbox": [
@@ -18,6 +18,7 @@
    "opencities": true
   },
   "style": {
+   "salete": true,
    "sans_garees": [
     [
      502.81,
@@ -1789,5 +1790,5 @@
    ]
   }
  },
- "sha256": "bde792b77d2346e66459a09d768f9372c8d2d23d7a9d4853bd16d67497e9128b"
+ "sha256": "a22e3a2379039ed3ebba256f47bec68c9c62e0d4314717289647160f0287b072"
 }

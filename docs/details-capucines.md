@@ -144,7 +144,7 @@ Mesures sur des vues Panoramax redressées (Etalab 2.0 : 5 nov. 2017, nov. 2024,
 - **Vue de l'enfant** : `style.voisin` tiré du paquet de `montmartre` (3 403 triangles), façades du côté sud depuis 8 m avant la porte : sans elles, un pan nu restait à côté du 15 Italiens.
 - **Aire** : une boîte de plus en biais au coin de la rue du nord ; sans elle, le contrôle y trouvait un piéton coincé en (769 ; 1137).
 
-### Maison dorée (T1296, paquet v14 ; `tools/lieux/commun/maison_doree.py`)
+### Maison dorée (T1321, paquet v15 ; `tools/lieux/commun/maison_doree.py`)
 Le 20, à l'angle des rues Taitbout et Laffitte : c'était une façade ordinaire de six étages et une vitrine de banque. Cotes lues sur une vue Panoramax redressée (Etalab 2.0, 29 oct. 2026), à 0,3 m près ; emprise du relevé.
 
 | Étage | Hauteurs (m) | Dessin |
@@ -157,5 +157,5 @@ Le 20, à l'angle des rues Taitbout et Laffitte : c'était une façade ordinaire
 
 - Six travées de 2,8 m au boulevard, pan coupé nu à tables sculptées, deux corps rue Laffitte, quatre travées rue Taitbout : ces deux côtés sont vus de biais sur les photos, moins détaillés ici.
 - **Simplifié** : bas-reliefs et têtes en masses simples. **Sans nom** : aucune enseigne lue sur les photos.
-- Le même îlot est aussi dans `montmartre` (v11) : son noyau y est rabaissé (`DOREE`, `boutiques_montmartre.py`), sinon une boîte grise dépassait du toit. Les pignons des voisins de la rue Taitbout sont ramenés à 5 m de profondeur.
+- Le même îlot est aussi dans `montmartre` (v12) : son noyau y est rabaissé (`DOREE`, `boutiques_montmartre.py`), sinon une boîte grise dépassait du toit. Les pignons des voisins de la rue Taitbout sont ramenés à 5 m de profondeur.
 - **Coût** : 8 036 triangles ; au pire point de vue 52 604 → 59 596 sur 60 000 (il ne reste presque rien pour un autre édifice ici) ; fichier 1 863 948 → 1 918 128 octets ; ni texture, ni matière, ni appel de plus.

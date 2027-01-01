@@ -10,7 +10,8 @@ const FICHE = JSON.parse(lire('tools/lieux/garnier/fiche.json')).paquet, F = FIC
 const jeu = ([x, y]) => [RX + x * Math.cos(CAP) - y * Math.sin(CAP), RY + x * Math.sin(CAP) + y * Math.cos(CAP)];
 const RANGEES = JSON.parse(lire('tools/lieux/garnier/rangees.json')).rangees, DETAILS = lire('docs/details-garnier.md');
 // mesuré sur la v2 (docs/lieux/garnier.md) ; la part de T622, donnée par son brief
-const V2 = { octets: 1414448, triangles: 42365 }, PART = { octets: 330000, triangles: 7500 };
+// T1291 : la saleté des façades pèse 37 540 octets (v11 à v12), comptés à part de T622
+const SALETE = 37540, V2 = { octets: 1414448, triangles: 42365 }, PART = { octets: 330000, triangles: 7500 };
 let P, S = [];
 beforeAll(async () => {
   P = (await charger('garnier')).paquet;
@@ -73,6 +74,6 @@ describe('T622 : le tour du palais Garnier', () => {
   it('reste dans sa part du budget : octets et triangles ajoutés à la v2', () => {
     const octets = fs.statSync(new URL(`../public/zones/garnier-v${FICHE.version}.txt`, import.meta.url)).size, triangles = P.mailles.filter(m => !/^(loin|porte)-capucines/.test(m.nom)).reduce((s, m) => s + m.idx.length / 3, 0);
     expect(FICHE.version).toBeGreaterThanOrEqual(3);
-    expect(octets - V2.octets).toBeLessThanOrEqual(PART.octets); expect(triangles - V2.triangles).toBeLessThanOrEqual(PART.triangles);
+    expect(octets - V2.octets - SALETE).toBeLessThanOrEqual(PART.octets); expect(triangles - V2.triangles).toBeLessThanOrEqual(PART.triangles);
   });
 });

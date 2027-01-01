@@ -1,4 +1,4 @@
-"""T1296 : la Maison dorée (20 bd des Italiens, angle des rues Taitbout et Laffitte), à la place d'une maison ordinaire du lieu `capucines`.
+"""T1321 : la Maison dorée (20 bd des Italiens, angle des rues Taitbout et Laffitte), à la place d'une maison ordinaire du lieu `capucines`.
 Hauteurs et travées lues sur une vue Panoramax redressée (Etalab 2.0, 29 oct. 2026 ; docs/details-capucines.md, « Maison dorée ») : arcades à
 refends lisses, étage bas à fenêtres presque carrées, grand balcon sur consoles, étage noble cintré, second étage à balconnets, corniche à modillons,
 attique en retrait et terrasse plantée. Ni texture ni matière de plus. Les bas-reliefs sont des masses simples, aucun nom sur les murs.

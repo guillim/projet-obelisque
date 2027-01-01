@@ -252,37 +252,39 @@ const seenE = await B.evaluate(id => window.__game.emotes().filter(([k]) => k ==
 check('Bob voit l\'émoji d\'Alice (cœur), un seul par seconde', ok1 && !ok2 && seenE.length === 1 && seenE[0][1] === 1, JSON.stringify({ ok1, ok2, seenE }));
 // Ami (T22) : Alice câline un promeneur, il devient son ami (Bob le voit la suivre) ; Bob frappe Alice, l'ami d'Alice frappe Bob
 // (décidé chez Alice, vérifié par le serveur, Bob s'applique l'effet).
+// Promeneur 2 et place à y = 12, pas un personnage (T856a) : le touriste tient son poste en (34 ; 20), où Alice câlinait, et un personnage
+// (rangs RANGS, shared/comportements/caracteres/postes.ts) ne devient l'ami de personne.
 const bId = await B.evaluate(() => window.__game.net.id);
-for (const P of [A, B]) await P.evaluate(() => { const m = window.__game.minds[12]; m.calm = false; });
-await A.evaluate(() => { const g = window.__game; g.setWalker({ x: 34, y: 20, vx: 0, vy: 0, h: Math.PI / 2 }, Math.PI / 2); const q = g.peds[12]; Object.assign(q.st, { x: 34, y: 21.2, vx: 0, vy: 0, h: -Math.PI / 2 }); Object.assign(q, { wait: 3, stag: 0, down: 0, tilt: 0, lull: 0 }); });
+for (const P of [A, B]) await P.evaluate(() => { const m = window.__game.minds[2]; m.calm = false; });
+await A.evaluate(() => { const g = window.__game; g.setWalker({ x: 34, y: 12, vx: 0, vy: 0, h: Math.PI / 2 }, Math.PI / 2); const q = g.peds[2]; Object.assign(q.st, { x: 34, y: 13.2, vx: 0, vy: 0, h: -Math.PI / 2 }); Object.assign(q, { wait: 3, stag: 0, down: 0, tilt: 0, lull: 0 }); });
 await B.evaluate(() => { const g = window.__game; Object.assign(g.meBody.fly, { ph: 0, alt: 0, t: 0 }); g.setWalker({ x: 45, y: 10, vx: 0, vy: 0, h: 0 }); });   // Bob a lâché son ballon (T25)
-await sleep(300); await A.evaluate(() => { const g = window.__game; g.hugged.clear(); g.hug(); Object.assign(g.minds[12], { mode: 0, act: 0 }); }); await sleep(800);
+await sleep(300); await A.evaluate(() => { const g = window.__game; g.hugged.clear(); g.hug(); Object.assign(g.minds[2], { mode: 0, act: 0 }); }); await sleep(800);
 const fA = await A.evaluate(() => window.__game.friends()), fB = await B.evaluate(() => window.__game.friends());
-check('Alice câline un promeneur : il devient son ami, Bob le voit la suivre', fA.some(f => f.j === 12 && f.fl === -2) && fB.some(f => f.j === 12 && f.fl === -100 - aId), JSON.stringify({ fA, fB }));
+check('Alice câline un promeneur : il devient son ami, Bob le voit la suivre', fA.some(f => f.j === 2 && f.fl === -2) && fB.some(f => f.j === 2 && f.fl === -100 - aId), JSON.stringify({ fA, fB }));
 await sleep(5200);                                                                  // fin de la léthargie du promeneur
-await B.evaluate(() => { const g = window.__game; g.setWalker({ x: 35.1, y: 20, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); }); await sleep(600);
-const pcT = await B.evaluate(() => { const g = window.__game; for (const q of g.peds) if (Math.hypot(q.st.x - 35, q.st.y - 20) < 5) { q.st.x -= 30; q.tx = q.st.x; }   // chez Bob, aucun de ses promeneurs à portée : le coup vise Alice
-  g.setWalker({ x: 35.1, y: 20, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); g.punch(); return g.meBody.pc.t; });
+await B.evaluate(() => { const g = window.__game; g.setWalker({ x: 35.1, y: 12, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); }); await sleep(600);
+const pcT = await B.evaluate(() => { const g = window.__game; for (const q of g.peds) if (Math.hypot(q.st.x - 35, q.st.y - 12) < 5) { q.st.x -= 30; q.tx = q.st.x; }   // chez Bob, aucun de ses promeneurs à portée : le coup vise Alice
+  g.setWalker({ x: 35.1, y: 12, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); g.punch(); return g.meBody.pc.t; });
 let hitB = null; for (let n = 0; n < 24 && !hitB; n++) { await sleep(250); hitB = await B.evaluate(t => { const g = window.__game, b = g.meBody; return b.pc.t !== t || b.stag > 0 || b.tk > 0 || b.down > 0 ? { pc: b.pc.n, stag: b.stag, tk: b.tk, down: b.down } : null; }, pcT); }
-const defA = await A.evaluate(() => { const m = window.__game.minds[12]; return { mode: m.mode, act: m.act, to: m.to, fr: m.fr, stag: window.__game.meBody.stag }; });
+const defA = await A.evaluate(() => { const m = window.__game.minds[2]; return { mode: m.mode, act: m.act, to: m.to, fr: m.fr, stag: window.__game.meBody.stag }; });
 check('Bob frappe Alice : l\'ami d\'Alice le frappe (ou le plaque) en retour', !!hitB, JSON.stringify({ hitB, defA, bId }));
 // Revue T22 : le serveur ne croit pas une défense ('guard') sur parole. Alice envoie des défenses forgées (message brut) ; Bob compte celles
 // qui lui parviennent, et les messages 'npc' qu'il émet (recevoir une défense relayée ne doit rien renvoyer).
-await A.evaluate(() => { window.__game.minds[12].calm = true; });                 // son ami ne défend plus de lui-même : seules les défenses forgées comptent
+await A.evaluate(() => { window.__game.minds[2].calm = true; });                 // son ami ne défend plus de lui-même : seules les défenses forgées comptent
 await B.evaluate(() => { const g = window.__game, o = g.net.onGuard; window.__gc = 0; window.__npcOut = 0; g.net.onGuard = (...a) => { if (a[2] === g.net.id) window.__gc++; o(...a); };
   const send = WebSocket.prototype.send; WebSocket.prototype.send = function (d) { try { if (JSON.parse(d).t === 'npc') window.__npcOut++; } catch { /* binaire */ } return send.call(this, d); }; });
 for (const P of [A, B]) await P.evaluate(() => { const g = window.__game, o = g.net.onPunch; window.__hit = 0; g.net.onPunch = (...a) => { if (a[1] === g.net.id && a[2] > 0) window.__hit++; o(...a); }; });   // coups de joueur reçus
 await sleep(6500);                                                                  // Bob debout, hors immunité
-const clearPeds = (P, keep) => P.evaluate(keep => { const g = window.__game; g.peds.forEach((q, j) => { if (j !== keep && Math.hypot(q.st.x - 35, q.st.y - 20) < 6) { q.st.x -= 30; q.tx = q.st.x; } }); }, keep);
+const clearPeds = (P, keep) => P.evaluate(keep => { const g = window.__game; g.peds.forEach((q, j) => { if (j !== keep && Math.hypot(q.st.x - 35, q.st.y - 12) < 6) { q.st.x -= 30; q.tx = q.st.x; } }); }, keep);
 const face = async () => {                                                          // Alice et Bob face à face, à 1,1 m
-  await A.evaluate(() => { const g = window.__game; g.setWalker({ x: 34, y: 20, vx: 0, vy: 0, h: 0 }, 0); g.send(); });
-  await B.evaluate(() => { const g = window.__game; g.setWalker({ x: 35.1, y: 20, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); });
-  await clearPeds(A, 12); await clearPeds(B, -1); await sleep(500);
+  await A.evaluate(() => { const g = window.__game; g.setWalker({ x: 34, y: 12, vx: 0, vy: 0, h: 0 }, 0); g.send(); });
+  await B.evaluate(() => { const g = window.__game; g.setWalker({ x: 35.1, y: 12, vx: 0, vy: 0, h: Math.PI }, Math.PI); g.send(); });
+  await clearPeds(A, 2); await clearPeds(B, -1); await sleep(500);
 };
 const bobHitsAlice = async () => { const t = await A.evaluate(() => window.__hit); await B.evaluate(() => { const g = window.__game; g.send(); g.punch(); }); await sleep(900); return A.evaluate(t => window.__hit > t, t); };
 // Pose plausible d'une défense : depuis la position de l'ami chez Alice, 0,9 m vers Bob, tournée vers lui
-const pose = async () => { const f = await A.evaluate(() => { const q = window.__game.peds[12].st; return [q.x, q.y]; }), w = await B.evaluate(() => [window.__game.walker.x, window.__game.walker.y]);
-  const d = Math.hypot(w[0] - f[0], w[1] - f[1]) || 1, x = f[0] + (w[0] - f[0]) / d * 0.9, y = f[1] + (w[1] - f[1]) / d * 0.9; return { i: 12, to: bId, k: 1, c: 0, x, y, h: Math.atan2(w[1] - y, w[0] - x), reach: Math.hypot(w[0] - x, w[1] - y) }; };
+const pose = async () => { const f = await A.evaluate(() => { const q = window.__game.peds[2].st; return [q.x, q.y]; }), w = await B.evaluate(() => [window.__game.walker.x, window.__game.walker.y]);
+  const d = Math.hypot(w[0] - f[0], w[1] - f[1]) || 1, x = f[0] + (w[0] - f[0]) / d * 0.9, y = f[1] + (w[1] - f[1]) / d * 0.9; return { i: 2, to: bId, k: 1, c: 0, x, y, h: Math.atan2(w[1] - y, w[0] - x), reach: Math.hypot(w[0] - x, w[1] - y) }; };
 const forge = o => A.evaluate(o => window.__game.wire({ t: 'guard', ...o }), o), gc = () => B.evaluate(() => window.__gc);
 await face();
 const hit1 = await bobHitsAlice();
@@ -409,7 +411,8 @@ check('en ligne, un promeneur s\'envole au ballon, vu par tous au même poteau',
     await sleep(10000);
   }
   // (d) un promeneur câline un joueur (sur le téléphone du joueur) : les deux autres téléphones voient le geste et le couple à 0,45 m, que le promeneur y soit déjà (< 6 m) ou ailleurs (> 6 m)
-  for (const [far, i] of [[false, 14], [true, 15]]) {
+  // promeneurs 18 et 19 : 14 et 15 jouent des personnages (RANGS), conduits à leur poste, ils ne câlinent pas sur ordre
+  for (const [far, i] of [[false, 18], [true, 19]]) {
     const [yi, wi1, wi2] = far ? [1, 0, 2] : [2, 0, 1], Y = pages[yi], yid = ids3[yi];
     await place(Y, -40, -70, 0); await place(pages[wi1], -40, -64, -1.57); await place(pages[wi2], -36, -64, -1.57); await sleep(900);
     await Promise.all(pages.map((P, k) => P.evaluate(([i, far, owner]) => { const q = window.__game.peds[i]; Object.assign(q.st, { x: far && !owner ? -30 : -38.4, y: far && !owner ? -80 : -70, h: Math.PI, vx: 0, vy: 0 }); q.wait = 30; }, [i, far, k === yi])));
