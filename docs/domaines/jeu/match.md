@@ -36,16 +36,6 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 - `chargerParc` dit ses pannes avec les mots de `zones/zones.ts` : « paquet absent (404) », « Failed to fetch ».
 - `Pose.foot`, `footT`, `footD`, `footK` (`couche.ts`) : geste (`GESTE`), secondes, durée, nuance ; 0 d'office (`posee`).
 
-## Qui possède quoi (aucun fichier à deux)
-
-| Partie | Fichiers |
-|---|---|
-| Socle (T1400) | le contrat, `jeu/match-paris.ts`, les lignes de branchement dans `pas.ts`, `rendu.ts`, `carte-plan.ts`, `teleport*.ts`, `audio.ts`, `concert.ts`, `zones.ts`, `sons.ts`, `cube.ts`, `explosions.ts` |
-| A (T1396) : règles, ballon, IA, traits en mètres | `shared/match.ts`, `match-balle.ts`, `match-ia.ts`, `match-regles.ts`, `match-trait.ts`, `match-effectif.ts` |
-| B (T1397) : stade, pelouse, public | `decor/parc*.ts`, `tools/parc/`, `client/public/match/parc-v1.txt` |
-| C (T1398) : joueurs, gestes, ballon dessiné | `match/corps.ts`, `allures.ts`, `cousu.ts`, `ballon.ts`, `personnages/football.ts` |
-| D (T1399) : caméra, écran, traits au doigt, son, carte de fin | `jeu/match-entree.ts`, `match-vue.ts`, `match-camera.ts`, `match-hud.ts`, `match-traits.ts`, `match-marques.ts`, `match-lecon.ts`, `actions/match.ts`, `audio-match.ts` |
-
 ## Caméra (T1399, `jeu/match-camera.ts`, réglages dans `REGIE`)
 
 - **46 m de recul, 13 m de haut, champ serré de 16 à 43°.** Le réglage d'abord prévu (26 m, 30°) plongeait trop : on ne voyait que du gazon. De loin et au téléobjectif, le regard est presque à plat et la tribune d'en face entre dans l'image. Le champ suit la distance au ballon pour que les joueurs gardent leur taille.
@@ -104,7 +94,7 @@ Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, a
 - **L'élan** : la tête (8 pas), le contrôle (7) et la prise (8) partent avant le contact (`devancer`, qui prévoit le ballon sur une copie). Les règles de contact, le tirage et les trajectoires ne changent pas ; un geste lancé pour rien va à son terme et n'interdit pas le tacle (`Etat.devance`).
 - **La volée du gardien** : toute frappe ballon en main se dessine en dégagement, et le ballon est lâché puis tombe à `VOLEE.pied` (0,66 m). La trajectoire et la durée restent celles de la passe ou du dégagement ; seul le départ est plus bas.
 - **Le membre va au ballon** (`Pose.footB`, `ballonVu`) : pied qui joue, bassin à la tête et au contrôle, épaules et mains à la prise, à 7 m/s au plus. Le pied y va même quand le coureur a repris ses jambes au geste.
-- **Équilibre** (1 000 matchs, niveau 0,5, mêmes graines) : PSG gagne 42,1 % (avant 45,3), nul 25,6 (24,1), perd 32,3 (30,6). Sur les 200 graines des essais : 40 / 32,5 / 27,5 (avant 45 / 26,5 / 28,5), 3,33 buts (3,6). Un lot de 200 varie d'environ 5 points d'un échantillon à l'autre.
+- **Équilibre** (1 000 matchs, niveau 0,5) : PSG gagne 42,1 %, nul 25,6, perd 32,3 ; un lot de 200 varie d'environ 5 points.
 
 ## Limites
 
@@ -122,7 +112,6 @@ Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, a
 - `client/src/match/` : `types.ts` (contrat), `corps.ts`, `ballon.ts`.
 - `client/src/jeu/` : `match-etat.ts` (contrat), `match-entree.ts` (entrée, sortie), `match-paris.ts` (Paris caché puis remis), `match-vue.ts` (plans, ralenti, boucle), `match-visages.ts` (visages : mise en scène, cadre, annonce), `match-camera.ts`, `match-hud.ts`, `match-traits.ts`, `match-marques.ts` (repères au sol), `match-lecon.ts`, `actions/match.ts`.
 - `client/src/decor/parc.ts`, `audio-match.ts`.
-- La partie B ajoute aussi `tools/parc/` et `client/public/match/` au tableau de `docs/regles/domaines.md` en les créant : un chemin encore absent y est refusé.
 
 ## Essais
 

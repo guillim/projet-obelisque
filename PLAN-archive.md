@@ -2431,3 +2431,4 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1372b | La vie par fenêtre, essai sur `haussmann` | done | builder-visual | PR 535 fusionnée le 1er janvier. 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Suite : T1395, B1763, B1764. Pas vérifié sur iPhone |
+| T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | done (#482) | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
