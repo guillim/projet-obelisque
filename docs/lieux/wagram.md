@@ -11,6 +11,8 @@ Relevé et cotes : `docs/details-wagram.md`. Commerces : `commerces.md`. Dernier
 - **Coût** (`lieu.mjs`) : 65 % des octets, 73 % des triangles, 93 % des appels, 85 % des textures.
 - **Raccords** `ternes` et `etoile` : bons.
 
+- **T1390** : « McDonard's » (`wa-donard`) a son intérieur de chaîne (`wadonard`, pose automatique), lieu en v2, photo de loin à 14,7 texels/m.
+
 ### Limites
 - Salle Wagram, rues de côté : fermées, façades seules.
 - `etoile` reste au ras de son plafond de triangles (67 559) : l'annexe y va sans feuillages.

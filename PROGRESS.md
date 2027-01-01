@@ -13156,3 +13156,12 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Caméra** : l'œil, 4,2 m derrière à 2,3 + 4,2·sin(tangage) m, descendait à 0,86 m et seul le pavillon le relevait ; à 8 m à l'est du centre, vue baissée de 0,26 rad : 1,22 m sous 1,53 m de pierre. `plancherToit` (`jeu/arc-vue.ts`) borne la hauteur de l'œil dessiné autour de `OBSTACLES` (trois tours de boucle par image, sans allocation). Le toit du pavillon (2,58 m, au ras sud de son emprise) a demandé un plancher haut élargi de 0,7 m quand la vue est baissée ; au repos, rien ne change. La montée d'avant du pavillon (but à 3,4 m dans l'emprise + 0,5 m) est gardée.
 - **Fiche** : `teleport.ts` ferme la carte puis gèle le saut dans la foulée ; `suivreFiche` voyait la carte fermée avant le déplacement. Avec `enSaut`, la fiche est abandonnée (même saut court ou raté) ; la carte du pseudo attend la fin du saut.
 - **Essais** (`arc-vue.test.ts`) : 146 640 poses de la terrasse (pas de 0,53 × 0,73 m, 16 caps, 5 tangages), œil à 25 cm au moins de la pierre et neuf points du plan proche hors d'elle ; marche et rotation à vue basse ; ordre exact carte, atterrissage, saut. Les cinq essais neufs échouent sur le code d'avant. Aucun navigateur, aucun temps d'image.
+
+## T1390, étape 1 : l'intérieur de la chaîne « McDonard's » (1er janv. 2027)
+
+- **Base commune** `chaine_rapide.py`, réglages seuls dans `metier_mcdonard.py` : chêne clair, vert sombre, jaune ; bornes, menus allumés, banquettes. Quik, Burger Kinq, KFD et Five Gars restent à faire, après l'avis du propriétaire sur l'image.
+- **Posé** : `wa-donard` (`wagram` v2), par l'outil automatique, sans toucher à un contrôle. Lieu 1 363 976 octets (-52), 38 770 triangles (-70), textures 20,468 Mio (+0). `etoile` v18 suit, comme voisin.
+- **Autres restaurants** : raisons dans `devantures-hd.md`, « Les chaînes de restauration rapide ».
+- **B1780** : `client/test/banc-metier.mjs` ne s'ouvre plus en mode développement : `Cannot access 'K_ME' before initialization` (`jeu/reactions.ts`, import circulaire avec `coups`). La construction n'est pas touchée.
+- **B1781** : poser la chaîne au 119 rue Saint-Lazare (`mcdonard`, `havre`) : recette à la main, façade par numéro à retirer, 2 512 octets de marge dans le lieu.
+- **Pas vérifié** : iPhone, temps d'image.

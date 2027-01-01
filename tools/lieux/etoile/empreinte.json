@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 17,
+  "version": 18,
   "constructeur": "etoile",
   "releve": {
    "bbox": [
@@ -932,7 +932,7 @@
    }
   ]
  },
- "sha256": "7873043881063ddfa353f736efc5772951a922d21c6a9bafe2e332f417100712",
+ "sha256": "2d80e5d6aecd38cfc1bfb5bd6da7eced926f5f6acd6117c687097a6daab38c3a",
  "annexes": {
   "etoile-wagram-v1.txt": "b6e3af092443d3676b71e5a788cbe2e1457c7ee7359aa42b66424fd10da77c4c"
  }
