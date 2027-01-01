@@ -13195,3 +13195,15 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Sans saut** (`horsPierre`) : à cause de la pierre, l'œil monte à 6 m/s au plus (il attend à plat le temps de monter) et redescend à 2,5 m/s ; aucune allocation.
 - **Mesures (avant, après), essais sans navigateur** : 562 192 poses à l'arrêt, dans la pierre ou le fanion 1 763 → 0 ; geste rapide près du pavillon, 0,63 m par image → 0,19 à 60 i/s (le geste seul), 186 à 724 images dans la pierre → 0 (30/60/120 i/s) ; demi-tour contre massif ou pavillon, 1,31 m par image → 0,10 à 60 i/s, 610 à 2 338 images dedans → 0.
 - **Restes** : le mât de la manche à air, sur le pavillon, est encore coupé (3 124 poses sur 562 192) ; la vue au repos monte près du pavillon (3,15 m) et du présentoir (3,27 m), au lieu de 3,4 m dans l'emprise et 2,3 m ailleurs. Aucun navigateur, aucun iPhone, aucun temps d'image.
+
+## T1397 : l'intérieur du Parc des Princes pour le match (1er janv. 2027)
+
+- **Comptes** (paquet monté) : 19 appels, 51 120 triangles, 793 248 octets, 45 249 places dont 1 836 en relief (trois premiers rangs). Programmes : 0 de plus, prouvé avec le vrai paquet. Montage en navigateur logiciel : 48 à 143 ms au total, pire tranche 4,8 à 14,7 ms (4 demandées ; machine partagée, à remesurer sur appareil).
+- **Sources publiques** : batiactu (article des 40 ans : toit de 17 000 m² sans poteau, emprise d'environ 251,5 × 191 m), structurae.net (consoles de béton précontraint, hauteur 48 m, 50 000 places), Wikipédia en français (terrain 105 × 68 m, 48 583 places, deux anneaux, projecteurs dans le toit, 45 m au plus du spectateur à la touche, 164 m entre les deux virages, visiteurs côté Boulogne) et en anglais (47 929 places).
+- **Notre dessin, sans source** : hauteur du bord du toit (28 m), nombre de rangs (18 et 34), pentes ; 64 nervures (une source faible dit une cinquantaine). Rien de Google Maps ni de tuiles 3D ; aucune image téléchargée.
+- **Matières prêtées** (`preter`, `decor/outils.ts`) : copies de trois matières déjà liées au chargement. La présence de normales entre dans la clé du programme : `plat` sans, `grille` avec. La preuve sur un carré ne l'avait pas vu, celle du stade entier oui (un programme de trop pour les filets).
+- **Lignes gris-bleu** : les ombres de nuages (`nuages.ts`) ne se lisent qu'au-dessus de 5 mm ; les lignes les recevaient, pas l'herbe à 0. La pelouse est à 8 mm.
+- **Pelouse** : bandes et ombre du toit portées par les normales, pour que l'ombre d'un joueur reste juste ; un cinquième du soleil gardé à l'ombre, sinon elle virait au noir bleuté. Herbe peinte au montage.
+- **Trou** : le dessous du balcon était tourné à l'envers, le ciel passait ; l'essai « aucun trou » rougit quand on le remet.
+- **Pour l'intégration** : un joueur dans l'ombre du toit (à peu près x < -21 ou y < -27) reste au soleil ; le but touche `filet(cote, x, y, z)` au repère du match ; `client/src/match/types.ts` a deux lignes d'import en plus du texte de l'architecture, sans quoi il ne se compile pas.
+- **Non vérifié** : temps d'image, iPhone, `regression`, mode réel du match (T1400), poids de la page.

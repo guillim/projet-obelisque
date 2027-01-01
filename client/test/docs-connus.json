@@ -1,2 +1,3 @@
 [
+  { "id": "B1798", "texte": "tous les maillages userData.devant = false", "note": "prose prise pour du code dans le contrat figé client/src/match/types.ts (T1397)" }
 ]

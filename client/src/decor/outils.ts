@@ -6,7 +6,7 @@ import { hdMonu } from '../hd';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** T1397 : matières du décor dont le programme est déjà lié au chargement, prêtées à un lieu monté plus tard. `plat` : image × couleur
- *  de sommets, sans éclairage (les lointains) : géométrie SANS normales, leur présence entre dans la clé ; `carte` : image au soleil, reçoit les ombres ; `grille` : image à trous, sans éclairage. */
+ *  de sommets, sans éclairage (les lointains) : géométrie SANS normales, leur présence entre dans la clé ; `carte` : image au soleil, reçoit les ombres ; `grille` : image à trous, sans éclairage, géométrie AVEC normales. */
 export const PRETES = {} as Record<'plat' | 'carte' | 'grille', THREE.Material & { map: THREE.Texture | null }>;
 /** Une copie de la matière prêtée avec une autre image : même texte, même clé, donc aucun programme de plus. Hors de la trame (devant.ts). */
 export function preter(nom: keyof typeof PRETES, map: THREE.Texture): THREE.Material & { map: THREE.Texture | null } {

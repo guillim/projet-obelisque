@@ -1,6 +1,8 @@
 // T1397 : le Parc des Princes ne lie aucun programme. Ses matières sont des copies de trois matières du décor déjà liées au chargement
 // (`PRETES`, decor/outils.ts) ; le jeu est chargé sans navigateur (faux-page.ts), puis le stade est compilé sur la même carte.
 import { PROGRAMMES } from './faux-page';
+// @ts-expect-error module Node, absent des types du client
+import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
 import * as THREE from 'three';
 
@@ -20,6 +22,10 @@ it('les trois matières prêtées, avec une autre image : aucun programme de plu
     const m = new THREE.Mesh(carre(nom === 'plat'), O.preter(nom, t)); m.receiveShadow = ombre; M.scene.add(m); r.compile(m, M.camera, M.scene); M.scene.remove(m);
     expect(PROGRAMMES.length - debut, nom).toBe(0);
   }
+});
+it('le stade entier, monté depuis son paquet : aucun programme de plus', async () => {
+  const P = await import('../src/decor/parc'), p = await P.lireParc(readFileSync(new URL(`../public/match/${P.PARC.FICHIER}`, import.meta.url), 'latin1')); let parc = null; while (!parc) parc = P.monterParc(p, 50);
+  M.scene.add(parc.groupe); r.compile(parc.groupe, M.camera, M.scene); expect(parc.groupe.children.length).toBeGreaterThan(10); parc.liberer(); expect(PROGRAMMES.length - debut).toBe(0);
 });
 it('contrôle : une matière du même genre mais non prêtée en lie un, et le compte le voit', () => {
   const m = new THREE.Mesh(carre(true), new THREE.MeshLambertMaterial({ vertexColors: true, map: new THREE.DataTexture(new Uint8Array(4), 1, 1) }));

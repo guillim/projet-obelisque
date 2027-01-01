@@ -58,6 +58,8 @@ async function toutConstruire(): Promise<void> {
   { const { monterRame } = await import('../src/decor/train'), pas = monterRame(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
   // le cynodrome de l'esplanade, monté avec elle
   { const { monterCynodrome } = await import('../src/decor/levriers'), pas = monterCynodrome(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
+  // le stade du match, monté depuis son paquet
+  { const { lireParc, monterParc, PARC } = await import('../src/decor/parc'), p = await lireParc(readFileSync(new URL(`../public/match/${PARC.FICHIER}`, import.meta.url), 'latin1')); let s = null; while (!s) s = monterParc(p, 50); scene.add(s.groupe); }
   // les policiers de la Butte, faits au premier départ à skis
   (await import('../src/jeu/police-habits')).preparerHabits();
   compiler();
