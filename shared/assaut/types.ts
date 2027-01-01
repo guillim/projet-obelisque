@@ -6,7 +6,7 @@ export interface Vec3 { x: number; y: number; z: number }
 /** Matière d'une boîte : dessin, bruit des pas et des impacts. */
 export type Matiere = 'pierre' | 'bois' | 'metal' | 'sable' | 'toile' | 'bronze';
 /** Genre d'une boîte : ce que le dessin en fait. */
-export type Genre = 'mur' | 'facade' | 'pilier' | 'toit' | 'caisse' | 'bloc' | 'palissade' | 'echafaudage' | 'plateau' | 'poteau' | 'canon' | 'marche' | 'muret' | 'sacs';
+export type Genre = 'mur' | 'facade' | 'pilier' | 'toit' | 'caisse' | 'bloc' | 'palissade' | 'echafaudage' | 'plateau' | 'poteau' | 'canon' | 'marche' | 'muret' | 'sacs' | 'cabane';
 
 export interface Boite {
   // Coins opposés (m), x0 < x1, y0 < y1, z0 < z1.

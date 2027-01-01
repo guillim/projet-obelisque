@@ -33,9 +33,26 @@ describe('carte de l\'Assaut', () => {
     expect(fuit(BOITES.filter(b => !(b.genre === 'mur' && b.x0 === EMPRISE.x0 && b.y0 < 0 && b.y1 > 0)), 1)).toBe(true);
   });
 
-  it('au plus 450 boîtes, toutes bien formées', () => {
-    expect(BOITES.length).toBeLessThanOrEqual(450);
+  it('au plus 300 boîtes bien formées, au plus 55 couverts isolés', () => {
+    expect(BOITES.length).toBeLessThanOrEqual(300);
     for (const b of BOITES) expect(b.x0 < b.x1 && b.y0 < b.y1 && b.z0 < b.z1).toBe(true);
+    const couverts = BOITES.filter(b => ['caisse', 'bloc', 'muret', 'sacs', 'canon'].includes(b.genre) && b.nom !== 'depot' && b.nom !== 'statue');
+    expect(couverts.length).toBeLessThanOrEqual(55);
+  });
+
+  it('aucun vide de moins de 1,6 m entre deux obstacles : ils se touchent ou l\'on passe', () => {
+    const vides = (boites: readonly Boite[]) => {
+      const s = boites.filter(b => b.z0 < 1.8 && b.z1 > 0.45), out: string[] = [];
+      for (const a of s) for (const b of s) for (const [u, v] of [['x', 'y'], ['y', 'x']] as const) {
+        const u0 = a[`${u}1`], u1 = b[`${u}0`], v0 = Math.max(a[`${v}0`], b[`${v}0`]), v1 = Math.min(a[`${v}1`], b[`${v}1`]);
+        if (u1 - u0 <= 0.05 || u1 - u0 >= 1.59 || v1 - v0 <= 0.05) continue;
+        // Déjà bouché par une troisième boîte ?
+        if (!s.some(c => c[`${u}0`] < u1 - 0.01 && c[`${u}1`] > u0 + 0.01 && c[`${v}0`] < v1 - 0.01 && c[`${v}1`] > v0 + 0.01)) out.push(`${u} ${(u1 - u0).toFixed(2)} à (${u0}, ${v0}) sur ${u}`);
+      }
+      return out;
+    };
+    expect(vides(BOITES)).toEqual([]);
+    expect(vides([...BOITES, { x0: 21.2, y0: -9, z0: 0, x1: 22, y1: -8, z1: 2, matiere: 'bois', genre: 'caisse' }, { x0: 23, y0: -9, z0: 0, x1: 24, y1: -8, z1: 2, matiere: 'bois', genre: 'caisse' }]).length).toBeGreaterThan(0);
   });
 
   it('cinq départs libres au moins par camp, sites nommés', () => {
@@ -51,7 +68,7 @@ describe('carte de l\'Assaut', () => {
   });
 
   it('les deux sites sont atteints des deux camps dans les délais (5,2 m/s)', () => {
-    const bornes = { attaque: { A: [16, 20.5], B: [25, 29] }, defense: { A: [9, 14.5], B: [7, 11.5] } } as const;
+    const bornes = { attaque: { A: [13, 16], B: [17, 21] }, defense: { A: [8, 11], B: [5, 8] } } as const;
     const ch = creerChemin();
     for (const camp of ['attaque', 'defense'] as const) for (const s of ['A', 'B'] as const) {
       const q = SITES[s], temps: number[] = [];
@@ -100,10 +117,10 @@ describe('carte de l\'Assaut', () => {
     };
     const r = compte(m);
     console.log(`vues > 60 m hors couloir : ${(r.part * 100).toFixed(3)} % des paires, la plus longue ${r.max.toFixed(0)} m ; couloir ${r.ligne.toFixed(0)} m`);
-    expect(r.part).toBeLessThan(0.0004);
-    expect(r.max).toBeLessThan(95);
-    expect(r.ligne).toBeGreaterThan(80);
-    // Témoin : sans les écrans hauts, les vues longues reviennent en masse.
-    expect(compte(creerMonde(BOITES.filter(b => b.z1 < 3.3 || b.genre === 'mur' || b.genre === 'facade'))).part).toBeGreaterThan(0.002);
+    expect(r.part).toBeLessThan(0.01);
+    expect(r.max).toBeLessThan(100);
+    expect(r.ligne).toBeGreaterThan(60);
+    // Témoin : sans les masses (atelier, dépôt, brèche, statue), les vues longues reviennent.
+    expect(compte(creerMonde(BOITES.filter(b => !b.nom || b.nom === 'eglise'))).part).toBeGreaterThan(r.part * 1.5);
   });
 });

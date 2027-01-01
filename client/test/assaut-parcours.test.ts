@@ -103,11 +103,11 @@ describe('parcours des bots de l\'Assaut', () => {
   it('même graphe, mêmes chemins, mêmes pas d\'une fois sur l\'autre', () => {
     const autre = new Navigation(creerMonde(m.boites));
     expect(autre.haut).toEqual(nav.haut);
-    const a = creerChemin(), b = creerChemin(), de = { x: 0, y: -68, z: 0 }, vers = { x: -35, y: 66, z: 3 };
+    const a = creerChemin(), b = creerChemin(), de = { x: 0, y: -51, z: 0 }, vers = { x: -29.5, y: 55, z: 3 };
     expect(nav.chemin(de, vers, a) && autre.chemin(de, vers, b)).toBe(true);
     expect(a.pts).toEqual(b.pts);
     const jouer = () => {
-      const c = creerCorps(0, -68);
+      const c = creerCorps(0, -51);
       for (let i = 0; i < 900; i++) piloter(m, c, q({ yaw: 1.5 + (i % 200) / 100, saut: i % 90 === 0, accroupi: i % 250 > 200 }), DT);
       return [c.x, c.y, c.z];
     };
@@ -121,7 +121,7 @@ describe('parcours des bots de l\'Assaut', () => {
     const pas = (performance.now() - t0) * 1000 / N, o = { x: 0, y: 0, z: 1.65 }, dir = { x: 0, y: 0, z: 0 }, out = creerImpact(), t1 = performance.now();
     for (let i = 0; i < 20000; i++) { const a = i * 0.0137; dir.x = Math.cos(a); dir.y = Math.sin(a); rayon(m, o, dir, 120, out); }
     const tir = (performance.now() - t1) * 1000 / 20000, ch = creerChemin(), t2 = performance.now();
-    for (let i = 0; i < 40; i++) nav.chemin({ x: 0, y: -68, z: 0 }, POINTS[i % POINTS.length], ch);
+    for (let i = 0; i < 40; i++) nav.chemin({ x: 0, y: -51, z: 0 }, POINTS[i % POINTS.length], ch);
     const chemin = (performance.now() - t2) / 40;
     console.log(`pas de 8 corps ${pas.toFixed(1)} µs, rayon ${tir.toFixed(1)} µs, chemin ${chemin.toFixed(1)} ms`);
     expect(pas).toBeLessThan(2000);
