@@ -21,6 +21,7 @@ import { allure, GLSL_DOME, GLSL_EVASE, GLSL_PORT, poserAllure } from './allure'
 import { VENT, ventBloc } from '../saison';
 import { SH } from '../soleil';
 import { WORLD } from '@shared/world';
+import { voileLineaire } from '../pellicule';
 
 /** Liste des cœurs pleins du niveau lointain (m, distance au joueur à la dernière affectation ; `marge` de part et d'autre du
  *  seuil, `pas` : le joueur marche jusqu'à 4 m entre deux affectations). Depuis T233 tout arbre a son image et sa coque, à toute
@@ -75,7 +76,7 @@ export const COQUE = { bombe: 2.4, serre: { part: 0.06, de: 24, a: 50 } } as con
  *  scène au-delà de `debut` m. Calculé par sommet ; nul pour les arbres de la place, dont le brouillard ne change pas. */
 export const BRUME_LOIN = { debut: 110, longueur: 950 } as const;
 const BROUILLARD_CARTE = `#ifdef USE_FOG
-	float fogFactor = max( airVoile(), vBrume );
+	float fogFactor = ${voileLineaire('max( airVoile(), vBrume )')};
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, airCouleur(), fogFactor );
 #endif`;
 /** T212 — écran opaque de chaque image (`ECRANS`, dans la découpe ; en coque depuis T233) : recul de son bord derrière

@@ -12,6 +12,7 @@
 // (T495, `decor/louvre-loin.ts` ; plan lointain de la caméra : 1600 m). Aucune enseigne, aucune marque. Tout est peint et construit par le code.
 import * as THREE from 'three';
 import { PLACE, ROYALE_MURS } from '@shared/zones';
+import { voileLineaire } from './pellicule';
 import { peindrePignon, uvPignon } from './decor/pignon';
 import { JOUR, OMBRE_JOUR, PIERRE_SOLEIL_JOUR, suivreRenvois, T36 } from './soleil';
 import { voiler } from './zones/pres-lumiere';
@@ -905,7 +906,7 @@ export function buildLointain(scene: THREE.Scene, sh: { dx: number; dy: number; 
   const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });
   // Perspective atmosphérique : au-delà de 110 m, la brume monte plus vite que le brouillard de la scène (19 % à 300 m, 34 % à 500 m)
   mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>',
-    'float fogFactor = max(airVoile(), 1.0 - exp(-max(0.0, vFogDepth - 110.0) / 950.0));\n gl_FragColor.rgb = mix(gl_FragColor.rgb, airCouleur(), fogFactor);'); };
+    `float fogFactor = ${voileLineaire('max(airVoile(), 1.0 - exp(-max(0.0, vFogDepth - 110.0) / 950.0))')};\n gl_FragColor.rgb = mix(gl_FragColor.rgb, airCouleur(), fogFactor);`); };
   // B216 (T118) : la nuit, les massifs d'arbres prennent le bleu sombre des couronnes de la place (ils restaient olive derrière
   // elles). Leur tuile de feuillage se reconnaît à sa coordonnée v (les sols des jardins, hors de cette bande, gardent leur teinte) : une
   // multiplication par sommet, rien par pixel.

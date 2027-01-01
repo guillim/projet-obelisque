@@ -1,5 +1,6 @@
 // Crochets de test (window.__game) et lancement.
 import { avecTrame, etatDevant, inscrire } from '../decor/devant';
+import { tracer } from '../pellicule';
 import { elephantsEtat } from './elephants';
 import { attenteZones, etatZones, placeLoin, presZones, zoneVeille, paquetsArrives } from './zones';
 import { ecranZones } from '../zones/zones';
@@ -104,7 +105,7 @@ if (TEST || BOUCLE) {
     closures: CLOSURE_BOXES,
     // niveaux de détail du décor choisis autour de la caméra, comme pour un joueur qui s'y tiendrait (revue T7) ; niveau de détail
     // et tri hors champ des personnes refaits pour cette caméra (sinon elles restent triées pour la caméra du jeu)
-    shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz); concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car'); cadrerZones(); camera.updateMatrixWorld(); people.commit(px, pz, camera); renderer.render(scene, camera); return people.drawn(); },
+    shot: (px: number, py: number, pz: number, tx: number, ty: number, tz: number, fov = 35) => { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(px, py, pz); camera.lookAt(tx, ty, tz); world.update(nowMs / 1000, px, -pz); concertView.update(concertClock(), camera, specShown, nowMs / 1000, ambShown); vie.update(nowMs / 1000, camera, mode === 'car' ? cars[driving].s : walker, ai, someoneNear, mode === 'car'); cadrerZones(); camera.updateMatrixWorld(); people.commit(px, pz, camera); tracer(renderer, scene, camera); return people.drawn(); },
     setCar: (i: number, o: Partial<CarState>) => Object.assign(cars[i].s, o),
     // T49 : état de la caméra (champ, secousse en cours, roulis) et choc posé à la main
     camEtat: () => ({ fov: camera.fov, shake, x: camera.position.x, y: camera.position.y, z: camera.position.z, roulis: Math.asin(camera.matrixWorld.elements[1]) }),

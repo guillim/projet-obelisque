@@ -14,6 +14,7 @@
 // 600 m ; départ sans cassure (pente nulle). `scene.fog.far` porte moitie² de jour : une multiplication de plus par pixel.
 import * as THREE from 'three';
 import { SH, srgb, tons } from '../soleil';
+import { PELLICULE, rapportScene, voileLineaire } from '../pellicule';
 import { ARC } from '@shared/arc';
 
 export const AIR = {
@@ -63,7 +64,7 @@ export function versToile(e: readonly number[]): number[] {
 }
 
 const f = (v: number): string => v.toFixed(4);
-const D = AIR.chaud.map((v, i) => v / AIR.froid[i] - 1);
+const D = PELLICULE ? rapportScene(AIR.chaud.map(lin), AIR.froid.map(lin)) : AIR.chaud.map((v, i) => v / AIR.froid[i] - 1);
 /** Fonctions GLSL du voile, déclarées avec les uniformes du brouillard : `airVoile()` et `airCouleur()`, que reprennent les
  *  matériaux qui écrivent leur propre brouillard (`lointain.ts`, `decor/arbres-loin.ts`). De jour : une multiplication et une division pour le voile,
  *  une pour le lobe, une multiplication-addition de trois composantes ; ni exponentielle, ni lecture de texture. Le facteur de
@@ -98,7 +99,7 @@ export function poserAir(blocs: Record<string, string> = THREE.ShaderChunk as un
     fog_pars_vertex: 'varying float vFogDepth;\n\tvarying vec4 vAir;',
     fog_vertex: `vFogDepth = - mvPosition.z;\n\tvAir.xy = vec2( dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(sx)}, 0.0, ${f(sz)} ) ), dot( mvPosition.xyz, mat3( viewMatrix ) * vec3( ${f(-sz)}, 0.0, ${f(sx)} ) ) );\n\tvAir.z = 1.0;\n\tvAir.w = ${AIR_HAUTEUR};`,
     fog_pars_fragment: `\t\tuniform float fogFar;\n\t\tvarying vec4 vAir;${AIR_PARS}\n\t#endif`,
-    fog_fragment: '\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n\t#else\n\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, airCouleur(), airVoile() );\n\t#endif',
+    fog_fragment: `\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n\t#else\n\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, airCouleur(), ${voileLineaire('airVoile()')} );\n\t#endif`,
   } as const;
   for (const k of Object.keys(AVANT) as (keyof typeof AVANT)[]) {
     if (blocs[k].includes(APRES[k])) continue;

@@ -11,6 +11,7 @@ import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, MAX_PLAYERS, MIN_LAP_S, MOTO_SLOT, 
 import type { PoseTour, Tour } from '@shared/looping';
 import { makeWalker } from '@shared/walker';
 import { glslTons, TONS } from '../soleil';
+import { PELLICULE, preparerPellicule, TONS_NEUTRES } from '../pellicule';
 import { poserAir } from '../decor/air';
 import { poserNuages } from '../decor/nuages';
 import { makeTraffic, type Obstacle } from '@shared/traffic';
@@ -59,7 +60,7 @@ export const canvas = document.getElementById('gl') as HTMLCanvasElement;
 // de feuilles, cheveux du paquet) écrivent alors un alpha < 1 sur leurs bords et le fond clair de la page transparaît, en liserés
 // de points (0,97 % des pixels au bord des jardins). Le contexte est donc créé ici, sans alpha ; le fond noir de la toile
 // (index.html) donne le même résultat si un navigateur ne respecte pas l'attribut.
-const OPTIONS_GL = { antialias: true, powerPreference: 'high-performance' } as const;
+const OPTIONS_GL = { antialias: !PELLICULE, powerPreference: 'high-performance' } as const;
 const contexte = canvas.getContext('webgl2', { ...OPTIONS_GL, alpha: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
 export const renderer = new THREE.WebGLRenderer({ canvas, ...OPTIONS_GL, ...(contexte ? { context: contexte } : {}) });
 // T444 : hors des pages de test, Three.js n'interroge plus chaque programme (trois appels bloquants) ; prechauffe.ts et le rapport le font
@@ -69,7 +70,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 // fonction, `glslTons`, donc dans chaque matériau et sans passe plein écran). Posé avant la compilation du premier shader.
 const TONS_VIDE = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 if (!THREE.ShaderChunk.tonemapping_pars_fragment.includes(TONS_VIDE)) throw new Error('fonction de tons : le bloc de Three.js a changé');
-THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(TONS_VIDE, glslTons());
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(TONS_VIDE, PELLICULE ? TONS_NEUTRES : glslTons());
 poserAir(); poserNuages();
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.toneMappingExposure = TONS.expo;
@@ -90,6 +91,7 @@ export let pixelRatio = NIVEAUX[NIVEAU_0];
 export function setPixelRatio(v: number): void { pixelRatio = v; }
 renderer.setPixelRatio(pixelRatio);
 renderer.shadowMap.enabled = true;
+if (PELLICULE) preparerPellicule(renderer);   // T1441 : expérience, éteinte par défaut
 
 /** T472 : programmes déjà dessinés une fois (l'essai de la carte graphique, puis les lots de boucle.ts). */
 export const dessines = new Set<unknown>();

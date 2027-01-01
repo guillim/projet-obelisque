@@ -6,6 +6,7 @@ import { camPente, enginSur, surPente } from './assiette';
 import { enVol, maPente, solDe } from './relief';
 import { JAMBE_ENFANT } from '../personnages/enfants';
 import { hypot } from '@shared/maths';
+import { tracer } from '../pellicule';
 import './hud';
 import * as THREE from 'three';
 import { CHARGE_MAX } from '@shared/drift';
@@ -453,5 +454,5 @@ export function render(alpha: number, dt: number): void {
   // T263 : rien ne cache le joueur (decor/devant.ts) ; caméra posée et tournée, juste avant le tracé
   regarderDevant(camera, dt, renderer.domElement.width, renderer.domElement.height); cadrerZones();   // T706, T1055 : la caméra posée, la trame décidée, avant le tracé
   jumeler(renderer, camera, scene);
-  renderer.render(scene, camera);
+  tracer(renderer, scene, camera);
 }
