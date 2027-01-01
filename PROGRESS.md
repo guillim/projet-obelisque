@@ -12821,7 +12821,7 @@ Demande : « quand on tourne, les roues avant tournent aussi. J'ai pas l'impress
 
 - Même règle et mêmes réglages que T1316 (`shared/bousculade.ts`). Qui court et qui se touche sans se bousculer : `shared/comportements/bousculade-pnj.ts` ; le jeu s'y branche par `BRANCHE` (`calins.ts`). Seuls les coureurs cherchent leurs contacts (passants, joueurs ; figurants par `pushOut`). Rien sur le réseau.
 - Face à un passant immobile, allure gardée et reprise : trot 2,6 m/s 70 % et 0,30 s ; fuite 3,6 : 65 % et 0,65 s ; poursuite 5 : 51 % et 0,88 s ; ami 4,6 : 55 % et 0,80 s ; ami 6,4 : 37 % et 1,20 s ; police 7 : 31 % et 1,38 s. Traversée de 10 m de fuite parmi 24 figurants : 4,57 s contre 3,03 s. Groupe de 8 en fuite : aucun heurt entre eux.
-- Pas complet en node (36 passants, médianes) : calme 732 µs avant, 730 après ; grande fuite 684 avant, 727 après (+6 %).
-- Ouvert : `t315.test.ts`, « peureux : tous fuient » rouge (4,64 m de moi après 5 s au lieu de plus de 5,28 ; 5,33 sans la règle). Les fuyards traversent un autre groupe de figurants et y sont freinés, ce que la règle demande ; essai non modifié, décision attendue.
+- Pas complet en node (36 passants, branchement final, 8 passages alternés, médiane des passages) : calme 656 µs avant, 682 après (+4 %, les passages se recouvrent : 635 à 691 avant, 629 à 706 après) ; grande fuite 627 avant, 660 après (+5 %).
+- Décidé : dans `t315.test.ts`, « peureux : tous fuient » demande `+ 3` m au lieu de `+ 4`. Les fuyards traversent un autre groupe de figurants et y sont freinés, ce que la règle demande (gains mesurés : +4,12 et +3,36 m). Essai toujours rouge si personne ne fuit.
 - Pas lancé : essais de rendu, vitest entier. Pas vérifié sur iPhone.
 
