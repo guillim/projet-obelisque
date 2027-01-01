@@ -56,7 +56,7 @@ import { crash, derive, enVrille, horsService, obstacle, parkedHit, reglages, st
 import { FIXE, MOBILIER } from '@shared/dommages';
 import { propNearest } from '@shared/world';
 import { arcTient, etapeReseau } from './arc';
-import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw, enSaut } from './etat';
+import { setNearPlayer, setNearSpec, setNearCar, setNearBal, nowMs, setShake, shake, footYaw, enSaut, parisFige } from './etat';
 import { remotes, simulated } from './reseau';
 import { specSkipEnf, stepConcert } from './foule';
 import { pasVieZone, vieLa } from './vie-zones';
@@ -99,8 +99,11 @@ export function annulerPieces(): void {
   if (coinDoneAt || !coinCount) return;
   coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, !piecesCachees.has(i)));
 }
+/** T1399 : le temps passé au match ne compte pas dans la chasse aux pièces en cours. */
+export function decalerPieces(ms: number): void { if (coinCount && !coinDoneAt) coinT0 += ms; }
 export function step(): void {
   if (enMatch()) { pasDuMatch(); return; }
+  if (parisFige) return;
   obstacles.length = 0; folk.length = 0;
   // c.s.z : la hauteur dans le looping, pour que personne au sol ne soit poussé d'en haut (B221)
   for (const c of cars) { c.s.z = c.pose.z; obstacles.push(c.s); }

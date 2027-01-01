@@ -93,7 +93,7 @@ export function pasDuMatch(): void {
   const s = readStick(), n = Math.max(1, Math.sqrt(s.x * s.x + s.y * s.y)), gros = planDe(m, m.phaseT) !== PLAN.jeu || m.phase === PHASE.miTemps || m.phase === PHASE.fin;
   manche.x = s.x / n; manche.y = s.y / n; toutLEcran(gros);
   if (gros) {
-    if (prendreToucher()) { if (m.phase === PHASE.but) for (let k = 0; k < SAUTE * 4 && m.phase === PHASE.but; k++) pasMatch(m, manche); else if (m.phase === PHASE.fin) conclure(m); else passerEntree(m); }
+    if (prendreToucher()) { if (m.phase === PHASE.but) for (let k = 0; k < SAUTE * 4 && m.phase === PHASE.but; k++) unPas(m); else if (m.phase === PHASE.fin) conclure(m); else passerEntree(m); }
   } else {
     const ordre = donnerTraits(m); if (ordre > ORDRE.rien) p.appris(lecon(ordre));
   }

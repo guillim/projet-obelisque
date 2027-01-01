@@ -88,7 +88,7 @@ function recu(octets: number): void {
   if (x !== texteSaut.textContent) texteSaut.textContent = x;
 }
 const attendre = () => new Promise<void>(r => { const fin = () => { clearTimeout(filet); r(); }; const filet = setTimeout(fin, 100); requestAnimationFrame(fin); });
-const HOTE: Hote = {
+export const HOTE: Hote = {
   refuse: () => pasAMoi() !== '',
   geler(on) { setSaut(on); setVerrou(on); setAbri(on); body.classList.toggle('saut', on); if (!on) lacherCible(); },
   noir(on) { noir.classList.toggle('on', on); return new Promise(r => setTimeout(r, 220)); },

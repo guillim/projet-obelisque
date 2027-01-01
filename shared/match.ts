@@ -39,6 +39,8 @@ export function jouerTrait(match: Match, t: Trait): number {
     if (n < 2 || !(d > 0.5) || (m.geste[i] && !m.devance[i]) || m.mains) return ORDRE.rien;
     tacler(m, i, ex / d, ey / d); return ORDRE.tacle;
   }
+  // une frappe armée part à son heure : un nouveau trait n'en relance pas l'élan (sinon on garde le ballon, intouchable)
+  if (p === i && m.coup && m.coupJ === i && m.geste[i]) return ORDRE.rien;
   const ordre = lireTrait(m, i, p === i ? b.x : m.x[i], p === i ? b.y : m.y[i], t.p, n, t.force);
   if (!ordre) return ordre;
   if (p === i) { jouerLu(m, i); m.ordreT = 0; } else garder(m, t);

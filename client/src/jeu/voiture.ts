@@ -122,10 +122,13 @@ export function exitCar(): void {
     poserACote(c);
   });
 }
-/** À pied à côté de la voiture que je conduis ; rend le décalage choisi. */
-export function poserACote(c: CarState): [number, number] {
+/** Où se tenir à côté de la voiture que je conduis : décalage depuis elle. */
+export function coteDe(c: CarState): [number, number] {
   // Côté conducteur (gauche), sinon à droite, sinon derrière.
   const spots: [number, number][] = [[-Math.sin(c.h) * 1.9, Math.cos(c.h) * 1.9], [Math.sin(c.h) * 1.9, -Math.cos(c.h) * 1.9], [-Math.cos(c.h) * 3.6, -Math.sin(c.h) * 3.6]];
-  const spot = spots.find(([dx, dy]) => !blocked(c.x + dx, c.y + dy)) ?? spots[0];
-  leaveCarTo(c.x + spot[0], c.y + spot[1], c.h); return spot;
+  return spots.find(([dx, dy]) => !blocked(c.x + dx, c.y + dy)) ?? spots[0];
+}
+/** À pied à côté de la voiture que je conduis ; rend le décalage choisi. */
+export function poserACote(c: CarState): [number, number] {
+  const spot = coteDe(c); leaveCarTo(c.x + spot[0], c.y + spot[1], c.h); return spot;
 }

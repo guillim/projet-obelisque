@@ -6,7 +6,9 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 
 - **Les noms** : les 22 de `docs/personnes-autorisees.md`, pour ce match seulement ; ni remplaçant, ni arbitre nommé. Un nom retiré devient un joueur inventé : l'effectif n'est que des données. Ni écusson, ni sponsor, ni nom d'un jeu du commerce. Nom, écran, sons et gestes sont les nôtres.
 - **Entrée** : le point « Parc des Princes » de la carte (`PARC`, `carte-plan.ts`), à sa vraie place, toujours montré et nommé (ce n'est pas un secret), aussi dans la vue TOUT PARIS. Un simple toucher (`ToucherBref`, 9 px, moins de 0,55 s) ouvre la carte de confirmation ; l'appui long aussi. On arrive droit sur la pelouse.
-- **Sortie** : une petite croix en haut à droite, seul bouton de l'écran. On se retrouve exactement où l'on était.
+- **Sortie** : une petite croix en haut à droite, seul bouton de l'écran. Au lever du doigt resté dessus : « Quitter ? » pendant 2 s, un second toucher quitte ; un trait parti du coin ne quitte pas.
+- **Paris n'est pas touché** : au retour, même véhicule à sa place (arrêté), mêmes pièces et amis, tour et chrono des pièces suspendus. Stade non chargé : rien n'a changé.
+- **But contre son camp ou sans auteur** (`buts[k]` à -1) : ni nom ni visage, l'équipe qui marque seule.
 - **Une panne ne coûte rien** : sans stade, on reste à sa place dans Paris et la raison s'affiche (phrases de `teleport-panne.ts`). 20 s sans un octet : abandon. 15 s au plus pour monter stade et joueurs.
 
 ## Décisions et raisons
@@ -18,6 +20,7 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 - **Les corps** : les 24 places des spectateurs proches du concert (`SLOT_SPEC`), que seul le concert écrit. À l'entrée et à la sortie, `concertView.vider()` les rend ; le concert se rhabille seul.
 - **Le son de la ville** (`couperVille`, `audio.ts`) : tout ce que ce fichier fait entendre passe par une seule sortie, fermée pendant le match. Les sons du match vont droit à `ctx.destination` (`sonCommun`) : **un son d'`audio.ts` appelé pendant le match est muet**.
 - **En ligne** : `etatAbsent`, comme pendant la course ; on est vu debout à sa place. Ni protocole ni serveur à changer.
+- **Paris figé** (`figerParis`, `etat.ts`) du noir de l'entrée à la sortie : `step` ne fait rien (sinon `enSaut` fait descendre d'un engin), et `hoteMatch` neutralise `descendre` et `annuler`. En ligne, ma voiture est rendue et l'on me voit debout à côté ; au retour `claim(i, true)` la reprend, sinon (prise ou refusée) on reste à pied.
 - **Verrou et abri** tiennent tout le match : aucun geste de Paris ne part, aucun coup n'est reçu. La croix s'écoute hors du registre des actions, que le verrou rend sourd.
 - **L'écran ne s'éclaire** qu'après deux images du match, 2 s au plus.
 - **Rien au chargement** : écran, style, terrain et joueurs naissent à la première entrée.
@@ -52,7 +55,9 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 
 ## Traits (`jeu/match-traits.ts`)
 
-- Moitié droite, le doigt dessine où il veut : au lever, le trait est ramené au ballon et projeté sur la pelouse (`versSol`), puis donné à `jouerTrait` entre deux pas. Le tacle part du joueur dirigé.
+- Moitié droite, le doigt dessine où il veut : au lever, le trait est ramené au ballon et projeté sur la pelouse (`versSol`), puis donné à `jouerTrait` entre deux pas. Le tacle aussi : seule sa direction va au joueur dirigé.
+- Frappe armée : un nouveau trait est ignoré, elle part à son heure (sinon on gardait le ballon en retraçant).
+- Appel reçu ou page cachée (`blur`, `visibilitychange`) : le doigt perdu est oublié.
 - **La trace naît dans l'événement du doigt**, pas à l'image suivante. Blanche sous le doigt ; au lever, 0,25 s de la couleur de ce que la règle a compris : bleu passe ou remise, jaune tir, rouge tacle, blanc dégagement, gris rien.
 - Moins de 14 px : un toucher, pas un trait. La force vient de la vitesse du doigt, en hauteurs d'écran par seconde.
 - Un seul doigt trace, le pouce gauche court en même temps. `pointercancel`, écran tourné ou plan rapproché : le trait ne compte pas. Portrait : pause.
@@ -97,7 +102,8 @@ Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, a
 
 - Un ballon surgi à moins de 8 pas (contre, frappe de près) ne laisse pas d'élan : tête et prise restent à 27-32 cm au 9e contact sur 10. Le plongeon n'a pas d'instant de contact dessiné : ses mains suivent le ballon (16 cm au milieu, 25 au 9e sur 10).
 
-- Paris est arrêté pendant le match : piétons et voitures sans conducteur reprennent où ils étaient. Les autres joueurs, eux, avancent.
+- Les autres joueurs en ligne avancent pendant le match.
+- En ligne, une voiture déplacée puis quittée par un autre pendant le match revient à ma place d'avant.
 - Le nom « Parc des Princes » tient dans la carte sur tous les écrans essayés ; sur un petit, il s'éloigne de son point (83 px à 568 × 320).
 - Les noms des maillots sont crénelés en plan rapproché (texture de la partie C).
 - Aucun temps d'image mesuré, aucun essai sur iPhone.
@@ -108,11 +114,12 @@ Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, a
 - `client/src/match/` : `types.ts` (contrat), `corps.ts`, `ballon.ts`.
 - `client/src/jeu/` : `match-etat.ts` (contrat), `match-entree.ts` (entrée, sortie), `match-paris.ts` (Paris caché puis remis), `match-vue.ts` (plans, ralenti, boucle), `match-visages.ts` (visages : mise en scène, cadre, annonce), `match-camera.ts`, `match-hud.ts`, `match-traits.ts`, `match-marques.ts` (repères au sol), `match-lecon.ts`, `actions/match.ts`.
 - `client/src/decor/parc.ts`, `audio-match.ts`.
-- Chaque partie ajoute ici ses nouveaux fichiers. La partie B ajoute aussi `tools/parc/` et `client/public/match/` au tableau de `docs/regles/domaines.md` en les créant : un chemin encore absent y est refusé.
+- La partie B ajoute aussi `tools/parc/` et `client/public/match/` au tableau de `docs/regles/domaines.md` en les créant : un chemin encore absent y est refusé.
 
 ## Essais
 
 - `match-jeu.test.ts` : le jeu entier sans navigateur ; rien au chargement, entrée, pannes, silence de 20 s, envoi en ligne, sortie objet par objet, et toute garde `enGp()` qui oublierait le match.
+- `match-sortie.test.ts` : l'aller-retour avec le véritable hôte : scooter, voiture, pièces, amis, tour, chargement raté, voiture libre, prise ou refusée.
 - `carte.test.ts` (le point), `teleport.test.ts` (toucher bref), `sons.test.ts` (sortie commune).
 - `match-contact.test.ts` (banc `match-contact-banc.ts`) : à chaque geste de 3 matchs, écart en pas entre la règle et le geste dessiné, vide entre le membre et le ballon, saut par image. `SANS=1` retire le membre qui va au ballon : 8 essais sur 10 échouent.
 - `match-partie.test.ts` : un match entier joué par de vrais événements du doigt, la carte, le record, rejouer, deux doigts, doigt annulé, trace, portrait, but passé d'un toucher ; les visages (taille, distance, soleil, couloir libre, annonce, sans à-coup).
