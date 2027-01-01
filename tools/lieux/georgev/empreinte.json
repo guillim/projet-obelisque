@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 18,
+  "version": 19,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -926,6 +926,7 @@
     }
    },
    "sel": 10,
+   "salete": true,
    "caches": {
     "creux": [
      "loin-",
@@ -1313,7 +1314,7 @@
    "autos": true
   }
  },
- "sha256": "afe457f4ceddebf64b18fc5c6d572078923999f4f4235066ebe1e81f4cfce99e",
+ "sha256": "0312cb81ceb6d26c9ddf19a5031bd5b711db4a309a6b1c20edf9171d1daa479c",
  "pres": {
   "georgev-pres-pandorine-v1.txt": "7733941d530ce4daa3cbac9988f5f08ca84a6e58719cb9ad32df2b575887aaf0",
   "georgev-pres-florenord-v1.txt": "daf79715a7cccdd9ea850e694f1ddb61e6a50e92db4e77e61055c19416e9dc71",

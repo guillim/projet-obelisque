@@ -301,7 +301,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1704 | Arc : la voile ne traverse plus arbres et murs près du sol. |
 | B1705 | Le dôme du ciel suit la caméra : il cache tout au-delà de 585 m à l'ouest de l'Arc. |
 | B1706 | `ab-zones.mjs` cale à `champs` avant `etoile`. |
-| B1675 | (T1270) Encore propres à côté d'un voisin sali : `poissonniere`, `clichy`, `madeleine`, `malesherbes` (code à lui : `PROGRESS.md`, T1340) | todo |
+| B1675 | (T1270) Propres près d'un sali : `poissonniere`, `clichy`, `madeleine`, `malesherbes` (`PROGRESS.md`, T1340), `elysees`, `rondpoint` | todo |
 | B1707 | Arc : au pied, un client modifié peut encore se dire protégé (`ar` 1). |
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
