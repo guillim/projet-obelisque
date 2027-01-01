@@ -2428,3 +2428,4 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | ID | Tâche | État | Agent | Notes |
 |---|---|---|---|---|
 | T1372b | La vie par fenêtre, essai sur `haussmann` | done | builder-visual | PR 535 fusionnée le 1er janvier. 0 triangle, appel ou programme de plus ; temps d'image dans le bruit. Suite : T1395, B1763, B1764. Pas vérifié sur iPhone |
+| T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | done | builder-gameplay | PR 543 ; relue, saut à plat corrigé par T1386 |
