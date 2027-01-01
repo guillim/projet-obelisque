@@ -41,13 +41,37 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 | A (T1396) : règles, ballon, IA, traits en mètres | `shared/match.ts`, `match-balle.ts`, `match-ia.ts`, `match-regles.ts`, `match-trait.ts`, `match-effectif.ts` |
 | B (T1397) : stade, pelouse, public | `decor/parc*.ts`, `tools/parc/`, `client/public/match/parc-v1.txt` |
 | C (T1398) : joueurs, gestes, ballon dessiné | `match/corps.ts`, `allures.ts`, `cousu.ts`, `ballon.ts`, `personnages/football.ts` |
-| D (T1399) : caméra, écran, traits au doigt, son, carte de fin | `jeu/match-entree.ts`, `match-vue.ts`, `match-hud.ts`, `match-traits.ts`, `actions/match.ts`, `audio-match.ts` |
+| D (T1399) : caméra, écran, traits au doigt, son, carte de fin | `jeu/match-entree.ts`, `match-vue.ts`, `match-camera.ts`, `match-hud.ts`, `match-traits.ts`, `match-marques.ts`, `match-lecon.ts`, `actions/match.ts`, `audio-match.ts` |
 
-## Bouchons du socle
+## Caméra (T1399, `jeu/match-camera.ts`, réglages dans `REGIE`)
 
-- `shared/match.ts` : 22 joueurs immobiles, un ballon qui va et vient, aucun trait joué.
-- `decor/parc.ts` : pelouse à bandes, sans lignes, buts ni tribunes ; rien n'est téléchargé.
-- `match/corps.ts` : personne n'est dessiné.
+- **46 m de recul, 13 m de haut, champ serré de 16 à 43°.** Le réglage d'abord prévu (26 m, 30°) plongeait trop : on ne voyait que du gazon. De loin et au téléobjectif, le regard est presque à plat et la tribune d'en face entre dans l'image. Le champ suit la distance au ballon pour que les joueurs gardent leur taille.
+- À 844 × 390 (calcul de `match-camera.test.ts`) : ballon au centre, champ 20,6°, joueur de 39 px, tribune dans les 17 % du haut, ballon un peu sous le milieu. Touche proche 34 px, touche lointaine 40 px.
+- **La caméra reste devant le balcon de notre tribune** (y = -53,9 ; 11,4 à 12,5 m de haut) : plus de recul mettrait du béton devant le jeu. Elle s'arrête à 39 m du centre en long.
+- **Trois ressorts critiques** (long, travers, avance), jamais de lerp. L'avance est de 5 m vers le but si le PSG a le ballon, 3 m dans l'autre sens sinon, sur le ressort le plus lent. Coupe franche aux engagements seulement, où les joueurs sont replacés.
+
+## Traits (`jeu/match-traits.ts`)
+
+- Moitié droite, le doigt dessine où il veut : au lever, le trait est ramené au ballon et projeté sur la pelouse (`versSol`), puis donné à `jouerTrait` entre deux pas. Le tacle part du joueur dirigé.
+- **La trace naît dans l'événement du doigt**, pas à l'image suivante. Blanche sous le doigt ; au lever, 0,25 s de la couleur de ce que la règle a compris : bleu passe ou remise, jaune tir, rouge tacle, blanc dégagement, gris rien.
+- Moins de 14 px : un toucher, pas un trait. La force vient de la vitesse du doigt, en hauteurs d'écran par seconde.
+- Un seul doigt trace, le pouce gauche court en même temps. `pointercancel`, écran tourné ou plan rapproché : le trait ne compte pas. Portrait : pause.
+
+## Écran et leçons (`jeu/match-hud.ts`, `match-lecon.ts`, `match-marques.ts`)
+
+- Score, minute et joueur dirigé en haut à gauche, mots du match en haut au centre, rien sous les pouces. Au sol : anneau et pointe or pour le joueur dirigé, anneau pour le receveur visé. Le texte n'est réécrit que s'il change.
+- **Trois leçons, sans bouton** : un doigt fantôme trace la passe, le tir, le tacle quand le moment dure depuis 0,35 s ; chacune disparaît pour toujours dès que le geste a été compris (`obelisque.match`). Il se cache pendant que le joueur trace.
+
+## Plans, ralenti, carte (`jeu/match-vue.ts`, `match-entree.ts`)
+
+- Entrée : le tunnel puis les rangs, de trois quarts dos, pour les noms et numéros. But : 1,1 s de jeu, le buteur de trois quarts dos, puis le ralenti (à 0,8). Un toucher passe chaque plan.
+- **Ralenti** : 190 pas gardés dans des tableaux réservés à l'entrée, rejoués dans un faux match par les mêmes corps. Pas de ralenti si le but vient avant que le tampon ait de quoi montrer.
+- Le plan du buteur recule de 4,4 m, moins si un coéquipier accourt dans le champ (`reculLibre`). Un joueur qui attend ballon en main, sans geste, est dessiné dans `GESTE.capte` tenu à sa fin (`poserCorps`) : la règle n'en sait rien.
+- Fin : carte commune, score = écart de buts contre le record du téléphone. Une défaite ne fait pas de record. Rejouer repart sans recharger le stade.
+
+## Sons (`audio-match.ts`)
+
+Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volume suit le danger (place du ballon et camp qui l'a) ; un but du PSG la fait éclater, un but d'Arsenal à peine. Aucun chant, aucune voix.
 
 ## Le ballon dessiné (T1401, `client/src/match/ballon.ts`)
 
@@ -56,23 +80,26 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 - **Il grossit** de 1 (à 7 m de la caméra) à 1,6 (dès 24 m), sans palier ; il reste posé sur l'herbe.
 - **L'ombre s'écarte** de 0,6 m par mètre de hauteur, du côté opposé au soleil, et pâlit : l'écart vrai du soleil la sortirait de l'image sur une balle haute.
 - **La traînée** naît entre 15 et 23 m/s, 2,6 m au plus, jamais quand quelqu'un porte le ballon ; elle grandit en huit images et s'éteint vers sa queue et ses bords.
-- `match-traits.ts`, `audio-match.ts` : vides. `match-hud.ts` : la croix seule.
 
 ## Limites
 
 - Paris est arrêté pendant le match : piétons et voitures sans conducteur reprennent où ils étaient. Les autres joueurs, eux, avancent.
-- Sur un petit écran, dans TOUT PARIS, le bout gauche du nom peut sortir de l'écran ; le rond, non.
+- Le nom « Parc des Princes » tient dans la carte sur tous les écrans essayés ; sur un petit, il s'éloigne de son point (83 px à 568 × 320).
+- Les noms des maillots sont crénelés en plan rapproché (texture de la partie C).
 - Aucun temps d'image mesuré, aucun essai sur iPhone.
 
 ## Files
 
-- `shared/` : `match-types.ts` (contrat), `match.ts` (bouchon des règles).
-- `client/src/match/` : `types.ts` (contrat), `corps.ts`, `ballon.ts` (bouchons).
-- `client/src/jeu/` : `match-etat.ts` (contrat), `match-entree.ts` (entrée, sortie), `match-paris.ts` (Paris caché puis remis), `match-vue.ts`, `match-hud.ts`, `match-traits.ts`, `actions/match.ts`.
-- `client/src/decor/parc.ts`, `audio-match.ts` (bouchons).
+- `shared/` : `match-types.ts` (contrat), `match.ts` et voisins (règles).
+- `client/src/match/` : `types.ts` (contrat), `corps.ts`, `ballon.ts`.
+- `client/src/jeu/` : `match-etat.ts` (contrat), `match-entree.ts` (entrée, sortie), `match-paris.ts` (Paris caché puis remis), `match-vue.ts` (plans, ralenti, boucle), `match-camera.ts`, `match-hud.ts`, `match-traits.ts`, `match-marques.ts` (repères au sol), `match-lecon.ts`, `actions/match.ts`.
+- `client/src/decor/parc.ts`, `audio-match.ts`.
 - Chaque partie ajoute ici ses nouveaux fichiers. La partie B ajoute aussi `tools/parc/` et `client/public/match/` au tableau de `docs/regles/domaines.md` en les créant : un chemin encore absent y est refusé.
 
 ## Essais
 
 - `match-jeu.test.ts` : le jeu entier sans navigateur ; rien au chargement, entrée, pannes, silence de 20 s, envoi en ligne, sortie objet par objet, et toute garde `enGp()` qui oublierait le match.
 - `carte.test.ts` (le point), `teleport.test.ts` (toucher bref), `sons.test.ts` (sortie commune).
+- `match-partie.test.ts` : un match entier joué par de vrais événements du doigt, la carte, le record, rejouer, deux doigts, doigt annulé, trace, portrait, but passé d'un toucher.
+- `match-camera.test.ts` : taille des joueurs, place de la tribune, ballon toujours dans l'image, aucun à-coup sur 2 min à 60 et 120 images par seconde.
+- `alloc-match.test.ts` (aucun objet par image), `match-sons.test.ts` (sons sur un faux contexte).

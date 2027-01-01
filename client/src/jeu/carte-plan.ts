@@ -241,14 +241,16 @@ export function placer(noms: readonly Nom[], v: Vue, large: (n: Nom) => number, 
     if (parc) {
       const x = parc.p[0] * k, y = -parc.p[1] * k, w = large(parc), h = corps(parc) * 0.62, d = ROND + 4;
       const vide = (X: number, Y: number, Z: number, T: number) => out.every(p => { const H = corps(p.nom) * 0.62; return Z < p.x || X > p.x + p.w || T < p.y - H || Y > p.y + H; });
+      // T1399 : sur un petit écran le nom sortait à gauche ; d'abord dans l'écran de la vue « tout Paris », sinon où il tient
+      let bords = true; const dans = (X: number, Y: number, Z: number, T: number) => !bords || permis([X, Y, Z, T]);
       const poser = (i: number, c: number, force = false): boolean => {
         const r = i && 17 + 9 * Math.ceil(i / 16), u = x + r * Math.cos(i * Math.PI / 8), v = y + r * Math.sin(i * Math.PI / 8), X = [u + d, u - w / 2, u - w / 2, u - d - w][c], Y = [v, v + d + h, v - d - h, v][c];
-        if (!force && !(vide(u - ROND, v - ROND, u + ROND, v + ROND) && vide(X, Y - h, X + w, Y + h))) return false;
+        if (!force && !(dans(X, Y - h, X + w, Y + h) && dans(u - ROND, v - ROND, u + ROND, v + ROND) && vide(u - ROND, v - ROND, u + ROND, v + ROND) && vide(X, Y - h, X + w, Y + h))) return false;
         out.push({ nom: parc, x: X, y: Y, w, c: 1, r: [u, v] }); return true;
       };
       let mis = false;
       // à gauche en dernier : tout Paris vu, l'écran s'arrête vite de ce côté
-      for (const cotes of [[0, 1, 2], [3]]) for (let i = 0; i < 81 && !mis; i++) for (const c of cotes) if (!mis) mis = poser(i, c);
+      for (const b of champ ? [true, false] : [false]) for (const cotes of [[0, 1, 2], [3]]) for (let i = 0; i < (b ? 193 : 81) && !mis; i++) for (const c of cotes) if (!mis) { bords = b; mis = poser(i, c); }
       if (!mis) poser(0, 1, true);
     }
   } else {

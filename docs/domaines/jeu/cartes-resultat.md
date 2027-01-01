@@ -27,6 +27,7 @@ The common model of the card shown at the end of a mini-game: my score against t
 | Jump from the Arc | `ecrireNote()`, `jeu/arc-vue.ts` | short, closed by a touch | board (`noterJeu`), **lowest wins** |
 | Lap of the square, 14 stars | `suivreCarte()`, `jeu/hud.ts` | short, 6 s | board |
 | Greyhound races, only with a bet on the race | `ecrireBilan()`, `jeu/levriers-vue.ts` | full, finish and my bets as the list, one button (QUITTER) | `perso`: best gain of one race |
+| Football match at the Parc | `conclure()`, `jeu/match-entree.ts` | full, shots, possession and passes as the list, final score as the seal | `perso`: best goal difference, never a defeat |
 
 - **Only boards the server keeps give an absolute record.** Pigeon and Arc (T1370, `noterJeu` in `jeu/records.ts`) keep `'perso'` until the server of this visit announces `pigeon-1` / `arc-1` (older server, no answer); on an empty board a score outside the bounds is not « premier ».
 - **Compare with the record of before:** `avant()`, `faceA()` and `noter()` of `jeu/records.ts` read it before the new time enters the phone's copy. A run without a valid trace that would beat the board is shown `inconnu`: the server will never have it.

@@ -13217,6 +13217,16 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Poids de page** : 5 493,26 → 5 501,87 ko (gzip 2 729,27 → 2 733,02 ko).
 - **Capture** (844 × 390, rendu logiciel) : carte, TOUT PARIS, toucher du rond, confirmation, pelouse, croix, retour à la place ; aucune erreur de page. Aucun temps d'image mesuré.
 - **B1804** (à inscrire) : reformuler le commentaire de `client/src/match/types.ts:5`, pris à tort pour du code par `docs.mjs`, puis retirer son entrée de `docs-connus.json`. Contrat laissé intact d'ici là.
+## T1398 : les 22 joueurs et l'arbitre, corps, tenues, numéros, allure (1er janv. 2027)
+
+- **Preuve (b) passée** : le short peint sur un corps en pantalon se lit comme un short à la caméra du match (26 m, 14 m de haut, 30°) et à 4 m ; le teint le plus foncé reste brun. Le corps sculpté à part n'est pas nécessaire.
+- **Tenues** (`personnages/motifs.ts`, codes 9 et 10) : maillot, short, bas, chaussures, barbe et coupe peints dans la pose de repos ; `jambeFoot` ramène le pantalon à l'épaisseur d'une jambe, `coupeFoot` donne du volume aux cheveux. Le joueur habillé garde la tête de son corps (`poserTete` rend 0), sans maillage de tête en plus. Gardiens en vert et en violet, arbitre en jaune.
+- **Corps** (`match/corps.ts`) : h1 et h5 du paquet, 23 places prises sur celles du concert (`SLOT_SPEC`), rendues par `rendre`. `loin` : jamais de corps détaillé à la caméra du match.
+- **Dos** (`match/cousu.ts`) : un maillage de 2 112 triangles, un atlas de 1 024 pixels. **Piège** : la pièce fait 0,44 m de haut au repos, sous le seuil `DEVANT.plat` ; non inscrite, sa matière coûtait un 128e programme. Sa boîte est celle d'un joueur debout : 127 programmes.
+- **Texte des nuanceurs** : les tenues le portaient à 4 354 196 caractères (plafond 4 300 000) ; les lignes de commentaire des huit programmes des corps ne partent plus à la carte : 4 289 804. Le plafond ne bouge pas.
+- **Comptes, 23 corps à la caméra du match** : 26 221 triangles de corps, tous au niveau le plus léger, et 2 112 de dos.
+- **Allures** (`match/allures.ts`) : une ligne par joueur ; tailles, teints et coupes viennent de la culture générale, **non vérifiés** sur une source.
+- **Limites** : deux visages pour 23 personnes ; col et fines côtes du polo visibles à moins de 4 m ; bord de manche un peu cranté de près ; yeux encore clairs sur les teints foncés en gros plan (moins de 2 m). Ni temps d'image, ni iPhone, ni `regression` : non vérifiés.
 ## T1396 : le match PSG – Arsenal, simulation : règles, ballon, joueurs, traits (1er janv. 2027)
 
 - **Fichiers** : `shared/match.ts` (entrées du contrat), `match-balle.ts` (ballon, cages), `match-trait.ts` (lecture et coups), `match-ia.ts` (joueurs), `match-regles.ts` (règle, contacts), `match-effectif.ts` (données). `match-types.ts` est la section 6 de l'architecture, mot pour mot.
@@ -13263,3 +13273,13 @@ Réglages principaux et leur effet :
 - **Ballon** (`match/ballon.ts`) : 720 triangles, trois objets, aucun programme lié de plus (essai avec cas témoin). Deux matières essayées en liaient deux : voir `docs/domaines/jeu/match.md`.
 - **Jugé sur captures** (rendu logiciel, sonde hors dépôt, arbre assemblé avec la simulation et les corps en cours) à 26 m et à 5 m : tacle recouché en arrière (il se lisait « assis »), plongeon étiré plus tôt, traînée adoucie et fondue sur ses bords, puis affaiblie (`ECLAT` 0,12 : à 0,42 elle se lisait comme un rayon) (bande verte à bout carré au premier essai).
 - **Pour l'assemblage** : `corps.ts` doit donner `footV: 1` aux joueurs, sinon pas d'inclinaison de virage ; la simulation frappe la tête au même pas que le début du geste (0,12 à 0,15 s plus tard serait juste) ; un joueur qui attend ballon en main sans geste a les bras ballants, `capte` tenu à sa fin les placerait ; à la volée le ballon reste à 1,15 m jusqu'au contact, il devrait descendre vers 0,66 m.
+
+## T1399 : le match tel que le joueur le vit, caméra, traits, affichage, sons (1er janv. 2027)
+
+État : terminé hors plans de visages (une autre demande, à faire). Réglages et décisions : `docs/domaines/jeu/match.md`.
+
+- **Écart à l'architecture** : 46 m de recul, 13 m de haut, champ de 16 à 43° au lieu de 26 m, 14 m et 30°, qui ne montraient que du gazon. Sur 2 min de match simulé : 14,1 m/s au plus, 4,28 m/s d'une image à l'autre à 60 images par seconde (5,63 à 120), ballon jamais hors de l'image.
+- **Les noms disparaissaient** : `match-paris.ts` cachait le groupe des dos, ajouté après l'entrée ; il le garde maintenant par son nom (`match-dos`).
+- **Carte** : sur 568 × 320 et 667 × 375, le nom dépassait de 32,02 et 25,04 px ; il cherche d'abord une place dans le cadre de l'écran (`carte-plan.ts`).
+- **Difficulté**, joueur simulé qui trace au doigt, 16 graines, niveau d'office : 8 victoires, 5 nuls, 3 défaites ; 2,1 buts contre 1,4 ; environ 5 tirs et 62 passes ; 265 à 304 s par match ; 0 à 3 traits non compris.
+- **Mesuré dans la sonde** (844 × 390, rendu logiciel) : 14 à 30 appels, 33 898 à 88 966 triangles, 134 à 137 programmes au match contre 133 à 153 à Paris juste avant l'entrée. Aucun temps d'image mesuré, aucun essai sur iPhone.

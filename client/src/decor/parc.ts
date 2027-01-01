@@ -35,7 +35,7 @@ export const chargerParc: ChargerParc = async (signal, avance) => {
     if (r) { const t = await r.text(); signal.throwIfAborted(); avance(t.length); try { return await lireParc(t); } catch { await caches.delete(nom); } }
   } catch { /* pas de cache ici (cadre isolé) */ }
   signal.throwIfAborted();
-  const r = await fetch(url, { signal, credentials: 'same-origin' }); if (!r.ok) throw new Error(`stade absent (${r.status})`);
+  const r = await fetch(url, { signal, credentials: 'same-origin' }); if (!r.ok) throw new Error(`paquet absent (${r.status})`);
   let texte = '';
   if (!r.body?.getReader) { texte = await r.text(); avance(texte.length); }
   else for (const flux = r.body.getReader(), d = new TextDecoder(); ;) {

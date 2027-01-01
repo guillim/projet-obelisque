@@ -184,6 +184,14 @@ describe('le Parc des Princes', () => {
     for (const t of [false, true]) expect(N(t).filter(n => !n.gris).pop()).toMatchObject({ t: 'Parc des Princes', signe: 'parc', p: PARC.p });
     expect(dedans(decoder('contour')[0], PARC.p)).toBe(true); expect([SIGNES.parc, TEINTES.parc].every(Boolean)).toBe(true);
   });
+  // T1399 : sans les bords de l'écran, le nom sortait à gauche de 32 px sur 568 × 320 et de 25 px sur 667 × 375
+  it.each(ECRANS)('tout Paris (%i × %i), comme le jeu l\'ouvre : le rond et le nom entiers dans l\'écran', (w, h) => {
+    const v = cadrer(decoder('contour')[0], w, h, [12, 12, 12, 12]), L = lieux(ZONES);
+    for (const marge of [[0, 0, 0, 0], [0, 47, 21, 47]]) {
+      const [p] = du(placer(N(true), v, large, new Map(), (e, n) => surLieu(L, e, n), [], true, champLibre(v, w, h, marge))), b = boite(p), r = p.r!;
+      expect(Math.min(b[0], r[0] - ROND) - v.e * v.k + w / 2, 'à gauche').toBeGreaterThan(0); expect(Math.max(b[3], r[1] + ROND) + v.n * v.k, 'en bas').toBeLessThan(h / 2); expect(Math.hypot(r[0] - PARC.p[0] * v.k, r[1] + PARC.p[1] * v.k)).toBeLessThan(110);
+    }
+  });
   it.each(ECRANS)('tout Paris puis en s\'approchant (%i × %i) : un rond et un nom entiers, sans toucher un autre nom, et le doigt y trouve le Parc', (w, h) => {
     const tout = cadrer(decoder('contour')[0], w, h, [12, 12, 12, 12]), L = lieux(ZONES);
     for (const [v, serre] of [[tout, true], [{ ...tout, k: tout.k * 0.9 }, true], [{ e: PARC.p[0], n: PARC.p[1], k: 0.2 }, false], [{ e: PARC.p[0], n: PARC.p[1], k: 2 }, false]] as const) {
