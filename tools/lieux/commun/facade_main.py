@@ -64,10 +64,12 @@ def store(A, x0, x1, d0, z0, d1, z1, h, n, toile, chute, joue, dessous, barre, b
 
 def a_lombre(A, store=None):
     """T971 (`tronchet/pres.py`), une devanture qui tourne le dos au soleil : ce qui verrait le soleil est couché juste hors de ses rayons, sinon le flanc des montants le prenait sous le store.
-    `store` (d0, z0, d1, z1), sa pente : seul ce qu'il couvre est à l'ombre (le dessous, les bras, les flancs de la menuiserie) ; le bandeau et la toile gardent le soleil rasant que la simple montre aussi."""
+    `store` (d0, z0, d1, z1), sa pente : seul ce qu'il couvre est à l'ombre (le dessous, les bras, les flancs de la menuiserie) ; le bandeau et la toile gardent le soleil rasant que la simple montre aussi. Une liste (T1398), plusieurs stores : chacun (d0, z0, d1, z1, s0, s1), où il commence et finit ; tout est alors à l'ombre, sauf leurs toiles."""
     mailler = A.mailles; S = np.array([VERS_SOLEIL[0], VERS_SOLEIL[2], -VERS_SOLEIL[1]]); S = S / np.linalg.norm(S)
     def couvert(P, n):
-        d0, z0, d1, z1 = store; d = (np.stack([P[:, 0], -P[:, 2]], 1) - A.a) @ A.n; creux = z0 + (z1 - z0) * (d - d0) / (d1 - d0) - P[:, 1]
+        Q = np.stack([P[:, 0], -P[:, 2]], 1) - A.a; d = Q @ A.n; creux = lambda d0, z0, d1, z1: z0 + (z1 - z0) * (d - d0) / (d1 - d0) - P[:, 1]
+        if isinstance(store, list): return ~np.any([(d > p[0] - 0.01) & (d < p[2] + 0.03) & (creux(*p[:4]) < 0.036) & (Q @ A.t > p[4] - 0.01) & (Q @ A.t < p[5] + 0.01) for p in store], 0)
+        d0, z0, d1, _ = store; creux = creux(*store)
         dessous = (d > d0 - 0.002) & (d < d1 - 0.03) & (creux > 0.036) & (creux < 0.6); flanc = (d > -0.1) & (d <= d0 - 0.002) & (P[:, 1] < z0 - 0.02) & (n @ np.array([A.n[0], 0, -A.n[1]]) < 0.7)
         return dessous | flanc
     def mailles():
