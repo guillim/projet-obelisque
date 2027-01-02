@@ -44,13 +44,13 @@ class Coiffure:
         return m,e
     def sillons(s,p):
         """densité le long des bords de mèche : le cuir sombre s'y voit"""
-        M=s.K['meches'];q=p.reshape(-1,3);o=np.ones(len(q));i=np.flatnonzero(s.bord(q)>.3);w=s.poids(q[i]);l=sm(M['des'],M['des']+1.5,w@s.val[:,0])*(w@s.val[:,3]);_,e=s.range_(q[i]);o[i]=1-M['creux']*l*np.exp(-(e/M['sillon'])**2);return o.reshape(p.shape[:-1])
+        M=s.K['meches'];q=p.reshape(-1,3);o=np.ones(len(q));i=np.flatnonzero(s.bord(q)>.3);w=s.poids(q[i]);l=sm(M['des'],M['des']+1.5,w @ s.val[:,0])*(w @ s.val[:,3]);_,e=s.range_(q[i]);o[i]=1-M['creux']*l*np.exp(-(e/M['sillon'])**2);return o.reshape(p.shape[:-1])
     def longueur(s,p):
         """longueur voulue ; les premiers millimètres ne portent que des poils courts"""
         d=s.bord(p);return (s.poids(p)@s.val[:,0])*(.16+.84*sm(.05,s.K.get('fondu',.8)*1.35,d))
     def peigne(s,p,n,L,arbre,P,N,nb=14):
         """trois points de courbe par racine : départ selon les guides, montée à leur hauteur, retombée sur le crâne, puis resserrage vers le cœur de la mèche"""
-        M=s.K['meches'];j=s.meches(p,L);m,_=s.range_(p);w=s.poids(p);H=w@s.val[:,1];F=sm(M['des'],M['des']+1.5,L)*(w@s.val[:,3]);a,b=w@s.part,w@s.fin;l=L*(1+(s.allonge[m]-1)*F);H=np.minimum(H*(1+(s.monte[m]-1)*F),.55*L);mou=s.K.get('mou',.45);lis=(1-sm(.1,s.K.get('fondu',.8)*1.3,s.bord(p)))*bruit(p*1.7,97+s.g)*s.K.get('duvet',.9)
+        M=s.K['meches'];j=s.meches(p,L);m,_=s.range_(p);w=s.poids(p);H=w @ s.val[:,1];F=sm(M['des'],M['des']+1.5,L)*(w @ s.val[:,3]);a,b=w @ s.part,w @ s.fin;l=L*(1+(s.allonge[m]-1)*F);H=np.minimum(H*(1+(s.monte[m]-1)*F),.55*L);mou=s.K.get('mou',.45);lis=(1-sm(.1,s.K.get('fondu',.8)*1.3,s.bord(p)))*bruit(p*1.7,97+s.g)*s.K.get('duvet',.9)
         v0=np.clip(H/np.maximum(l,.1)*2.6,.12,.80)*sm(-.1,1.,s.bord(p));d0=tang(a,n);d=nm(d0*np.sqrt(1-v0*v0)[:,None]+n*v0[:,None]);q=p.copy();tr=[q.copy()];pas=(l/nb)[:,None]
         for i in range(nb):
             t=(i+1)/nb;_,k=arbre.query(q,k=3,workers=4);nq=nm(N[k].sum(1));h=((q-P[k].mean(1))*nq).sum(1);e=tang(a*(1-t)+b*t,nq);y=(s.ecart[m]*(1-.5*t)+s.onde[m]*np.sin(2*np.pi*(t*.9+.1)))*F+lis;e=e*np.cos(y)[:,None]+np.cross(nq,e)*np.sin(y)[:,None]
