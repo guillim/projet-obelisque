@@ -46,7 +46,7 @@ void main() {
   if (vGenre.z > .5 && vGenre.z < 1.5) {
     vec4 g = texture(uTex, vec3(vUv * 1.37, 3.));
     float m = min(reb.a * 2., 1.), mouille = max(reb.a * 2. - 1., 0.), k = smoothstep(-.14, .14, m * 1.5 - .25 - t.a * .75 + (g.a - .5) * .45);
-    t = mix(t, g, k); teinte *= mix(vec3(1.), vec3(.9, .85, .76), k);
+    t = mix(t, g, k); relief *= mix(1., .5, k); teinte *= mix(vec3(1.), vec3(.9, .85, .76), k);
     eau = smoothstep(.35, .62, mouille + (.5 - t.a) * .35);
     teinte *= 1. - .34 * min(mouille * 2., 1.); relief *= 1. - .94 * eau; brille = mix(brille + .25 * min(mouille * 2., 1.), 1., eau); t.b = mix(t.b, .55, eau);
   }
@@ -58,7 +58,7 @@ void main() {
   // pas de trou noir : un fond de ciel partout
   G = max(G, vec3(.045, .05, .06));
   // l'œil s'habitue à l'ombre : elle remonte, et se refroidit un peu face au soleil doré
-  G *= (1.25 + 1.1 * exp(-3.5 * dot(G, vec3(.33)))) * vec3(.89, 1., 1.16);
+  G *= (1.25 + 1.1 * exp(-3.5 * dot(G, vec3(.33)))) * vec3(.9, 1.02, 1.12);
   // creux du relief : moins de ciel ; la face penchée vers le haut en prend plus
   float creux = mix(.72, 1.06, smoothstep(.15, .7, t.a)), nl = max(dot(N, uSoleil), 0.) * smoothstep(-.02, .12, dot(N0, uSoleil));
   G *= mix(1., creux, min(relief, 1.)) * (1. + .45 * (N.y - N0.y));

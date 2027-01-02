@@ -7,11 +7,14 @@ import { souffler } from './textures';
 /** `fins` : nombre d'indices dessinés pour chaque rang : gros œuvre, puis voûtes et dos d'arcs, puis petits objets et chants ; `rang` : celui d'à présent. */
 export interface Bloc { nom: string; mesh: THREE.Mesh; boite: THREE.Box3; bit: number; fins: [number, number, number]; rang: number }
 /** Distance (m) où un bloc perd ses petits objets, et marge pour ne pas hésiter. */
-export const LOIN = 30, MARGE = 3;
-/** Rang à dessiner : tout de près ; de loin le gros œuvre, avec les voûtes pour qui est sous la galerie et les voit d'enfilade. */
-export const rangDe = (d: number, galerie: boolean, avant: number): number => d < (avant === 2 ? LOIN : LOIN - MARGE) ? 2 : galerie ? 1 : 0;
-/** Sous les galeries de la cour (repère du jeu), avec 60 cm de marge à la sortie. */
-export const sousGalerie = (x: number, y: number, avant: boolean): boolean => { const e = avant ? 0.3 : -0.3, a = Math.abs(x), b = Math.abs(y); return b < 41 && (a > 26.4 - e || b > 36.4 - e); };
+export const LOIN = 28, MARGE = 3, TRAVERS = 45;
+/** Rang à dessiner : tout de près ; plus loin les voûtes jusqu'à `portee`, pour qui est sous la galerie et les voit d'enfilade ; au-delà le gros œuvre. */
+export const rangDe = (d: number, portee: number, avant: number): number => d < (avant === 2 ? LOIN : LOIN - MARGE) ? 2 : d < (avant === 1 ? portee : portee - MARGE) ? 1 : 0;
+/** Portée des voûtes (m) depuis les galeries de la cour, repère du jeu : 0 dehors ; sans fin dans les longues, d'enfilade ; `TRAVERS` dans les courtes, l'autre bout de la cour n'y montre pas ses voûtes. 60 cm de marge. */
+export const porteeVoutes = (x: number, y: number, avant: number): number => {
+  const e = (v: number) => avant >= v ? 0.3 : -0.3, a = Math.abs(x), b = Math.abs(y); if (b > 41) return 0;
+  return a > 26.4 - e(Infinity) ? Infinity : b > 36.4 - e(TRAVERS) ? TRAVERS : 0;
+};
 const att = (A: Float32Array | Int8Array | Uint8Array | Uint16Array, n: number, norme = false) => new THREE.BufferAttribute(A, n, norme);
 export async function monter(P: Paquet, mur: THREE.Material, pochoir: THREE.Material): Promise<Bloc[]> {
   const nb = P.t.blocs.length, V = new Uint32Array(nb), I = new Uint32Array(nb), [lg, hg] = P.t.carte;

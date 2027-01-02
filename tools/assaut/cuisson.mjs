@@ -43,6 +43,12 @@ function monde(S, rects) {
   }); }
   return { n: t, nPlein, P: P.subarray(0, 9 * t), N, lm, mat, fn };
 }
+/** Feuille plus étroite qu'un point : on vise son axe, jamais son bord, qui touche le mur du fond et verrait le soleil derrière lui. */
+function milieu(px, py, ax, ay, bx, by) {
+  const la = ax * ax + ay * ay, lb = bx * bx + by * by, pince = (x, a, b) => Math.min(b, Math.max(a, x));
+  if (la > 1e-6) { const c = (bx * ax + by * ay) / la; return [pince((px * ax + py * ay) / la, Math.min(0, c), Math.max(1, c)) - 0.5 * c, 0.5]; }
+  return lb > 1e-6 ? [0.5, pince((px * bx + py * by) / lb, 0, 1)] : [0.33, 0.33];
+}
 /** Point du monde derrière chaque point de la carte d'échelle `e` (1 : rebond, 2 : soleil). */
 function points(G, rects, e) {
   const W = LG * e, H = HG * e, pos = SAB(Float32Array, 3 * W * H), nor = SAB(Float32Array, 3 * W * H), dist = new Float32Array(W * H).fill(1e9), mat = new Uint8Array(W * H).fill(255);
@@ -51,7 +57,7 @@ function points(G, rects, e) {
     const q = [0, 1, 2, 3, 4, 5].map(k => G.lm[6 * t + k] * e), x0 = Math.max(0, Math.floor(Math.min(q[0], q[2], q[4]) - 1)), x1 = Math.min(W - 1, Math.ceil(Math.max(q[0], q[2], q[4]))), y0 = Math.max(0, Math.floor(Math.min(q[1], q[3], q[5]) - 1)), y1 = Math.min(H - 1, Math.ceil(Math.max(q[1], q[3], q[5])));
     const ax = q[2] - q[0], ay = q[3] - q[1], bx = q[4] - q[0], by = q[5] - q[1], det = ax * by - ay * bx;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const px = x + 0.5 - q[0], py = y + 0.5 - q[1]; let u, v; if (Math.abs(det) < 1e-6) { u = ax * ax + ay * ay > 0 ? Math.min(1, Math.max(0, (px * ax + py * ay) / (ax * ax + ay * ay))) : 0.33; v = ax || ay ? 0 : 0.33; } else { u = (px * by - py * bx) / det; v = (ax * py - ay * px) / det; } const dedans = u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6; if (!dedans) [u, v] = pince(u, v);
+      const px = x + 0.5 - q[0], py = y + 0.5 - q[1]; let u, v; const plat = Math.abs(det) < 1e-6; if (plat) [u, v] = milieu(px, py, ax, ay, bx, by); else { u = (px * by - py * bx) / det; v = (ax * py - ay * px) / det; } const dedans = plat || u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6; if (!dedans) [u, v] = pince(u, v);
       const dx = px - ax * u - bx * v, dy = py - ay * u - by * v, d = dx * dx + dy * dy, o = y * W + x; if (d >= dist[o] || d > 2.2) continue; dist[o] = d; const l = 1 - u - v, i = 9 * t; mat[o] = G.mat[t]; let nx = 0, ny = 0, nz = 0;
       for (let k = 0; k < 3; k++) { pos[3 * o + k] = G.P[i + k] * l + G.P[i + 3 + k] * u + G.P[i + 6 + k] * v; } nx = G.N[i] * l + G.N[i + 3] * u + G.N[i + 6] * v; ny = G.N[i + 1] * l + G.N[i + 4] * u + G.N[i + 7] * v; nz = G.N[i + 2] * l + G.N[i + 5] * u + G.N[i + 8] * v; const r = Math.hypot(nx, ny, nz) || 1; nor[3 * o] = nx / r; nor[3 * o + 1] = ny / r; nor[3 * o + 2] = nz / r;
     }

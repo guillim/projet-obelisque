@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { charger, type Paquet } from './lecture';
 import { matiere, uniformes, type Uniformes } from './matiere';
 import { preparer, souffler } from './textures';
-import { monter, rangDe, sousGalerie, type Bloc } from './blocs';
+import { monter, porteeVoutes, rangDe, type Bloc } from './blocs';
 import { ciel, poussiere } from './ciel';
 
 export interface Decor { groupe: THREE.Group; installer(scene: THREE.Scene): void; pas(dt: number, cam: THREE.Camera): void; liberer(): void }
@@ -25,7 +25,7 @@ export async function creerDecor(renderer: THREE.WebGLRenderer): Promise<Decor> 
   for (const t of [T.tableau, T.rebond, T.soleil, T.nuages]) { renderer.initTexture(t); await souffler(); }
   await renderer.compileAsync(groupe, new THREE.PerspectiveCamera());
 
-  const lumieres: THREE.Object3D[] = [], L = P.t.lumiere, [CASE, NX, NY, X0, Y0] = P.t.cases, cone = new THREE.Frustum(), M = new THREE.Matrix4(), ou = new THREE.Vector3(); let lieu: THREE.Scene | null = null, temps = 0, galerie = false;
+  const lumieres: THREE.Object3D[] = [], L = P.t.lumiere, [CASE, NX, NY, X0, Y0] = P.t.cases, cone = new THREE.Frustum(), M = new THREE.Matrix4(), ou = new THREE.Vector3(); let lieu: THREE.Scene | null = null, temps = 0, portee = 0;
   const taille = new THREE.Vector2(), pixels = (grains.points.material as THREE.ShaderMaterial).uniforms.uPixels;
   return {
     groupe,
@@ -41,10 +41,10 @@ export async function creerDecor(renderer: THREE.WebGLRenderer): Promise<Decor> 
       // vu d'en haut, l'air est plus clair : la cour entière reste lisible
       u.uBrume.value = 0.003 / (1 + Math.max(ou.y - 8, 0) * 0.08);
       const i = Math.floor((ou.x - X0) / CASE), j = Math.floor((-ou.z - Y0) / CASE), v = ou.y > PLAFOND || i < 0 || j < 0 || i >= NX || j >= NY ? 0xffffffff : P.vis[j * NX + i];
-      galerie = sousGalerie(ou.x, -ou.z, galerie);
+      portee = porteeVoutes(ou.x, -ou.z, portee);
       for (const b of blocs) {
         b.mesh.visible = (v >>> b.bit & 1) === 1 && cone.intersectsBox(b.boite);
-        const r = rangDe(b.boite.distanceToPoint(ou), galerie, b.rang);
+        const r = rangDe(b.boite.distanceToPoint(ou), portee, b.rang);
         if (r !== b.rang) { b.rang = r; b.mesh.geometry.setDrawRange(0, b.fins[r]); }
       }
     },
