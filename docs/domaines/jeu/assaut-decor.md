@@ -7,7 +7,7 @@ The cour d'honneur of the Invalides as a restoration site in the late afternoon,
 - **The map commands.** Every drawing starts from a box of `BOITES`, at its true size. After any change of `carte.ts` or `SOLEIL`, bake again (below): the pack does not follow by itself.
 - **Nothing solid-looking that is not solid.** Loose dressing lies flat, hangs, or sits on a cover. No dark hole: shade is filled by the bounce map, so a dark-blue soldier stands out in front of an arch.
 - **One image**: film curve, colour grade, light colours and soldier level live in `client/src/assaut/image.ts` only. A material of this world ends with `SORTIE_IMAGE` (chunk `GLSL_IMAGE`, uniform `IMAGE.uExpoAs`) instead of the tone mapping and colour space includes of Three.js, never both. Target: a photographed place, as in a modern military shooter: pale weathered stone, grey-brown wood, neutral sun, cool shade.
-- **The soldier stays readable**: soldiers receive `SOLDAT` (0.72) of the light of the walls. Pale stone without it took the contrast of a body at 40 m in the court from 0.49 to 0.26; it is 0.41 now. Measure it again after any change of palette, fog or exposure.
+- **The soldier stays readable**: soldiers receive `SOLDAT` (0.52, T1462) of the light of the walls. Contrast of a body at 40 m is at least 0.49 in the sun, in the shade and in the gallery (figures and how to measure: `assaut-acteurs.md`). Measure it again after any change of palette, fog or exposure.
 - **One sun**: `SOLEIL` of `acteurs/lumiere.ts` (west-south-west, 39°), for the bake, the sky and the soldiers. It lights the portal and the east façade.
 - **No brand, no real text**: stencils and arrows are generic; A and B are the site letters.
 

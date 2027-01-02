@@ -30,7 +30,8 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1434 | Assaut : soldats, armes en main, sang, effets, sons | review | builder-visual | PROGRESS T1434. Non branché ni mesuré |
 | T1435 | Assaut : côté client | review | builder-gameplay | Branché, vu en logiciel ; iPhone non essayé |
 | T1436 | Assaut en ligne : serveur et téléphone | review | builder-gameplay | Après T1432, T1435 |
-| T1461 | Assaut : image plus photographique (décor, ciel, courbe) | review | builder-visual | PROGRESS T1461. Cour ×0,995 en rendu logiciel, pire vue ×1,080. Reste : soldats et arme à passer sur `image.ts` (T1462), iPhone non essayé |
+| T1461 | Assaut : image plus photographique (décor, ciel, courbe) | review | builder-visual | PROGRESS T1461. Cour ×0,995 en rendu logiciel, pire vue ×1,080. iPhone non essayé |
+| T1462 | Assaut : armes, mains, soldats et effets plus vrais | review | builder-visual | PROGRESS T1462. 8 joueurs : 128 944 triangles, 31 appels, image ×1,043 (logiciel). iPhone non essayé |
 | B1821 | Docs PSEUDO après T1410, T1420, B1820 | review | | Docs seuls. `classement.md`, `interface.md` |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik faits | doing | builder-interieur | 4 McDonard's, Kinq, KFD, Five Gars |
