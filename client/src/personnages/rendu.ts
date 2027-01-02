@@ -33,7 +33,7 @@ import type { CorpsRepos } from './caracteres/objets';
 import { JEAN_PEINT, HAUTS, BAS, ORIGINE_HAUT, ORIGINE_BAS, MONDE, hautMonde, basMonde, habitsHiver } from './tenues';
 import { HIVER_U, codeJoueur } from './hiver';
 import { basPlace, coiffurePlace, hautPlace, modelePlace } from './sosies';
-import { splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
+import { LUM, splitPlanes, patch, crowdMat, texturerFoule, matFondu, suivreLumiere, ombreRecue, SKIN_LIGHT } from './materiaux';
 import { duvet } from './meches';
 import { SANS_PEAU, SANS_TETE, cartesAttente, detacherCheveux, garderCheveux, matProche, profondeurProche, type CartesProche, type Proche } from './proches';
 import { ORDRE, type Ctx, type Etape, type Etat, type Noyau, type Pose } from './couche';
@@ -49,6 +49,7 @@ import { MOTIF_JOUEUR, TENUE_GLSL, corpsMotif, coupeSecours, coupeTenue, graineP
 import { DEGAGE_S, PRISE_S, accessoires } from './accessoires';
 import { CHARGE_D, CRANS, cranDe, reglage, suivre, type Reglage } from './charge';
 import { hypot } from '@shared/maths';
+import { CASES_CORPS, CORPS, capsulesDe, ecrireCapsules, orienter, type Capsule } from './corps-ombre';
 import { OS_AVANT_BRAS, OS_MAINS, POING_NUL, mesurerPoing } from './poing';
 
 /** Foule du concert (T24) : spectateurs dessinés au niveau « foule » (tools/humans/foule.mjs), poses tirées d'images de boucles précalculées. */
@@ -212,8 +213,8 @@ const LOIN_FAR = 7.5, LOIN_KEEP = 2;
 // qui l'a déjà le garde LOIN_RANG m plus loin que le dernier de ces rangs
 const LOIN_MAX = 8, LOIN_RANG = 0.6;
 const LOD_DIST = 13;   // m (11 avec T4 + ballons ; revenu à 13 après la revue T4 : niveau lointain plus riche, budget tenu)
-// Une ligne de la texture des os par personne : 3 texels par os, puis un texel de regard (décalage de la pastille de l'iris)
-const ROW = (NB * 3 + 1) * 4;
+// Une ligne de la texture des os par personne : 3 texels par os, puis un texel de regard (décalage de la pastille de l'iris) ; avec `?corps`, ses capsules (corps-ombre.ts)
+const LARGE = NB * 3 + 1 + CASES_CORPS, ROW = LARGE * 4;
 // Expressions et regard s'effacent entre ces distances, avant le passage au niveau simplifié (pas de saut à la coupure, revue T4)
 const EX_FADE = [LOD_DIST - 2.2, LOD_DIST - 0.6];
 // Regard : décalage de la pastille (u, v) pour un écart d'un radian
@@ -306,7 +307,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // pres (T432) : distance de la personne détaillée la plus proche dessinée dans l'image, liste complète ou non, et les deux suites d'indices
   // vus, ombres (T391) : instances dessinées dans l'image, et dans la carte d'ombre (les premières sont les mêmes)
   interface Mesh { /** cheveux découpés d'un corps de joueur (T1161) : nombre d'indices sans et avec ses mèches, portées à cette image */ meches?: { g: THREE.BufferGeometry; sans: number; avec: number; on: boolean }; vus: number; ombres: number; pres?: { d: number; fin: boolean; suite: [number, number][] }; paire: [THREE.Material, THREE.Material][]; fondu: THREE.InstancedBufferAttribute; im: THREE.InstancedMesh; bones: THREE.DataTexture; data: Float32Array; shirt: THREE.InstancedBufferAttribute; ex: THREE.InstancedBufferAttribute | null; plus?: THREE.InstancedMesh[]; joueur?: boolean; bas?: THREE.InstancedBufferAttribute; chev?: THREE.InstancedBufferAttribute; motif?: THREE.InstancedBufferAttribute; vari?: Float32Array; /** T1161 : le tissu des joueurs, sur le corps détaillé */ tenue?: TenueHeros; /** T1230 : têtes sculptées des joueurs, sur le premier niveau ; `nues` : personnes dessinées à cette image avec leur tête d'origine */ tete?: TetesModele; nues: number; /** T1233 : la tête sculptée de ses passants a ses propres cheveux */ refaits?: boolean }
-  const meshes: Mesh[][] = [], lots: (() => void)[] = [], rest: THREE.Vector3[][] = [];
+  const meshes: Mesh[][] = [], lots: (() => void)[] = [], rest: THREE.Vector3[][] = [], capsules: Capsule[][] = [];
   // T176 : charnières des doigts de chaque corps (profils, puis modèles du paquet dans l'ordre de leur arrivée)
   const poingsU: Float32Array[] = [];
   /** Carte d'ombre : tous les porteurs du maillage (ceux hors de l'image aussi), avec la liste de triangles allégée rangée après celle du corps
@@ -418,7 +419,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const ex = lod === 0 ? new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4) : null;
       const fondu = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); g.setAttribute('aFondu', fondu);
       if (ex) { g.setAttribute('aEx', ex); g.setAttribute('aMi', a(AMI, 1)); }
-      const data = new Float32Array(ROW * n), bones = new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+      const data = new Float32Array(ROW * n), bones = new THREE.DataTexture(data, LARGE, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
       const mat = matOf[pi](bones, lod);
       const im = new THREE.InstancedMesh(g, mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = lod === 0; im.receiveShadow = false;
       if (lod === 0) {   // ombre portée : les cartes de cheveux découpées comme à l'écran (opacité dans le canal B du masque)
@@ -445,7 +446,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   // d'une ombre portée dépend du nombre de lumières de l'image précédente (aucune à la toute première image de la page), et ceux
   // des vrais modèles, créés en jeu, doivent retrouver exactement ceux-ci.
   { const attenteLot = new Fiches(1, 4, 2);
-    const k = cartesAttente(), data = new Float32Array(ROW), bones = new THREE.DataTexture(data, NB * 3 + 1, 1, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+    const k = cartesAttente(), data = new Float32Array(ROW), bones = new THREE.DataTexture(data, LARGE, 1, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
     for (const pres of [true, false]) for (const coupe of [false, true]) {
       const g = new THREE.BufferGeometry(), z = (s: number) => new THREE.BufferAttribute(new Float32Array(3 * s), s);
       for (const [nom, s] of [['position', 3], ['normal', 3], ['uv', 2], ['aBi', 4], ['aBw', 4]] as [string, number][]) g.setAttribute(nom, z(s));
@@ -748,7 +749,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     },
     commit(cx, cz, cam) {
       for (let i = 0; i < n; i++) { caches[i] = absents[i] ? vis[i] : 0; if (caches[i]) vis[i] = 0; }
-      suivreLumiere(scene); corpsN.fill(0); objets.debut(); vifs?.debut(); let nh = 0;
+      suivreLumiere(scene); if (CORPS) orienter(LUM.uSunDir.value); corpsN.fill(0); objets.debut(); vifs?.debut(); let nh = 0;
       for (const pm of meshes) for (const m of pm) { m.im.count = 0; if (m.pres) m.pres.d = Infinity; m.tenue?.debut(); m.nues = 0; if (m.meches) m.meches.on = false; }
       for (let k = 0; k < tetes.length; k++) tetes[k].debut();
       let ns = 0, nc = 0;
@@ -825,7 +826,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const ajouter = (i: number, pf: number, lvl: number, src: Float32Array, off: number, trame: number) => {
         const m = meshes[pf][lvl], k = m.im.count++; corpsN[i]++; dejaVu[i] = 1;
         if (m.pres) m.pres.d = Math.min(m.pres.d, cx === undefined || cz === undefined ? 0 : hypot(px[i] - cx, pz[i] - cz));
-        m.data.set(src.subarray(off, off + NB * 12), k * ROW); m.data[k * ROW + NB * 12] = 0; m.fondu.array[k] = trame;
+        m.data.set(src.subarray(off, off + NB * 12), k * ROW); if (CORPS && capsules[pf]) ecrireCapsules(capsules[pf], src, off, m.data, k * ROW); m.data[k * ROW + NB * 12] = 0; m.fondu.array[k] = trame;
         if (m.bas && genre[i] === GENRE_PROMENEUR) { const h = hautPlace(pl[i], m.joueur), b = basPlace(pl[i]), v = m.vari!, q = coiffe(i, v, m.joueur) * 4;
           const r = (pf - PROFILE_COUNT) * 3, H = HAUTS[h] < 0 ? ORIGINE_HAUT : HAUTS, hh = HAUTS[h] < 0 ? r : h, B2 = BAS[b] < 0 ? ORIGINE_BAS : BAS, bb = BAS[b] < 0 ? r : b;
           m.shirt.setXYZ(k, H[hh], H[hh + 1], H[hh + 2]); m.bas.setXYZ(k, B2[bb], B2[bb + 1], B2[bb + 2]); const t = habit[i]; if (t) { m.shirt.setXYZ(k, ...t.haut); m.bas.setXYZ(k, ...t.bas); } m.chev!.setXYZW(k, v[q], v[q + 1], v[q + 2], v[q + 3]); m.motif!.setW(k, codeDe(i)); }
@@ -917,7 +918,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       const vari = new Float32Array(variantes.length * 4), cv = new THREE.Color();
       variantes.forEach(([hex, peau], j) => { if (hex === null) vari[j * 4] = -1; else { cv.setHex(hex); vari.set([cv.r, cv.g, cv.b], j * 4); } vari[j * 4 + 3] = peau; });
       mod.poing = mesurerPoing(mod.pos, mod.bi, mod.bw, mod.listes.find(l => !l.coupe)!.idx[0], mod.joints, OS_MAINS, OS_AVANT_BRAS)?.u; poingsU.push(mod.poing ?? POING_NUL);
-      const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod, rang); rest.push(mod.joints); corr.push(C0); femme.push(FEMMES.has(rang)); hautProche.push(mod.hauteur);
+      const C0 = corriger(mod.joints), pf = meshes.length; objets.modele(pf - PROFILE_COUNT, mod, rang); rest.push(mod.joints); corr.push(C0); if (CORPS) capsules[pf] = capsulesDe(mod); femme.push(FEMMES.has(rang)); hautProche.push(mod.hauteur);
       aligner(C0, mod.joints, ha => paume([mod], ha, mod.joints[ha])); finFoule(rang, mod); enfants?.fin(rang, mod, C0, cartes);
       const slot = slotDe[pf] = FOULE.findIndex(mo => mo.rang === rang);
       // T391 : le troisième niveau est la liste du niveau fin de la foule (mêmes sommets, mêmes textures, sans les triangles qui ne se voient pas à 7 m)
@@ -932,9 +933,9 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       if (garde) mod = garderCheveux(mod, garde, refaits);
       // un seul jeu de sommets pour les maillages et les trois niveaux du modèle, qui ne diffèrent que par leur liste de triangles
       const sommets = sommetsProche(mod, loin), verts = sommets.at, proche = teteEntiere(mod.uv, mod.listes[0].idx[0], mod.listes[0].idx[1]);
-      const deux = new Float32Array(ROW * n * 2), osDeux = new THREE.DataTexture(deux, NB * 3 + 1, n * 2, THREE.RGBAFormat, THREE.FloatType); osDeux.needsUpdate = true;
+      const deux = new Float32Array(ROW * n * 2), osDeux = new THREE.DataTexture(deux, LARGE, n * 2, THREE.RGBAFormat, THREE.FloatType); osDeux.needsUpdate = true;
       const niveaux = [0, 1, 2].map(lod => {
-        const data = lod ? deux.subarray((lod - 1) * ROW * n, lod * ROW * n) : new Float32Array(ROW * n), bones = lod ? osDeux : new THREE.DataTexture(data, NB * 3 + 1, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
+        const data = lod ? deux.subarray((lod - 1) * ROW * n, lod * ROW * n) : new Float32Array(ROW * n), bones = lod ? osDeux : new THREE.DataTexture(data, LARGE, n, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true;
         const fondu = new THREE.InstancedBufferAttribute(new Float32Array(n), 1), shirt = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), bas = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), chev = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
         const ims = mod.listes.map((l, j) => {
           const g = new THREE.BufferGeometry(); for (const [name, at] of verts) g.setAttribute(name, at);
@@ -995,7 +996,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
       });
       enfants = creerEnfants(scene, geos, (s, os) => { const mo = FOULE[s], corps = corpsMotif(mo.joints[B.upperarm_l]); return crowdMat(os, mo.lum, scene, corps, mesurerMotif(mo.rang, geos[s][0], corps), false, coupeTenue(mo.rang), mo.rang); }, PLAN_FOULE,
         s => { const R = FOULE[s].joints.map(j => new THREE.Vector3(j[0], j[1], j[2])), C = corriger(R); aligner(C, R, (_, cote) => new THREE.Vector3().fromArray(FOULE[s].paumes[cote])); return C; });
-      const bones = new THREE.DataTexture(data, NB * 3 + 1, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true; const uVifs = new THREE.Vector2(fixes - 0.5, 1); bones.userData = { vifs: uVifs };
+      const bones = new THREE.DataTexture(data, LARGE, rows, THREE.RGBAFormat, THREE.FloatType); bones.needsUpdate = true; const uVifs = new THREE.Vector2(fixes - 0.5, 1); bones.userData = { vifs: uVifs };
       // T391 : au bout de la table, une ligne par promeneur dessiné ici, seule partie renvoyée au GPU ensuite (la table d'abord, en entier)
       let envoyee = false; bones.onUpdate = () => { envoyee = true; };
       // Un maillage par niveau (premiers rangs, milieu, fond) et par modèle, chacun ses sommets (aucune texture).

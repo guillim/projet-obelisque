@@ -13530,6 +13530,33 @@ Essai demandé par le propriétaire, éteint par défaut. Règles, fichiers et l
 - **Ce que l'on voit** : au départ, le premier pas est court et le poids bascule, au lieu d'une grande enjambée immédiate ; au virage, il pivote sur le pied posé en se penchant. L'arrêt change peu. L'attente est plus sobre, pas plus vivante. La marche établie est la même : moins raide aux transitions, pas un saut vers la référence AAA monde ouvert.
 - **Non vérifié** : iPhone, arrêt contre un mur (calcul : pointe du pied au contact du mur, à 5 cm près), passants de près, `marche.mjs`, `anim.mjs`, `regression`, vitest entier (GitHub). Rien pour la course ni pour tourner sur place.
 - **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1874, départ et arrêt de course, virage de femme, pivot sur place ; B1875, faire attendre le début du déplacement dans la simulation (0,1 à 0,2 s) pour jouer les clips à leur vraie vitesse, décision de maniabilité pour le propriétaire.
+## T1471 : ombre propre et réponse du tissu des personnes proches, pour voir (2 janv. 2027)
+
+Essai derrière `?corps`, éteint par défaut, pour tout corps proche ; jugé sur h1 (joueur habillé et passant), bras croisés.
+
+- **Ombre propre** (`client/src/personnages/corps-ombre.ts`) : onze capsules (bras, avant-bras, cuisses, jambes, deux côte à côte pour le tronc, tête), rayons mesurés sur le maillage, calculées une fois par personne et par image sur le processeur, dans le repère du soleil, et rangées dans 22 cases de plus au bout de la ligne d'os. Le sommet note celles qui peuvent l'ombrer, le pixel ne calcule que celles-là. Creux entre membres et tronc au sommet.
+- **Tissu** : reflets à 30 %, duvet rasant, lumière qui passe davantage le terminateur, creux des plis assombris (luminance et normales de l'atlas, `ciel` de la tenue), relief jusqu'à 10,5–12,8 m au lieu de 8,5–12,5 (la peau aussi, même terme).
+- **Ce qui se voit** : à contre-jour, à 2 m comme à 8 m, les éclats de soleil qui traversaient le corps (manches, flanc, entrejambe) s'éteignent pour la plupart. Côté soleil, l'ombre des bras est nette sur le polo du passant, courte et discrète sur le pull de h1 (les avant-bras le touchent) ; à 8 m elle se devine. Le tissu seul change peu l'image.
+- **Éteint, mesuré** : textes des nuanceurs du chargement identiques au commit parent (même empreinte), 125 programmes, 4 229 567 caractères des deux côtés.
+- **Allumé, mesuré** : 125 programmes, 4 256 155 caractères (+26 588, plafond 4 300 000) ; 16 attributs au pire, comme avant ; mêmes appels de dessin (55 ou 56) sur les 8 vues. Page : 5 854 698 → 5 861 927 octets (+7 229 ; gzip +3 167).
+- **Temps d'image logiciel, mesuré** : même construction, deux pages, 16 paires, 780 × 1688 ; rapport médian allumé / éteint [quartiles] :
+
+| Vue | Éteint | Allumé | Écart médian |
+|---|---|---|---|
+| joueur à 2 m, côté soleil | 480,9 ms | 496,8 ms | +3,9 % [3,1 ; 5,0] |
+| passant à 2 m, côté ombre | 546,5 ms | 567,3 ms | +3,1 % [1,0 ; 4,5] |
+| joueur à 1,2 m, côté ombre | 466,8 ms | 497,9 ms | **+7,3 %** [4,0 ; 13,9] |
+| joueur à 1,2 m, côté soleil | 427,1 ms | 480,6 ms | **+11,8 %** [5,6 ; 15,4] |
+
+Limite de +5 % tenue à 2 m, **dépassée à 1,2 m**, quand le personnage remplit l'écran. Mesures bruitées (machine partagée) : à 1,2 m, les constructions successives ont donné de +4,7 à +11,8 %. Vue à 1,2 m côté ombre, ombre propre coupée et tissu gardé : +1,5 % ; c'est donc l'ombre au pixel qui coûte.
+
+- **Essayé et retiré** : ne pas noter de capsule aux sommets qui tournent le dos au soleil. Un peu moins cher (+6,0 et +5,9 % à 1,2 m), mais des triangles entiers de la manche reprenaient le soleil, aux bords coupés net.
+
+- **Bascule** (mesurée sur une construction antérieure, pas refaite) : écart moyen entre allumé et éteint de 3,9 à 14,3 m ; côté soleil il tombe de 4,0 niveaux sur 255 à 10,8 m à 0,0 à 13,7 m, avant l'échange avec le corps de foule. À contre-jour il reste 0,5 à 0,8 au-delà de 13 m, cause non cherchée.
+- **Limites** : les têtes sculptées ne reçoivent rien (ni menton sur le cou, ni épaule sur la mâchoire) ; mains, plis et jupes ne portent pas d'ombre ; quelques taches de soleil restent sur la manche de h1 à contre-jour, et des creux de cette manche virent au brun.
+- **Non vérifié** : iPhone, nuit, Noël, neige, marche et course image par image, autres modèles à l'écran que h1, `regression`, vitest entier (GitHub).
+- Outils : `#test`, poses à la main ; les ombres de nuages sont retirées des captures (elles glissent, et une paire n'avait pas le même soleil des deux côtés).
+- **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1872, donner les capsules aux têtes sculptées, pour le menton sur le cou et l'épaule sur la mâchoire ; B1873, mesurer `?corps` sur l'iPhone du propriétaire, éteint puis allumé, à 1 ou 2 m d'un personnage, avant toute adoption.
 
 ## T1441 : une passe plein écran « pellicule », pour voir (1er janv. 2027)
 
