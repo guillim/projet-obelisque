@@ -67,5 +67,5 @@ Text moved as it was from `docs/domaines/personnages.md` by `tools/docs/domaine.
 - Owner, after the T1471 trial: these movements are much better, go ahead; only sources whose licence §3 allows.
 - With a man's clips a woman's hands entered her body by up to 4.5 cm; with her own, still up to 5.9 before the per-clip arm opening. Her captured palms faced forward: forearm and hand are rolled back (14 and 28°).
 - Two women's starts drag the swing foot at ground level (12.7 and 14 cm of apparent slide): it is lifted there (`leve`).
-- The slide posed by the game hides a fault of the data, since the lock holds the foot: hence a second test on the raw clip.
-- A join key is `4096 × (rang + 1)`: it overflowed `Int16Array` from the 7th clip on, hence `Float32Array` in `raccord.ts`.
+- The slide posed by the game hides a fault of the data, since the lock holds the foot: hence a second test on the raw clip. Review: arms were judged on one image in 6 to 20 (0.45 cm claimed, 2.23 true) and the loop test measured its own fault as the norm; both rewritten, plus root against flat feet.
+- A join key is `4096 × (rang + 1)`: it overflowed `Int16Array` from the 8th clip on (rank 7), hence `Float32Array` in `raccord.ts`.
