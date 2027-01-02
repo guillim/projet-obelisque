@@ -3,7 +3,10 @@ Ils se lisent en tout point de la peau, sans passer par la carte ; visages.json 
 import os,json,numpy as np,cv2
 VISAGES=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'visages.json')))
 CENTRE=[0,3.5,0];PAS=8
-def trace(k,quoi): return VISAGES.get(str(k),{}).get(quoi)
+COIFFES_=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'coiffures.json')))
+def trace(k,quoi):
+    """contour du visage ajusté ; à défaut, celui que la coiffure dessine elle-même (T1469 : barbe d'un rang sans visage ajusté)"""
+    return VISAGES.get(str(k),{}).get(quoi) or COIFFES_.get(str(k),{}).get(quoi)
 def _champ(Z,ouvert):
     """carte d'un contour, 8 points par degré, marge de 20 degrés de chaque côté ; une ligne ouverte enferme tout ce qui est derrière et au-dessus d'elle"""
     p=np.array(Z['pts'],float)

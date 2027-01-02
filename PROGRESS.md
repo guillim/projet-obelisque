@@ -13624,3 +13624,16 @@ Reste, sans numéro :
 - rang 3 : peau moins foncée et moins contrastée que la photo, de face peu reconnaissable.
 
 Non fait : le test complet (GitHub), aucune étape de rendu de la suite, aucun essai dans le jeu ni sur iPhone.
+
+## T1469 : cheveux attachés et bandeau, rangs 0 et 6 (2 janvier 2027)
+
+Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Attacher, mettre un bandeau ». Nouveau `attaches.py` ; clés `raie`, `attache`, `bandeau`, `barbe` de `coiffures.json`. Format livré, page, jeu, `pousse` et shaders inchangés, aucun code par rang.
+
+- **Rang 0** : raie au milieu, cheveux blond foncé plaqués qui filent tous au nœud et s'y arrêtent, petit chignon bas avec élastique sombre et quelques pointes, petits cheveux à la lisière, moustache et bouc fins blond roux. Le chignon est une sorte `cheveux2` livrée en brins explicites, chemin des têtes `a` et `b`.
+- **Rang 6** : masse brune qui retombe de part et d'autre, bandeau uni presque noir, à découvert au front, sous les cheveux sur les côtés, serré au-dessus de la nuque ; ombre sur le front ; moustache et bouc pleins, barbe légère aux joues. Le bandeau est fait de brins larges rangés avec les cils.
+- **Ce qui a le plus changé l'image au rang 6** : le cuir sombre sous les cheveux (`cuir` 0,97 est la part d'ombre, pas une teinte ; le baisser éclaircissait), puis des sourcils et une barbe moins chers, qui mangeaient les brins longs.
+- **Coût** : poils 146 887 triangles (rang 0) et 158 122 (rang 6), contre 154 878 et 154 907 avant ; 582 245 et 597 776 octets en gzip, contre 591 421 et 582 540. Page d'essai : 12 appels et 5 programmes, comme avant.
+- **Contrôles** : rangs 1, 2, 8, 9, 10, 15, 16 et 21 identiques à l'octet, ancien et nouveau code ; dans `joueurs.json`, seuls `j00` et `j06` changent ; deux cuissons des rangs 0 et 6 identiques. Huit tours au rang 6 (plus un rendu pour rien), quatre au rang 0.
+- **B1868, rang 0, reste** : trait de peau de la raie un peu large et trop net ; une bande nue au-dessus et derrière l'oreille, où la photo a des cheveux jusqu'au pavillon ; pointes sombres et raides au bord de la nuque ; le chignon n'est vu sur aucune photo, sa forme est supposée.
+- **B1869, rang 6, reste** : vagues trop peu marquées et pointes trop droites ; les mèches ne couvrent pas assez les coins du front, donc le bandeau se voit plus que sur la photo ; pas de mèches isolées sur le front (essayées, lues comme des griffures, retirées) ; derrière la raie, cuir sombre visible ; coins à angle sur quelques brins de la silhouette ; 11 brins longs par cm² seulement.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone. La ressemblance du visage n'était pas le sujet.
