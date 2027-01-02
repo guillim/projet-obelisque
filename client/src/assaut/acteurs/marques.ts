@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mondeAssaut, rayon } from '@shared/assaut/collision';
 import { CASE, COTE, uAtlas } from './atlas';
-import { LUMIERE, SOLEIL } from './lumiere';
+import { COURBE, LUMIERE, SOLEIL } from './lumiere';
 
 const N = 180, CH = 16;
 export interface Marques {
@@ -32,8 +32,7 @@ void main() {
 	if ( vP.x < vBord.x || vP.x > vBord.y || vP.y < vBord.z || vP.y > vBord.w ) discard;
 	vec4 t = texture2D( uAtlas, vUv2 ); float a = t.r * vC.a; if ( a < 0.01 ) discard; float trou = step( ${CASE.trou - 0.5}, vCase );
 	vec3 c = vC.rgb * mix( 0.62 + 0.55 * t.g, mix( 0.16, 1.45, t.b ) * ( 0.6 + 0.8 * t.g ), trou ); c += ( 1.0 - trou ) * 0.05 * smoothstep( 0.7, 0.35, t.g ) * vC.a; gl_FragColor = vec4( c, a );
-	#include <tonemapping_fragment>
-	#include <colorspace_fragment>
+	${COURBE}
 }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 0; mesh.visible = false; g.instanceCount = 0; let k = 0, nb = 0, sale0 = N, sale1 = 0; const o = { x: 0, y: 0, z: 0 }, l = new THREE.Color(), S = LUMIERE.uCouleurSoleil.value, C = LUMIERE.uCiel.value, R = LUMIERE.uRenvoi.value;
   const m: Marques = {

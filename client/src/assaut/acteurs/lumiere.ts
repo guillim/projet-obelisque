@@ -178,6 +178,8 @@ vec3 matiere( vec3 eclair ) {
 	return diffus + refl + eclair * ( F0 + 0.02 ) * 1.4;
 }`;
 /** Fin commune à tous les fragments : courbe de tons et espace de sortie du jeu. */
-export const SORTIE = '#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>';
+/** Courbe de l'image, au même endroit pour les corps, les armes et les effets. */
+export const COURBE = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
+export const SORTIE = COURBE + '\n#include <fog_fragment>';
 /** Uniformes partagés par référence : une valeur changée l'est partout. */
 export const uniformes = (plus: Record<string, THREE.IUniform> = {}): Record<string, THREE.IUniform> => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...LUMIERE, uDetail: uDetail(), uDure: uDure(), ...plus });

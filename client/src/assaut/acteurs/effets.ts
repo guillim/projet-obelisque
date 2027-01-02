@@ -50,15 +50,15 @@ export function creerEffets(soldats: Soldats, objets: Objets, main: Main): Effet
     o.x = a.x; o.y = a.y; o.z = a.z; d.x = a.dx; d.y = a.dy; d.z = a.dz; const L0 = rayon(monde, o, d, 140, choc, false), L = L0 < 0 ? 140 : L0;
     // traceuse : du canon au point touché
     const tx = a.x + a.dx * L - x, ty = a.y + a.dy * L - y, tz = a.z + a.dz * L - z, t = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; coups++;
-    if (t > 4) { const v = 260, k = v / t, av = a1 ? 2.2 : 0.6; placer(x + tx / t * av, y + ty / t * av, z + tz / t * av); lance(tx * k, ty * k, tz * k); n.vie = (t - av) / v * 1.05; n.t0 = n.t1 = a.arme === 'precision' ? 0.016 : 0.009; n.image = CASE.etincelle; teinte(2.6, 1.7, 0.75, a.arme === 'pompe' ? 0.35 : a1 ? 0.5 : 0.85); n.lueur = 1; n.trait = 0.012; P.naitre(); }
+    if (t > 4) { const v = 260, k = v / t, av = a1 ? 2.2 : 0.6; placer(x + tx / t * av, y + ty / t * av, z + tz / t * av); lance(tx * k, ty * k, tz * k); n.vie = (t - av) / v * 1.05; n.t0 = n.t1 = a.arme === 'precision' ? 0.016 : 0.009; n.image = CASE.etincelle; teinte(2.6, 1.7, 0.75, a.arme === 'pompe' ? 0.35 : a1 ? 0.5 : 0.85); n.lueur = 1; n.trait = 0.008; P.naitre(); }
     if (!premier) return;
     for (let k = 0; k < 2; k++) { placer(x + a.dx * 0.05, y + a.dy * 0.05, z + a.dz * 0.05); lance(a.dx * (1.6 + k) + ec() * 0.2, a.dy * (1.6 + k) + ec() * 0.2, a.dz + 0.25); n.vie = 0.35 + al() * 0.35; n.t0 = 0.03 * f; n.t1 = (a1 ? 0.13 : 0.24) * f; n.image = CASE.volute + k; teinte(0.62, 0.56, 0.48, a1 ? 0.13 : 0.24); n.frein = 5; n.poids = -0.4; P.naitre(); }
     // filet qui s'échappe du canon après la rafale
     if (coups % 2) { placer(x + a.dx * 0.03, y + a.dy * 0.03, z + a.dz * 0.03); lance(a.dx * 0.25 + ec() * 0.06 + s.vx, a.dy * 0.25 + ec() * 0.06 + s.vy, 0.32 + al() * 0.15); n.vie = 0.8 + al() * 0.4; n.t0 = 0.02; n.t1 = (a1 ? 0.07 : 0.14) * f; n.image = CASE.filet; teinte(0.6, 0.57, 0.52, a1 ? 0.13 : 0.2); n.trait = 0.16; n.frein = 1.6; n.poids = -0.15; n.attente = 0.06; P.naitre(); }
     const c = DOUILLE[a.arme]; if (c[0]) { const K = a1 ? 1 : 1.6; if (a1) p.copy(main.ejection); else soldats.point(a.tireur, 'ejection', p); const dx = Math.sin(s.yaw), dy = -Math.cos(s.yaw), sup = support(monde, p.x, -p.z, p.y), v = 1.5 + al() * 0.8; D.jeter(p, dx * v + s.vx, 1.6 + al() * 0.6, -(dy * v) - s.vy, sup < 0 ? 0 : monde.boites[sup].z1, c[0] * K, soldats.jour[a.tireur], c[1]); }
     if (a1) return;
-    placer(x + a.dx * 0.06, y + a.dy * 0.06, z + a.dz * 0.06); n.vie = 0.055; n.t0 = 0.17 * f; n.t1 = 0.27 * f; n.image = CASE.etoile + coups % 4; teinte(3.4, 2.1, 0.95, 1); n.lueur = 1; P.naitre();
-    placer(x + a.dx * 0.14 * f, y + a.dy * 0.14 * f, z + a.dz * 0.14 * f); lance(a.dx * 4, a.dy * 4, a.dz * 4); n.vie = 0.045; n.t0 = 0.08 * f; n.t1 = 0.12 * f; n.image = CASE.flamme + coups % 4; teinte(3, 1.5, 0.55, 1); n.lueur = 1; n.trait = 0.07 * f; P.naitre();
+    placer(x + a.dx * 0.06, y + a.dy * 0.06, z + a.dz * 0.06); n.vie = 0.055; n.t0 = 0.075 * f; n.t1 = 0.12 * f; n.image = CASE.etoile + coups % 4; teinte(3.4, 2.1, 0.95, 1); n.lueur = 1; P.naitre();
+    placer(x + a.dx * 0.14 * f, y + a.dy * 0.14 * f, z + a.dz * 0.14 * f); lance(a.dx * 4, a.dy * 4, a.dz * 4); n.vie = 0.045; n.t0 = 0.045 * f; n.t1 = 0.07 * f; n.image = CASE.flamme + coups % 4; teinte(3, 1.5, 0.55, 1); n.lueur = 1; n.trait = 0.022 * f; P.naitre();
     soldats.lueur.set(x, z, -y, 2.6 * f);
   }
   function sang(a: Extract<Evenement, { type: 'touche' }>, e: EtatPartie, moi: number): void {

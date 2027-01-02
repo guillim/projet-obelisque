@@ -2,6 +2,7 @@
 // (vitesse, frein, poids, taille, fondu). Alpha prémultiplié : la même matière va de la fumée opaque à la lueur additive.
 import * as THREE from 'three';
 import { COTE, uAtlas } from './atlas';
+import { COURBE } from './lumiere';
 
 const N = 420, CH = 20;
 export interface Naissance { x: number; y: number; z: number; vx: number; vy: number; vz: number; vie: number; t0: number; t1: number; image: number; r: number; v: number; b: number; a: number; poids: number; frein: number; /** 0 : matière, 1 : lumière. */ lueur: number; /** Longueur par m/s, 0 : rond. */ trait: number; attente: number }
@@ -22,8 +23,7 @@ void main() {
 }`, fragmentShader: /* glsl */`
 uniform sampler2D uAtlas; varying vec2 vUv2; varying vec4 vC; varying vec2 vL;
 void main() { vec4 t = texture2D( uAtlas, vUv2 ); float a = clamp( t.r * 1.15 - vL.y * 0.25 * ( 1.0 - t.r ), 0.0, 1.0 ) * vC.a; if ( a < 0.004 ) discard; gl_FragColor = vec4( vC.rgb * mix( 0.72 + 0.56 * clamp( t.g, 0.1, 0.95 ), 0.55 + 1.4 * t.b, vL.x ), 1.0 );
-	#include <tonemapping_fragment>
-	#include <colorspace_fragment>
+	${COURBE}
 	gl_FragColor = vec4( gl_FragColor.rgb * a, a * ( 1.0 - vL.x ) );
 }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 6; mesh.visible = false; g.instanceCount = N; const n = { x: 0, y: 0, z: 0 } as Naissance; zero(n); let k = 0, sale0 = N, sale1 = 0, fin = 0, nb = 0;

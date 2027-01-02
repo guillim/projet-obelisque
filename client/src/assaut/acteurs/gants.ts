@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import type { Fini, Mailleur, V3 } from './mailleur';
 
 export const TENUE = {
-  attaque: { manche: '#6a5843', taches: 0.45, gant: '#4c4336', plaque: '#2b2926', paume: '#1f1c19', veste: '#6f5638', pantalon: '#7e6a4a', echarpe: '#b9a37c', gilet: '#5d4a33', botte: '#4a3422' },
-  defense: { manche: '#434c57', taches: 0.5, gant: '#2c3136', plaque: '#191b1e', paume: '#141618', veste: '#455363', pantalon: '#36414f', echarpe: '#2b333d', gilet: '#272e37', botte: '#1b1d21' },
+  attaque: { manche: '#6a5843', taches: 0.45, gant: '#4c4336', plaque: '#2b2926', paume: '#1f1c19', veste: '#6f5638', pantalon: '#7e6a4a', echarpe: '#8f7449', gilet: '#5d4a33', botte: '#4a3422' },
+  defense: { manche: '#48505a', taches: 0.5, gant: '#2c3136', plaque: '#191b1e', paume: '#141618', veste: '#4c5661', pantalon: '#474f59', echarpe: '#2b333d', gilet: '#23272d', botte: '#1b1d21' },
 } as const;
 /** Poignets, par rapport au centre de la prise. */
 export const POIGNET_D: V3 = [0.03, -0.038, 0.098], POIGNET_COUPE: V3 = [-0.066, -0.066, 0.066], POIGNET_POING: V3 = [-0.04, -0.05, 0.1];
@@ -19,7 +19,7 @@ function doigt(m: Mailleur, pts: V3[], r: number, t: typeof TENUE[Camp], dos: V3
   const K = pts.length; if (!m.fin) { m.encre(t.gant, tissu, 0.92).tube(pts, pts.map((_, k) => r * (1 - k / K * 0.2)), 8, [0, 1, 0]); return; }
   const n = 9, q = lisse(pts, n), pli = [1, 1.04, 1.07, 0.93, 1.03, 1.02, 0.91, 0.98, 0.94, 0.86], c = new THREE.Vector3(...dos);
   m.encre(t.gant, tissu, 0.95).tube(q, q.map((_, k) => r * pli[k]), 7, [0, 1, 0]);
-  m.encre(t.paume, cuir, 0.85).tube([q[7], q[8], q[9]], [r * 1.0, r * 0.98, r * 0.88], 7, [0, 1, 0]);
+  m.encre(t.gant, cuir, 0.72).tube([q[7], q[8], q[9]], [r * 0.99, r * 0.97, r * 0.8], 7, [0, 1, 0]);
   // coussinets : la normale du doigt côté dos, tirée de la courbure
   for (const [a, b, l] of [[0, 2, 0.78], [3.6, 5, 0.66]] as const) {
     const A = q[Math.floor(a)], B = q[b], M = q[Math.round((a + b) / 2)], tx = B[0] - A[0], ty = B[1] - A[1], tz = B[2] - A[2], L = Math.hypot(tx, ty, tz), N = new THREE.Vector3(ty * 0 - tz, 0, tx).normalize(); if (Math.abs(dos[1]) > 0.5) N.set(ty, -tx, 0).normalize();
@@ -41,7 +41,7 @@ export function mainDroite(m: Mailleur, camp: Camp, detente = true, gros = 0): v
   m.encre(t.gant, tissu).tube([[0.014 + g, -0.008, 0.045 + g], [-0.006, -0.002, 0.038 + g], [-0.022 - g, -0.003, 0.018], [-0.0265 - g, -0.006, -0.008], [-0.026 - g, -0.01, -0.03]], [0.013, 0.0122, 0.0112, 0.0102, 0.0088], 9);
   for (let k = detente ? 1 : 0; k < 4; k++) {
     const y = [-0.008, -0.029, -0.05, -0.0695][k], s = -y * 0.2, r = [0.0102, 0.0104, 0.0099, 0.0088][k];
-    doigt(m, [[0.038 + g, y, -0.006 + s], [0.0335 + g, y - 0.001, -0.029 + s - g], [0.007, y - 0.002, -0.0365 + s - g], [-0.0175 - g, y - 0.002, -0.029 + s - g], [-0.0255 - g, y - 0.002, -0.007 + s]], r, t, [0.8, 0, -0.6]);
+    doigt(m, [[0.038 + g, y, -0.006 + s], [0.0335 + g, y - 0.001, -0.029 + s - g], [0.007, y - 0.002, -0.0365 + s - g], [-0.0165 - g, y - 0.002, -0.0275 + s - g], [-0.0215 - g, y - 0.0015, 0.007 + s]], r, t, [0.8, 0, -0.6]);
   }
   if (detente) doigt(m, [[0.038, -0.007, -0.008], [0.0335, -0.006, -0.036], [0.0235, -0.005, -0.056], [0.012, -0.007, -0.0605], [0.003, -0.009, -0.0575]], 0.0097, t, [1, 0, 0]);
   if (m.fin) {

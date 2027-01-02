@@ -2,7 +2,7 @@
 // nuage, du fond vers l'œil : un corps à l'intérieur disparaît peu à peu. Un seul dessin, deux lectures de texture par point.
 import * as THREE from 'three';
 import type { EtatPartie } from '@shared/assaut/types';
-import { LUMIERE, uDetail } from './lumiere';
+import { COURBE, LUMIERE, uDetail } from './lumiere';
 
 const MAXN = 6, TR = 3;
 export interface Fumees { mesh: THREE.Mesh; pas(dt: number, e: EtatPartie, cam: THREE.PerspectiveCamera): void; vider(): void; liberer(): void }
@@ -24,8 +24,7 @@ void main() {
 	float dens = smoothstep( 0.0, 0.42, bord + ( n - 0.5 ) * 0.85 ), al = ( 1.0 - exp( - ( t1 - t0 ) * dens * 1.9 ) ) * vTranche.w; if ( al < 0.006 ) discard;
 	float lu = clamp( dot( normalize( p + vec3( n1, n2, n ) * 1.1 - 0.55 ), uSoleil ) * 0.5 + 0.5 + ( n - 0.5 ) * 0.6, 0.0, 1.0 ); vec3 c = vec3( 0.62, 0.6, 0.57 ) * ( uCouleurSoleil * lu * 0.55 + mix( uRenvoi, uCiel, p.y * 0.4 + 0.5 ) * ( 0.55 + 0.35 * n ) );
 	gl_FragColor = vec4( c, al );
-	#include <tonemapping_fragment>
-	#include <colorspace_fragment>
+	${COURBE}
 }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 4; mesh.visible = false; const nums = new Int32Array(MAXN).fill(-1), ages = new Float32Array(MAXN), dist = new Float32Array(MAXN), ordre = new Uint8Array(MAXN);
   return {

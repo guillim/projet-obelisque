@@ -40,7 +40,7 @@ void main() { vec3 c = matiere( vec3( 0.0 ) ); c += vec3( 1.0, 0.1, 0.04 ) * uVo
     mesh, M, soleil, triangles: () => g.drawRange.count / 3, voyant(k) { voy.value = k; }, avant: p => debut[p],
     liberer() { g.dispose(); mat.dispose(); for (const k in sources) { sources[k as Objet].dispose(); poses[k as Objet].dispose(); } },
     poser(p, o, sol = false) {
-      if (la[p] === o) return; la[p] = o; leg[p] = sol ? 1 : 0; change = true;
+      if (la[p] === o && (!o || leg[p] === (sol ? 1 : 0))) return; la[p] = o; leg[p] = sol ? 1 : 0; change = true;
       if (o) { const s = (sol ? poses : sources)[o], n = s.attributes.position.count; for (const q of noms) { const c = cible[q], a = s.attributes[q] as THREE.BufferAttribute; (c.array as Float32Array).set(a.array as Float32Array, p * maxS * a.itemSize); c.addUpdateRange(p * maxS * a.itemSize, n * a.itemSize); c.needsUpdate = true; }
         const vp = s.attributes.aPiece; for (let k = 0; k < n; k++) place[(p * maxS + k) * 2 + 1] = o === 'charge' && vp.getX(k) === 1 ? 1 : 0; aPlace.needsUpdate = true; }
       if (change) { ranger(); change = false; }

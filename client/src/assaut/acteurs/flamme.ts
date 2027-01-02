@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { ArmeId } from '@shared/assaut/types';
 import { CASE, COTE, uAtlas } from './atlas';
+import { COURBE } from './lumiere';
 
 const TAILLE: Partial<Record<ArmeId, number>> = { pistolet: 0.7, pistolet_lourd: 1, pm: 0.75, pompe: 1.5, assaut: 1.1, carabine: 0.85, precision: 1.7 };
 export function creerFlamme(proj: { value: THREE.Matrix4 }) {
@@ -19,8 +20,7 @@ void main() {
 }`, fragmentShader: /* glsl */`
 uniform sampler2D uAtlas; uniform float uVie; varying vec2 vUv2;
 void main() { vec4 t = texture2D( uAtlas, vUv2 ); gl_FragColor = vec4( mix( vec3( 1.0, 0.4, 0.1 ), vec3( 1.0, 0.86, 0.6 ), t.b ) * ( 1.1 + 4.5 * t.b ) * t.r * uVie, 1.0 );
-	#include <tonemapping_fragment>
-	#include <colorspace_fragment>
+	${COURBE}
 }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = -19; mesh.matrixAutoUpdate = false; mesh.visible = false; let taille = 1, n = 0; const pos = new THREE.Vector3();
   return {
