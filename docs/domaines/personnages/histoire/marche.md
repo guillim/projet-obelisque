@@ -61,3 +61,11 @@ Text moved as it was from `docs/domaines/personnages.md` by `tools/docs/domaine.
 - First review: the test posed at 1 m/s everywhere and hid an 8.4 cm slide at the last stop; `Pose.speed` is now the root's real speed and test and game share `poserSequence`. Today's gait on the same path jumped by about 4 cm at each new start: it now goes straight from one start to the next.
 - Second review: once `Pose.speed` was right, `SP_MVT` (a captured foot counted as gone at 1 m/s) did harm: slide 0.25–0.49 cm on average and 3.3 at most with it, 0.11–0.22 and 1.6 without. Removed; `pieds.ts` is as before the task.
 - Cadence: 15 images per second (11,941 bytes; 20: 14,642; 30: 19,686); largest gap to the capture 2.70 cm, in the stop.
+
+## Bank of captured clips (T1494, 2 Jan 2027)
+
+- Owner, after the T1471 trial: these movements are much better, go ahead; only sources whose licence §3 allows.
+- With a man's clips a woman's hands entered her body by up to 4.5 cm; with her own, still up to 5.9 before the per-clip arm opening. Her captured palms faced forward: forearm and hand are rolled back (14 and 28°).
+- Two women's starts drag the swing foot at ground level (12.7 and 14 cm of apparent slide): it is lifted there (`leve`).
+- The slide posed by the game hides a fault of the data, since the lock holds the foot: hence a second test on the raw clip.
+- A join key is `4096 × (rang + 1)`: it overflowed `Int16Array` from the 7th clip on, hence `Float32Array` in `raccord.ts`.

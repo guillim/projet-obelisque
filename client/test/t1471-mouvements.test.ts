@@ -67,7 +67,7 @@ describe('mouvements capturés (T1471)', () => {
     expect(m[0]).toBeLessThan(m[1] / 2); expect(t[0]).toBeLessThan(t[1] / 2);
   });
   it('le corps suit le cap qu\'un mouvement lui impose (liste `geste` de cap.ts), même plus vite qu\'un virage de marche', () => {
-    const retard = (mvt: boolean): number => { let d = 0; b.P.hide(1); b.P.probe(1); for (let k = 0; k < 60; k++) { const h = 17 * Math.max(0, k - 30) / 60, q: Pose = { x: 0, y: 0, h, phase: 0, speed: 0 }; if (mvt) { q.mvt = B4.virage; q.mvtT = k / 60; } b.P.pose(1, q, 900 + (mvt ? 0 : 10) + k / 60); d = Math.max(d, Math.abs(Math.atan2(Math.sin(b.J[66] - h), Math.cos(b.J[66] - h)))); } return d; };
+    const retard = (mvt: boolean): number => { let d = 0; b.P.hide(1); b.P.probe(1); for (let k = 0; k < 60; k++) { const h = 17 * Math.max(0, k - 30) / 60, q: Pose = { x: 0, y: 0, h, phase: 0, speed: 0 }; if (mvt) { q.mvt = B4.h_virage90_g; q.mvtT = k / 60; } b.P.pose(1, q, 900 + (mvt ? 0 : 10) + k / 60); d = Math.max(d, Math.abs(Math.atan2(Math.sin(b.J[66] - h), Math.cos(b.J[66] - h)))); } return d; };
     const a = retard(true), sans = retard(false); dire('cap imposé à 17 rad/s : retard', a.toFixed(2), 'sans mouvement', sans.toFixed(2)); expect(a).toBeLessThan(sans / 2);
   });
   it('les mains et les avant-bras ne traversent pas le corps (h1, h2, h5, h3 ; clips d\'homme : les femmes n\'y passent pas)', () => {

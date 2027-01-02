@@ -50,7 +50,7 @@ function joue(i: number, S: Sequence, hz: number, debut: number, fin: number, vu
   base += 60; return out;
 }
 let base = 100;
-// BRUT : les captures glissent d'elles-mêmes jusqu'à 7,5 cm dans deux demi-tours ; posées par le jeu, 3,2 cm au plus
+// BRUT : les captures glissent d'elles-mêmes jusqu'à 7,5 cm dans deux demi-tours ; posées par le jeu, 4,2 cm au plus
 const BORNE_BRAS = 0.5, BRUT = 8, borneRaccord = (plein: number): number => plein * 1.15 + 0.25;
 const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20];
 /** Les données seules, sans la tenue des pieds du jeu (elle rattraperait un clip faux) : pendant chaque appui écrit dans l'index, écart (cm) du

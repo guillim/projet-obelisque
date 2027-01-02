@@ -13701,3 +13701,14 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Raccords** (120 Hz) : mains 1,84 cm par image au plus, 7,10 sans le raccord ; tête 0,64 contre 1,80. Coupée en route à 0,5, 2,3 et 6,3 s : sans saut.
 - **Bras** : mains et avant-bras dans le corps, au départ qui suit le virage : h1 et h2 0, h3 0,22 cm, h5 0,43 ; femmes f1 3,85, f2 4,53, f3 3,27 (clips d'homme) ; h4 non mesuré.
 - **Pas vérifié** : iPhone, temps d'image (aucun programme ni maillage nouveau, une personne de plus), suite complète, jeu en ligne avec le drapeau. La séquence traverse les obstacles.
+
+## T1494 : banque de clips de mouvement capturés, les données seules (2 janv. 2027)
+
+- **État** : banque, index et essais finis, à relire ; le choix du clip en jeu est T1495. Sans `?mouvements`, le fichier n'est pas demandé (0 requête mesurée). La séquence de T1471 lit la nouvelle banque, ses quatre clips inchangés.
+- **Contenu** : `client/public/tex/m2-mouvements.txt`, 241 877 octets (borne de l'essai : 330 000), 15 images/s, 132,3 s. 46 clips, 23 par sexe : 7 départs (droit ; 60, 120, 180° de chaque côté), 1 arrêt, 6 marches (neutre, souple, tranquille, flâneur, vive, pressée), 4 virages sur place (90 et 180° de chaque côté), 5 attentes (5,2 à 9,9 s). Plus 4 miroirs calculés à la lecture (départ et arrêt de l'autre pied). Il remplace `m1-h1-mouvements.txt`.
+- **Vitesses des marches** (m/s, h1 puis f1) : 1,41, 1,33, 0,89, 0,69, 1,49, 2,01 ; 1,29, 1,15, 0,94, 0,92, 1,53, 1,92.
+- **Source** : Microsoft Rocketbox seul (MIT) ; 45 captures nommées dans la notice livrée. N'existent pas dans la bibliothèque : virage en marchant, départ en tournant de 90°, second départ ou arrêt sur l'autre pied.
+- **Essais** (`t1494-banque.test.ts`, 7 corps, code de pose du jeu, 60 Hz) : pied posé 4,21 cm au plus (`h_depart180_g` sur h2 et h5), 0,19 en moyenne, 1 425 appuis ; données brutes 7,49 cm au plus (borne 8) ; raccord des boucles 0,43 cm par image au plus au-dessus du reste de la boucle ; bras 0,45 cm au plus dans le corps, chaque corps avec les clips de son sexe (les 0,4 premières secondes, fondu depuis la pose du jeu, non jugées). Témoins : chemin faux 14,7 cm, boucle mal fermée 32,0 contre 21,7 cm par image, clip d'homme sur corps de femme 4,8 cm.
+- **Corrigé en route** : bras de la femme ouverts et paumes ramenées vers l'arrière ; pied lancé relevé dans deux départs de femme ; clé de raccord qui débordait à partir du septième clip (`raccord.ts`).
+- **Pour T1495** : longueurs de l'index en hauteurs de hanche ; phase 0 = image 0 de la marche neutre ; les départs en tournant finissent près de la phase 0 ; `h_depart180_d` finit à 0,23 m/s et `h_depart60_d` à 0,48, à rattraper dans le raccord ; clips d'un sexe sur les corps de ce sexe.
+- **Pas vérifié** : iPhone, temps d'image, suite complète, comparaison au pixel sans le drapeau, corps h4, clips vus ailleurs que sur h1 et f1.
