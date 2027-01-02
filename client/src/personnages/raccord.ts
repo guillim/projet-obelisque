@@ -10,9 +10,10 @@ const DUREE = 0.24;
 
 export const raccord: FabriqueCouche = k => {
   const { n, Q, P } = k, N4 = NB * 4;
+  // la clé compte le rang du mouvement capturé (`mvt`) par 4096 : au-delà de sept clips elle déborde de 16 bits, et le raccord repartirait à chaque image
   // par personne : pose affichée à l'image précédente (rotations, bassin), écart en cours, temps restant, geste et instant du geste précédents
   const prev = new Float32Array(n * N4), ecart = new Float32Array(n * N4), pp = new Float32Array(n * 3), pe = new Float32Array(n * 3);
-  const reste = new Float32Array(n), cle = new Int16Array(n).fill(-1), at = new Float32Array(n);
+  const reste = new Float32Array(n), cle = new Float32Array(n).fill(-1), at = new Float32Array(n);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   return {
     etat: [prev, ecart, pp, pe, reste, cle, at],

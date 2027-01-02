@@ -1,5 +1,5 @@
-// Mouvements capturés avec leur trace (T1471, essai) : départ, marche, virage à 90° et arrêt de Microsoft Rocketbox (MIT), portés sur nos
-// 22 os par tools/anim/mouvements.mjs et lus dans le paquet facultatif (tex/m1-h1-mouvements.txt). Contrairement aux clips de la page, un
+// Mouvements capturés avec leur trace (T1471 ; T1494 : la banque, homme et femme) : départs, arrêts, marches, virages et attentes de Microsoft
+// Rocketbox (MIT), portés sur nos 22 os par tools/anim/mouvements.mjs et lus dans le paquet facultatif (tex/m2-mouvements.txt). Contrairement aux clips de la page, un
 // mouvement dit aussi où va la racine (place et cap) : à qui le joue d'avancer de ce que la capture avance, sinon les pieds glissent.
 // La couche ne fait rien sans `Pose.mvt`. Avec, le clip remplace l'allure, les bras et la démarche ; le raccord (raccord.ts) fond chaque
 // changement de mouvement, l'appui (pieds.ts) tient les pieds posés, et l'aplomb et l'inclinaison en virage se taisent : la capture les a.
@@ -9,14 +9,27 @@ import { FS, NB } from './squelette';
 import { ORDRE, type FabriqueCouche, type Pose } from './couche';
 
 /** Un mouvement : n images sur `dur` s (la dernière d'une boucle est la première) ; `data` : par image, un clip (FS), puis place (x, z) et cap de la racine. */
-export interface Mouvement { nom: string; rang: number; n: number; dur: number; boucle: boolean; data: Float32Array }
-export interface Banque { depart: Mouvement; marche: Mouvement; virage: Mouvement; arret: Mouvement }
+export interface Mouvement extends Fiche { rang: number; data: Float32Array }
+/** Par nom (« h_marche_vive ») : sexe, puis ce que fait le clip ; « _g », « _d » : vers la gauche, la droite ; « _m » : le même sur l'autre pied. */
+export type Banque = Record<string, Mouvement>;
+/** L'index, écrit avec le clip et mesuré sur lui. Repère du jeu au départ du clip : x devant, y à gauche ; longueurs en hauteurs de hanche.
+ *  Phase du pas, la même pour tous : 0 à l'image 0 de la marche neutre (pied droit posé, pied gauche qui part), 1 par foulée. Une marche
+ *  commence à la phase 0 : à l'instant t elle est à la phase t / dur. */
+export interface Fiche {
+  nom: string; famille: 'depart' | 'arret' | 'marche' | 'virage' | 'attente'; sexe: 'h' | 'f'; n: number; dur: number; boucle: boolean;
+  /** déplacement de la racine */ avance: [number, number]; /** cap gagné, degrés, à gauche positif */ tourne: number;
+  /** vitesse de la racine au début, en moyenne (en ligne droite), à la fin, hauteurs de hanche par seconde */ vit: [number, number, number];
+  /** secondes où chaque pied est posé, gauche puis droit */ appuis: [Appuis, Appuis]; debut: Extremite; fin: Extremite;
+}
+type Appuis = [number, number][];
+/** Un bout de clip : debout ou en marche (à quelle phase), et les chevilles autour de la racine, gauche puis droite. */
+interface Extremite { pose: 'debout' | 'marche'; phase?: number; pieds: [[number, number], [number, number]] }
 export const PAS = FS + 3, LU = 73;
 
 /** Texte du fichier → mouvements : une ligne JSON, puis le bloc compact. */
 export function lireBanque(texte: string): Banque {
-  const j = texte.indexOf('\n'), { clips, segs, taille } = JSON.parse(texte.slice(0, j)) as { clips: { nom: keyof Banque; n: number; dur: number; boucle: boolean }[]; segs: Seg[]; taille: number };
-  const brut = new Int16Array(unpackBlob(texte.slice(j + 1), segs, taille)), out = {} as Banque; let a = 0;
+  const j = texte.indexOf('\n'), { clips, miroirs, segs, taille } = JSON.parse(texte.slice(0, j)) as { clips: Fiche[]; miroirs: { nom: string; de: string }[]; segs: Seg[]; taille: number };
+  const brut = new Int16Array(unpackBlob(texte.slice(j + 1), segs, taille)), out: Banque = {}; let a = 0;
   clips.forEach((c, rang) => {
     const data = new Float32Array(c.n * PAS);
     for (let f = 0; f < c.n; f++, a += LU) {
@@ -29,9 +42,22 @@ export function lireBanque(texte: string): Banque {
       }
       for (let k = 0; k < 7; k++) data[o + NB * 4 + k] = brut[a + NB * 3 + k] / (k < 4 ? 20000 : 10000);
     }
-    out[c.nom] = { nom: c.nom, rang, n: c.n, dur: c.dur, boucle: c.boucle, data };
+    out[c.nom] = { ...c, rang, data };
   });
+  miroirs.forEach(({ nom, de }, k) => { out[nom] = miroir(out[de], nom, clips.length + k); });
   return out;
+}
+
+/** Le même mouvement, gauche et droite échangées (il part, ou s'arrête, sur l'autre pied) : rien de plus dans le fichier. */
+function miroir(m: Mouvement, nom: string, rang: number): Mouvement {
+  const data = new Float32Array(m.data.length), autre = (b: number) => (b < 6 ? b : b < 14 ? (b < 10 ? b + 4 : b - 4) : b < 18 ? b + 4 : b - 4);
+  for (let o = 0; o < data.length; o += PAS) {
+    for (let b = 0; b < NB; b++) for (let j = 0; j < 4; j++) data[o + b * 4 + j] = (j < 2 ? -1 : 1) * m.data[o + autre(b) * 4 + j];
+    // bassin (x, y, z), garde, racine (x, z), cap : le côté et le cap changent de signe
+    for (let j = 0; j < 7; j++) data[o + NB * 4 + j] = (j === 2 || j > 4 ? -1 : 1) * m.data[o + NB * 4 + j];
+  }
+  const bout = (b: Extremite): Extremite => ({ ...b, ...(b.phase === undefined ? {} : { phase: (b.phase + 0.5) % 1 }), pieds: [[b.pieds[1][0], -b.pieds[1][1]], [b.pieds[0][0], -b.pieds[0][1]]] });
+  return { ...m, nom, rang, data, avance: [m.avance[0], -m.avance[1]], tourne: -m.tourne, appuis: [m.appuis[1], m.appuis[0]], debut: bout(m.debut), fin: bout(m.fin) };
 }
 
 /** Valeurs de..a du mouvement à `t` s (arrêté à ses bouts) dans `out`, par une courbe qui passe par chaque image : à 15 images par seconde, une
@@ -107,8 +133,8 @@ export interface Sequence { suite: Bout[]; T: number; fin: Trace; tr: Trace; /**
 const DV = 1 / 30;
 export function sequence(b: Banque): Sequence {
   const l: [Mouvement, number][] = [];
-  for (let k = 0; k < COTES; k++) { l.push([b.depart, 1], [b.marche, MARCHES], [b.arret, 1]); if (k < COTES - 1) l.push([b.virage, 1]); }
-  const suite = enchainer(l), T = suite[suite.length - 1].t1, vide = (): Trace => ({ m: b.depart, t: 0, x: 0, y: 0, h: 0 });
+  for (let k = 0; k < COTES; k++) { l.push([b.h_depart, 1], [b.h_marche, MARCHES], [b.h_arret, 1]); if (k < COTES - 1) l.push([b.h_virage90_g, 1]); }
+  const suite = enchainer(l), T = suite[suite.length - 1].t1, vide = (): Trace => ({ m: b.h_depart, t: 0, x: 0, y: 0, h: 0 });
   return { suite, T, fin: suivre(suite, T, 1, vide()), tr: vide(), av: vide() };
 }
 

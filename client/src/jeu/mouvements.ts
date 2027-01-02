@@ -1,6 +1,6 @@
 // Essai T1471 : une personne de plus joue devant le joueur 20 s de mouvements capturés (départ, marche, arrêt, virage à 90°, trois côtés
 // d'un carré), puis attend 4 s debout et recommence. Éteint sans drapeau : rien n'est demandé, personne n'est ajouté.
-//   ?mouvements         les captures (tex/m1-h1-mouvements.txt, paquet facultatif)
+//   ?mouvements         les captures (quatre clips de tex/m2-mouvements.txt, paquet facultatif)
 //   ?mouvements=actuel  le même trajet aux mêmes instants, avec l'allure d'aujourd'hui (pour comparer)
 // Solo seulement : la personne prend une place de joueur en ligne. Elle traverse les obstacles, la simulation ne la connaît pas.
 import { B } from '../personnages/squelette';
@@ -19,7 +19,7 @@ const ATTENTE = 4, CORPS = 0, CHEMISE = 0x7a8a99;
 const PLACE = { devant: 4.5, gauche: 3.2 };
 
 async function demarrer(actuel: boolean): Promise<void> {
-  const r = await fetch(adresse('m1-h1-mouvements.txt'), { credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const r = await fetch(adresse('m2-mouvements.txt'), { credentials: 'same-origin' }); if (!r.ok) throw new Error('HTTP ' + r.status);
   const S = sequence(lireBanque(await r.text())), { T, fin } = S;
   let place = -1, t0 = -1, x0 = 0, y0 = 0, h0 = 0, hanche = 1, mesurer = true;
   imposerVue(() => {
