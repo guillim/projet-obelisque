@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 7,
+  "version": 8,
   "constructeur": "rivoli",
   "releve": {
    "bbox": [
@@ -27,7 +27,36 @@
     1232
    ],
    "sel": 2
+  },
+  "pres": [
+   {
+    "cle": "macadams",
+    "metier": "mcdonard",
+    "version": 1,
+    "x": 926.62466,
+    "y": 190.68516,
+    "nx": -0.0052708699,
+    "ny": -0.9999861,
+    "demi": 7.145,
+    "haut": 3.37,
+    "devant": 0.5
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "rohan-boutiques-ombre",
+    "rohan-boutiques-verre",
+    "rohan-pierre"
+   ],
+   "tailles": [],
+   "fonds": [
+    "rohan-sol"
+   ],
+   "serre": true
   }
  },
- "sha256": "4efb9ca276c6a6fda617cdcb6ec5f7ce974c821273697d5b705c57651db90686"
+ "sha256": "5ff947d47947a8a3eac9c142d4046dd844296e848f4f18f826a70d8c521f6c85",
+ "pres": {
+  "rohan-pres-macadams-v1.txt": "b7c581ade51777066dbd2d2380f530c2325b0c0595b57c684655ab3394cfd6c0"
+ }
 }

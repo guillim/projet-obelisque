@@ -13263,6 +13263,16 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Restes** : dans la simple, les joues des stores restent olive vues de côté et les mots de la carte ne se lisent pas ; le coffre du store gauche dépasse un peu, sombre, à son bout.
 - **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image et les essais de poids de `t758`, laissés à GitHub ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant, nuit et pluie.
 
+## T1399 : le McDonard's des arcades de la rue de Rivoli a son intérieur HD (2 janv. 2027)
+
+- **Lieu** : `rohan`, pas `rivoli` comme le disait la demande (`RANGS[('rohan', 3)]` de `galerie_rivoli.py`). `rivoli` ne change pas.
+- **Dedans** : celui de la chaîne (T1390), rangé par `disposer_large` : quatre bornes, comptoir et quatre menus, un salon à chaque bout ; rien de redessiné. **Dehors** : quatre travées, mêmes cotes que la simple. Arcade, piles et voûte intactes. Recette : `tools/lieux/rohan/pres.py`, clé `macadams`.
+- **Chiffres** : 5 065 triangles (borne 6 000), 56 972 octets, 3,95 Mio (borne 4), 3 appels. `rohan` v8 : 1 308 360 octets (1 341 864 avant, grâce à `serre`, sans perte), 58 366 triangles (-2) ; photo de loin à 35,9 texels/m.
+- **Corrigé en route** : bandeau gris et froid (`a_lombre` de trop) ; nom trop large, puis trop pâle ; embrasure de la porte qui clignotait ; filet de lumière entre pile et pilastre.
+- **Essai** : `t1399`, 6 essais.
+- **Restes** : depuis la chaussée, les piles de l'arcade cachent une partie des travées ; un petit jour bleu au bout du bandeau de la simple, qui y était avant.
+- **Sauté à la demande du propriétaire** : la mesure du temps d'image et les essais de poids de `t758`, laissés à GitHub ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant, nuit et pluie.
+
 ## T1389 : du haut de l'Arc, le bout des Champs clignotait (1er janv. 2027)
 
 - **Défaut prouvé par calcul** : dans `etoile-horizon-est`, façades (190, 182, 162) et arbres (112, 128, 98) se recouvraient dans un même plan, à 706 m. Aire commune : huit paires de triangles, 185 m² de chaque côté de l'axe (à l'échelle du dessin).

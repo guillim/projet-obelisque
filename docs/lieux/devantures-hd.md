@@ -192,6 +192,7 @@ Précisions du contrat, posées par le moteur :
 | Aubaine, rue Tronchet (T991, T1010) | 4 098 | 153 468, plus le métier (370 892) | 3,97 Mio, dont métier 2,31 | 3 |
 | Sophie-flore, rue Tronchet (T991, T1010) | 5 940 | 194 252, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
 | McDonard's, Champs-Élysées (T1396) | 5 973 | 76 436, plus le métier (176 716) | 3,51 Mio, dont métier 2,43 | 3 |
+| McDonard's, rue de Rivoli, sous les arcades (T1399) | 5 065 | 56 972, plus le métier (176 716) | 3,95 Mio, dont métier 2,43 | 3 |
 | **Posées toutes seules** (T995), rue Tronchet, quatorze | 1 331 à 5 897 | 13 880 à 26 428, plus le métier (370 892 ou 246 932) | celles du métier : 2,31 ou 1,95 Mio | 2 |
 
 `havre` v22 : 2 017 708 octets (v21 : 2 015 724). **Éteintes, 80 triangles de plus qu'avant** (59 867 au pire endroit, 59 787 en v21) : les murs et la toile qui passent d'une boutique à l'autre sont partagés au bord de chaque pièce. L'image éteinte est celle de `origin/main` aux cinq poses : seuls passants, voitures, ombres et personnage diffèrent, comme entre deux photos de `main`.
@@ -964,7 +965,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 
 **Mesuré** : paquet du métier 176 716 octets, atlas 704 × 640 (2,43 Mio) ; bancs de 4,8 et 10,6 m : 3 305 et 4 967 triangles sur 6 000.
 
-**Posé** : `wa-donard` (`wagram`, 9 m, paquet d'adresse 21 400 octets) ; `macadams-g` (`georgev`, 18,7 m, clé `macadamsg`, T1396, à la main : plus bas) ; `mcdonard` (`havre`, 119 rue Saint-Lazare, 9 m, T1397) et `mcdonard34` (`capucines`, 34 boulevard des Italiens, 6,6 m, T1398), à la main : « Une façade refaite par numéro ». **Les autres** : `macadams` (`rivoli`) est sous les arcades, bâti par `galerie_rivoli.py`, sans devanture simple.
+**Posé** : `wa-donard` (`wagram`, 9 m, paquet d'adresse 21 400 octets) ; `macadams-g` (`georgev`, 18,7 m, clé `macadamsg`, T1396, à la main : plus bas) ; `mcdonard` (`havre`, 119 rue Saint-Lazare, 9 m, T1397) et `mcdonard34` (`capucines`, 34 boulevard des Italiens, 6,6 m, T1398), à la main : « Une façade refaite par numéro ». `macadams` (`rohan`, sous les arcades de la rue de Rivoli, 14,3 m, T1399), à la main : plus bas.
 
 **Posé à la main : `macadamsg` (T1396).** Au-delà de 14 m la pose automatique refuse, et son essai (`t995`) demande 330 triangles par mètre : 6 171 pour 18,7 m, plus que la borne. Une recette dans `tools/lieux/<lieu>/pres.py` : dehors aux cotes du relevé (`devantures.json`), dedans par `disposer_large`. Ce qu'il a fallu :
 - **`"perce": true`** sur la ligne de la boutique : le mur de l'immeuble et celui d'un voisin passaient dans la salle ; ils sont ouverts comme pour une `auto` (il faut son relevé).
@@ -976,6 +977,18 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 - **Les photos des voisines** : la sienne prenait leurs octets (11,2 texels/m tombés à 10,1). `serre` les rend, sans perte.
 
 **Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue. À `macadamsg` : le montant de la porte coupe « COMMANDEZ ICI » vu de face ; la porte de la photo est un peu plus bleue que la vraie.
+
+#### Sous les arcades : `macadams` (T1399)
+
+Rue de Rivoli, lieu **`rohan`** (pas `rivoli`), quatre travées de `galerie_rivoli.py`, 14,3 m. Recette : `tools/lieux/rohan/pres.py`. Une boutique de la galerie n'a pas de relevé : son dehors se redessine travée par travée (pas de L / 4). À reprendre pour une autre boutique des arcades :
+- **Reste au lieu** : piles, pilastres et mur du dessus (`*-mur-ombre`, `*-mur-dos`), jamais dans `entiers`. **Cèdent** : `*-boutiques-ombre`, `*-boutiques-verre`, `*-pierre`, avec `haut` 3,37 (la corniche du bandeau s'arrête à 3,35).
+- **Pas de `FM.a_lombre`** : les cartes de la simple reçoivent le soleil sans ombre, même sous la voûte. Avec elle, le bandeau tombait de 234 à 97 et la photo de loin, calée sur la HD, brûlait.
+- **Le joint des piles** : la pile de maison avance de 2 cm sur la pierre du lieu ; de biais, la salle claire passait par là. Un pan sombre à -1,5 cm (`joints`), un autre à -30 cm tourné vers la salle (`dos`).
+- **L'embrasure de la porte** est celle d'`E.porte` : une joue de pierre au même plan clignotait.
+- **Le nom est peint** (`bandeau`) : quatre fois dix lettres en relief prenaient 2 640 triangles. Pierre un ton plus sourde que la simple d'avant, ombre portée : blanc sur crème, il ne se lisait pas.
+- `serre` : sans lui, la photo tombait à 28,0 texels/m et le lieu prenait 2 212 octets ; avec, 35,9.
+
+**Défauts** : les piles de l'arcade cachent une partie des travées depuis la chaussée ; de très près et de biais, la simple montre encore un petit jour bleu au bout du bandeau (il y était avant) ; un montant coupe « COMMANDEZ ICI ».
 
 #### « Quik » (T1391)
 
