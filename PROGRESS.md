@@ -13519,3 +13519,14 @@ B1854 et B1855. Base : T1459 et T1458 fusionnées. Rang 9 refait avec les outils
 - **Coût** : 596,3 Ko en gzip (579,7), 260 718 triangles au compteur de la page (260 459), 12 appels, 5 programmes de la page d'essai, inchangés. Aucun shader ni fichier du jeu touché.
 - **Ne va pas encore** : cheveux (racine en traits raides, dessus en pointes ; B1849 non résolu), bout du nez et narines trop simples, menton trop couvert sous la lèvre, longs poils isolés sous la mâchoire, bouche neutre quand le portrait sourit. De face, la ressemblance est nette mais ne suffit pas sans légende.
 - **Non vérifié** : tête dans le jeu, clignement, temps d'image, mémoire, iPhone.
+
+## T1463 : des cheveux peignés, rangs 10 et 15 (2 janvier 2027)
+
+B1856 et B1857. Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Coiffer une tête » : courbes guides par rang dans `coiffures.json`, mèches inégales, racine en duvet. Format livré, `pousse`, shaders et jeu inchangés.
+
+- **Rang 10**, trois tours : au stade, la brosse a disparu, les mèches, les creux et le sens du peigne se lisent, la patte se fond dans la barbe. Longs poils isolés de la mâchoire retirés ; quelques brins de barbe sont redessinés. Carte du blanc de l'œil identique à l'octet, peau du front et sourcils inchangés à l'image de différence.
+- **Rang 15**, quatre rendus : cheveux en arrière, derrière l'oreille, jusqu'au col, brun plus clair.
+- **Coût** : poils 158 653 et 157 387 triangles (plafond 160 000) ; 597,7 et 576,2 Ko en gzip (plafond 600). Page d'essai : 12 appels, 5 programmes, comme avant.
+- **Contrôles** : rangs 2, 9, 16 et 21 identiques à l'octet avec l'ancien et le nouveau code ; deux cuissons des rangs 10 et 15 identiques.
+- **Ne va pas encore, de très près** : traits un peu épais au milieu du front, brins coudés sur la silhouette (trois points par guide), coin nu derrière l'oreille du 10 ; au 15, petite touffe au sommet de face, cuir visible à la tempe, pointes trop droites alors que les photos montrent des ondulations.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.

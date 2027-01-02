@@ -1,4 +1,4 @@
-# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456 à T1460)
+# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456 à T1460, T1463)
 
 Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (deux dernières sections) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
 Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless`, `npm ci` dans `client/`, et environ 6 Go de mémoire libre : **une seule tête à la fois**, deux `peau.py` ensemble sont tués.
@@ -37,7 +37,33 @@ Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <pl
 - **Plafond** : `budget` (`coupes.py`) tient les poils sous 160 000 triangles en éclaircissant et en élargissant les brins à plusieurs segments ; le reste de la tête en compte 53 519.
 - L'oreille bouge d'une forme à l'autre : `pavillon` (`coupes.py`) la prend sur les sommets de `b`, jamais par une boîte, sinon un carré nu reparaît au-dessus d'elle.
 - `doublure` (`page/leger.js`) colle la doublure du col au cou de chaque joueur. Le cou de `a`, plus fin, s'évase sous la ligne du col (`base_du_cou`, `leger.py`) : rien ne bouge au-dessus.
-- **Cheveux longs et oreille** : `contourne=1` dans `COIFFES` (`joueurs.py`). Le peigne glisse le long du bord du pavillon (`sens`), un guide qui y entrerait encore est raccourci (`coupe_oreille`), les cheveux proches sont plus courts et collés, la patte est un duvet court (`cheveux2`) que `patte` prolonge dans la barbe. Sans cette option, le calcul d'avant est inchangé.
+- **Cheveux longs et oreille** : `contourne=1` dans `COIFFES` (`joueurs.py`). Le peigne glisse le long du bord du pavillon (`sens`), un guide qui y entrerait encore est raccourci (`coupe_oreille`), les cheveux proches sont plus courts et collés, la patte est un duvet court (`cheveux2`) que `patte` prolonge dans la barbe. Sans cette option, le calcul d'avant est inchangé. Un rang coiffé par `coiffures.json` passe ses cheveux derrière l'oreille par ses guides, sans ce glissement.
+
+### Coiffer une tête (T1463 ; rangs 10 et 15)
+
+`coiffures.json` porte une entrée par rang ; `coiffure.py` la lit, `coupes.py` et `calque.py` s'en servent. Aucun code par rang. Un rang absent garde le peigne calculé de `COIFFES` (rangs 2, 9, 16 et 21 : poils et calque identiques à l'octet). Le format livré et `pousse` ne changent pas. Pour un rang présent, le peigne, le volume, `net` et la longueur de `COIFFES` ne jouent plus sur les cheveux ; l'ancienne implantation sert encore au tirage de la peau, pour qu'une nouvelle coupe ne déplace ni grain de beauté ni racine de barbe.
+
+Angles en degrés vus du centre du crâne : azimut (0 au front, 90 à l'oreille gauche du joueur, 180 à la nuque), hauteur (90 au sommet).
+
+| Clé | Rôle |
+|---|---|
+| `guides` | 19 à 21 courbes : `points` (racine, milieu, bout), `long` et `haut` en cm, `dens` (part de densité), `meche` (0 : pas de mèches, pour une patte ou un côté court) |
+| `portee` | largeur d'influence d'un guide, en degrés ; 17 convient, moins fait des cassures entre guides |
+| `lisiere` | ligne d'implantation, d'une patte à l'autre ; absente, le contour `cheveux` de `visages.json` |
+| `golfes`, `fondu`, `duvet` | irrégularité de la ligne (large, fine), montée de la densité et bande de poils courts, en cm |
+| `mou` | inertie du brin : haut, il suit vite le guide |
+| `tombe` | hauteur (cm) sous laquelle les cheveux longs pendent droit au lieu de coller au cou |
+| `meches` | `des` (longueur à partir de laquelle il y a des mèches), `taille` (cm), `etire` (longueur sur largeur), `sens`, `onde` (degrés), `longueur`, `hauteur` (écarts), `serre` (convergence des pointes), `creux`, `sillon` (force et largeur du vide entre mèches) |
+
+Avec elle, dans `joueurs.py` : `brins.cheveux` (longs, `min` et `epais` : épaisseur inégale, bouts fins), `brins.cheveux2` (un triangle, `court` : duvet de la racine et des côtés) ; dans `PEAUX`, les couleurs `poils.cheveux` et `cuir` (teinte du cuir sous des cheveux clairs, sinon gris). `sous_menton` (`COIFFES`) raccourcit les poils épars de la mâchoire.
+
+Ordre : lisière et guides d'après les photos regardées, `coupes.py`, `calque.py`, `calque.py reglages`, puis juger sur le rendu de face, de trois quarts et de profil. Une boucle prend environ 70 s de machine ; le rang 15 en a demandé quatre.
+
+Pièges :
+- Un guide du front qui monte tout droit refait la brosse : le coucher de côté ou vers l'arrière dès le deuxième point.
+- `frise` sur des cheveux longs casse les brins en zigzag ; onduler par `onde`.
+- Des cheveux clairs montrent le cuir entre les mèches : régler `cuir`, un rouge s'y voit tout de suite.
+- Ne convient pas aux boucles serrées ni aux cheveux crépus (garder `boucle` et `crepu`), ni aux cheveux attachés ou au bandeau : un guide finit libre sur le crâne.
 
 ## Un visage d'après photos (T1452)
 
