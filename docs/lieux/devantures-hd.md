@@ -1849,3 +1849,4 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1852 : (T1458) wide `superette` and `primeur` windows leave display tables bare: `bgauchon`, `bgcarrouf`, `bgnaturalio` (`batignolles`, 10 to 11 m)
 - B1880: (T1480) two `garnier` signs carry the real name of the business, no pastiche: `troiscoups` (rue Auber, brasserie) and `rideau` (rue Auber, bistrot), marked « réel » in `docs/details-garnier.md`. Not fitted; rename them in `boutiques_garnier.py` first
 - B1881: (T1480) the big café of the place de l'Opéra (`entente`, `entente2`) keeps its painted window: with `variante` 2 of `restaurant`, its `epices` keep a sun star. No other `variante` tried
+- B1882: (T1480, seen on photos) two `garnier` rooms do not match their sign: `nectarino` (a coffee house, filed under `the`) shows a tea shop, `amandino` (an ice cream parlour, filed under `cafe`) a coffee bar with a bare side wall

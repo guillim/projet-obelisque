@@ -13540,6 +13540,7 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Résultat** : 16 boutiques sur 23 ont une vraie pièce dans `garnier` : `cacaoyer`, `amandino`, `banque`, `banque2`, `raconte`, `tictoc`, `campagnol`, `lancelot`, `carolombe`, `intimella`, `zarabelle`, `pharmacieg`, `reinette`, `malounian`, `lorgnon`, `nectarino`.
 - **Laissées de côté, sept** : `troiscoups` et `rideau`, dont l'enseigne est le vrai nom du commerce (B1880) ; `lindemont`, `entente`, `entente2`, `sephirineg`, `fragolin`, où l'outil n'éteint pas une étoile de soleil (B1881). Aucune autre garniture essayée, à la demande de la passe.
 - **Poids** (limite 2 097 152 octets) : `garnier` v13 1 772 184 puis v14 1 775 204 ; `capucines` v18 1 915 112 ; `fayette` v26 1 627 712 ; `opera` v24 1 848 912. Aucune photo de loin dans `garnier`.
+- **Vu sur photo** (16 boutiques, de face, rendu logiciel) : toutes montrent leur pièce ; `nectarino` et `amandino` ont un intérieur qui ne va pas avec leur enseigne (B1882) ; deux mannequins identiques chez `malounian`. De biais et à la distance d'échange : pas regardé.
 - **Durées** : carte et tri 1 min ; pose 41 s ; bâti 7 min 45 s ; `t995` 4 min 53 s ; retrait 53 s.
 - **Vérifié** : `t995` (1 005 essais), avec les cinq boutiques à étoile encore posées, donc avant leur retrait et avant la fusion de `main` ; `docs.mjs`.
 - **Pas vérifié** : `t743`, `t758`, `lieu.mjs`, `check`, vitest entier (laissés à GitHub) ; fluidité, iPhone.
