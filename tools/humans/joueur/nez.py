@@ -11,7 +11,9 @@ Relevés, dans une vue de sujet-<rang>.json, clé nez (pixels ; le côté gauche
   bas [x, y]               bas du bout, où la cloison commence ; sous [x, y] : où elle rejoint la lèvre
   ailes [[x, y], [x, y]]   point le plus large de chaque aile ; aile_bas [y, y] : son pied
   haut, fente, bas_levre   bord de la lèvre haute, ligne entre les lèvres, bord de la lèvre basse, d'un coin à l'autre
-Réglages, clé nez à la racine du sujet (cm) : saillie (du pied des ailes au bout ; 2,2 dans le modèle, 2,4 à 2,9 chez l'homme), creux (sillon entre bout et ailes), plan (arête : ses deux flancs rentrés), lippe (volume des lèvres, haut puis bas), jour (lèvres entrouvertes)"""
+Réglages, clé nez à la racine du sujet (cm) : saillie (du pied des ailes au bout ; 2,2 dans le modèle, 2,4 à 2,9 chez l'homme), creux (sillon entre bout et ailes), plan (arête : ses deux flancs rentrés), lippe (volume des lèvres, haut puis bas), jour (lèvres entrouvertes),
+  symetrie (0 à 1, part de chaque ancre ramenée à sa jumelle : photo de biais, un seul côté relevé),
+  bouche {y, demi, haut, fente, bas} : bouche dessinée sans relevé, hauteur et demi-largeur, puis trois traits [part de la demi-largeur, écart à y] du milieu au coin"""
 import numpy as np
 import scipy.sparse as sp
 from functools import lru_cache
@@ -112,6 +114,15 @@ def ancres(P,vues,poses,Z):
                     if np.isfinite(a[s]): j=J[s]*k;M=M+w*np.outer(j,j);b=b+w*j*(a[s]-u[s])*k
             X=X+np.linalg.solve(M,b)
         O[i]=X-P[i]
+    fixe={}
+    if 'bouche' in Z:
+        # bouche dessinée en cm : symétrique et fermée par construction, à la profondeur du modèle (une photo menton levé échange hauteur et profondeur)
+        # haut et bas se lisent sur la maille neutre : sur la tête ajustée, des lèvres closes se croisent
+        b=Z['bouche'];B=gabarit()[0];A={k:moities(a,B) for k,a in anneaux().items()};part=lambda I:2*(P[I,0]-P[I[0],0])/(P[I[-1],0]-P[I[0],0])-1;K=A['fente'][1];t=np.abs(part(K));o=np.argsort(t);fond=lambda a:np.interp(a,t[o],P[K,2][o])
+        for I,l,creux in((HAUT,b['haut'],None),(A['bas'][1][2:-2],b['bas'],None),*((A[k][h],b['fente'],c) for k,c in(('fente',0),('interieur',.1)) for h in(0,1))):
+            l=np.array(l,float)
+            for i,a in zip(I,part(I)): fixe[int(i)]=np.array([a*b['demi'],b['y']+np.interp(abs(a),*l.T),P[i,2] if creux is None else fond(abs(a))-creux])-P[i]
+        O.update(fixe)
     # dos du nez : suit la saillie, sans relevé
     for i,w in((4942,.55),(4527,.15)): O.setdefault(i,np.array([0,0,(e-1)*(P[BOUT,2]-zb)*w]))
     f=lambda:(np.array(list(O)),np.array(list(O.values())));D=lisse(P,*f());V,c=next((a for a in zip(vues,poses) if 'boule' in a[0]['nez'] or 'arete' in a[0]['nez']),(vues[0],poses[0]));z=V['nez'];uv=voit(P+D,c);face=np.flatnonzero((normales(P+D,T) @ tourne(c[0][:3]).T)[:,2]>.15);face=face[(np.abs(P[face,0])<2.2)&(P[face,1]>P[SOUS,1]-.2)&(P[face,2]>zb)&(P[face,1]<4.2)];n=normales(P+D,T);px=c[1]/np.exp(c[0][5])
@@ -125,6 +136,9 @@ def ancres(P,vues,poses,Z):
         for s,x in((-1,xg),(1,xd)): rentre(x+s*.22*px,y,Z.get('plan',.05))
         i=int(face[np.hypot(*(uv[face]-[(xg+xd)/2,y]).T).argmin()])
         if i not in O: O[i]=D[i]+.35*Z.get('plan',.05)*n[i]
+    if Z.get('symetrie'):
+        # photo de biais : chaque ancre et sa jumelle se rejoignent à mi-chemin, des deux côtés du visage (P doit y être déjà symétrique, retouche miroir) ; lèvres closes, la jumelle d'un sommet du haut peut être en bas : la bouche dessinée n'y passe pas
+        mir=gabarit()[4];M=np.array([-1,1,1]);Q=P+lisse(P,*f());O={i:(1-Z['symetrie'])*(Q[i]-P[i])+Z['symetrie']*((Q[i]+Q[j]*M)/2-P[i]) for k in list(O) for i,j in((int(k),int(mir[k])),(int(mir[k]),int(k)))};O.update(fixe);D=lisse(P,*f())
     # chair des lèvres : la rangée du milieu avance
     A=anneaux();l=Z.get('lippe',(0,0))
     for h,I in zip(l,(moities(A['charnu_haut'],P)[0],moities(A['charnu_bas'],P)[1])):

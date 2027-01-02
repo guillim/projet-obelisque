@@ -13700,3 +13700,21 @@ Hors du jeu : rien n'est rangé pour `client/`. Photos pour l'œil et les mesure
 - Limites : cible de 90 % d'intention non atteinte (le bon coéquipier n'est deviné qu'environ 4 fois sur 5 avec ce pouce) ; les deux échecs de couches de `jeu-domaines.test.ts` existaient avant la tâche.
 
 Suite (B1891), le gardien. L'essai `match-contact` jouait des graines choisies (4, 6, 16) : il joue maintenant les graines 1 à 24, consécutives. Vide au 9e contact sur 10, avant puis après : prise 1,13 puis 0,24 m, plongeon 0,76 puis 0,36 m (bornes inchangées : 0,36 et 0,40). Causes : le gardien prenait au pied du porteur, jusqu'à 1,25 m, sans geste (il se baisse d'abord, `duels`) ; le plongeon gardait le cap du départ et s'étirait à côté (il se remet face au jeu, `bouger`) ; les mains couraient après le tir (elles l'attendent, `football.ts`) ; la prise basse relevait les mains avant le contact (pose retenue jusqu'au contact). Dispersion entre lots de 24 graines : prise 0,24 à 0,34, plongeon 0,35 à 0,41. Défaut connu, B1891 : le saut d'une main ou d'un pied à la passe atteint 0,45 m (0,70 sur les graines 25 à 48) pour une cible de 0,40. `match-visee` : le pouce moyen joue 24 matchs au lieu de 40, bornes inchangées (celle des buts d'Arsenal reste à plus de 20, donc plus stricte). À l'image (sonde, gardien à 3-4 m, prise basse, prise haute, plongeon des deux côtés), la prise basse laissait les mains 30 cm au-dessus du ballon : accroupi plus bas, vide au 9e sur 10 de 0,24 à 0,18 m (médian 0,11 à 0,01). Restent, non corrigés : à la prise haute et au plongeon le ballon passe devant le visage, mains un peu derrière ; les enchaînements entre les quatre images n'ont pas été regardés image par image.
+## T1497 : cheveux très courts d'après photos, rang 5 neuf, rangs 9 et 4 repris (2 janvier 2027)
+
+Branche `t1497-courts`, hors du jeu. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt. Recettes : LISEZMOI, « Photo de biais ou menton levé, afro sur peau claire ».
+
+| Rang | Ko gzip | Ressemblance, à l'œil, sur le rendu à 1,45 m |
+|---|---|---|
+| 5 | 595,9 | reconnaissable ; pointes dans l'afro au lieu de boucles, regard un peu dur |
+| 9 | 597,7 | reconnaissable ; yeux un peu trop ouverts |
+| 4 | 576,5 | plus proche et plus adulte, bouche fermée et symétrique ; reconnaissable surtout de trois quarts, lèvre haute encore pâle |
+
+- **Outil** : deux clés facultatives dans `nez.py`, sans effet quand elles manquent : `symetrie` (un seul côté relevé) et `bouche` (lèvres dessinées en cm, sans relevé).
+- **Cause de la bouche du rang 4 (B1894)** : lèvres relevées menton levé, et sommets du haut et du bas confondus par le miroir sur des lèvres closes. Les moitiés se lisent maintenant sur la maille neutre, pour `bouche` seulement.
+- **B1852 et B1853** : rang 9 repris (ligne des cheveux, mâchoire, bouc, moustache, creux sous le sourcil, coin de l'œil). Restent de petits points clairs sur le front, dans le reflet.
+- **Inchangés** : dans `joueurs.py` et `visages.json`, seuls les rangs 4, 5 et 9 diffèrent ; `coiffures.json`, `coupes.py` et `coiffure.py` ne sont pas touchés. Les autres têtes n'ont pas été recuites.
+- **B1900** : rang 5, vraies boucles serrées à la place des brins ondulés (comme B1895).
+- **B1901** : rang 4, portrait de face, tête droite, bouche fermée, pour relever lèvres et nez au lieu de les dessiner.
+
+Non fait : le test complet (GitHub), aucune étape de rendu de la suite, triangles des poils non comptés à part (bornés par `budget`), aucun essai dans le jeu ni sur iPhone.
