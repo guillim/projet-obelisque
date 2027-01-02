@@ -11,6 +11,7 @@ import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
 import { OMBRE_U } from '../decor/sol-texture';
 import { SH } from '../soleil';
 import { BRIN, OS } from './tetes-corps';
+import { FRISE } from './tetes-pousse';
 import { WORLD } from '../../../shared/world';
 
 /** Partagés par les têtes ; `uOs`, `uGlobe`, `uRegard` sont à la tête montrée. */
@@ -63,7 +64,7 @@ void main() { vec3 p = position, n = normal; vP = p; vC = cuit; vU = uv; vR = pl
  mat4 M = uOs[ int( os.x + .5 ) ] * poids.x + uOs[ int( os.y + .5 ) ] * poids.y + uOs[ int( os.z + .5 ) ] * poids.z + uOs[ int( os.w + .5 ) ] * poids.w; mat3 R = mat3( M );
  vN = R * n * 100.; vT = R * tangente * 100.; vL = R * libre * 100.; finir( ( M * vec4( p, 1. ) ).xyz ); }`,
   f: TRONC + /* glsl */ `
-varying vec3 vP, vN, vT, vL, vC, vR; varying vec2 vU; uniform sampler2D uCalque, uCoul, uRelief, uDiff; uniform float uTissu, uDiffus, uHuile, uForce; uniform vec3 uHaut, uBas, uCoupe; uniform float uCode;
+varying vec3 vP, vN, vT, vL, vC, vR; varying vec2 vU; uniform sampler2D uCalque, uCoul, uRelief, uDiff; uniform float uTissu, uDiffus, uHuile, uForce; uniform vec3 uHaut, uBas, uCoupe, uGain; uniform float uCode;
 ${FOOT_GLSL}
 float niveau( vec2 u ) { vec2 s = vec2( textureSize( uRelief, 0 ) ), a = dFdx( u ) * s, b = dFdy( u ) * s; return .5 * log2( max( dot( a, a ), dot( b, b ) ) ); }
 vec3 tourne( vec2 m, vec3 T, vec3 B, vec3 N, float k ) { vec2 g = ( m * 2. - 1. ) * k; return normalize( T * g.x + B * g.y + N * sqrt( max( 1. - dot( g, g ), .05 ) ) ); }
@@ -71,7 +72,7 @@ vec3 rebonds( float a, vec3 c ) { vec3 x = 2.0404 * c - .3324, y = -4.7951 * c +
 void peau( vec3 sl ) {
  if ( ! gl_FrontFacing ) { gl_FragColor = vec4( ton( vP.y < -7. ? texture( uCoul, vU ).rgb * ciel( vec3( 0., 1., 0. ) ) * .3 : vec3( .012, .004, .003 ) ), 1. ); return; }
  vec3 N = normalize( vN ), T = normalize( vT - N * dot( vT, N ) ), B = cross( N, T ), V = normalize( cameraPosition - vW ), L = uSunDir; float cou = .35 * smoothstep( -8., -10., vP.y );
- vec3 c = texture( uCoul, vU ).rgb, ca = texture( uCalque, vU ).rgb; ca *= ca; c *= ca; c *= mix( vec3( .05, .02, .018 ), vec3( 1. ), smoothstep( .06, .30, max( vC.x, cou ) ) );
+ vec3 c = texture( uCoul, vU ).rgb, ca = texture( uCalque, vU ).rgb; ca *= ca; c *= ca * uGain; c *= mix( vec3( .05, .02, .018 ), vec3( 1. ), smoothstep( .06, .30, max( vC.x, cou ) ) );
  vec3 m0 = texture( uRelief, vU, -.5 ).xyz; float lod = max( niveau( vU ), 0. );
  vec3 n0 = tourne( m0.xy, T, B, N, uForce ), n1 = tourne( texture( uRelief, vU, 1. ).xy, T, B, N, uForce ), n2 = tourne( texture( uRelief, vU, 2.6 ).xy, T, B, N, uForce );
  float ao = max( vC.x, cou ), cr = clamp( vC.y * uDiffus, 0., 1. );
@@ -143,13 +144,18 @@ void main() { vec3 sl = uSun * .3183099 * vSoleil, V = normalize( uCamL - vP ), 
  gl_FragColor = vec4( ton( o ), 1. ); }`,
 };
 
+/** Demi-largeur du plus mince brin dessiné, en pixels : plus loin, il en reste moins, plus larges. */
+export const FIN = 0.27;
 /** Brins : un ruban face à la caméra par poil. nr : normale de la racine, rayon ; d : (hasard, creux, coupe, part du cou ; négatif : cil qui suit la paupière). */
 export const BRINS = {
   s: SOMMET + /* glsl */ `
-attribute vec3 p0, p1, p2, p3; attribute vec4 nr, d; uniform vec4 uGlobe[ 2 ]; uniform vec3 uCamL; uniform float uClin, uLarge, uPixel, uEpais, uGros, uRas; varying vec3 vT, vN; varying vec4 vD; varying vec3 vH;
+attribute vec3 p0, p1, p2, p3; attribute vec4 nr, d; attribute vec2 frise; uniform vec4 uGlobe[ 2 ]; uniform vec3 uCamL; uniform float uClin, uLarge, uPixel, uEpais, uGros, uRas; varying vec3 vT, vN; varying vec4 vD; varying vec3 vH;
 vec3 lieu( float t ) { float s = 1. - t; return ( s * s * s * p0 + 3. * s * s * t * p1 + 3. * s * t * t * p2 + t * t * t * p3 ) * ${BRIN.lieu}.; }
-void main() { float t = position.x; vec3 p = lieu( t ), q = lieu( min( t + .02, 1. ) ), o = lieu( max( t - .02, 0. ) ), T = normalize( q - o + 1e-6 ), V = uCamL - p; float l = length( V ), g = nr.w * ${BRIN.rayon};
- vec3 S = normalize( cross( T, V ) + 1e-6 ); float r = g * uGros * mix( 1., uEpais, t ), w = max( r, uPixel * l * .27 ); if ( fract( d.x * 13.37 ) > ( r / w + .02 ) * mix( 1., .12 + .88 * smoothstep( .05, .6, dot( nr.xyz, V ) / l ), uRas ) ) w = 0.;
+// la boucle d'un cheveu frisé tourne autour de sa courbe ; une famille lisse n'a pas cet attribut, et lit zéro
+vec3 boucle( float t, vec3 b, vec3 c ) { float w = t * frise.y * ${(FRISE.tours * Math.PI * 2).toFixed(4)} + d.x * 40., o = d.x * 40.; return ( b * ( cos( w ) - cos( o ) ) + c * ( sin( w ) - sin( o ) ) ) * frise.x * ${FRISE.large} * smoothstep( 0., .25, t ); }
+void main() { float t = position.x; vec3 p = lieu( t ), q = lieu( min( t + .02, 1. ) ), o = lieu( max( t - .02, 0. ) ); if ( frise.x > 0. ) { vec3 a = normalize( p3 - p0 + 1e-5 ), b = normalize( cross( a, abs( a.y ) < .9 ? vec3( 0., 1., 0. ) : vec3( 1., 0., 0. ) ) ), c = cross( a, b ); p += boucle( t, b, c ); q += boucle( min( t + .02, 1. ), b, c ); o += boucle( max( t - .02, 0. ), b, c ); }
+ vec3 T = normalize( q - o + 1e-6 ), V = uCamL - p; float l = length( V ), g = nr.w * ${BRIN.rayon};
+ vec3 S = normalize( cross( T, V ) + 1e-6 ); float r = g * uGros * mix( 1., uEpais, t ), w = max( r, uPixel * l * ${FIN} ); if ( fract( d.x * 13.37 ) > ( r / w + .02 ) * mix( 1., .12 + .88 * smoothstep( .05, .6, dot( nr.xyz, V ) / l ), uRas ) ) w = 0.;
  vH = vec3( d.z * ${BRIN.coupe}., dot( p - p0 * ${BRIN.lieu}., nr.xyz ), position.y ); p += S * position.y * w * uLarge; vD = vec4( t, 0., d.x, d.y );
  if ( d.w < 0. && uClin > 0. ) { vec4 c = p0.x > 0. ? uGlobe[ 0 ] : uGlobe[ 1 ]; p = c.xyz + ( lever( p, c.xyz, -d.w * uClin * ${BRIN.cil}. ) - c.xyz ) * ( 1. + .09 * uClin ); }
  mat4 M = uOs[ 0 ] + ( uOs[ 1 ] - uOs[ 0 ] ) * max( d.w, 0. ); mat3 R = mat3( M ); vT = R * T * 100.; vN = R * nr.xyz * 100.; finir( ( M * vec4( p, 1. ) ).xyz ); }`,
