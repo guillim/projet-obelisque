@@ -119,8 +119,9 @@ function entrer(): void {
   fixerMatch(neuf()); ouvrirVue(p);
   for (let i = 0; i < SLOT_SPEC + NEAR_SPEC; i++) people.hide(i);
   scene.add(p.parc.groupe, p.ballon.groupe, p.marques.groupe); cacherParis([p.parc.groupe, p.ballon.groupe, p.marques.groupe]);
-  // les repères au sol, cachés jusqu'au coup d'envoi, se compilent derrière le noir : sinon à la première image de jeu
-  renderer.compile(p.marques.groupe, camera, scene); ouvrirTetes(SLOT_SPEC);
+  // les programmes de Paris se rendent avant que le match lie les siens. Les repères au sol, cachés jusqu'au coup d'envoi, se compilent derrière le noir : sinon
+  // à la première image de jeu
+  ouvrirTetes(SLOT_SPEC); renderer.compile(p.marques.groupe, camera, scene);
   couperVille(true); body.classList.add('match'); trouver('match');
 }
 /** Tout est rendu, sans attendre : Paris, caméra, sons, places de la foule. Sans effet hors du match. */

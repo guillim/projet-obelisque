@@ -3,6 +3,7 @@
 // une seconde avant ne sert pas à ce plan. Hors d'un plan de visage : deux comparaisons par image.
 import * as THREE from 'three';
 import { N_J, PSG, campDe, type Match } from '@shared/match-types';
+import { vcSmooth } from '../decor/outils';
 import { hdEnvoyer, hdLiberer } from '../hd';
 import { leMatch } from '../jeu/match-etat';
 import { auteurDuBut, VISAGES } from '../jeu/match-visages';
@@ -37,7 +38,7 @@ function serrer<T extends Int8Array | Int16Array>(a: Float32Array, T: new (n: nu
 }
 const choisir = (a: Float32Array, n: number, garde: number[]): Float32Array => { const r = new Float32Array(garde.length * n); garde.forEach((g, i) => { for (let c = 0; c < n; c++) r[i * n + c] = a[g * n + c]; }); return r; };
 
-function matiere(S: { s: string; f: string }, u: Record<string, unknown>, o: THREE.ShaderMaterialParameters = {}): THREE.ShaderMaterial {
+export function matiere(S: { s: string; f: string }, u: Record<string, unknown>, o: THREE.ShaderMaterialParameters = {}): THREE.ShaderMaterial {
   const uniforms: Record<string, THREE.IUniform> = { ...TETE_U }; for (const k in u) uniforms[k] = { value: u[k] };
   return new THREE.ShaderMaterial({ vertexShader: S.s, fragmentShader: S.f, uniforms, side: THREE.DoubleSide, ...o });
 }
@@ -45,6 +46,9 @@ const LARME: THREE.ShaderMaterialParameters = { transparent: true, blending: THR
 function maille(g: THREE.BufferGeometry, m: THREE.Material, ordre = 0): THREE.Mesh {
   // ni tri ni bornes à calculer sur des tableaux déjà partis
   g.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 60); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = ordre; o.userData.devant = false; return o;
+}
+function porteur(g: THREE.BufferGeometry, m: THREE.Material): THREE.InstancedMesh {
+  const o = new THREE.InstancedMesh(g, m, 1); o.setMatrixAt(0, new THREE.Matrix4()); o.count = 0; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60); o.castShadow = true; o.onBeforeShadow = () => { o.count = 1; }; o.onAfterShadow = () => { o.count = 0; }; o.frustumCulled = false; o.matrixAutoUpdate = false; return o;
 }
 function geometrie(at: Record<string, THREE.BufferAttribute>, ind: Uint16Array): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); for (const k in at) g.setAttribute(k, at[k]); g.setIndex(attribut(ind, 1)); return g; }
 /** Le ruban d'un brin : (place le long du brin, côté). */
@@ -66,10 +70,10 @@ function* preparerCommun(p: Paquet, attente: Promise<void>[]): Generator<void, C
   return { uv: p.lire('uv'), ind: p.brut('ind') as Uint16Array, sommet: p.brut('sommet') as Uint8Array, visage: p.doc.visage!, oeilI: p.brut('oeilI') as Uint16Array, blanc: carte(p, 'blanc', true, attente), maille: carte(p, 'maille', false, attente), diff, M };
 }
 /** Fabrique la tête du joueur `rang`, sur le corps de la place `place`. */
-function* fabriquer(rang: number, place: number, p: Paquet, c: Commun, attente: Promise<void>[]): Generator<void, Tete> {
+function* fabriquer(rang: number, place: number, p: Paquet, c: Commun, attente: Promise<void>[], cartes: THREE.Texture[]): Generator<void, Tete> {
   const pos = p.lire('pos'), coupe = p.lire('coupe'), D = p.doc, globes = D.globes!, h = habitDe(rang, ALLURES[rang]), corps = people.maillage(place), V = (a: number[]): THREE.Vector3 => new THREE.Vector3(a[0], a[1], a[2]); yield;
   const { nor, tan } = yield* reliefs(pos, c.uv, c.ind, c.sommet, p.brut('retI') as Uint16Array, p.lire('retN')), f = fentes(pos, globes), cil = (x: number, y: number, z: number): number => paupiere(x, y, z, f, globes); yield;
-  const groupe = new THREE.Group(), deux = matiere, cartes: THREE.Texture[] = [], lot = (nom: string, srgb: boolean): THREE.Texture => { const t = carte(p, nom, srgb, attente); cartes.push(t); return t; };
+  const groupe = new THREE.Group(), deux = matiere, lot = (nom: string, srgb: boolean): THREE.Texture => { const t = carte(p, nom, srgb, attente); cartes.push(t); return t; };
   for (const [k, q] of Object.entries(D.brins!)) {
     const b = yield* planter(q.n, { F: p.brut(k + 'F'), W: p.lire(k + 'W'), P: p.lire(k + 'P'), N: p.lire(k + 'N'), G: p.lire(k + 'G') }, c.ind, pos, nor, tan, k.startsWith('cheveux') ? coupe : null, k === 'cils' ? cil : null);
     groupe.add(maille(ruban(q.pas, b), deux(BRINS, { uLarge: q.large, uTeinte: V(q.teinte), uPointe: V(q.pointe), uBrille: q.brille, uEpais: q.epais, uGros: q.gros ?? 2.1, uRas: q.ras ?? (k === 'barbe' ? 1 : 0), uRacine: q.racine }), 2)); yield;
@@ -85,14 +89,15 @@ function* fabriquer(rang: number, place: number, p: Paquet, c: Commun, attente: 
   for (const k of [0, 1]) groupe.add(maille(geometrie(at, peau(k ? c.ind.subarray(c.visage) : c.ind.subarray(0, c.visage))), deux(PEAU, { uTissu: 0, uCoul: lot('teinte' + k, true), uRelief: lot('relief' + k, false), uCalque: lot('calque' + k, false), uDiff: c.diff, uDiffus: D.peau!.diffus, uHuile: D.peau!.huile, uForce: D.peau!.force, uHaut: new THREE.Color(...h.haut) }))); yield;
   const tissu = { position: attribut(m.pos, 3), normal: attribut(serrer(m.nor, Int16Array), 4, true), tangente: attribut(serrer(c.M.tan, Int8Array, m.garde), 4, true), uv: attribut(choisir(c.M.uv, 2, m.garde), 2), libre: attribut(serrer(c.M.libre, Int8Array, m.garde), 4, true), cuit: attribut(choisir(c.M.cuit, 3, m.garde), 3), plus: attribut(m.plus, 3), os: attribut(m.os, 4), poids: attribut(m.poids, 4, true) };
   const e = corpsMotif(o), dessous = new Float32Array(m.pos.length); for (let i = 0; i < dessous.length; i++) dessous[i] = m.pos[i] - m.nor[i] * 0.6;
-  const drap = deux(PEAU, { uTissu: 1, uRelief: c.maille, uHaut: new THREE.Color(...h.haut), uBas: new THREE.Color(...h.bas), uCode: h.motif, uCoupe: new THREE.Vector3(coupeTenue(MODELES[ALLURES[rang].corps].rang).x, e.x, e.y) }); drap.shadowSide = THREE.BackSide; groupe.add(maille(geometrie(tissu, m.ind), drap)); yield;
+  const drap = deux(PEAU, { uTissu: 1, uRelief: c.maille, uHaut: new THREE.Color(...h.haut), uBas: new THREE.Color(...h.bas), uCode: h.motif, uCoupe: new THREE.Vector3(coupeTenue(MODELES[ALLURES[rang].corps].rang).x, e.x, e.y) }); groupe.add(maille(geometrie(tissu, m.ind), drap)); yield;
   groupe.add(maille(geometrie({ position: attribut(p.lire('oeilP'), 3), normal: attribut(serrer(p.lire('oeilN'), Int8Array), 4, true), creux: attribut(p.lire('oeilC'), 2) }, c.oeilI.slice()), deux(OEIL, { uIris: lot('iris', true), uBlanc: c.blanc, uPupille: D.oeil!.pupille, uIntensite: D.oeil!.intensite }, LARME), 3));
-  // portent ombre, et ne se dessinent pas ; la tête d'un bloc, le maillot avec le haut du dos
-  const ombres = [{ o: maille(geometrie({ position: attribut(coque, 3), normal: at.normal }, Uint16Array.from(ic)), drap), os: 0 }, { o: maille(geometrie({ position: attribut(dessous, 3), normal: tissu.normal }, m.ind.slice()), drap), os: 2 }];
-  for (const { o: s } of ombres) { const n = s.geometry.index!.count; s.castShadow = true; s.geometry.setDrawRange(0, 0); s.onBeforeShadow = () => s.geometry.setDrawRange(0, n); s.onAfterShadow = () => s.geometry.setDrawRange(0, 0); groupe.add(s); }
+  // portent ombre, et ne se dessinent pas ; la tête d'un bloc, le maillot avec le haut du dos. Par exemplaires et avec la matière de ombres.ts : ses
+  // programmes sont déjà liés, un maillage simple en demandait un de plus
+  const ombres = [{ o: porteur(geometrie({ position: attribut(coque, 3), normal: at.normal }, Uint16Array.from(ic)), vcSmooth), os: 0 }, { o: porteur(geometrie({ position: attribut(dessous, 3), normal: tissu.normal }, m.ind.slice()), vcSmooth), os: 2 }];
+  for (const { o: s } of ombres) groupe.add(s);
   return { rang, groupe, ombres, globes, cartes, depuis: 0 };
 }
-function liberer(t: Tete): void { for (const o of t.groupe.children) { (o as THREE.Mesh).geometry.dispose(); ((o as THREE.Mesh).material as THREE.Material).dispose(); } t.cartes.forEach(hdLiberer); t.groupe.removeFromParent(); }
+function liberer(t: Tete): void { for (const o of t.groupe.children) { (o as THREE.Mesh).geometry.dispose(); if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); else ((o as THREE.Mesh).material as THREE.Material).dispose(); } t.cartes.forEach(hdLiberer); t.groupe.removeFromParent(); }
 
 interface Etat { place0: number; coupe: AbortController; racine: THREE.Group; amorces: THREE.Group; images: number; soleil: THREE.DirectionalLight; commun: Commun | null; tetes: Tete[]; /** rang en cours, -1 : rien */ travail: number; refus: Set<number>; recu: number }
 let E: Etat | null = null, montree: Tete | null = null, debut = 0;
@@ -118,21 +123,21 @@ export function voulus(m: Match, sortie: number[] = []): number[] {
 async function avancer(): Promise<void> {
   const e = E, m = leMatch(); if (!e || !m || e.travail >= 0) return;
   const l = voulus(m), i = l.find(k => !e.refus.has(k) && !e.tetes.some(t => t.rang === k)); if (i === undefined) return; e.travail = i;
-  const attente: Promise<void>[] = [], lire = async (noms: readonly string[]): Promise<Paquet> => new Paquet(await Promise.all(noms.map(async n => { const f = await charger(n, e.coupe.signal); e.recu += f.recu; return f; }))); let t: Tete | null = null;
+  const attente: Promise<void>[] = [], lire = async (noms: readonly string[]): Promise<Paquet> => new Paquet(await Promise.all(noms.map(async n => { const f = await charger(n, e.coupe.signal); e.recu += f.recu; return f; }))); const cartes: THREE.Texture[] = []; let t: Tete | null = null;
   try {
     const [c, p] = await Promise.all([e.commun ?? lire([COMMUN]), lire(TETES[i])]);
     e.commun ??= await etaler(preparerCommun(c as Paquet, attente), e);
     while (people.habille(e.place0 + i) < 0) { await souffler(); e.coupe.signal.throwIfAborted(); }
-    t = await etaler(fabriquer(i, e.place0 + i, p, e.commun, attente), e); await Promise.all(attente); e.coupe.signal.throwIfAborted();
+    t = await etaler(fabriquer(i, e.place0 + i, p, e.commun, attente, cartes), e); await Promise.all(attente); e.coupe.signal.throwIfAborted();
     // les sommets partent un maillage par image, sans rien dessiner : une matière éteinte envoie sa forme à la carte
     for (const o of t.groupe.children) o.visible = false; e.racine.add(t.groupe);
-    for (const o of t.groupe.children) { while (montree) await souffler(); const s = (o as THREE.Mesh).material as THREE.Material, n = renderer.info.render.frame; s.visible = false; o.visible = true; while (renderer.info.render.frame === n) { await souffler(); e.coupe.signal.throwIfAborted(); } s.visible = true; o.visible = false; }
+    for (const o of t.groupe.children) { while (montree) await souffler(); const s = (o as THREE.Mesh).material as THREE.Material, n = renderer.info.render.frame; s.visible = s === vcSmooth; o.visible = true; while (renderer.info.render.frame === n) { await souffler(); e.coupe.signal.throwIfAborted(); } s.visible = true; o.visible = false; }
     t.groupe.visible = false; for (const o of t.groupe.children) o.visible = true;
     // la place : la moins voulue s'en va
     while (e.tetes.length >= VIVANTES) { const k = e.tetes.findIndex(x => x !== montree && !l.includes(x.rang)); liberer(e.tetes.splice(k < 0 ? e.tetes.findIndex(x => x !== montree) : k, 1)[0]); }
     t.depuis = performance.now() / 1000; e.tetes.push(t); t = null;
   } catch (x) {
-    if (t) liberer(t); if (e.coupe.signal.aborted) return; e.refus.add(i); console.warn('tête', i, x);
+    if (t) liberer(t); else cartes.forEach(hdLiberer); if (e.coupe.signal.aborted) return; e.refus.add(i); console.warn('tête', i, x);
   }
   e.travail = -1; void avancer();
 }

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GENS_U } from '../personnages/gens-nuit';
 import { LUM } from '../personnages/lum';
 import { ENV_FOULE, partSoleil } from '../personnages/materiaux';
-import { FOOT_GLSL } from '../personnages/motifs';
+import { FOOT, FOOT_GLSL } from '../personnages/motifs';
 import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
 import { OMBRE_U } from '../decor/sol-texture';
 import { SH } from '../soleil';
@@ -100,7 +100,9 @@ void tissu( vec3 sl ) {
  float col = step( .5, vC.y ), co = vU.x * 28.6; vec4 m = texture( uRelief, vU / 1.2 ); vec2 fw = fwidth( vU ) * 8.; float net = 1. - smoothstep( .13, .44, max( fw.x, fw.y ) ); m = mix( vec4( .5, .5, .55, 1. ), m, net );
  vec2 g = ( m.xy * 2. - 1. ) * 1.15; float cs = fwidth( vC.z ) + 1e-4; m.z -= exp( -pow( vC.z / max( .07, cs ), 2. ) ) * .9 * min( 1., .07 / cs );
  if ( col > .5 ) { float fi = 1. - smoothstep( .5, 1.6, fwidth( co ) ); g = vec2( -sin( co ) * .55 * fi, 0. ); m.z = mix( .65, .5 + .5 * cos( co ), fi ); }
- vec3 n = normalize( N + T * g.x + B * g.y ), c = col > .5 ? uHaut * .7 : tenueFoot( vR, uCode, uHaut, uBas, uCoupe.yz, uCoupe.x, .002 ).rgb; c *= .80 + .36 * m.z;
+ // le col du corps est peint sur son maillot ; celui-ci a le sien
+ vec3 q = vR; if ( abs( q.z ) < uCoupe.y - .01 ) q.y = min( q.y, uCoupe.z + ${(FOOT.col - FOOT.cote - 0.002).toFixed(4)} - .35 * q.x + 8. * q.z * q.z );
+ vec3 n = normalize( N + T * g.x + B * g.y ), c = col > .5 ? uHaut * .7 : tenueFoot( q, uCode, uHaut, uBas, uCoupe.yz, uCoupe.x, .002 ).rgb; c *= .80 + .36 * m.z;
  float s = ombre( vW + N * .0006, .10, .30, 8 ), nl = dot( n, L ), ao = max( vC.x, gl_FrontFacing ? .35 * col : .35 ), nv = clamp( dot( n, V ), .03, 1. );
  vec3 o = c * ( sl * clamp( ( nl + .12 ) / 1.12, 0., 1. ) * s + ciel( normalize( mix( n, normalize( vL ), .4 ) ) ) * ao * .5 ), H = normalize( L + V ); float nh = clamp( dot( n, H ), 0., 1. );
  o += sl * s * clamp( nl, 0., 1. ) * ( ggx( nh, .55 ) * .015 + pow( 1. - nh, 2. ) * .05 * ( c + .04 ) ) + reflet( reflect( -V, n ), .6 ) * ( .085 + .09 * pow( 1. - nv, 4. ) );
