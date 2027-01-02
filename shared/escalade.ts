@@ -87,7 +87,7 @@ export const CLASSES: Record<string, Classe> = {
 // T1402 : dans les lieux, ce qui sépare sans fermer se passe d'un bond, s'il est assez bas et assez mince (`MINCE`, m d'épaisseur : ni la
 // bouche de métro, ni un parterre profond). Jamais les murs, façades, bassins, tables, grilles hautes ; `tenter` cherche la place derrière.
 const BASSES: ReadonlySet<string> = new Set(['zone-potelet', 'zone-borne', 'zone-arceaux', 'zone-barriere', 'zone-haie', 'zone-parapet', 'zone-muret', 'zone-balustrade',
-  'zone-grille', 'zone-cloture', 'zone-jardiniere', 'zone-bac', 'zone-massif', 'zone-corbeille', 'zone-velos', 'zone-chaines']);
+  'zone-grille', 'zone-cloture', 'zone-jardiniere', 'zone-bac', 'zone-massif', 'zone-corbeille', 'zone-velos', 'zone-chaines', 'zone-lice']);
 const MINCE = 1.3;
 /** Plus grand écart (m) entre les sols des deux côtés d'un obstacle franchi, là où un lieu a du relief. */
 const MARCHE = 1.5;

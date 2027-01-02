@@ -4,16 +4,17 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { charger } from './lieu/monde.mjs';
 import * as W from '@shared/world';
+import { solidesLevriers, TRIBUNES } from '@shared/levriers';
 import { makeBody } from '@shared/peds';
 import { makeWalker, stepWalker } from '@shared/walker';
 import { AUCUN, formesPres, libreAuSol, makeGrimpe, stepEscalade } from '@shared/escalade';
 import { cadrePied, foot } from '../src/tuning';
 import { creerRegard, poserRegard, viseeRelief } from '../src/jeu/regard';
 
-const e = { voitures: [], cars: [], props: [], gens: [] }, DT = 1 / 60, paquets = {}, NOMS = ['butte', 'clichy', 'tuileries'];
+const e = { voitures: [], cars: [], props: [], gens: [] }, DT = 1 / 60, paquets = {}, NOMS = ['butte', 'clichy', 'tuileries'], LUS = [...NOMS, 'esplanade'];
 let ouvert = '';
 const ouvrir = nom => { const { sim } = paquets[nom], n = W.STATICS.length; W.ouvrirZone({ nom, aire: sim.aire, solides: sim.solides, trottoirs: [], relief: sim.relief }, -2); ouvert = nom; return W.STATICS.slice(n); };
-beforeAll(async () => { for (const n of NOMS) paquets[n] = (await charger(n)).paquet; });
+beforeAll(async () => { for (const n of LUS) paquets[n] = (await charger(n)).paquet; });
 afterEach(() => { if (ouvert) W.fermerZone(ouvert, -2); ouvert = ''; });
 const forme = s => formesPres(s.x, s.y, e).find(f => f.x === s.x && f.y === s.y);
 
@@ -49,6 +50,14 @@ describe('T1403 : enjamber dans les lieux', () => {
   it('sur sol plat, arceaux et murets des Tuileries, corbeilles et potelets de Clichy', () => {
     const t = tout('tuileries', ['zone-arceaux', 'zone-muret']); expect(t.length).toBeGreaterThan(200); expect(t.filter(r => !r.passe)).toEqual([]); W.fermerZone('tuileries', -2);
     const c = tout('clichy', ['zone-potelet', 'zone-corbeille']); expect(c.filter(r => r.passe).length).toBeGreaterThan(80);
+  });
+  it('aux Invalides, les lices des lévriers se passent dans les deux sens, sauf devant une tribune ; guichet et tribunes bloquent', () => {
+    ouvrir('esplanade'); W.fermerZone('esplanade', -2); const { sim } = paquets.esplanade, S = solidesLevriers();
+    W.ouvrirZone({ nom: 'esplanade', aire: sim.aire, solides: [...sim.solides, ...S], trottoirs: [], relief: sim.relief }, -2); ouvert = 'esplanade';
+    const lices = S.filter(s => s.tag === 'zone-lice'), basse = lices.filter(s => s.z < 0.8), haute = lices.filter(s => s.z > 0.8); expect(lices.every(s => forme(s).cl === 'fin')).toBe(true);
+    const b = basse.flatMap(pousser), h = haute.flatMap(pousser); console.info(`lice basse ${b.filter(r => r.passe).length}/${b.length}, haute ${h.filter(r => r.passe).length}/${h.length}`);
+    expect(b.length).toBeGreaterThan(20); expect(b.filter(r => !r.passe)).toEqual([]); expect(h.filter(r => r.passe).length).toBeGreaterThan(10);
+    for (const s of S) if (s.tag !== 'zone-lice') expect(forme(s).cl).toBe('non'); expect(S.length - lices.length).toBe(3 + TRIBUNES.length);
   });
   it('ni façade, ni arbre, ni bassin, ni réverbère', () => {
     for (const nom of NOMS) { const s = ouvrir(nom).filter(o => /facade|arbre|bassin|fosse|tremie|lampe|reverbere|mur$/.test(o.tag)); expect(s.length).toBeGreaterThan(0); for (const o of s) expect(forme(o)?.cl ?? 'non', o.tag).toBe('non'); W.fermerZone(nom, -2); ouvert = ''; }
