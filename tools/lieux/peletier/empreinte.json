@@ -986,7 +986,7 @@
     "metier": "coiffeur",
     "auto": true,
     "variante": 0,
-    "version": 1,
+    "version": 2,
     "x": 650.464,
     "y": 1371.294,
     "nx": -0.738883,
@@ -999,7 +999,7 @@
     "metier": "image",
     "auto": true,
     "variante": 0,
-    "version": 1,
+    "version": 2,
     "x": 636.044,
     "y": 1355.482,
     "nx": -0.738885,
@@ -1084,6 +1084,45 @@
     "ny": -0.986335,
     "demi": 3.25,
     "haut": 2.78
+   },
+   {
+    "cle": "tarif",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 753.776,
+    "y": 1571.306,
+    "nx": -0.984906,
+    "ny": -0.173089,
+    "demi": 5.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "salamandreassurances",
+    "metier": "agence",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 631.381,
+    "y": 1350.369,
+    "nx": -0.738881,
+    "ny": 0.673836,
+    "demi": 3.52,
+    "haut": 3.1
+   },
+   {
+    "cle": "mutuelle",
+    "metier": "agence",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": 624.684,
+    "y": 1383.46,
+    "nx": 0.39581,
+    "ny": -0.918333,
+    "demi": 3.5,
+    "haut": 3.1
    }
   ],
   "pres_coupe": {
@@ -1100,7 +1139,7 @@
    "autos": true
   }
  },
- "sha256": "91a157edc7a51c3434921f9a71640ac23a1300dde8261bbd648d56e5887d5b19",
+ "sha256": "04c8ed96b68ffe65dbf135fcaab78354195b76f71246b1f65ca824cc67edd34d",
  "pres": {
   "peletier-pres-teinte-v1.txt": "2d012673cfff720547ec48d84053e2dfd24463bc2232e8a8bbdb7e1e76e4ad3d",
   "peletier-pres-verdurine-v1.txt": "0a9b6d0e8ccb951ec158f944bb1143eb3c70200d97267ff38f5b977656a196f6",
@@ -1108,13 +1147,16 @@
   "peletier-pres-tourteau-v1.txt": "c91378e725756090898afd569f08cde687386d8829e77dbd535a06b5573196dc",
   "peletier-pres-encheres-v1.txt": "a4d9f391174a5a8df9863fc23c20e9a45119028bc22618e4aba87f35fb6d6209",
   "peletier-pres-framboisine-v1.txt": "d3e5206e920a90af056c779f41ed6b996a1da78900dd958007150070199c0bd9",
-  "peletier-pres-frisquet-v1.txt": "cde95c5467c9a6a0c9e91afda218a7355e10b86d7bec9299282a648eb3503540",
-  "peletier-pres-dentelure-v1.txt": "384318b54fb086d8a4bb249cc31748c16063a5eef50ac2342a72d8c62939ff00",
+  "peletier-pres-frisquet-v2.txt": "84b898db037710fa4681eb94718854ec71c33e706407a54c5e8097f5a4d8eaec",
+  "peletier-pres-dentelure-v2.txt": "acdb831a8f01e2403473812f41c1d2c1acc7cba45c8a0d20192926ec11ce49eb",
   "peletier-pres-papaye-v1.txt": "535551597b05416e1ccf43134de2122fb1aea5f3af9b2ac997a75a5741ba0289",
   "peletier-pres-decoudre-v1.txt": "4c37ff12bb64135e642832471ccc3f82b7f89eab6b72b2fed36a90e6976bdf08",
   "peletier-pres-cadran-v1.txt": "9bda131aa479ce14b27e6bfb3041d0481beb950a61c6b86a0037396fd3b0cf5f",
   "peletier-pres-nonna-v1.txt": "f4e8fd8ea12699e300d3a1c22197306a456fece213d9fb844ea5372a2e2f8edb",
   "peletier-pres-cordonnier-v1.txt": "810c9a59c92441cdb72f9efe91a55489e799484ae5aaa07cc2804cad8f2e1345",
-  "peletier-pres-estampille-v1.txt": "cf5b7e5035311f4749f5f8072810d08f83e26f31b8dbe2e091887c58d1c86b8a"
+  "peletier-pres-estampille-v1.txt": "cf5b7e5035311f4749f5f8072810d08f83e26f31b8dbe2e091887c58d1c86b8a",
+  "peletier-pres-tarif-v1.txt": "00ade9c128c82b2916245753f62120dceb410af647cb933ba3980592c87bff54",
+  "peletier-pres-salamandreassurances-v1.txt": "0bce1310c90fb45079a33d9373585e9b6d6d94dd2953768ef170f4e2b240fe33",
+  "peletier-pres-mutuelle-v1.txt": "9dff3b93c73477c15079273bbd1f2b87f4ea5490d7d2fca8c4c584e1d515b451"
  }
 }
