@@ -15,7 +15,8 @@ const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c, 0xd9822b, TOUT
 const POUSSIERE = 0xb8a98a;
 const ARC = [0xe8312f, 0xf08a24, 0xf2d230, 0x3fae4a, 0x2f6fd6, 0x7d3fb8];   // bande arc-en-ciel de la cabine du passage
 const GIVRE = [0xffffff, 0xd8f0ff, 0xa9dcff, 0xd8f0ff, 0xffffff];   // cabine du monde de Noël : flocon et lueur glacée
-const ROUCOULE = [0x4fb592, 0x8fd0c0, 0xcfd6e2, 0xb48fc0, 0x8a4a8c];   // T1323 : le vert et le violet du cou d'un pigeon
+const ROUCOULE = [0x2f8f6c, 0x6fdcae, 0xd6f3e6, 0x6fdcae, 0x2f8f6c];   // T1323 ; T1465 : le vert du cou d'un pigeon, celui de son titre (sans le violet, qui tirait vers l'arc-en-ciel)
+const NEUTRE = [0xffffff];   // T1465 : une cabine sans couleur à elle ; l'arc-en-ciel est à la Playa seule
 const OR_DOME = [0xc8962c, 0xe9b548, 0xfff0c0, 0xe9b548, 0xc8962c];   // T1435 : l'or du dôme des Invalides (T1464 : sur la porte de leurs toilettes)
 const PORTE_L = 0.86, PORTE_H = 1.98, SEUIL = 0.14;
 
@@ -106,8 +107,8 @@ function coque(teinte: number, r: () => number, passage: boolean): THREE.BufferG
   return colored(p);
 }
 
-/** Porte (gond à l'origine, la porte s'étend vers −z), avec poignée et voyant ; bande arc-en-ciel pour la cabine du passage. */
-function porte(teinte: number, arc: boolean, flocon = false, damier = false, pigeon = false, dome = false): Part[] {
+/** Porte (gond à l'origine, la porte s'étend vers −z), avec poignée et voyant ; `arc` : celle d'un passage, pleine jusqu'au plancher ; `playa` : sa bande arc-en-ciel. */
+function porte(teinte: number, arc: boolean, flocon = false, damier = false, pigeon = false, dome = false, playa = false): Part[] {
   const p: Part[] = [
     [box(0.04, PORTE_H, PORTE_L, 0, SEUIL + PORTE_H / 2, -PORTE_L / 2), melange(teinte, 0x000000, 0.08)],
     [box(0.03, PORTE_H * 0.32, PORTE_L * 0.9, 0.02, SEUIL + 0.17, -PORTE_L / 2), melange(teinte, POUSSIERE, 0.3)],   // bas de porte poussiéreux
@@ -132,7 +133,7 @@ function porte(teinte: number, arc: boolean, flocon = false, damier = false, pig
     bloc(0.19, 0.016, 0); bloc(0.13, 0.05, 0.033); bloc(0.15, 0.012, 0.064);
     [0.138, 0.128, 0.108, 0.078, 0.04].forEach((l, k) => bloc(l, 0.018, 0.079 + k * 0.018));
     bloc(0.02, 0.03, 0.18); bloc(0.008, 0.05, 0.218);
-  } else if (arc) ARC.forEach((c, i) => p.push([box(0.012, 0.05, 0.26, 0.026, SEUIL + 1.55 - i * 0.05, -0.22), c]));   // petit autocollant arc-en-ciel
+  } else if (playa) ARC.forEach((c, i) => p.push([box(0.012, 0.05, 0.26, 0.026, SEUIL + 1.55 - i * 0.05, -0.22), c]));   // petit autocollant arc-en-ciel
   return p;
 }
 
@@ -166,9 +167,9 @@ export function cabines(d: Decor): void {
 
   // Porte d'une cabine de passage : objet à part, pivoté autour de son gond
   const vues = [SECRETE, GIVREE, COURSE, PIGEON, ASSAUT].map(i => {
-  const givre = i === GIVREE, damier = i === COURSE, oiseau = i === PIGEON, dome = i === ASSAUT, corpsG = logees.get(i), BANDE = givre ? GIVRE : oiseau ? ROUCOULE : dome ? OR_DOME : ARC, s = TOUTES_CABINES[i], z0 = corpsG ? SLAB_H : groundAt(s.x, s.y);
+  const givre = i === GIVREE, damier = i === COURSE, oiseau = i === PIGEON, dome = i === ASSAUT, corpsG = logees.get(i), BANDE = givre ? GIVRE : oiseau ? ROUCOULE : dome ? OR_DOME : i === SECRETE ? ARC : NEUTRE, s = TOUTES_CABINES[i], z0 = corpsG ? SLAB_H : groundAt(s.x, s.y);
   const cab = new THREE.Group(); cab.position.set(s.x, z0, -s.y); cab.rotation.y = s.h; d.scene.add(cab);
-  const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre, damier, oiseau, dome)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : damier ? 'gp-porte-cabine' : oiseau ? 'pigeon-porte-cabine' : dome ? 'assaut-porte-cabine' : 't64-porte';
+  const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre, damier, oiseau, dome, i === SECRETE)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : damier ? 'gp-porte-cabine' : oiseau ? 'pigeon-porte-cabine' : dome ? 'assaut-porte-cabine' : 't64-porte';
   gond.position.set(W + 0.02, 0, PORTE_L / 2); cab.add(gond);
   // T390 : dessinée avec le mobilier fixe, où elle réécrit ses sommets quand elle tourne ; l'objet reste, invisible, pour ses axes
   const v = { ecrire() {} };

@@ -776,22 +776,38 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
 /* T64a : écran noir et titre du passage secret ; boutons de gestes cachés pendant la séquence */
-#passage{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;font-family:inherit}
+#passage{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 calc(12px + var(--sr)) 0 calc(12px + var(--sl));color:#fff;text-align:center;font-family:inherit}
 #passage.on{opacity:1}
-#passage b{font-size:clamp(26px,6.5vw,54px);letter-spacing:.16em;font-weight:800;opacity:0;transform:scale(.96);transition:opacity .9s .5s,transform 2.6s .5s;background:linear-gradient(90deg,#ff4d4d,#ffb23d,#ffe94d,#5ee36a,#4da3ff,#b46bff);-webkit-background-clip:text;background-clip:text;color:transparent}
-#passage.givre b{background:linear-gradient(180deg,#fff 15%,#cfeaff 55%,#7cc4ff);-webkit-background-clip:text;background-clip:text}
+#passage b{font-size:clamp(26px,6.5vw,54px);letter-spacing:.16em;font-weight:800;opacity:0;transform:scale(.96);transition:opacity .9s .5s,transform 2.6s .5s}
 #passage span{font-size:clamp(12px,2.6vw,18px);letter-spacing:.42em;opacity:0;transition:opacity .9s 1.3s}
+/* T1465 : chaque jeu a sa couleur et sa fonte, celles du système seulement (iOS d'abord, puis Android et ordinateur). La règle commune est neutre ;
+   l'arc-en-ciel est réservé à la Playa (jeu-couleurs.test.ts). Un nouveau jeu ajoute sa classe (CARTES de jeu/passage.ts) et ses règles ici. */
+#passage.playa{font-family:ui-rounded,"Arial Rounded MT Bold","Hiragino Maru Gothic ProN",system-ui,sans-serif}
+#passage.playa b{background:linear-gradient(90deg,#ff4d4d,#ffb23d,#ffe94d,#5ee36a,#4da3ff,#b46bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#passage.playa span{color:#ffe3b8;letter-spacing:.34em}
+#passage.givre{font-family:Didot,"Bodoni 72","Bodoni MT","Noto Serif",serif}
+#passage.givre b{letter-spacing:.1em;background:linear-gradient(180deg,#fff 15%,#cfeaff 55%,#7cc4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#passage.givre span{color:#bfe2ff}
+#passage.pigeon{font-family:"Marker Felt","Chalkboard SE","Comic Sans MS",casual,cursive}
+#passage.pigeon b{color:#6fdcae;letter-spacing:.08em}
+#passage.pigeon span{color:#d6f3e6;letter-spacing:.2em}
+/* l'Assaut : capitales étroites de pochoir, le trait clair coupé d'un pont */
+#passage.assaut{font-family:"DIN Condensed",Impact,monospace}
+#passage.assaut b{font-size:clamp(40px,11vw,92px);letter-spacing:.2em;background:linear-gradient(#c9b26b 42%,transparent 0 45.5%,#c9b26b 0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#passage.assaut span{font-size:clamp(14px,3vw,22px);color:#a3ab7c;letter-spacing:.26em}
 /* T734 : la carte du Grand Prix, drapeau à damier en haut et en bas, cinq feux de départ qui s'allument un à un */
 #passage.gp{background:conic-gradient(#f4f4f0 25%,#15161a 0 50%,#f4f4f0 0 75%,#15161a 0) top left/44px 44px repeat-x,conic-gradient(#f4f4f0 25%,#15161a 0 50%,#f4f4f0 0 75%,#15161a 0) bottom left/44px 44px repeat-x,#000}
 #passage.gp::before{content:'';width:220px;height:44px;margin-bottom:6px;background:radial-gradient(circle,#ff1f1f 0 13px,#5a0d0d 14px 16px,transparent 17px) 0 0/44px 44px repeat-x;clip-path:inset(0 100% 0 0)}
 #passage.gp.on::before{animation:gpfeux 1.5s steps(5,end) .5s forwards}
 @keyframes gpfeux{to{clip-path:inset(0 0 0 0)}}
-#passage.gp b{background:none;color:#fff;font-style:italic;text-shadow:0 3px 0 #d5121c}
+#passage.gp{font-family:"Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif;font-style:italic}
+#passage.gp b{color:#ff3b30;letter-spacing:.1em;text-shadow:0 3px 0 #7d0b10}
+#passage.gp span{letter-spacing:.16em}
 /* T761 : le retour à Paris, le soir sur la Concorde ; le dessin n'existe que sur cette carte */
 #passage svg{display:none;position:absolute;left:0;bottom:0;width:100%;height:52%}
 #passage.retour{background:linear-gradient(#141a34,#2f2a4c 38%,#7a4a5c 68%,#e29a62 92%,#2a2233 92%);box-sizing:border-box;padding:0 calc(16px + var(--sr)) 30vh calc(16px + var(--sl))}
 #passage.retour svg{display:block}
-#passage.retour b{background:none;color:var(--stone);font-size:clamp(24px,5.6vw,46px)}
+#passage.retour b{color:var(--stone);font-size:clamp(24px,5.6vw,46px)}
 #passage.retour span{color:var(--gold)}
 #passage.on b{opacity:1;transform:scale(1)}#passage.on span{opacity:.85}
 body.passage .pedal,body.passage #emote{display:none!important}
