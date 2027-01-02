@@ -2,7 +2,7 @@
   "//": "T651. Rue La Fayette, d'`opera` à la coupe de `peletier` (s 311). Dessin dans le repère de la rue (y = la rue, x vers le sud-est). `aire` se règle dans `style.aire`.",
   "rang": 30,
   "paquet": {
-    "version": 24,
+    "version": 25,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -1201,6 +1201,45 @@
         "nx": -0.73758,
         "ny": 0.67526,
         "demi": 2.5,
+        "haut": 3.1
+      },
+      {
+        "cle": "galettiere",
+        "metier": "rapide",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 551.753,
+        "y": 1293.384,
+        "nx": 0.73631,
+        "ny": -0.676644,
+        "demi": 2.25,
+        "haut": 3.1
+      },
+      {
+        "cle": "interimsante",
+        "metier": "agence",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 585.281,
+        "y": 1329.869,
+        "nx": 0.736312,
+        "ny": -0.676642,
+        "demi": 3.8,
+        "haut": 3.1
+      },
+      {
+        "cle": "rondeval",
+        "metier": "agence",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": 590.694,
+        "y": 1335.759,
+        "nx": 0.736315,
+        "ny": -0.676639,
+        "demi": 3.7,
         "haut": 3.1
       }
     ],

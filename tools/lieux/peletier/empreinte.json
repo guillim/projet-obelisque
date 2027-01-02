@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 19,
+  "version": 20,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -1100,7 +1100,7 @@
    "autos": true
   }
  },
- "sha256": "9e4a03e0514d365c8dc43f270bb9b56a4f7765e7f0a174b9d590382a1f61b5ed",
+ "sha256": "91a157edc7a51c3434921f9a71640ac23a1300dde8261bbd648d56e5887d5b19",
  "pres": {
   "peletier-pres-teinte-v1.txt": "2d012673cfff720547ec48d84053e2dfd24463bc2232e8a8bbdb7e1e76e4ad3d",
   "peletier-pres-verdurine-v1.txt": "0a9b6d0e8ccb951ec158f944bb1143eb3c70200d97267ff38f5b977656a196f6",

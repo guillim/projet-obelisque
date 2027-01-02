@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 24,
+  "version": 25,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1200,6 +1200,45 @@
     "ny": 0.67526,
     "demi": 2.5,
     "haut": 3.1
+   },
+   {
+    "cle": "galettiere",
+    "metier": "rapide",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 551.753,
+    "y": 1293.384,
+    "nx": 0.73631,
+    "ny": -0.676644,
+    "demi": 2.25,
+    "haut": 3.1
+   },
+   {
+    "cle": "interimsante",
+    "metier": "agence",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 585.281,
+    "y": 1329.869,
+    "nx": 0.736312,
+    "ny": -0.676642,
+    "demi": 3.8,
+    "haut": 3.1
+   },
+   {
+    "cle": "rondeval",
+    "metier": "agence",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 590.694,
+    "y": 1335.759,
+    "nx": 0.736315,
+    "ny": -0.676639,
+    "demi": 3.7,
+    "haut": 3.1
    }
   ],
   "pres_coupe": {
@@ -1216,7 +1255,7 @@
    "autos": true
   }
  },
- "sha256": "0bd67dcc8337bd332774fd23472e5ee623e149f8334459e36b34e3191a1c6e1b",
+ "sha256": "5590f8ece619e47d3a0e7c9f3c4e36804001f20aff83a46e12adf2d83274df00",
  "pres": {
   "fayette-pres-marmite-v1.txt": "49870bc962dcb3d76635c7fb2a86a4ca2aeb0df48bee8bc5563dae7cd559ed62",
   "fayette-pres-cascatelle-v1.txt": "f4fe6af6cb181baec436935436f0480ad7f6be7a2de77d7aebc74509deaf689d",
@@ -1232,6 +1271,9 @@
   "fayette-pres-regent-v1.txt": "6a5352116c0227c2ff421bd44353279ebe73e0ea5392581e0c95f83828ad51bc",
   "fayette-pres-sacoche-v1.txt": "f1ccb3dc1c98c1c2c9d0de44384cc3fea12a231547e583b38c0b2aa6e477f3bc",
   "fayette-pres-armand-v1.txt": "958705156aa15437b422160de95f690f8eab3cad5cbfac183b1c6366535aa5df",
-  "fayette-pres-pauline-v1.txt": "a4bf3ee59bf5d14dac941eb8c858c22551f395e57274119495e09bc15df3db89"
+  "fayette-pres-pauline-v1.txt": "a4bf3ee59bf5d14dac941eb8c858c22551f395e57274119495e09bc15df3db89",
+  "fayette-pres-galettiere-v1.txt": "b2462a0746dc26e280c252c21b3f4e4f57d0de2784441184991189e0a22a66d0",
+  "fayette-pres-interimsante-v1.txt": "c046b5897b7a8daf0085b316b45be81396627370a55b7b176dadefd3a2329778",
+  "fayette-pres-rondeval-v1.txt": "b4fca03fbf6201f879e790c4214f771a0644b998cba21accbf0d235c7390d8a6"
  }
 }
