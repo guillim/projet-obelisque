@@ -163,7 +163,7 @@ vec3 matiere( vec3 eclair ) {
 	// usure : chants polis par les mains et les sangles, coups et rayures ailleurs
 	float us = smoothstep( 0.5, 0.72, mix( d.g * 0.55 + g.g * 0.3, g.g * 0.62 + d.g * 0.3 + 0.34, vMat.z ) ), mil = step( 0.3, metal );
 	vec3 base = vTeinte.rgb * ( 0.8 + 0.4 * d.r ) * mix( 1.0, 0.55 + 0.9 * g.r, fil * 1.6 );
-	base = mix( base, mix( base * 1.45 + 0.008, vec3( 0.34, 0.33, 0.31 ), mil ), us * ( 0.4 + 0.6 * vMat.z ) );
+	base = mix( base, mix( base * 1.45 + 0.008, vec3( 0.34, 0.33, 0.31 ), mil ), us * ( 0.22 + 0.78 * vMat.z ) );
 	metal = mix( metal, 1.0, us * mil * vMat.z ); rug = clamp( mix( rug, 0.3, us * vMat.z * mil ) + ( d.r - 0.5 ) * 0.22 - us * 0.06, 0.16, 1.0 );
 	// poussière de la cour sur les dessus
 	float poudre = smoothstep( 0.35, 0.95, N.y ) * ( 1.0 - vMat.z ) * ( 0.06 + 0.2 * g.r * g.r ); base = mix( base, vec3( 0.34, 0.27, 0.18 ), poudre * 0.55 ); rug = mix( rug, 0.9, poudre );

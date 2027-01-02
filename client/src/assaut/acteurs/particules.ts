@@ -16,7 +16,7 @@ void main() {
 	float t = uT - aOrigine.w, u = t / aVitesse.w; if ( u < 0.0 || u >= 1.0 || aVitesse.w <= 0.0 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
 	float d = max( aLoi.y, 0.001 ), e = exp( - d * t ); vec3 p = aOrigine.xyz + aVitesse.xyz * ( 1.0 - e ) / d, vel = aVitesse.xyz * e; p.y -= aLoi.x * t * t * 0.5; vel.y -= aLoi.x * t;
 	float gr = 1.0 - ( 1.0 - u ) * ( 1.0 - u ), s = mix( aForme.x, aForme.y, gr ), h = fract( aForme.w * 7.31 ), a = h * 6.283 + ( h - 0.5 ) * t * 1.6; vec4 v = viewMatrix * vec4( p, 1.0 );
-	if ( aLoi.w > 0.0 ) { vec3 q = mat3( viewMatrix ) * vel; float l = length( q.xy ) + 1e-4, lon = min( aLoi.w * length( vel ), 6.0 ); vec2 x = q.xy / l; lon = lon * l / length( q ) + s; s = max( s, - v.z * 0.0011 ); v.xy += x * position.y * lon + vec2( - x.y, x.x ) * position.x * s; }
+	if ( aLoi.w > 0.0 ) { vec3 q = mat3( viewMatrix ) * vel; float l = length( q.xy ) + 1e-4, lon = min( aLoi.w * length( vel ), 6.0 ); vec2 x = q.xy / l; lon = lon * l / length( q ) + s; s = max( s, - v.z * 0.0011 ); v.xy += x * position.y * lon + vec2( x.y, - x.x ) * position.x * s; }
 	else v.xy += mat2( cos( a ), sin( a ), - sin( a ), cos( a ) ) * position.xy * s;
 	vec2 c = vec2( mod( aForme.z, ${COTE}.0 ), floor( aForme.z / ${COTE}.0 ) ); vUv2 = ( c + position.xy * 0.48 + 0.5 ) / ${COTE}.0; vC = vec4( aCouleur.rgb, aCouleur.a * ( 1.0 - u * u ) * ( aLoi.z > 0.5 ? 1.0 : min( 1.0, t / ( 0.02 + 0.07 * aVitesse.w * aVitesse.w ) ) ) ); vL = vec2( aLoi.z, u ); gl_Position = projectionMatrix * v;
 }`, fragmentShader: /* glsl */`

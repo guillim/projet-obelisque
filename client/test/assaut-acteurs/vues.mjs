@@ -16,10 +16,12 @@ export const VUES = {
   // ombre du porche, course, virage
   ambiance: [fp('assaut', {}, { cam: [0, 27, 1.65, 90, 3] }), fp('assaut', { vy: 5, vx: 0 }), fp('carabine', { camp: 'defense' }, { tourne: 200 }), fp('assaut', {}, { cam: [0, -14, 1.65, 270, 3] })],
   pres: [face(2, {}, { champ: 50 }), face(2, { vise: true, tir: 0 }, { champ: 50 }), { cam: [0, -14, 1.65, 90, -3], champ: 50, qui: [lui('attaque', -0.5, -12, 90), lui('defense', 0.5, -12, 90)] }, face(2, { accroupi: true }, { champ: 50 })],
-  loin: [face(10), face(10, { vy: 5 }), face(40, {}, { champ: 20 }), face(40)],
-  mort: [0.08, 0.2, 0.35, 0.5, 0.8, 1.6].map(mort => face(4, { mort }, { cam: [0, -14, 1.65, 90, -12], duree: mort + 0.5 })),
+  loin: [face(10), face(10, { vy: 5 }), ...[20, 58].map(champ => ({ cam: [0, -54, 1.65, 90, 0], champ, qui: [lui('attaque', -1.5, -14, -60), lui('defense', 1.5, -14, -120), lui('attaque', -4, -15, 20, { vx: 4.5 }), lui('defense', 4, -15, 160, { vx: -4.5 })] }))],
+  mort: [0.1, 0.25, 0.4, 0.55, 0.7, 1.6].map(mort => face(4, { mort }, { cam: [0, -14, 1.65, 90, -12], duree: mort + 0.5 })),
   effets: [0.02, 0.1, 0.3, 0.8, 1.8].map(t => ({ cam: [0, -14, 1.65, 90, 1], qui: [lui('attaque', -3, -7, 90)], duree: t + 0.3, explosion: [1, -4, 0.05, t] }))
-    .concat([0.03, 0.15, 0.5].map(t => ({ cam: [26, -24, 1.65, 90, 0], champ: 40, qui: [], duree: t + 0.3, impacts: [[25, -19, 1.2, 0, -1, 0, 'pierre', t], [26, -19, 1.2, 0, -1, 0, 'bois', t], [27, -19, 1.2, 0, -1, 0, 'metal', t], [26, -21, 0, 0, 0, 1, 'sable', t]] }))),
+    ,
+  souffle: [0.03, 0.08, 0.16, 0.3, 0.6, 1.2, 2.5].map(t => ({ cam: [0, -14, 1.65, 90, 1], champ: 50, qui: [], duree: t + 0.3, explosion: [0, -7, 0.05, t] })),
+  impacts: [0.03, 0.1, 0.25, 0.6].flatMap(t => [['pierre', 'sable'], ['bois', 'metal']].map(([a, c]) => ({ cam: a === 'pierre' ? [2, -22, 1.65, 0, -4] : [0.5, -26, 1.65, 0, -2], champ: 50, qui: [], duree: t + 0.3, impacts: a === 'pierre' ? [[7, -21.3, 1.5, -1, 0, 0, a, t], [5.4, -22.5, 0, 0, 0, 1, c, t]] : [[4.5, -25.2, 1.2, -1, 0, 0, a, t], [4.5, -26.8, 1.2, -1, 0, 0, c, t]] }))),
   ombre: [0, 27].map(y => ({ cam: [0, y, 1.65, 90, -4], qui: [lui('attaque', -1, y + 4, -60), lui('defense', 1, y + 4, -120)], sol: [['assaut', -0.3, y + 2.5], ['carabine', 0.6, y + 2.6]] })),
 };
 if (process.argv[1]?.endsWith('vues.mjs') && process.argv[2]) {

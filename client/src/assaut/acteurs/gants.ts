@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { Fini, Mailleur, V3 } from './mailleur';
 
 export const TENUE = {
-  attaque: { manche: '#6a5843', taches: 0.45, gant: '#4c4336', plaque: '#2b2926', paume: '#1f1c19', veste: '#75502f', pantalon: '#7e6a4a', echarpe: '#b9a37c', gilet: '#5d4a33', botte: '#4a3422' },
+  attaque: { manche: '#6a5843', taches: 0.45, gant: '#4c4336', plaque: '#2b2926', paume: '#1f1c19', veste: '#6f5638', pantalon: '#7e6a4a', echarpe: '#b9a37c', gilet: '#5d4a33', botte: '#4a3422' },
   defense: { manche: '#434c57', taches: 0.5, gant: '#2c3136', plaque: '#191b1e', paume: '#141618', veste: '#455363', pantalon: '#36414f', echarpe: '#2b333d', gilet: '#272e37', botte: '#1b1d21' },
 } as const;
 /** Poignets, par rapport au centre de la prise. */

@@ -21,7 +21,7 @@ const PF = (matiere: string): string => /* glsl */`
 ${matiere}
 uniform vec3 uEclat; uniform float uForce; uniform float uVoyant; varying vec3 vVue;
 void main() {
-	vec3 d = vVue - uEclat; float e = uForce / ( 1.0 + dot( d, d ) * 9.0 );
+	vec3 d = vVue - uEclat; float e = uForce / ( 1.0 + dot( d, d ) * 16.0 );
 	vec3 c = matiere( vec3( 1.0, 0.66, 0.3 ) * e ); c += vec3( 1.0, 0.12, 0.05 ) * uVoyant * step( 0.8, vTeinte.r ) * step( vTeinte.g, 0.1 );
 	gl_FragColor = vec4( c, 1.0 );
 	#include <tonemapping_fragment>
@@ -50,7 +50,7 @@ export function creerMain(): Main {
 
   // état
   let arme: ObjetId | 'charge' = 'couteau', moi = -1, tArme = 0, tTir = 9, tLance = 9, tCoup = 9, sens = 1, total = 0, vise = 0, marche = 0, allure = 0, air = 0, chute = 0, pose = 0, yaw0 = 0, pitch0 = 0, decX = 0, decY = 0, temps = 0, lancee: ObjetId | null = null, sorties = -1, acc = 0;
-  let rz = 0, vz = 0, rp = 0, vp = 0, rl = 0, vl = 0;
+  let rz = 0, vz = 0, rp = 0, vp = 0, rl = 0, vl = 0, pente = 0, elan = 0, abaisse = 0, vdx = 0, vdy = 0;
   const pos = new THREE.Vector3(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), q = new THREE.Quaternion(), un = new THREE.Vector3(1, 1, 1), W = new THREE.Matrix4(), T = new THREE.Matrix4(), G = new THREE.Matrix4(), v = new THREE.Vector3(), z = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), cache = new THREE.Matrix4().makeScale(0, 0, 0), g1 = new THREE.Vector3(), g2 = new THREE.Vector3();
   const bouche = new THREE.Vector3(), ejection = new THREE.Vector3();
   const matrice = (px: number, py: number, pz: number, rx: number, ry: number, rz2: number, out: THREE.Matrix4) => out.compose(pos.set(px, py, pz), q.setFromEuler(eul.set(rx, ry, rz2)), un);
@@ -62,7 +62,7 @@ export function creerMain(): Main {
 
   return {
     groupe, bouche, ejection,
-    vider() { sorties = -1; tTir = tLance = tCoup = 9; rz = vz = rp = vp = rl = vl = 0; flamme.eteindre(); },
+    vider() { sorties = -1; tTir = tLance = tCoup = 9; rz = vz = rp = vp = rl = vl = pente = elan = abaisse = decX = decY = vdx = vdy = 0; flamme.eteindre(); },
     montrerTout(oui) { for (const k in armes) armes[k as ObjetId].visible = oui; bras.attaque.visible = bras.defense.visible = oui; flamme.mesh.visible = oui; },
     liberer() { for (const k in armes) armes[k as ObjetId].geometry.dispose(); bras.attaque.geometry.dispose(); bras.defense.geometry.dispose(); A.mat.dispose(); BR.mat.dispose(); flamme.liberer(); groupe.removeFromParent(); },
     pas(dt, s, e, ev, cam, soleil) {
@@ -85,23 +85,27 @@ export function creerMain(): Main {
       tArme += dt; tTir += dt; tLance += dt; tCoup += dt;
       if (s.recharge > total) total = s.recharge; if (s.recharge <= 0) total = 0;
       // suivi : ressorts du recul, balancement de la marche, retard sur le regard
-      for (let r = Math.min(dt, 0.1); r > 0; r -= 0.008) { const h = Math.min(r, 0.008); vz += (-420 * rz - 30 * vz) * h; rz += vz * h; vp += (-330 * rp - 25 * vp) * h; rp += vp * h; vl += (-300 * rl - 22 * vl) * h; rl += vl * h; }
+      for (let r = Math.min(dt, 0.1); r > 0; r -= 0.008) { const h = Math.min(r, 0.008); vz += (-420 * rz - 30 * vz) * h; rz += vz * h; vp += (-330 * rp - 25 * vp) * h; rp += vp * h; vl += (-300 * rl - 22 * vl) * h; rl += vl * h; vdx += (-150 * decX - 15 * vdx) * h; decX += vdx * h; vdy += (-150 * decY - 15 * vdy) * h; decY += vdy * h; }
       const sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy), k8 = 1 - Math.exp(-dt * 8); allure += ((s.auSol ? Math.min(1, sp / 5.2) : 0) - allure) * k8; marche += sp * dt * 1.25; air += ((s.auSol ? 0 : 1) - air) * k8; chute *= Math.exp(-dt * 7);
       const lun = s.vise && s.enMain === 'precision'; vise += ((s.vise && s.recharge <= 0 ? 1 : 0) - vise) * (1 - Math.exp(-dt * 16));
       let dy = s.yaw - yaw0; dy -= Math.round(dy / 6.2831853) * 6.2831853; const dp = s.pitch - pitch0; yaw0 = s.yaw; pitch0 = s.pitch; const am = Math.exp(-dt * 9);
-      decX = Math.max(-0.05, Math.min(0.05, decX * am + dy * 0.11)); decY = Math.max(-0.05, Math.min(0.05, decY * am - dp * 0.11)); acc = acc * am + (s.accroupi ? 1 : 0) * (1 - am);
+      // l'arme traîne derrière le regard, le dépasse un peu quand il s'arrête ; elle penche dans les pas de côté et recule au départ
+      decX = Math.max(-0.07, Math.min(0.07, decX + dy * 0.1)); decY = Math.max(-0.06, Math.min(0.06, decY - dp * 0.1));
+      { const c = Math.cos(s.yaw), q2 = Math.sin(s.yaw), k5 = 1 - Math.exp(-dt * 6), av = (s.vx * c + s.vy * q2) / 5, la = (s.vx * q2 - s.vy * c) / 5; pente += (la - pente) * k5; elan += (av - elan) * k5; }
+      abaisse += ((allure > 0.86 && vise < 0.2 && tTir > 0.55 && s.recharge <= 0 ? 1 : 0) - abaisse) * (1 - Math.exp(-dt * (tTir < 0.55 ? 22 : 7)));
+ acc = acc * am + (s.accroupi ? 1 : 0) * (1 - am);
 
       const P = arme === 'charge' ? ARMES.explosive : ARMES[arme], lg = P.epaule !== null, gren = arme === 'explosive' || arme === 'fumigene' || arme === 'aveuglante', hi = 1 - vise, et = Math.min(1, Math.max(0.46, cam.aspect / 2.0));
-      const mb = allure * (0.35 + 0.65 * hi), bx = Math.cos(marche * 1.0) * 0.011 * mb, by = -Math.abs(Math.sin(marche)) * 0.012 * mb, souffle = Math.sin(temps * 1.55) * 0.0016 * (1 - allure) * (0.25 + hi);
+      const mb = allure * (0.35 + 0.65 * hi), bx = Math.cos(marche * 1.0) * 0.013 * mb, by = -Math.abs(Math.sin(marche)) * 0.014 * mb, souffle = Math.sin(temps * 1.55) * 0.0016 * (1 - allure) * (0.25 + hi);
       // repos à la hanche, puis épaulé
       let px = (lg ? 0.142 : 0.13) * (0.45 + 0.55 * et), py = lg ? -0.163 : -0.145, pz = lg ? -0.37 : -0.48, ax = lg ? 0.035 : 0.03, ay = lg ? 0.075 : 0.1, az = lg ? -0.05 : -0.04;
       if (arme === 'precision') { py -= 0.022; } if (arme === 'pm') pz -= 0.02;
       px = px * hi; py = py * hi - P.visee[0] * vise; pz = pz * hi - P.visee[1] * vise; ax *= hi; ay *= hi; az *= hi;
       if (gren) { px = 0.13 * et + 0.02; py = -0.095; pz = -0.37; ax = 0.12; ay = 0.5; az = -0.12; } if (arme === 'couteau') { px = 0.14 * et + 0.02; py = -0.13; pz = -0.36; ax = 0.25; ay = 0.62; az = 0.5; }
-      px += bx + decX * hi * 0.7; py += by + souffle + decY * hi * 0.6 - chute * 0.05 + air * 0.02 - acc * 0.006 * hi; ay += decX * 1.1; ax += decY * 0.9 + air * 0.05 - chute * 0.12 + souffle * 2; az += decX * 1.4 + bx * 1.2;
+      px += bx + decX * hi * 0.7; py += by + souffle + decY * hi * 0.6 - chute * 0.05 + air * 0.02 - acc * 0.006 * hi; ay += decX * 1.5; ax += decY * 1.1 + air * 0.05 - chute * 0.12 + souffle * 2 + by * 1.3; az += decX * 2.2 + bx * 1.7 - pente * 0.07 * (0.3 + 0.7 * hi); ay += bx * 0.8; px -= pente * 0.008 * hi; pz += elan * 0.014 * hi;
       pz += rz; ax += rp * (1 - 0.35 * vise); py += rz * 0.12 * hi; az += rl * 0.6; ay += rl * 0.35;
-      // course : l'arme se couche un peu
-      const co = doux(0.8, 1, allure) * hi * (lg ? 1 : 0.5) * (tTir > 0.5 ? 1 : 0); ax -= 0.07 * co; ay += 0.1 * co; py -= 0.008 * co;
+      // pleine course : l'arme descend et se couche en travers, et revient en un dixième de seconde au premier coup
+      const co = abaisse * hi * (gren || arme === 'couteau' ? 0.3 : 1); ax -= (lg ? 0.13 : 0.3) * co; ay += (lg ? 0.3 : 0.12) * co; az += (lg ? 0.16 : 0.1) * co; py -= (lg ? 0.02 : 0.03) * co; pz += 0.02 * co;
       // sortie de l'arme
       const so = 1 - doux(0, 0.42, tArme); py -= so * 0.2; ax -= so * 0.9; az += so * 0.35; pz += so * 0.05;
       // gestes : chargeur, culasse, pompe
@@ -142,7 +146,7 @@ export function creerMain(): Main {
 
       // projection propre, puis bouche du canon dans la scène (ramenée dans le champ de la caméra)
       const portrait = cam.aspect < 1 ? 1.25 : 1, f = 1 / Math.tan(CHAMP * portrait / 2), pr = proj.value.elements; pr.fill(0); pr[0] = f / cam.aspect; pr[5] = f; pr[10] = -1.01; pr[11] = -1; pr[14] = -0.0201;
-      g1.set(0, P.bouche[0], P.bouche[1]).applyMatrix4(W); eclat.value.copy(g1); force.value = tTir < 0.06 && M.visible ? 3.2 * (1 - tTir / 0.06) : 0;
+      g1.set(0, P.bouche[0], P.bouche[1]).applyMatrix4(W); eclat.value.copy(g1); force.value = tTir < 0.06 && M.visible ? (lg ? 3.2 : 1.1) * (1 - tTir / 0.06) : 0;
       flamme.pas(g1, W, tTir, M.visible, s.vise);
       const k = f / (1 / Math.tan(cam.fov * Math.PI / 360)); bouche.set(g1.x * k, g1.y * k, g1.z).applyMatrix4(cam.matrixWorld); g2.set(P.ejection[0], P.ejection[1], P.ejection[2]).applyMatrix4(W); ejection.set(g2.x * k, g2.y * k, g2.z).applyMatrix4(cam.matrixWorld);
     },
