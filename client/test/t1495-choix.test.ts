@@ -87,6 +87,16 @@ describe('mouvements choisis (T1495)', () => {
   it('autre chose prend le corps : le clip s\'efface, le retard est rendu en une demi-seconde', () => {
     armer(J); for (const de of [2.3, 5, 7.3, 9]) { const E = joue(0, 60, TRAJET, { pose: t => (t > de ? { parle: true } : {}) }), ap = E.filter(e => e.t > de); expect(ap.every(e => e.m === 'libre')).toBe(true); expect(Math.max(...ap.filter(e => e.t > de + 0.5).map(e => Math.hypot(e.x - e.sx, e.y - e.sy)))).toBeLessThan(0.02); }
   });
+  it('au téléphone, une crêpe à la main : les mêmes clips aux jambes, la main garde son objet, rien ne saute', () => {
+    for (const tient of [{ tel: true }, { hold: true }] as Partial<Pose>[]) { armer(J); const sans = joue(0, 60, TRAJET), E = joue(0, 60, TRAJET, { pose: () => tient }); armer(null); const av = joue(0, 60, TRAJET, { sans: true, pose: () => tient });
+      expect(E.map(e => e.m)).toEqual(sans.map(e => e.m)); const ecart = Math.max(...E.map((e, k) => loin(e.rel[13], sans[k].rel[13]))), m = [sauts(E, SUIVIS.mains), sauts(av, SUIVIS.mains)], p = [sauts(E, SUIVIS.pieds), sauts(av, SUIVIS.pieds)];
+      dire(JSON.stringify(tient), 'main déplacée', ecart.toFixed(2), 'mains', JSON.stringify(m), 'pieds', JSON.stringify(p)); expect(ecart).toBeGreaterThan(0.15); expect(m[0].max).toBeLessThan(m[1].max + 1); expect(p[0].max).toBeLessThan(p[1].max + 1); }
+  });
+  it('en attente, même après un virage, les pieds reviennent côte à côte : ni croisés, ni l\'un loin devant l\'autre', () => {
+    armer(J); const O: number[] = [], A: number[] = []; for (let i = 0; i < 6; i++) { const E = joue(i, 60, TRAJET); let d = 0; E.forEach((e, k) => { if (k && e.m !== E[k - 1].m) d = e.t; if (!e.m.includes('_attente') || e.m.endsWith('_pas') || e.t - d < 1.2) return;
+      const X = e.rel[16][0] - e.rel[20][0], Y = e.rel[20][2] - e.rel[16][2]; O.push(Y * Math.cos(e.h) - X * Math.sin(e.h)); A.push(Math.abs(X * Math.cos(e.h) + Y * Math.sin(e.h))); }); }
+    dire('chevilles en attente (m) : écart de côté au moins', Math.min(...O).toFixed(3), ', d\'avant en arrière au plus', Math.max(...A).toFixed(3)); expect(O.length).toBeGreaterThan(3000); expect(Math.min(...O)).toBeGreaterThan(0.08); expect(Math.max(...A)).toBeLessThan(0.28);
+  });
   it('une vitesse qui hésite autour d\'un seuil ne fait pas battre l\'état', () => {
     armer(J); for (const v of [0.3, 0.45, 2.3]) { const T: Ordre[] = [[1, 0, 0], ...Array.from({ length: 40 }, (_, k): Ordre => [0.1, v + (k % 2 ? 0.05 : -0.05), 0])], E = joue(0, 60, T), n = E.filter((e, k) => k && e.t > 1.5 && e.m !== E[k - 1].m).length; dire('vitesse', v, 'changements', n, suite(E)); expect(n).toBeLessThan(6); }
   });

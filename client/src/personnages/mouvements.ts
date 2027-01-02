@@ -95,8 +95,8 @@ export const mouvements: FabriqueCouche = k => {
         for (let j = NB * 4; j < FS; j++) mix.acc[j] = lu[j];
         c.move = 0;
       } },
-      // l'inclinaison du virage ne vient pas s'ajouter à celle de la capture ; en mouvement, les pieds vont au clip sans petits pas de rattrapage
-      { ordre: ORDRE.VIRAGE + 0.5, run(c) { if (c.q.mvt) { c.lean = c.pitch = c.rk = 0; c.move = 1; } } },
+      // l'inclinaison du virage ne vient pas s'ajouter à celle de la capture ; en mouvement, les pieds vont au clip sans petits pas de rattrapage ; en attente, ils en font (un virage les laissait croisés)
+      { ordre: ORDRE.VIRAGE + 0.5, run(c) { if (c.q.mvt) { c.lean = c.pitch = c.rk = 0; c.move = c.q.mvt.famille === 'attente' ? 0 : 1; } } },
     ],
   };
 };

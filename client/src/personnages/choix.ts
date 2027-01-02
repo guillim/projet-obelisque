@@ -95,7 +95,7 @@ export function marcheChoisie(j: Jeu, cle: number, v: number): number {
   return mieux;
 }
 /** Rien d'autre que marcher, se tenir debout ou se tourner. */
-const ordinaire = (q: Pose) => q.choix !== undefined && !((q.tilt ?? 0) > 0) && !((q.lift ?? 0) > 0.01) && !((q.hang ?? 0) > 0) && !q.hug && !q.lull && q.act === undefined && !q.selfie && !q.huddle && !q.tel && !q.sert && !q.hold
+const ordinaire = (q: Pose) => q.choix !== undefined && !((q.tilt ?? 0) > 0) && !((q.lift ?? 0) > 0.01) && !((q.hang ?? 0) > 0) && !q.hug && !q.lull && q.act === undefined && !q.selfie && !q.huddle && !q.sert
   && q.loop === undefined && !q.parle && q.maintien === undefined && q.carac === undefined && !q.grimpe && !q.pente && !q.elan && !q.arc && !q.glisse && !q.ski && !q.trott && !q.assise && !q.appui && !q.pierre && !q.wagon && !q.batte && !q.menottes
   && q.emo === undefined && q.reac === undefined && q.ax === undefined && !q.loin && !q.crowd;
 
