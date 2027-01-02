@@ -13496,6 +13496,10 @@ Demande du propriétaire : « Personne n'y joue ».
 - `arc-dessin`, « rien de créé par image » : fenêtres de 1344 images au lieu de 336, pour diluer les objets du profileur et de V8. Seuil inchangé (0,5) ; lancé seul dix fois, au pire 0,23 au lieu de 0,41. Une allocation par image ajoutée exprès le fait toujours échouer (1,04).
 - Nouvel essai `maintiens-alloc`, rouge sur l'ancien code. Non vérifié : navigateur, iPhone.
 
+## T1468 à T1472 : essais de rendu en cours, numéros réservés (2 janv. 2027)
+
+- **Réservés** par la session des essais de rendu, travail sur des branches locales pas encore poussées : T1468 matière, T1469 reflets, T1470 relief (rue Royale, 40 m) ; T1471 ombre propre et tissu d'un personnage, T1472 mouvements capturés. Dossier : B1866 à B1875.
+
 ## T1441 : une passe plein écran « pellicule », pour voir (1er janv. 2027)
 
 Expérience demandée par le propriétaire, derrière `?pellicule`, éteinte par défaut. La règle « pas de passe plein écran » n'est pas changée.
