@@ -14,8 +14,8 @@ const chaines = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
 // nouvelle doit être ajoutée ici et à la liste plus bas, sinon rien n'est publié
 // T1070 : les feuilles fines des platanes, un nom entier écrit dans zones.ts ; relu là, il suit un changement de numéro
 const feuilles = trouve(src('zones/zones.ts'), /fetch\('(tex\/feuilles-\d+\.txt)'/, 'tex/feuilles-<n>.txt');
-// T1433 : le décor de l'Assaut, un seul paquet, son nom relu dans le code
-const assaut = trouve(src('assaut/decor/lecture.ts'), /PAQUET = '(zones\/assaut-decor-v\d+\.txt)'/, 'zones/assaut-decor-v<n>.txt');
+// T1433 : le décor de l'Assaut, un seul paquet, son nom relu dans le code. Il vit dans assaut/ : zones/ ne porte que des paquets de lieu
+const assaut = trouve(src('assaut/decor/lecture.ts'), /PAQUET = '(assaut\/decor-v\d+\.txt)'/, 'assaut/decor-v<n>.txt');
 const FORMES = [feuilles, assaut, '${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}', '${TENUE_VERSION}-${m.nom}-tenue.txt',
   // T1230, T1231 : les têtes sculptées (`tetes`, plus bas)
   '${TETE_HEROS}-${m.nom}', '${TETE_HEROS_FORME}-${m.nom}-tete.txt', '${TETES_GENS}-gens', '${TETES_GENS_FORME}-gens-tete.txt', "${TETES_GENS}-${m.nom === HEROS ? 'p1' : m.nom}", '${TETES_GENS}-${t.visages[v].nom}', '${nom}-tete-${s}.ktx2.txt'];
@@ -67,7 +67,7 @@ const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter
 if (modeles.length && ecart.length) { console.error(`publication : ${EMPREINTES} et les fichiers des personnes ne disent pas la même chose : ${ecart.join(' ')}`); process.exit(1); }
 
 const manquants = liste.filter(f => !fs.existsSync(path.join(DIST, f)));
-const enTrop = ['tex', 'zones'].flatMap(d => fs.existsSync(path.join(DIST, d)) ? fs.readdirSync(path.join(DIST, d), { recursive: true }).map(f => `${d}/${f}`).filter(f => !liste.includes(f)) : []);
+const enTrop = ['tex', 'zones', 'assaut'].flatMap(d => fs.existsSync(path.join(DIST, d)) ? fs.readdirSync(path.join(DIST, d), { recursive: true }).map(f => `${d}/${f}`).filter(f => !liste.includes(f)) : []);
 // T94 : l'écran de chargement doit précéder le script du jeu dans la page publiée, sinon rien n'est peint avant la fin du téléchargement
 const page = fs.existsSync(path.join(DIST, 'index.html')) ? fs.readFileSync(path.join(DIST, 'index.html'), 'utf8') : '';
 const iCharge = page.indexOf('<div id="charge"'), iJeu = page.indexOf('<script type="module"');
@@ -79,6 +79,6 @@ const perime = page !== '' && (!dite || dite !== publiee);
 if (perime) console.error(`publication : la page dit la version ${dite ?? 'aucune'} et version.txt « ${publiee.slice(0, 40)} » : la page ne saurait pas qu'elle est ancienne`);
 console.log(liste.filter(f => !manquants.includes(f)).join('\n'));
 if (manquants.length || !modeles.length) console.error(`publication : ${manquants.length} fichier(s) manquant(s) dans ${DIST} : ${manquants.join(' ')}`);
-if (enTrop.length) console.error(`publication : ${enTrop.length} fichier(s) de tex/ ou zones/ que personne ne demande : ${enTrop.join(' ')}`);
+if (enTrop.length) console.error(`publication : ${enTrop.length} fichier(s) de tex/, zones/ ou assaut/ que personne ne demande : ${enTrop.join(' ')}`);
 if (manquants.length || enTrop.length || !modeles.length || tardif || perime) process.exit(1);
 console.error(`publication : ${liste.length} fichiers`);

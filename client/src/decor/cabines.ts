@@ -16,7 +16,7 @@ const POUSSIERE = 0xb8a98a;
 const ARC = [0xe8312f, 0xf08a24, 0xf2d230, 0x3fae4a, 0x2f6fd6, 0x7d3fb8];   // bande arc-en-ciel de la cabine du passage
 const GIVRE = [0xffffff, 0xd8f0ff, 0xa9dcff, 0xd8f0ff, 0xffffff];   // cabine du monde de Noël : flocon et lueur glacée
 const ROUCOULE = [0x4fb592, 0x8fd0c0, 0xcfd6e2, 0xb48fc0, 0x8a4a8c];   // T1323 : le vert et le violet du cou d'un pigeon
-const DOREE = [0xc8962c, 0xe9b548, 0xfff0c0, 0xe9b548, 0xc8962c];   // T1435 : l'or du dôme des Invalides
+const OR_DOME = [0xc8962c, 0xe9b548, 0xfff0c0, 0xe9b548, 0xc8962c];   // T1435 : l'or du dôme des Invalides
 const PORTE_L = 0.86, PORTE_H = 1.98, SEUIL = 0.14;
 
 const melange = (a: number, b: number, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex();
@@ -130,7 +130,7 @@ export function cabines(d: Decor): void {
 
   // Porte d'une cabine de passage : objet à part, pivoté autour de son gond
   const vues = [SECRETE, GIVREE, COURSE, PIGEON, ASSAUT].map(i => {
-  const givre = i === GIVREE, damier = i === COURSE, oiseau = i === PIGEON, dome = i === ASSAUT, corpsG = logees.get(i), BANDE = givre ? GIVRE : oiseau ? ROUCOULE : dome ? DOREE : ARC, s = TOUTES_CABINES[i], z0 = corpsG ? SLAB_H : groundAt(s.x, s.y);
+  const givre = i === GIVREE, damier = i === COURSE, oiseau = i === PIGEON, dome = i === ASSAUT, corpsG = logees.get(i), BANDE = givre ? GIVRE : oiseau ? ROUCOULE : dome ? OR_DOME : ARC, s = TOUTES_CABINES[i], z0 = corpsG ? SLAB_H : groundAt(s.x, s.y);
   const cab = new THREE.Group(); cab.position.set(s.x, z0, -s.y); cab.rotation.y = s.h; d.scene.add(cab);
   const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre, damier, oiseau, dome)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : damier ? 'gp-porte-cabine' : oiseau ? 'pigeon-porte-cabine' : dome ? 'assaut-porte-cabine' : 't64-porte';
   gond.position.set(W + 0.02, 0, PORTE_L / 2); cab.add(gond);

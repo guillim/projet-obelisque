@@ -1,4 +1,4 @@
-// Décor de l'Assaut (T1433) : fabrique le paquet client/public/zones/assaut-decor-v<N>.txt.
+// Décor de l'Assaut (T1433) : fabrique le paquet client/public/assaut/decor-v<N>.txt.
 //   python3 tools/assaut/textures.py <dossier> ; node tools/assaut/faire.mjs <dossier> [--vite]
 // <dossier> garde les fichiers intermédiaires (hors du dépôt). `--vite` : peu de rayons, pour juger les formes.
 import { execFileSync } from 'node:child_process';
@@ -27,5 +27,5 @@ const liste = [{ nom: 'soleil', l: 2 * LG, h: 2 * HG, n: 1, source: 'soleil.bin'
 writeFileSync(join(D, 'liste.json'), JSON.stringify(liste)); execFileSync('python3', [fileURLToPath(new URL('./cartes.py', import.meta.url)), D]);
 const images = Object.fromEntries(liste.map(c => [c.nom, new Uint8Array(readFileSync(join(D, c.nom + '.webp')))]));
 const r3 = v => v.map(x => +x.toFixed(4)), q = ecrire(poses, { ...images, vis: new Uint8Array(vis.buffer), gs: gs.T }, { v: VERSION, lumiere: { soleil: r3(SOLEIL), eclat: ECLAT, zenith: ZENITH, horizon: HORIZON, lueur: LUEUR, maxg: MAXG }, carte: [LG, HG], matieres: Object.values(MATIERES).map(m => [...m.c, m.couche, m.brille, m.relief, m.genre]), blocs: BLOCS, cases: [CASE, NX, NY, X0, Y0], grille: [gs.nx, gs.ny, EMPRISE.x0, EMPRISE.y0] });
-const f = fileURLToPath(new URL(`../../client/public/zones/assaut-decor-v${VERSION}.txt`, import.meta.url)); writeFileSync(f, q.texte);
+const f = fileURLToPath(new URL(`../../client/public/assaut/decor-v${VERSION}.txt`, import.meta.url)); writeFileSync(f, q.texte);
 for (const [k, [a, b]] of Object.entries(q.sections)) if (b > 15000) console.log('  ' + k.padEnd(8), a, '→', b); dire(`${f} : ${(q.texte.length / 1048576).toFixed(2)} Mio, ${(q.brut / 1048576).toFixed(2)} Mio dépliés, ${poses.length} poses`);
