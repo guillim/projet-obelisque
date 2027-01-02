@@ -29,11 +29,20 @@ WebGL2 extensions, each to be asked of the device: ASTC (`WEBGL_compressed_textu
 - 2 cm is soft at 3 m from the wall. The gain on the roadway is small, and its relaid trench reads as a dark bar.
 - Invented matter, not surveyed. Day only; Christmas, snow, photo mode, HD packs and other places not tried.
 
+## Copy for the owner's iPhone (T1493)
+
+- `ESSAI_MATIERE=1 npx vite build` (from `client/`) makes a solo copy to publish outside the game; without the variable the built page is byte for byte the same (5,894,489 bytes, compared with `cmp`). The copy's host passes no query string: the state is `#matiere` or `#eteint`, else session storage, else on; changing it reloads the page.
+- In the page: a bar to change state, MESURER (arrives on the stretch, finest step, two fixed views, both states kept), CHIFFRES (the usual report, with state, images posed and read back, limits, measures, errors). JOUER lands on the stretch.
+- Only this place goes with the copy (74 files, 25.2 MB): the other places are missing there. `node deploy/publication.mjs` lists the whole build; keep `zones/royale*` of the zones.
+- **Paths the normal game does not use, so the Safari risk:** an `RGFormat` texture filled from an image (the ground; the game's `RGFormat` textures come from arrays or none); two large non power-of-two images with mipmaps (2048 × 941, 1440 × 2048); anisotropy on them. `createImageBitmap` with options is already used by the zones. In the copy each failure is written in the report (HTTP code, decode, WebGL error, read-back of one pixel block, shader error).
+
 ## Files
 
 - `cuit-matiere.ts` in `client/src/` (loads, hooks the materials); called after `cuire` in `chantier` of `zones/zones.ts`.
+- `cuit-essai.ts` (state, errors, checked upload, report lines) and `cuit-essai-page.ts` (the bar and the measure) in `client/src/`, dead code outside the copy.
 - `tools/cuit/matiere.py`; `client/public/cuit/royale-matiere-v1-mur.webp` and `-sol.webp` (its output).
 
 ## Checks
 
 - `t1468-matiere.test.ts` in vitest: no request without the flag or in another place (with a control that does ask), image sizes and constants equal to the tool's, colour replaced and `?cuit` cancelled, shader anchors present and a missing one reported.
+- `t1493-essai.test.ts` in vitest: nothing changes without the build variable; state from `#` and storage, even when storage throws; a refused file and both measures reach the report lines.

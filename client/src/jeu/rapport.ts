@@ -2,6 +2,7 @@
 // en jeu, ou sur le titre de l'écran d'accueil. Rien n'est envoyé nulle part : le texte s'affiche et se copie.
 // Le même panneau lance le banc de mesure guidé (banc.ts).
 import { hypot } from '@shared/maths';
+import { ESSAI, lignesEssai } from '../cuit-essai';
 import { sansFeuilles } from '../decor/feuillage';
 import { ligneZones } from './zones';
 import { annonces, durees, essai, prixCarte, rallonge, revenu } from './chargement';
@@ -98,6 +99,7 @@ export function rapport(): string {
     `écran ${screen.width}x${screen.height}, fenêtre ${innerWidth}x${innerHeight}, dpr ${devicePixelRatio}, finesse max ${PR_MAX}, ASTC ${renderer.extensions.has('WEBGL_compressed_texture_astc') ? 'oui' : 'non'}`,
     `puce ${puce()} ; « Réduire les animations » ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'activé' : 'non'} ; ${revenu ? 'déjà venu' : 'première visite'}`,
     `finesse maintenant x${pixelRatio.toFixed(3)} (${renderer.domElement.width}x${renderer.domElement.height})`,
+    ...(ESSAI ? lignesEssai(renderer.getContext() as WebGL2RenderingContext) : []),
     ...(figuresBanc ? [figuresBanc] : []),
     c ? ligneCalib(c) : 'calibrage : aucun (départ sans attendre)',
     ...(sansFeuilles() ? ['cartes de feuilles des arbres cachées (?feuilles=0)'] : []),

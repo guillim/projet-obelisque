@@ -13899,3 +13899,10 @@ Essai accepté par le propriétaire, éteint par défaut, rien de vu sur iPhone.
 - **Ce qui reste faux** : ni passants, ni voitures, ni joueur dans la vitre (de face à 3 m, l'absence du joueur et des voitures garées se voit ; piste B1869, une silhouette peinte) ; garnitures un peu noyées par le reflet ; flaques du trottoir trop ovales ; façade d'en face plate.
 - **Avec `?cuit&pellicule`** : les trois drapeaux s'ouvrent ensemble, 158 programmes, tous liés.
 - **Pas essayé** : neige, Noël, devantures haute définition, bords du tronçon image par image ; vitest entier et essais de rendu complets non lancés.
+
+## T1493 : copie d'essai de la matière pour l'iPhone du propriétaire (à publier, rien de fusionné)
+
+- Construction `ESSAI_MATIERE=1` : état par `#matiere` ou `#eteint` puis stockage de session (aucune requête ne passe dans l'hôte de la copie), barre dans la page, arrivée sur le tronçon, mesure de deux vues fixes, chiffres et erreurs dans le rapport existant. Détail et risques propres à Safari : `docs/domaines/lumiere/matiere.md`.
+- Sans la variable, page identique à l'octet près (`cmp`). Dossier à publier : 74 fichiers, 25,2 Mo (seul le lieu `royale`).
+- Vérifié dans Chromium en rendu logiciel, sans chaîne de requête, `tex/` et `cuit/` refusés sans cookie : arrivée, bascule, deux mesures dans le rapport, aucune erreur de page. Non vérifié : tout iPhone, Safari, le presse-papiers dans le cadre de l'hôte, la copie une fois publiée.
+- Les chiffres du rendu logiciel (7 contre 9 images par seconde en façade) ne disent rien d'un téléphone.

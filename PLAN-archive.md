@@ -498,6 +498,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 2 janv., orchestrateur : T1493, copie d'essai de la matière photographiée (rue Royale seule), construction `9cbf08064`, livrée à la main sur un artifact neuf et privé « Projet Obélisque : essai matière » : 74 fichiers, 25,2 Mo ; jamais sur l'artifact du jeu. Vérifiée dans Chromium (rendu logiciel) avant l'envoi. Non vu : la copie une fois en ligne, Safari, un vrai téléphone.
 - 1er janv., builder-gameplay : T1440, suite de la relecture : tracé sans contresens, ligne des « ? » avant l'offre même sans la carte, textes, fin du guide en entrant dans un monde.
 - 1er janv., builder-gameplay : T1440, suite à relire (commit séparé) : l'offre du Grand Prix et ses chevrons après les premiers pas.
 - 1er janv., builder-gameplay : T1440 à relire, premiers pas d'un joueur neuf en quatre lignes ; l'appui long reste secret (choix du propriétaire). Non vu : iPhone.

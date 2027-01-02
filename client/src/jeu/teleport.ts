@@ -127,6 +127,8 @@ async function partir(): Promise<void> {
   } finally { enCours = false; }
 }
 
+/** T1493 : le même saut vers un point fixé, pour la copie d'essai de la matière. */
+export const sauterVers = (b: But) => sauter(HOTE, b);
 const appui = new AppuiLong(proposer);
 boite.addEventListener('pointerdown', ev => { if (ev.button > 0 || (ev.target as Element).closest('button')) return; appui.poser(ev.pointerId, ev.clientX, ev.clientY); });
 boite.addEventListener('pointermove', ev => appui.bouger(ev.pointerId, ev.clientX, ev.clientY));
