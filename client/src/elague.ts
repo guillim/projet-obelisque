@@ -79,6 +79,10 @@ export function elaguer(source: string): string {
   return out.join('\n');
 }
 
+/** T1400 : un nuanceur du jeu sans ses commentaires ni ses lignes vides : ils partaient à la carte dans chaque programme. */
+export const sansNotes = (source: string): string => source.replace(/[ \t]*\/\/.*$/gm, '').replace(/\n\s*\n/g, '\n');
+/** Les deux textes d'un programme, une fois tous ses morceaux posés. */
+export const alleger = (sh: { vertexShader: string; fragmentShader: string }): void => { sh.vertexShader = sansNotes(sh.vertexShader); sh.fragmentShader = sansNotes(sh.fragmentShader); };
 const ENTETE = new RegExp(`^[\\t ]*(?:highp )?(?:float|vec[234]) (?:${INUTILES.join('|')}) ?\\(`, 'gm');
 /** Le texte sans les définitions de `INUTILES`. */
 export function sansInutiles(source: string): string {
