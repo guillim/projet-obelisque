@@ -241,7 +241,10 @@ function duels(m: Etat): void {
     const dx = m.x[j] - b.x, dy = m.y[j] - b.y, d = hypot(dx, dy), g = j % 11 === 0; if (d > (g ? 1.25 : 0.85)) continue;
     const dos = cos(m.h[p]) * (m.x[j] - m.x[p]) + sin(m.h[p]) * (m.y[j] - m.y[p]) < -0.15;
     let q: number = g ? 8 : REGLES.vol * (dos ? 0.3 : 1); if (!g && c === PSG) q *= 0.2 + 0.7 * m.niveau;
-    if (tirage(m) >= q * PAS) continue;
+    // T1490 : le gardien se baisse d'abord et ne prend qu'à l'instant où ses mains arrivent, si le ballon est encore là
+    if (g && m.geste[j] === GESTE.capte && m.devance[j]) { if (Math.abs(m.gesteT[j] - DEVANCE.capte * PAS) > PAS) continue; }
+    else if (tirage(m) >= q * PAS) continue;
+    else if (g) { if (!m.geste[j]) lancerGeste(m, j, GESTE.capte, 0.5, borne(b.z - 1.1, -1, 1), 0); continue; }
     evenement(m, g ? EV.arret : EV.tacle, j, b.x, b.y); m.gene[p] = 0.7; m.interdit[p] = 0.8; prendre(m, j); m.garde = 0.8; return;
   }
 }

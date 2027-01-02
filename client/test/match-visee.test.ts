@@ -71,9 +71,11 @@ it('le doigt posé : la cible se lit à chaque image, sans rien jouer ni créer'
   marques.liberer();
 }, 120_000);
 
-// 57 % compris, 75 % de passes, 34 % de tacles gagnants sans l'aide (1 000 matchs) ; avec : 82, 82, 61 et 69 % de tirs cadrés
+// 57 % compris, 75 % de passes, 34 % de tacles gagnants sans l'aide (1 000 matchs) ; avec : 82, 82, 61 et 69 % de tirs cadrés.
+// 24 matchs, graines 1 à 24 (25 s au plus sur machine chargée). Dispersion sur 8 lots consécutifs de 24 (graines 1 à 192) : bon geste 96,4 à 97,5,
+// compris 80,3 à 84,9, passes 80,3 à 84,4, tacles 54,5 à 64,1, cadrés 63,2 à 71,2 %, buts d'Arsenal 28 à 47
 it('le pouce moyen voit sortir ce qu\'il voulait', () => {
-  const s = bilan(1, 41), tot = s.voulu[1] + s.voulu[2] + s.voulu[3], ok = s.compris[1] + s.compris[2] + s.compris[3];
+  const s = bilan(1, 25), tot = s.voulu[1] + s.voulu[2] + s.voulu[3], ok = s.compris[1] + s.compris[2] + s.compris[3];
   expect(s.geste / tot, 'bon geste').toBeGreaterThan(0.94); expect(ok / tot, 'compris').toBeGreaterThan(0.76);
   expect(s.reussies / s.passes, 'passes').toBeGreaterThan(0.77); expect(s.gagnes / s.tacles, 'tacles').toBeGreaterThan(0.5);
   expect(s.cadres / s.tirs, 'tirs cadrés').toBeGreaterThan(0.55); expect(s.cadres / s.tirs).toBeLessThan(0.85);
