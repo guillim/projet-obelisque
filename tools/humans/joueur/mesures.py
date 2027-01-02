@@ -37,7 +37,7 @@ def table(rang,fichiers):
                 for g in(-1,1): j=np.nonzero(o[5][:,0]*g>.2)[0];i=j[np.abs(c[j,1]-y).argmin()];x.append(c[i,0]-e[i]/o[5][i,0])
                 m[l]=x[1]-x[0];a[l]=bord(c,y,1)-bord(c,y,-1)
             i=c[:,1].argmax();m['yeux → menton']=c[i,1]-e[i]-q[[36,39,42,45],1].mean();a['yeux → menton']=c[i,1]-np.mean([P[i][1] for i in(36,39,42,45)]);cols.append({k:v/m['io'] for k,v in m.items()})
-        if nom==n0: a['lèvre haute']=np.interp(289,*b[(61,62,63,65,66,67)].T)-385;a['lèvre basse']=436.5-np.interp(289,*b[(61,62,63,65,66,67)].T)
+        if nom==n0: x=(P[48][0]+P[54][0])/2;y=[np.interp(x,*b[i].T) for i in((49,50,51,52,53),(61,62,63,65,66,67),(55,56,57,58,59))];a['lèvre haute']=y[1]-y[0];a['lèvre basse']=y[2]-y[1]
         # sourcils et lisière sont posés sur la maille par le rayon même de la photo : seul l'œil, dessous, peut s'en écarter
         h=[a.pop('haut g'),a.pop('haut d')];b0=[np.sort(np.array(Z['pts'])[:,1])[-5:].mean() for Z in S['sourcils']] if nom==n0 and len(S.get('sourcils',()))==2 else None
         for z,q in((a,io),*((c,1) for c in cols)):

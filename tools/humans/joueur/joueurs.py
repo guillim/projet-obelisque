@@ -1,5 +1,5 @@
 """Table des 22 têtes de joueurs (T1450, T1452), rangs 0 à 21 dans l'ordre d'ALLURES (client/src/match/allures.ts) : elle n'en reprend que le teint, les cheveux, la coupe, la barbe et les yeux.
-Vingt visages sont inventés : tirage fixe (graine) des formes d'identité ICT-FaceKit (MIT) et mesures choisies ici. Ceux des rangs 9 et 10 sont ajustés d'après photos (visages.json, écrit par ressemble.py) : leur ligne de FORMES ne sert plus que par sa graine, pour le grain de la peau.
+Dix-sept visages sont inventés : tirage fixe (graine) des formes d'identité ICT-FaceKit (MIT) et mesures choisies ici. Ceux des rangs 3, 9, 10, 16 et 21 sont ajustés d'après photos (visages.json, écrit par ressemble.py) : leur ligne de FORMES ne sert plus que par sa graine, pour le grain de la peau.
 Mesures en centimètres : nez, levres (les deux ensemble), machoire, long (racine du nez au menton), pommettes, yeux (les deux ouvertures, avant le regard posé), bouche ; menton = avancée ajoutée."""
 # rang 12 = tête b (ses brins restent livrés), rang 14 = tête a, validées : formes, peaux et poils d'origine
 VALIDEES={12:'b',14:'a'}
@@ -35,7 +35,7 @@ COIFFES={
  0:C('court','droite',2.9,.55,.2,.2,.0,.35,1.,('naissante','pleine',.11),(.95,.1,.1)),
  1:C('boucle','libre',2.6,.18,1.3,.0,.0,.0,1.,('naissante','bouc',.12),(1.,.2,.1)),
  2:C('court','arriere',2.1,.35,.6,.35,.15,.55,.9,('courte','pleine',.30),(1.05,-.1,-.1)),
- 3:C('ras','libre',.20,.10,.3,.2,.0,.1,1.,None,(.95,.1,.2)),
+ 3:C('ras','libre',.28,.10,.3,.2,.0,.1,1.,barbe=('courte','pleine',.2),dense=(4.5,4.5),cils=(.75,.12),poil_sourcil=(.36,.16,.35),brins=dict(cheveux=dict(par=170,large=2.2,jit=.25),barbe=dict(pas=2,large=1.4,epais=(.0036,.0052),frise=(.02,2.6)),sourcils=dict(pas=2,par=1000,large=1.3,epais=(.0018,.0028),jit=.14))),
  4:C('boucle','libre',1.9,.14,1.0,.1,.0,.1,.9,('naissante','collier',.12),(.95,-.1,.1)),
  5:C('crepu','libre',1.1,.09,1.9,-.1,.0,.0,1.,None,(1.,.2,.0)),
  6:C('court','haut',2.9,.5,.5,.25,.1,.3,1.,('naissante','legere',.10),(.95,.15,.1)),
@@ -46,16 +46,19 @@ COIFFES={
  11:C('court','raie',3.6,.7,.0,.1,.0,.35,.9,('courte','pleine',.26),(1.,.1,.0)),
  13:C('ras','libre',.13,.07,.6,.45,.0,.4,1.,('courte','pleine',.24),(1.,.0,.05)),
  15:C('long','milieu',9.5,5.,-1.5,.0,.0,.1,1.,('naissante','pleine',.12),(1.,-.05,.0),contourne=1,brins=dict(cheveux=dict(pas=6,large=1.7,par=120,min=1.9,epais=(.0014,.0044),jit=.04,lg=(.75,1.05),lift=.04,frise=(0,0),meche=(45,.5,.96)),cheveux2=dict(pas=1,large=1.25,par=100,lift=.02,jit=.3,lg=(.5,1.15),meche=(9,0,.6),court=1.2,max=7.5))),
- 16:C('court','gauche',2.3,.45,.3,.15,.0,.25,.9,('naissante','pleine',.10),(.92,-.1,.15)),
+ 16:C('long','arriere',6.5,3.,-1.5,.0,.0,.1,1.,contourne=1,cils=(.8,.15),barbe=('courte','pleine',.42),barbe_leve=.34,sous_menton=.5,dense=(2.7,3.4),poil_sourcil=(.60,.20,.30),brins=dict(cheveux=dict(pas=5,large=2.1,par=120,min=1.9,epais=(.0014,.0044),jit=.05,lg=(.72,1.05),lift=.04,frise=(0,0),meche=(45,.5,.96)),cheveux2=dict(pas=1,large=1.25,par=105,lift=.02,jit=.3,lg=(.5,1.15),meche=(9,0,.6),court=1.2,max=7.5),sourcils=dict(pas=1,par=1100,large=1.2,epais=(.0020,.0034),jit=.14),barbe=dict(pas=1,lg=(.6,1.1),jit=.24,epais=(.0026,.0042),meche=(7,.1,.4)))),
  17:C('court','avant',1.5,.32,.8,.4,.0,.6,.8,('courte','bouc',.26),(1.05,.05,-.05)),
  18:C('long','cote',7.5,3.2,-.3,.1,.0,.2,.85,None,(.9,.05,.2)),
  19:C('crepu','libre',1.9,.12,1.5,.05,.0,.0,1.,('naissante','bouc',.14),(1.,.1,.1)),
  20:C('long','raie',8.,3.6,-.7,.2,.0,.4,1.,('naissante','legere',.11),(1.,-.1,.05),contourne=1),
- 21:C('court','haut',1.9,.4,.4,.05,.0,.15,1.05,('naissante','bouc',.11),(1.02,.15,.0))}
+ 21:C('court','haut',5.,1.,.4,.05,.0,.15,1.05,cils=(.8,.15),dense=(1.,3.2),poil_sourcil=(.60,.20,.30),brins=dict(cheveux=dict(pas=5,large=2.0,par=150,min=1.5,epais=(.0014,.0044),jit=.05,lg=(.72,1.05),lift=.04,frise=(0,0),meche=(40,.5,.95)),cheveux2=dict(pas=1,large=1.25,par=105,lift=.02,jit=.3,lg=(.5,1.15),meche=(9,0,.6),court=1.2,max=7.5),sourcils=dict(pas=1,par=800,large=1.1,epais=(.0018,.0030),jit=.14)))}
 # Regard (T1459), lu par regard.py ; un rang absent garde les paupières de sa forme et le blanc commun. En degrés autour du globe : couvre (la paupière haute descend), monte (la basse remonte), pli (hauteur du pli au-dessus des cils) ; en cm : etire et leve (coin externe),
 # fond (saillie de la paupière au pli), limbe (rayon de l'iris sombre) ; puis trait et lumiere (pli et bombé peints), ombre et coins (sur l'œil), blanc (teinte et clarté, 1 = blanc commun).
 REGARD={9:dict(couvre=3.4,etire=.17,leve=.0,pli=15.,fond=.30,trait=.82,lumiere=.30,ombre=.45,coins=.35,blanc=(.52,.46,.36),limbe=.58),
- 10:dict(couvre=2.6,etire=.10,leve=.0,naturel=1.,carte=128,pli=13.,trait=.20,lumiere=.05,ombre=.50,coins=.40,blanc=(.56,.50,.41),limbe=.56)}
+ 10:dict(couvre=2.6,etire=.10,leve=.0,naturel=1.,carte=128,pli=13.,trait=.20,lumiere=.05,ombre=.50,coins=.40,blanc=(.56,.50,.41),limbe=.56),
+ 3:dict(couvre=3.8,monte=1.0,etire=.04,leve=.0,naturel=1.,carte=128,pli=13.,trait=.55,lumiere=.15,ombre=.62,coins=.40,blanc=(.40,.35,.28),limbe=.58),
+ 16:dict(couvre=4.5,monte=1.5,etire=.05,leve=.0,naturel=1.,carte=128,pli=12.,trait=.45,lumiere=.10,ombre=.60,coins=.45,blanc=(.52,.47,.41),limbe=.56),
+ 21:dict(couvre=3.6,monte=1.5,etire=.05,leve=.0,naturel=1.,carte=128,pli=12.,trait=.45,lumiere=.10,ombre=.62,coins=.45,blanc=(.46,.41,.35),limbe=.56)}
 # ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif ; blanc : clarté du blanc de l'œil, 1 par défaut ; creux : 1 rend la teinte de la peau à l'ombre des orbites, que la pelouse verdit (T1452).
 # levres : couleur de la lèvre du haut et de celle du bas, en multiple de la peau (T1452).
 # Peau : clarté de la table d'allures, puis nuance (rouge, bleu), âge, rousseurs, grains de beauté, sang aux joues, cernes, force du relief (pores et rides), brillance, œil (carte, intensité)
@@ -64,7 +67,7 @@ PEAUX={
  0:S(1.00,(1.02,.97),.5,90,9,.35,.20,1.45,1.08,('c',.75)),
  1:S(.62,(1.00,1.02),.35,0,7,.10,.25,1.15,1.00,('a',.45)),
  2:S(.78,(1.02,.96),.75,30,14,.15,.40,1.55,1.05,('a',.5)),
- 3:S(.27,(1.00,.98),.3,0,4,.0,.10,1.05,.90,('a',.34)),
+ 3:S(.27,(1.14,.86),.15,0,6,.06,.14,1.20,1.10,('a',.10),racines=2.5,levres=((.92,.62,.66),(1.65,.74,.80)),paupieres=.30,ecart=5,ombre_sourcil=(1.10,1.16,1.22),poils=dict(barbe=dict(brille=.25,teinte=[.0055,.0040,.0034],pointe=[.0090,.0066,.0055]),sourcils=dict(brille=.25),cheveux=dict(brille=.45,teinte=[.0050,.0038,.0033],pointe=[.0075,.0057,.0050]))),
  4:S(.34,(1.04,.98),.3,0,8,.05,.20,1.10,.95,('a',.36)),
  5:S(.36,(1.00,1.00),.05,0,3,.05,.05,.95,.98,('a',.38)),
  6:S(.90,(.98,1.03),.35,160,18,.20,.25,1.30,1.10,('c',.6)),
@@ -75,9 +78,9 @@ PEAUX={
  11:S(.88,(.99,.98),.65,40,16,.20,.35,1.60,1.05,('a',.6)),
  13:S(.36,(1.05,.97),.35,0,6,.05,.15,1.15,.90,('a',.36)),
  15:S(.92,(1.02,.94),.25,110,13,.30,.15,1.25,1.02,('c',.65),fond=.9,cuir=(.90,.925,.95),poils=dict(cheveux=dict(teinte=[.030,.0170,.0092],pointe=[.095,.055,.029],brille=.6,racine=.5))),
- 16:S(1.00,(1.05,.98),.3,300,11,.55,.15,1.35,1.10,('d',.95)),
+ 16:S(.885,(1.26,1.12),.20,220,11,.50,.12,1.40,1.05,('b',.45),racines=.45,cuir=(.95,.965,.975),levres=((1.0,.64,.72),(1.06,.70,.77)),paupieres=.28,ecart=5,ombre_sourcil=(1.05,1.12,1.20),poils=dict(sourcils=dict(teinte=[.0120,.0068,.0044],pointe=[.020,.0115,.0070],brille=.15),barbe=dict(teinte=[.050,.0235,.0110],pointe=[.150,.072,.032],brille=.3),cheveux=dict(teinte=[.0070,.0044,.0031],pointe=[.020,.0120,.0078],brille=.6,racine=.55))),
  17:S(.80,(.97,1.00),.5,0,11,.10,.35,1.40,1.00,('a',.48)),
  18:S(1.00,(.99,1.02),.25,220,9,.45,.18,1.20,1.12,('d',.8)),
  19:S(.34,(1.02,1.00),.1,0,5,.05,.10,1.00,.94,('a',.38)),
  20:S(.98,(1.01,1.04),.35,140,20,.30,.35,1.35,1.08,('b',.85)),
- 21:S(.92,(1.00,.97),.35,70,8,.25,.22,1.30,1.05,('a',.62))}
+ 21:S(.80,(1.34,.98),.15,20,26,.75,.12,1.40,1.05,('a',.30),racines=.5,cuir=(.93,.95,.965),levres=((.98,.62,.70),(1.06,.70,.78)),paupieres=.25,ecart=5,ombre_sourcil=(1.05,1.10,1.15),poils=dict(sourcils=dict(teinte=[.0220,.0125,.0075],pointe=[.042,.0240,.0140],brille=.15),cheveux=dict(teinte=[.0095,.0055,.0034],pointe=[.040,.023,.0125],brille=.55,racine=.5)))}
