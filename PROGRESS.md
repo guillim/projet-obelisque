@@ -13551,6 +13551,8 @@ Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Coiffer une tê
 - Un match ne charge que les têtes qu'il montre (4 dans les essais, trois vivantes) ; les 33 fichiers de têtes des 22 joueurs sont livrés et se décompressent (node).
 - Non vérifié : iPhone, temps d'image réel, son, la CSP et le bac à sable réels de l'hôte.
 
+- **Avec l'aide à la visée (T1490)** : `essai/traits.ts` redonne aussi `viserTrait` (un essai le vérifie sans construire). Rejoué en entier au navigateur (`essai-match-2`) : passe, tir et tacle reconnus, anneaux bleu, jaune et rouge vus, aucune erreur ni 404. Seul `index.html` change par rapport à la page en place. Têtes : les anciens visages, exprès.
+
 ## T1466 : trois têtes d'après photos, rangs 3, 16 et 21, et la chaîne en une commande (2 janvier 2027)
 
 Branche `t1466-visages-1`, hors du jeu : rien n'est encore rangé pour `client/`. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt.

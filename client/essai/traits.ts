@@ -3,6 +3,8 @@
 import { jouerTrait as vrai } from '../../shared/match';
 import { ORDRE, type Match, type Trait } from '../../shared/match-types';
 
+// le reste de ce que match-traits.ts demande à shared/match, tel quel (l'aide à la visée, T1490)
+export { viserTrait } from '../../shared/match';
 export const SORTES = ['rien', 'passe', 'tir', 'tacle', 'dégagement', 'remise'] as const;
 export const traits = new Array<number>(Object.keys(ORDRE).length).fill(0);
 export function jouerTrait(m: Match, trait: Trait): ReturnType<typeof vrai> {
