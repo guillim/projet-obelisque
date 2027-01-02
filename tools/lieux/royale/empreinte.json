@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 33,
+  "version": 34,
   "constructeur": "zones_royale",
   "style": {
    "commerces": [
@@ -357,7 +357,7 @@
    "autos": true
   }
  },
- "sha256": "d380a11ee80ca922a7f6761442756b1dd0c5535b152ef5a4a0550867ab84ac8e",
+ "sha256": "173713a0b3d1e806acdc762ef0b75323f1b9e54e925010117d1e446f03e030a0",
  "pres": {
   "royale-pres-brosch-v1.txt": "312b705fc7ad44beb487b4ea4769cc380ff6c6a2d5d344405abdb15594b263bf",
   "royale-pres-gucielli2-v1.txt": "913a919b44626507e33b8c0a0638c85202e29e0dfa1fb3c14ba69a7b4326b1d7",

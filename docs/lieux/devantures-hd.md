@@ -22,7 +22,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `mcdonard` | `metier_mcdonard.py` (réglages), `chaine_rapide.py`, `garnir_mcdonard.py` | une chaîne, par clé de boutique (T1390) | 3,5 à 14 m |
 | `quik` | `metier_quik.py` (réglages et pièces), `chaine_rapide.py`, `garnir_quik.py` | une chaîne, par clé de boutique (T1391) | 3,5 à 14 m |
 | `kinq` | `metier_kinq.py` (réglages), `chaine_rapide.py`, `garnir_kinq.py` | une chaîne, par clé de boutique (T1392) | 3,5 à 14 m |
-| `kfd` | `metier_kfd.py` (réglages et pièces), `chaine_rapide.py`, `garnir_kfd.py` | une chaîne, par clé de boutique (T1393) ; **aucune adresse encore** | 3,5 à 14 m |
+| `kfd` | `metier_kfd.py` (réglages et pièces), `chaine_rapide.py`, `garnir_kfd.py` | une chaîne, par clé de boutique (T1393) ; 20 bd Montmartre (T1482) | 3,5 à 14 m |
 | `asiatique` | `metier_asiatique.py`, `garnir_asiatique.py` | `japon`, `chine`, `vietnam`, `grillades` : 4 décors (2 pour les grillades) | 2,4 à 14 m |
 | `salonthe` | `metier_salonthe.py`, `garnir_salonthe.py` | `salon` (tables, gâteaux), `marchand` (boîtes, vrac, sans siège) : 4 décors chacun | 2,4 à 14 m |
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
@@ -1039,6 +1039,7 @@ La ferme : clins de bois crème, planches bleu canard, jaune moutarde, tôle ond
 - **Pièces propres** (triangles ; mètres) : `suspension`, lampe d'osier, 133 ; 0,50 × 0,75 de haut, câble compris. `bidon`, tabouret, 146 ; 0,34 × 0,71. `table-chene`, plateau au miel, 66 ; 0,68 × 0,73. `tablette` 42 ; 1,40 × 1,00. `plateau-burger`, ici un panier de pilons et son pot de sauce, 382 ; 0,41 × 0,19. `desserts`, ici la vitrine chaude, 668 ; 0,80 × 0,45. `chaise-moutarde`, `chaise-canard` 86.
 - **Mesuré** : paquet du métier 181 264 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 174 et 4 900 triangles sur 6 000 (dedans 2 824 et 4 422 sur 4 500 : une pièce ajoutée en retire presque une autre).
 - **Refusés** : `crousti` (`havre`, 117 rue Saint-Lazare) et `mon20-rapide2` (`montmartre`, 20 bd Montmartre) ont une façade refaite par numéro, absente du relevé des devantures simples : `pres_auto.py` ne les voit pas. Les deux clés sont déjà à la chaîne (`garnir_kfd.py`). Recette à la main : section suivante (B1853, B1854).
+- **Posé à la main (T1482)** : `kfd20` (`montmartre`, 20 bd Montmartre, `mon20-rapide2`), recette dans `tools/lieux/montmartre/pres.py` : 4 196 triangles, 53 640 octets plus les 181 264 du métier, 3,99 Mio de textures (presque au plafond : l'image « nom » se range en dernier dans l'atlas). La façade de `montmartre_boulevard_020.py` a perdu sa vitrine peinte pour une vraie glace devant une salle peinte à d -0,113 : c'est elle que `peint` remplace par la photo (40,9 texels par mètre). Le soleil rase la façade : `FM.a_lombre` ne couche pas les normales des pièces du métier, que le moteur pose ; `pieces_de_dos` donne le sens -1 à celles qu'il verrait (pas à une pièce tournée contre un mur, qui virerait au vif), sinon la salle reste en matière éclairée et `t743` refuse.
 - **Défauts** : dans une façade étroite, pas de salon, donc ni soleil ni lampes d'osier ; le premier tiers de la cuisine est caché par la vitrine et la fontaine.
 
 ### Une façade refaite par numéro (T1397)
@@ -1661,7 +1662,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 
 | Lieu | Possibles | Voisins |
 |---|---|---|
-| `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
+| `vignon` | 96 / 132 | posée (T1481 : 60 façades), 36 laissées de côté (`ecartee` : 20 pour une étoile de soleil annoncée au bâti, 6 par `t995`, 8 par `t743`, 2 pour le poids de la coupe, B1890) ; vue de loin encore peinte (`pres_coupe.autos` absent) : `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades ; T1457, 37) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300 ; T1457, 29) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b, 37 façades ; T1458, 38) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
@@ -1851,3 +1852,7 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1881: (T1480) the big café of the place de l'Opéra (`entente`, `entente2`) keeps its painted window: with `variante` 2 of `restaurant`, its `epices` keep a sun star. No other `variante` tried
 - B1882: (T1480, seen on photos) two `garnier` rooms do not match their sign: `nectarino` (a coffee house, filed under `the`) shows a tea shop, `amandino` (an ice cream parlour, filed under `cafe`) a coffee bar with a bare side wall
 - B1883: (T1480) `--retirer` leaves the neighbours cut for the shop it removes: put them back as on `main` (`tools/lieux`, `shared/lieux`, packs), then `--batir`. Why it mattered: a pane of `fayette-murs` crossing the room of `malounian` came out as two triangles on one line, and `t715` counted it twice (319 → 337) with no new wall
+- B1884 : (T1481) a front of exactly 4 m can measure 3.99992 m in `devantures.json` while its `demi` rounds to 2.0: `t995` (T1230b) then reads it both as a small and as a normal front and refuses it whatever the goods. Three shops of `vignon` lost only for this (`cuticules`, `poivresel`, `azur`): same rounding on both sides, then `--poser` them
+- B1885 : (T1481) 20 shops of `vignon` refused for a sun star the tool announces (`ATTENTION … étoile de soleil`), list in `tools/lieux/vignon/devantures.json`: no other `variante` tried. Trying them (`--rue`, or `--poser <clé>`) could bring most of them back
+- B1886 : (T1481, seen on photos) `creche` (rue Vignon, sign « CRÈCHE ») shows a clothes shop with a dress in the window: no goods of its trade exist. Same family as B1882
+- B1890 : (T1481) `t758` weighs the cut of the place against its source before the cut, with a 1 % limit: the gap grows with the number of shops (`tronchet` 42 shops 0.31 %, `amsterdam` 39 shops 0.73 %, `vignon` 71 shops 1.12 %, 18 788 bytes). `vignon` is down to 61 shops and 0.98 %, 328 bytes left: no room for more there until the cut costs fewer bytes (`couper`, `pres_paquets.py`; what costs, order of triangles or `coupes` lists, not measured). Given back to their painted window: `marbre` and `pagode` for this; `vents`, `clairiere`, `consigne`, `cuir` (fewer than 300 room vertices) and `bimbam`, `paindodu`, `billot`, `braises` (brightness off by more than 0.02) for `t743`

@@ -13133,6 +13133,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Défilement au doigt** : `input.ts` annule tout glissé sur la page, donc aucune liste de carte ne défilait. La liste qui déborde garde maintenant son `touchmove`. Vérifié au doigt simulé : 65 px, gardés quand la seconde change, aucun nœud recréé (liste forcée à 130 px : avec cinq paris elle ne déborde à aucune taille essayée).
 - **Captures** (Chrome logiciel, page construite, serveur local, accord du propriétaire pour ces seules captures) : 844 × 390 record battu, sous le record, perdu, arabe ; 568 × 320 gagné, perdu ; 568 × 270 ; portrait 390 × 844 (le panneau « Tourne ton téléphone » couvre tout le jeu, carte comprise).
 
+## T1374 : les tribunes du cynodrome (1er janvier)
+
+- **Demande (propriétaire)** : « Faudra rajouter une tribune après, un truc bien bien énervé. »
+- **Fait** : trois tribunes le long des deux lignes droites (58 m et six rangs aux boîtes ; 27 et 18 m, quatre rangs, avant et après l'arrivée), environ 640 personnes qui lèvent les bras, sautent et font une ola qui passe d'une tribune à l'autre ; drapeaux, banderoles sur les chiens, tifo de 30 m déployé à la fermeture des paris (plan `tribune`), fumigènes, flammes au départ, au passage de la meute et à l'arrivée, tambour et corne.
+- **Coût** : trois foules, 100 000 triangles en tout, mues par la carte graphique (quatre nombres par image). Première mesure : + 12,5 % de temps d'image dans l'allée, au-dessus des 5 % permis ; à plus de 32 m de l'œil, chaque tribune montre donc un public simplifié (48 triangles par personne, mêmes gestes). En course : 62 appels de dessin et 279 000 triangles au plus (57 et 173 000 avant).
+- **Erreurs en route** : écriture des banderoles à l'envers ; fumigènes en boules, remplacés par des bouffées tournées vers l'œil ; une tribune posée sur le virage, vue par l'essai « les solides ne barrent pas la piste ».
+- **Corrigé au passage** : à 568 × 270, « Jean-Michel Virage » débordait de sa case au guichet.
+- **Non vérifié** : iPhone.
 
 ## T1313 : place de la Madeleine (`madeleine`), 12 intérieurs posés par l'outil (1er janvier)
 
@@ -13187,6 +13195,11 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Caméra** : l'œil, 4,2 m derrière à 2,3 + 4,2·sin(tangage) m, descendait à 0,86 m et seul le pavillon le relevait ; à 8 m à l'est du centre, vue baissée de 0,26 rad : 1,22 m sous 1,53 m de pierre. `plancherToit` (`jeu/arc-vue.ts`) borne la hauteur de l'œil dessiné autour de `OBSTACLES` (trois tours de boucle par image, sans allocation). Le toit du pavillon (2,58 m, au ras sud de son emprise) a demandé un plancher haut élargi de 0,7 m quand la vue est baissée ; au repos, rien ne change. La montée d'avant du pavillon (but à 3,4 m dans l'emprise + 0,5 m) est gardée.
 - **Fiche** : `teleport.ts` ferme la carte puis gèle le saut dans la foulée ; `suivreFiche` voyait la carte fermée avant le déplacement. Avec `enSaut`, la fiche est abandonnée (même saut court ou raté) ; la carte du pseudo attend la fin du saut.
 - **Essais** (`arc-vue.test.ts`) : 146 640 poses de la terrasse (pas de 0,53 × 0,73 m, 16 caps, 5 tangages), œil à 25 cm au moins de la pierre et neuf points du plan proche hors d'elle ; marche et rotation à vue basse ; ordre exact carte, atterrissage, saut. Les cinq essais neufs échouent sur le code d'avant. Aucun navigateur, aucun temps d'image.
+## T1401 : la barrière s'ouvre aussi quand le téléphone peine (1er janv. 2027)
+
+- **Vu** sur l'iPhone d'un joueur, jeu en ligne : en voiture devant la barrière des Champs, qui reste fermée. Serveur à jour (niveau 29), paquets servis. Sur sa capture, un pixel du jeu fait exactement 4 pixels d'écran de large : finesse 0,75, le minimum (`PR_MIN`), où rien ne se chargeait.
+- **Règle** (accord du 24 déc. revu) : au minimum, une zone se charge après 3 s devant sa porte (`REGLES.PATIENCE`) ; tant qu'une zone est ouverte, les suivantes n'attendent plus. En passant, toujours rien. Les devantures fines attendent toujours que la finesse remonte.
+- **Essai** : `teleport-zones.test.mjs`, échoue sur le code d'avant. Pas vérifié sur iPhone ; pourquoi ce téléphone était au minimum n'est pas établi.
 
 ## T1390, étape 1 : l'intérieur de la chaîne « McDonard's » (1er janv. 2027)
 
@@ -13535,6 +13548,16 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1481 : passe express des intérieurs, rue Vignon (2 janv. 2027)
+
+- **Résultat** : 60 façades de `vignon` ont une vraie pièce, posées d'un coup par l'outil (96 possibles sur 132 au tri) ; la boutique `marmite`, faite à la main, n'est pas touchée. Aucune garniture essayée, aucune retouche.
+- **Laissées de côté, 36** (vitrine peinte, raison sous `ecartee` dans `devantures.json`) : 20 pour une étoile de soleil annoncée au bâti (`aldara`, `assiette`, `caprice`, `cedre`, `ceruleen`, `choisi`, `commeavant`, `facettes`, `fleurdelune`, `graine`, `jonas`, `logis`, `noisette`, `phare`, `pho`, `reinette`, `titi`, `toque`, `toutfrais`, `vignes` : B1885) ; 6 par `t995` : `nonna`, `romanciere` (trop peu de pièces), `poste` (2 291 triangles pour plus de 2 640), `cuticules`, `poivresel`, `azur` (façade de 4 m à un arrondi près, B1884) ; 10 après le premier envoi, refusées par GitHub (B1890) : par `t743`, `vents` (240 sommets de salle lus pour plus de 300), `clairiere` (283), `consigne` (244), `cuir` (289), `bimbam` (clarté 0,086 pour 0,02), `paindodu` (0,068), `billot` (0,039), `braises` (0,027) ; pour `t758`, `marbre` et `pagode`, dont la coupe coûtait le plus (924 et 416 octets, une fois les huit autres parties).
+- **Cause du rouge de `t758`** : la référence `avant.octets` n'était pas périmée ; elle pèse le lieu **après** la coupe de ses boutiques, l'essai recompresse la source **avant** la coupe, et l'écart grandit avec le nombre de boutiques : 0,31 % à `tronchet` (42 boutiques), 0,73 % à `amsterdam` (39), 1,12 % ici à 71 (`marmite` comprise), limite 1 %. Les huit de `t743` parties, 1,06 % ; `marbre` aussi, 1,005 % ; `pagode` aussi, 0,98 % (16 372 octets). Reste 328 octets de marge : une boutique de plus dans cette rue peut repasser au-dessus.
+- **Poids** (limite 2 097 152 octets) : `vignon` v23 1 686 096 (1 670 156 avant). Voisins recoupés : `haussmann` v26 1 964 892, `havre` v33 2 055 376, `madeleine` v15 2 049 312, `royale` v34 1 629 544, `tronchet` v40 1 905 080.
+- **Durées** (machine partagée) : tri 47 s, relevé compris ; pose et bâti 23 min 25 s (bâti : métiers 125 s, paquets 409 s, coupes du lieu et des voisins 808 s) ; `t995` 5 min 52 s ; retrait des 26 : 1 min 30 s environ ; coût de la coupe boutique par boutique : 4 min 47 s ; retrait des 10 : 1 min 27 s ; `t743` et `t758` sur `vignon` : 21 s ; photos : environ 8 min en deux fois.
+- **De loin** : la vitrine reste peinte, les photos des pièces ne sont pas posées (`pres_coupe.autos`).
+- **Vérifié** : `t995` passé une fois sur les 96 (5 essais rouges ; `poivresel` et `azur` n'y sont pas nommées pour la largeur, le même calcul refait à part les donne), pas repassé après les retraits ; après le second retrait, `t743` et `t758` sur `vignon` seulement : 66 essais verts ; `docs.mjs`. Photos de face des 60 pièces, prises avant le second retrait (il ne change pas leurs paquets) et relues en planches : toutes montrent leur pièce ; seul défaut noté, B1886.
+- **Pas vérifié** : `b1108`, types, `lieu.mjs`, `check`, vitest entier (laissés à GitHub), vue de côté, bascule à 12 m, voisins recoupés en photo, fluidité et iPhone. Les voisins restent coupés pour les 36 boutiques retirées (B1883).
 ## T1480 : passe express des intérieurs, tour de l'Opéra Garnier (2 janv. 2027)
 
 - **Résultat** : 13 boutiques sur 23 ont une vraie pièce dans `garnier` : `cacaoyer`, `amandino`, `banque`, `banque2`, `raconte`, `tictoc`, `campagnol`, `lancelot`, `carolombe`, `zarabelle`, `pharmacieg`, `lorgnon`, `nectarino`.
@@ -13602,6 +13625,14 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
+
+## T1482 : l'intérieur « KFD » au 20 boulevard Montmartre (2 janv. 2027)
+
+- **B1854 fait** : `mon20-rapide2` porte l'intérieur du métier `kfd`, posé à la main (clé `kfd20`, `tools/lieux/montmartre/pres.py`) ; façade du même dessin que la devanture simple (porte à droite, auvent rouge, entresol), nom pastiché, affiches inventées.
+- Mesuré : 4 196 triangles, 53 640 octets (plus 181 264 du métier partagé), 3,99 Mio de textures ; `montmartre` v13 : 1 731 036 octets, photo de loin à 40,9 texels par mètre.
+- `t743` rouge sur GitHub, corrigé : les pièces du métier, posées par le moteur, gardaient la normale de la façade, au soleil rasant ; elles lui tournent le dos (`pieces_de_dos`).
+- La fluidité n'est pas vérifiée. Essais passés ici : `t995-pose-automatique` , `t743` sur `montmartre` et `docs.mjs` ; le reste est laissé à GitHub.
+- `crousti` (`havre`) reste à faire (B1853).
 
 ## T1463 : Assaut en ligne, état en trames binaires (2 janv. 2027)
 

@@ -9,9 +9,9 @@ import { GRILLE } from '@shared/world';
 import type { Object3D } from 'three';
 import { animerGrille, animerPont } from '../decor/portail';
 import { net } from '../net';
-import { droits, GEL, type Droits } from '../zones/cycle';
+import { droits, GEL, REGLES, type Droits } from '../zones/cycle';
 import { decalageCiel, placeHorsDePortee, reculDe, VUE } from '../zones/recul';
-import { brancherZones, etatZones, imageZones, oublierEchecs, pasZones, portesFermees, presZones, viserZones, zonesGardees } from '../zones/zones';
+import { brancherZones, etatZones, imageZones, oublierEchecs, pasZones, portesFermees, porteAttendue, presZones, viserZones, zonesGardees } from '../zones/zones';
 import { camera, renderer, scene } from './monde';
 import { LIEU_MAX_MS, patience, zonesDuLieu, type ZoneAttendue } from './attente-lieu';
 import { imagePlaceLoin, inscrirePlaceLoin } from './place-loin';
@@ -22,6 +22,7 @@ const choix = typeof location === 'undefined' ? '0' : new URLSearchParams(locati
 let loin = typeof location === 'undefined' || new URLSearchParams(location.search).get('loin') !== '0';
 /** Coupe ou remet l'effacement de la place par la distance (sonde `test/zones.mjs`) ; rend l'état. */
 export function placeLoin(on?: boolean): boolean { if (on !== undefined) loin = on; return loin; }
+const MINIMUM = 'finesse au minimum';
 let voute: Object3D | null = null;
 let branchees = false, enVeille = false, attente = 'pas encore de première image', paquetsFinis = false;
 /** Paquets photo et personnes arrivés ou écartés (crochet de test : mesure de leur arrivée avec et sans zone). */
@@ -52,7 +53,10 @@ export function stepZones(s: { x: number; y: number; vx: number; vy: number }, t
   VUE.recul = GEL.ailleurs || !loin ? 0 : reculDe(s.x, s.y);
   VUE.autos = VUE.recul > 0 ? reculDe(s.x, 0) : 0; VUE.x = s.x; VUE.y = s.y;
   const d = droitsJeu();
-  pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger, d.doitFermer, AIRES.length > 0 ? occupee(s, t, d.doitFermer) : RIEN, net.online ? net.niveauZones : Infinity, roule, pied);
+  // T1401 : un téléphone à la finesse minimale ne charge rien en passant, mais la porte devant laquelle on attend s'ouvre, et toutes ensuite tant
+  // qu'une zone est ouverte ; avant, la sortie restait fermée sans un mot
+  const peine = !d.doitFermer && attente === MINIMUM && (AIRES.length > 0 || porteAttendue(t) >= REGLES.PATIENCE);
+  pasZones(t, s.x, s.y, s.vx, s.vy, d.peutCharger || peine, d.doitFermer, AIRES.length > 0 ? occupee(s, t, d.doitFermer) : RIEN, net.online ? net.niveauZones : Infinity, roule, pied, peine);
 }
 const AUCUNE: readonly PorteBarree[] = [];
 /** T550 : les barrières de chargement fermées devant mon joueur (shared/portes.ts), aucune dans les autres mondes. */
@@ -66,7 +70,7 @@ export function imageDesZones(paquets: boolean, finesseMin: boolean, envoi: bool
   animerPont(); animerGrille(GRILLE.levee);   // même zones coupées : le stade d'hiver ouvre aussi ce portail
   if (coupees) return;
   if (!branchees) { branchees = true; brancherZones({ scene, renderer, camera, veille: on => { enVeille = on; } }); inscrirePlaceLoin(scene); }
-  attente = forcees || saut || !finesseMin ? '' : 'finesse au minimum';
+  attente = forcees || saut || !finesseMin ? '' : MINIMUM;
   imageZones(envoi, tranche);
   // T192 : la voûte du ciel suit la caméra au-delà de 300 m : d'une zone lointaine, elle reste en deçà du plan lointain
   // rien à chercher tant qu'aucune zone n'a été ouverte
