@@ -194,6 +194,7 @@ Précisions du contrat, posées par le moteur :
 | Sophie-flore, rue Tronchet (T991, T1010) | 5 940 | 194 252, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
 | McDonard's, Champs-Élysées (T1396) | 5 973 | 76 436, plus le métier (176 716) | 3,51 Mio, dont métier 2,43 | 3 |
 | Quik, Champs-Élysées (T1454) | 5 517 | 57 452, plus le métier (191 248) | 3,51 Mio, dont métier 2,43 | 3 |
+| Quik, boulevard des Italiens (T1456) | 5 871 | 75 584, plus le métier (191 248) | 3,99 Mio, dont métier 2,43 | 3 |
 | McDonard's, rue de Rivoli, sous les arcades (T1399) | 5 077 | 57 144, plus le métier (176 716) | 3,95 Mio, dont métier 2,43 | 3 |
 | **Posées toutes seules** (T995), rue Tronchet, quatorze | 1 331 à 5 897 | 13 880 à 26 428, plus le métier (370 892 ou 246 932) | celles du métier : 2,31 ou 1,95 Mio | 2 |
 
@@ -1009,7 +1010,7 @@ Friterie de burgers : carrelage blanc en relief sur le comptoir, les murs et der
 
 Les autres pièces sont celles de la base. **Mesuré** : paquet du métier 191 248 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 249 et 4 949 triangles sur 6 000.
 
-**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. `vif` (`georgev`, Champs-Élysées, 15,4 m, T1454), à la main : 5 517 triangles, paquet d'adresse 57 452 octets. **Refusé** : `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro. Marche à suivre : « Une façade refaite par numéro ». Leurs clés sont déjà dans `garnir_quik.py`.
+**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. `vif` (`georgev`, Champs-Élysées, 15,4 m, T1454), à la main : 5 517 triangles, paquet d'adresse 57 452 octets. `quik27` (`capucines`, 27 boulevard des Italiens, 12,6 m, T1456), à la main : « Une façade refaite par numéro ». Leurs clés sont déjà dans `garnir_quik.py` (`ita27-rapide` pour la dernière).
 
 **`vif` (T1454)** : même recette que `macadamsg` (`au_soleil`, `bandeau`, partagés dans `tools/lieux/georgev/pres.py`), rien d'ôté au dedans. Retombée de carreaux (`CH.mural`) : en `tuile`, blanche et unie, elle sortait en planches beiges, et brûlée dans la photo de loin (15,6 % de points trop clairs, 5,6 % après). **Sol** : sous 0,42 de rugosité, `Palette` classe une matière parmi les laques et lui laisse sa vraie normale ; `carreau` du Quik est à 0,40, le seul sol de chaîne dans ce cas : tourné vers le ciel, il prenait le soleil sous son plafond et l'écart de `t743` y montait à 0,026. `vif` lui rend la règle des matières mates, à l'adresse ; son sol est donc gris clair, à l'ombre, quand celui de Clichy, inchangé, reste crème. Une matière de sol neuve : 0,42 au moins.
 Bandeau rouge à l'ombre : en peinture brillante (0,45) il renvoyait le ciel et sortait violet ; à 0,95, il a le rouge de la simple.
@@ -1039,6 +1040,8 @@ Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py
    - `plaques: true` si le fichier pose plusieurs images au même plan (un M, puis un mot) : sans lui, « enseigne retournée » ; une image répétée ne compte qu'une fois (`une_seule`, T1396) ;
    - `flancs: true` si la voisine a un caisson ou un flanc sur le joint : sans lui, son côté disparaît (le nom latéral de Beykoz). Même règle que `style.flancs`, pour une seule adresse ;
    - `peint: true` (T1398) si la salle de la simple est une image collée derrière la glace, sans pièce : sans lui, aucune baie n'est trouvée. L'outil avance aussi de 2,2 cm la photo et le corps noir qui court derrière elle (`AVANCE`, `simple_pres.py`) : à 12 cm derrière la glace, `t758` prenait ce corps pour une carte oubliée ;
+   - `peint: [s0, s1, z0, z1]` (T1456) si la simple n'a qu'un fond uni plus large que la glace, avec des lueurs collées dessus : où poser la photo. Les cartes collées à la glace (affiche, néon) partent : elles sont dans la photo ;
+   - `expose: [r, v, b]` (T1456) : ce que la photo garde de sa lumière. À n'essayer que si, la même pose prise HD ouverte puis fermée, la photo sort trop claire ou jaune ;
    - `perce: true` si un mur d'immeuble, rangé avec le décor, traverse la pièce : sans lui, un mur gris derrière la glace (T1396 ; T1398 : une façade sans relevé l'a aussi, sur sa largeur).
 4. **Déclarer `HD = ('<clé>',)`** dans le fichier de numéro, sinon rebâtir le lieu s'arrête (« a une devanture HD »).
 5. **Recette** : `M.disposer(L, porte)` avec la porte de la simple, puis `FM.salle`. Teintes et dessins importés du fichier de numéro (`N119.CADRE`, `N119.mot`), jamais recopiés. Montants, porte et poignées aux mêmes `s` que la simple (`porte(prises=...)`) : ils restent dans la simple, un écart saute à l'échange.
@@ -1058,8 +1061,16 @@ Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py
 - **La normale se vérifie** : à 0,2 degré près, la simple se décalait de 2,6 cm d'un bout à l'autre ; `facade_main.py` doit donner le même nu aux deux bouts.
 - **Ce qui cède avec le mobilier se redessine** : les deux tables de la terrasse partent avec la maille `mobilier2` ; les chaises restent.
 - **Une plaque prise à ras lit son cadre** : l'image HD dépasse de 1,3 cm celle de la simple, sinon le vert de la borne sortait gris.
-- **Pour `ita27-rapide`**, même lieu, même marche à suivre : `pres` et `simple.json` existent, `HD` ne sert toujours à rien (`boutiques_capucines.py` n'appelle pas `inscrire`) ; plus grands rectangles libres de la feuille, 411 × 69 et 172 × 127 texels.
 - **Défauts** : dans la simple, les joues des stores restent olive vues de côté (vertes en HD, et coupées en biais) et les mots de la carte ne se lisent pas ; le coffre du store gauche dépasse un peu, sombre, à son bout.
+
+**Le 27 boulevard des Italiens (`quik27`, T1456, même fichier)** : 5 871 triangles sur 6 000, 75 584 octets, 3,99 Mio, 3 appels. Lieu 1 913 352 octets sur 2 097 152 (marge 183 800), 57 468 triangles sur 60 000, 42,0 texels/m comme avant. À savoir :
+
+- **La clé d'une devanture HD** n'a ni tiret ni majuscule : `ita27-rapide` était refusé.
+- **Allégé** : le plateau de burgers du comptoir (420 triangles), le seul objet de la chaîne ôté.
+- **Cinq matières au plus** dans la palette quand une image commence à la ligne 192 : chaque bande fait 32 lignes, la rangée des couleurs vient après. À six, l'image du nom écrasait les couleurs : lettres rayées, néon gris.
+- **Le soleil rase cette façade** : `dos_au_soleil` tourne tout ce qui regarde la rue, sinon le bronze sort brun et saute au violet de la simple à l'échange. Même teinte mesurée des deux côtés à 12,5 m, à six niveaux près sur 255. Le fond de la salle garde ses normales, sauf son sol et ses marbres : vus en biais au bout gauche, ils renvoyaient le ciel (`t743`). Retourner **avant** `FM.a_lombre`, jamais après : une normale couchée hors des rayons y rentrerait.
+- **Essayé puis écarté** : tourner aussi le fond de la salle. La photo passait dans la maille à l'ombre, deux fois trop sombre : les blancs y butent sur le plafond de la matière, aucun réglage ne les remonte. D'où `expose`.
+- **Défauts** : le néon du cornet cache un peu les bornes vu de face ; les montants sont un peu plus bleus que ceux de la simple ; dans la simple, l'imposte reste un verre noir (éclairée en HD) ; le rouge du mur de gauche y est plus profond.
 
 **Défauts** : vus de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde un jour de quelques pixels contre Beykoz, comme avant ; un montant coupe un menu selon l'angle.
 

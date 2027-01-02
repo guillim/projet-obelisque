@@ -315,7 +315,12 @@ AVANCE = 0.022                                                                  
 
 def baies_de(R, idx, verre, peint=False):
     """Les baies d'une devanture : fonds verticaux de la feuille `boutiques`, fondus quand ils se touchent ; à une porte, le plan passe juste derrière son verre.
-    `peint` (T1398, d'une ligne de la fiche) : une façade de `numeros/` n'a pas de pièce, sa salle est une image collée derrière la glace ; la baie est le fond qui tient dans sa glace."""
+    `peint` (T1398, d'une ligne de la fiche) : une façade de `numeros/` n'a pas de pièce, sa salle est une image collée derrière la glace ; la baie est le fond qui tient dans sa glace.
+    `expose` (T1456) : [r, v, b], ce que la photo garde de sa lumière ; sous un soleil rasant que la salle HD ne voit pas, elle sortait deux fois trop claire et jaune.
+    `peint` en liste [s0, s1, z0, z1] (T1456) : pas même une image, un fond uni plus large que la glace, des lueurs collées dessus ; la fiche dit où poser la photo, juste devant lui."""
+    if isinstance(peint, list):
+        fonds = [R[f][:, 1].max() for f in idx if -0.5 < R[f][:, 1].min() and R[f][:, 1].max() < -0.1 and R[f][:, 0].min() < peint[0] + 0.05 and R[f][:, 0].max() > peint[1] - 0.05]
+        return [[*map(float, peint), float(round(max(fonds) + 0.01, 3))]] if fonds else []
     B = []
     for f in idx:
         q = R[f]; lo, hi = q.min(0), q.max(0)
@@ -340,8 +345,8 @@ def peindre(nom, fiche, chemin, livre, neuf, bati):
     regle, l, la = fiche['paquet']['pres_coupe'], *partage(fiche)
     cedes = [regle['cede']] if isinstance(regle.get('cede'), str) else regle.get('cede', [])
     for c, qui, regle_ in fiches.prises(nom, cedes): raise SystemExit('%s : la feuille %s ne peut pas céder, %s la prend dans ce paquet (`%s` de sa fiche)' % (nom, c, qui, regle_))
-    hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut', 'clair', 'garde') if k in p} for p in l]      # les réglages de la photo aussi : sans eux, changer `clair` ne la refaisait pas (T1396)
-    marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE, *([TRACE_CIEL] if regle.get('ciel') else [])) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}, *([TRACE_AUTO, hd_autos(nom, la), [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in la]] if la else []), *([['peint', AVANCE]] if any(p.get('peint') for p in l) else [])]).encode() + b).hexdigest()[:12]
+    hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut', 'clair', 'garde', 'expose') if k in p} for p in l]      # les réglages de la photo aussi : sans eux, changer `clair` ne la refaisait pas (T1396)
+    marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE, *([TRACE_CIEL] if regle.get('ciel') else [])) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}, *([TRACE_AUTO, hd_autos(nom, la), [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in la]] if la else []), *([['peint', AVANCE]] if any(p.get('peint') for p in l) else []), *[p['peint'] for p in l if isinstance(p.get('peint'), list)]]).encode() + b).hexdigest()[:12]
     d2, b2 = AN.lire(livre)
     if d2.get('simple') == marque and os.path.exists(etat(nom)): AN.ecrire(d2, b2, {}, neuf, serre=AN.serree(regle)); print('%s : devantures simples à jour (%s)' % (nom, marque)); return False
     if not l and not la:                                                            # aucune faite à la main, ni `autos` : rien à photographier, la feuille ne bouge pas
@@ -376,6 +381,9 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
         vers, depuis = repere(p); cle = 'pres/' + p['cle']; bout = lambda n: next((x for x in bouts[n] if x[0] == cle), [cle, np.zeros((0, 3), int)]); R = {n: vers(M[n][0]['position']) for n in M if n in regle['entiers'] or n in feuilles}; cartes = max(noms_cartes, key=lambda n: len(bout(n)[1]))      # d'un trottoir à l'autre, les cartes changent de maille : à l'ombre ou au soleil (T901)
         siennes = baies_de(R[cartes], bout(cartes)[1], [(q[:, 0].min(), q[:, 0].max(), q[:, 1].max()) for n in noms_verre for q in R[n][bout(n)[1]]], p.get('peint'))
         if p.get('peint'): siennes = [(*x[:4], round(x[4] + AVANCE, 3)) for x in siennes]
+        if isinstance(p.get('peint'), list):                                       # T1456 : les cartes collées à la glace (affiche, néon) sont dans la photo de la HD ; laissées devant elle, elles y dessinaient des carrés d'un autre ton
+            x = bout(cartes); q = R[cartes][x[1]]; s0, s1, z0, z1 = p['peint']; collee = (q[..., 0] > s0 - 0.03).all(1) & (q[..., 0] < s1 + 0.03).all(1) & (q[..., 2] > z0 - 0.03).all(1) & (q[..., 2] < z1 + 0.03).all(1) & (q[..., 1] > 0).all(1) & (q[..., 1] < 0.1).all(1)
+            if collee.any(): x[1] = x[1][~collee]; neuves.add(cartes)
         src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); vue = lambda k, *a, cle=cle, src=src, **o: tenues[cle, k] if (cle, k) in tenues else tenues.setdefault((cle, k), photo(src, *a, **o)); pas = DENSITE * FIN; toile = cartes if src[5] is None else max((m['nom'] for m in mailles_de(doc, FEUILLE)), key=lambda n: coul_de(n)[0]); coul, gain = coul_de(toile), coul_de(toile) / coul_de(cartes) * p.get('clair', 1); face = np.array((p['nx'], 0, -p['ny'])) * (1 if src[5] is None else -1)
         ciel = p['cle'] in regle.get('ciel', ()); bords = regle.get('bords') == 'glace' and {o: vue(('glace', o), 2 * p['demi'], p['haut'], DEHORS, pas, BORD, gain, oeil=o) for o in (OEIL, PRES)}; plans = {x[4]: vue(x[4], 2 * p['demi'], p['haut'], -x[4], pas, PORTE if x[4] > -0.4 and not p.get('peint') else DEHORS, gain, ciel=ciel) for x in siennes}; vues[p['cle']] = dict(toile=toile, coul=coul, dehors=coul_de(cartes), face=face, plans=plans, pas=pas, p=p, vue=vue, bords=bords, plafonds=[], unis=[]); baies += [(p['cle'], x) for x in siennes]
         cotes = joues_de(R, {n: bout(n)[1] for n in regle['entiers'] if n not in feuilles and n not in noms_verre}, siennes); joues += [(p['cle'], x) for x in cotes]
@@ -434,7 +442,7 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
     feuille = feuille.copy(); d = pris['densite']; brule = []
     for i, x0, y0, x1, y1, X, Y in pris['tuiles']:
         c, (s0, s1, z0, z1, pl), j = surfaces[i]; v = vues[c]; ex, ez = mailles_photo(surfaces[i], d)
-        im = extrait(v['plans'][j or pl], v['pas'], s0 + (x0 - 1) * ex, s0 + (x1 + 1) * ex, z0 + (y0 - 1) * ez, z0 + (y1 + 1) * ez, x1 - x0 + 2, y1 - y0 + 2) / v['coul']; brule.append((im.max(-1) > 1).mean())
+        im = extrait(v['plans'][j or pl], v['pas'], s0 + (x0 - 1) * ex, s0 + (x1 + 1) * ex, z0 + (y0 - 1) * ez, z0 + (y1 + 1) * ez, x1 - x0 + 2, y1 - y0 + 2) * np.array(v['p'].get('expose', 1)) / v['coul']; brule.append((im.max(-1) > 1).mean())
         feuille[Y - 1:Y - 1 + im.shape[0], X - 1:X - 1 + im.shape[1]] = np.round(srgb(np.clip(im, 0, 1)) * 255)
     for x in pris['enseignes']:
         v, (x0, y0, x1, y1), (s0, s1, z0, z1, d_) = vues[x['cle']], x['texels'], x['place']; im = v['vue'](('enseigne', d_), 2 * v['p']['demi'], v['p']['haut'] + 0.9, -d_, v['pas'], -recul(d_), **({'bord': d_ + 0.12} if v['bords'] else {})); vide = np.isnan(im[..., 0]); im[vide] = np.nanmedian(im[int(z0 * v['pas']):int(z1 * v['pas'])].reshape(-1, 3), 0)
