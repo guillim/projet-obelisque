@@ -25,11 +25,12 @@ type Appuis = [number, number][];
 interface Extremite { pose: 'debout' | 'marche'; phase?: number; pieds: [[number, number], [number, number]] }
 export const PAS = FS + 3, LU = 73;
 
-/** Texte du fichier → mouvements : une ligne JSON, puis le bloc compact. */
-export function lireBanque(texte: string): Banque {
+/** Texte du fichier → mouvements : une ligne JSON, puis le bloc compact. Une étape par clip : le jeu en fait quelques-unes par image. */
+export function* lireParClip(texte: string): Generator<void, Banque> {
   const j = texte.indexOf('\n'), { clips, miroirs, segs, taille } = JSON.parse(texte.slice(0, j)) as { clips: Fiche[]; miroirs: { nom: string; de: string }[]; segs: Seg[]; taille: number };
   const brut = new Int16Array(unpackBlob(texte.slice(j + 1), segs, taille)), out: Banque = {}; let a = 0;
-  clips.forEach((c, rang) => {
+  for (let rang = 0; rang < clips.length; rang++) {
+    const c = clips[rang]; yield;
     const data = new Float32Array(c.n * PAS);
     for (let f = 0; f < c.n; f++, a += LU) {
       const o = f * PAS;
@@ -42,10 +43,11 @@ export function lireBanque(texte: string): Banque {
       for (let k = 0; k < 7; k++) data[o + NB * 4 + k] = brut[a + NB * 3 + k] / (k < 4 ? 20000 : 10000);
     }
     out[c.nom] = { ...c, rang, data };
-  });
+  }
   miroirs.forEach(({ nom, de }, k) => { out[nom] = miroir(out[de], nom, clips.length + k); });
   return out;
 }
+export function lireBanque(texte: string): Banque { const e = lireParClip(texte); for (;;) { const r = e.next(); if (r.done) return r.value; } }
 
 /** Le même mouvement, gauche et droite échangées (il part, ou s'arrête, sur l'autre pied) : rien de plus dans le fichier. */
 export function miroir(m: Mouvement, nom: string, rang: number): Mouvement {

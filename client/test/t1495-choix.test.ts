@@ -52,7 +52,7 @@ describe('mouvements choisis (T1495)', () => {
       const att = noms.filter(m => /_attente/.test(m)); expect(new Set(att).size).toBeGreaterThan(2); att.forEach((m, k) => expect(k && m === att[k - 1] && noms[noms.indexOf(m) + 1] === m).toBeFalsy()); }
     expect(new Set([0, 1, 2, 3].map(i => joue(i, 60, TRAJET.slice(0, 2)).find(e => e.m.includes('_depart'))!.m[0])).size).toBe(2);
   });
-  it('pieds : un pied posé ne glisse pas plus qu\'aujourd\'hui, à 60 et 120 Hz ; le même trajet dont la racine dérive glisse', () => {
+  it('pieds : un pied posé glisse de moins de 5 cm, 4 mm en moyenne au plus, à 60 et 120 Hz ; le même trajet dont la racine dérive glisse', () => {
     const lot = (sans: boolean, derive = 0) => { const v: number[] = [], r: number[] = []; for (const i of MESURE ? [0, 1, 2, 3, 4, 5] : [0, 1, 3]) for (const hz of [60, 120]) { armer(sans ? null : J); const E = joue(i, hz, TRAJET, { sans }); for (const e of E) for (const o of e.os) o[0] += derive * e.t; glisse(E, hz, 2.5).tous.forEach(q => v.push(q[0])); glisse(E, hz).tous.forEach(q => r.push(q[0])); }
       dire(sans ? 'avant' : 'après', 'dérive', derive, 'appuis', v.length, 'moyen', (v.reduce((a, x) => a + x, 0) / v.length).toFixed(2), '> 2 cm', v.filter(x => x > 2).length, 'max', Math.max(...v).toFixed(1), '; pieds qui rasent le sol (> 4 cm)', r.filter(x => x > 4).length); return { moyen: v.reduce((a, x) => a + x, 0) / v.length, max: Math.max(...v), rase: r.filter(x => x > 4).length / r.length }; };
     const a = lot(false), av = lot(true), t = lot(false, 0.2); if (MESURE) return;
