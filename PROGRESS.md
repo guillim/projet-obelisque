@@ -13500,6 +13500,8 @@ Demande du propriétaire : « Personne n'y joue ».
 
 - **Réservés** par la session des essais de rendu, travail sur des branches locales pas encore poussées : T1468 matière, T1469 reflets, T1470 relief (rue Royale, 40 m) ; T1471 ombre propre et tissu d'un personnage, T1472 mouvements capturés. Dossier : B1866 à B1875.
 
+- **Réservé aussi** (2 janv. 2027) : T1493, copie d'essai privée pour mesurer la matière photographiée sur un iPhone sans fusion dans `main` ; idées B1896 et B1897.
+
 ## T1472 : départs, arrêts, virages et attente capturés, derrière `?mouvement` (2 janv. 2027)
 
 Essai demandé par le propriétaire, éteint par défaut. Règles, fichiers et limites : `docs/domaines/personnages/marche.md`.
