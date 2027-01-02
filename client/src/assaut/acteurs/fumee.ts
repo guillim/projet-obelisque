@@ -1,6 +1,7 @@
 // Nuages de fumigène (T1434) : l'épaisseur traversée par le regard est calculée (sphère coupée par le sol), sans pas de rayon. Trois tranches par
 // nuage, du fond vers l'œil : un corps à l'intérieur disparaît peu à peu. Un seul dessin, deux lectures de texture par point.
 import * as THREE from 'three';
+import { GLSL_IMAGE, IMAGE, SORTIE_IMAGE } from '../image';
 import type { EtatPartie } from '@shared/assaut/types';
 import { LUMIERE, uDetail } from './lumiere';
 
@@ -9,12 +10,12 @@ export interface Fumees { mesh: THREE.Mesh; pas(dt: number, e: EtatPartie, cam: 
 export function creerFumees(): Fumees {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const aC = new THREE.InstancedBufferAttribute(new Float32Array(MAXN * TR * 4), 4), aS = new THREE.InstancedBufferAttribute(new Float32Array(MAXN * TR * 4), 4); aC.setUsage(THREE.DynamicDrawUsage); aS.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aCentre', aC); g.setAttribute('aTranche', aS); g.instanceCount = 0;
-  const temps = { value: 0 }, mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uDetail: uDetail(), uT: temps, uSoleil: LUMIERE.uSoleil, uCouleurSoleil: LUMIERE.uCouleurSoleil, uCiel: LUMIERE.uCiel, uRenvoi: LUMIERE.uRenvoi }, vertexShader: /* glsl */`
+  const temps = { value: 0 }, mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...IMAGE, uDetail: uDetail(), uT: temps, uSoleil: LUMIERE.uSoleil, uCouleurSoleil: LUMIERE.uCouleurSoleil, uCiel: LUMIERE.uCiel, uRenvoi: LUMIERE.uRenvoi }, vertexShader: /* glsl */`
 attribute vec4 aCentre; attribute vec4 aTranche; varying vec3 vMonde; varying vec4 vCentre; varying vec4 vTranche; varying float vPas;
 void main() { vec3 c = ( viewMatrix * vec4( aCentre.xyz, 1.0 ) ).xyz; float z = aTranche.x, d = length( c ), r = aCentre.w, l; vec3 v;
 	// à l'intérieur ou tout près, la tranche couvre l'écran
 	if ( d < r * 1.35 ) { l = z * 1.5; v = vec3( position.x * l / projectionMatrix[ 0 ][ 0 ] * 0.8, position.y * l / projectionMatrix[ 1 ][ 1 ] * 0.8, - z ); } else { l = r * d / sqrt( d * d - r * r ) * 1.12; vec2 k = c.xy * ( z / - c.z ); v = vec3( k + position.xy * l * z / - c.z * 1.1, - z ); }
-	vMonde = ( inverse( viewMatrix ) * vec4( v, 1.0 ) ).xyz; vCentre = aCentre; vTranche = aTranche; vPas = z; gl_Position = projectionMatrix * vec4( v, 1.0 ); }`, fragmentShader: /* glsl */`
+	vMonde = ( inverse( viewMatrix ) * vec4( v, 1.0 ) ).xyz; vCentre = aCentre; vTranche = aTranche; vPas = z; gl_Position = projectionMatrix * vec4( v, 1.0 ); }`, fragmentShader: /* glsl */`${GLSL_IMAGE}
 uniform sampler2D uDetail; uniform float uT; uniform vec3 uSoleil; uniform vec3 uCouleurSoleil; uniform vec3 uCiel; uniform vec3 uRenvoi; varying vec3 vMonde; varying vec4 vCentre; varying vec4 vTranche; varying float vPas;
 void main() {
 	vec3 D = vMonde - cameraPosition; float l = length( D ); D /= l; float k = l / vPas, r = vCentre.w; vec3 o = cameraPosition - vCentre.xyz; o.y *= 1.18; vec3 De = vec3( D.x, D.y * 1.18, D.z ); float a = dot( De, De ), b = dot( o, De ), q = b * b - a * ( dot( o, o ) - r * r ); if ( q <= 0.0 ) discard; q = sqrt( q );
@@ -24,8 +25,7 @@ void main() {
 	float dens = smoothstep( 0.0, 0.42, bord + ( n - 0.5 ) * 0.85 ), al = ( 1.0 - exp( - ( t1 - t0 ) * dens * 1.9 ) ) * vTranche.w; if ( al < 0.006 ) discard;
 	float lu = clamp( dot( normalize( p + vec3( n1, n2, n ) * 1.1 - 0.55 ), uSoleil ) * 0.5 + 0.5 + ( n - 0.5 ) * 0.6, 0.0, 1.0 ); vec3 c = vec3( 0.62, 0.6, 0.57 ) * ( uCouleurSoleil * lu * 0.55 + mix( uRenvoi, uCiel, p.y * 0.4 + 0.5 ) * ( 0.55 + 0.35 * n ) );
 	gl_FragColor = vec4( c, al );
-	#include <tonemapping_fragment>
-	#include <colorspace_fragment>
+	${SORTIE_IMAGE}
 }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 4; mesh.visible = false; const nums = new Int32Array(MAXN).fill(-1), ages = new Float32Array(MAXN), dist = new Float32Array(MAXN), ordre = new Uint8Array(MAXN);
   return {
