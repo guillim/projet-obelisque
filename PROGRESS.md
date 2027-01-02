@@ -13195,6 +13195,11 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Caméra** : l'œil, 4,2 m derrière à 2,3 + 4,2·sin(tangage) m, descendait à 0,86 m et seul le pavillon le relevait ; à 8 m à l'est du centre, vue baissée de 0,26 rad : 1,22 m sous 1,53 m de pierre. `plancherToit` (`jeu/arc-vue.ts`) borne la hauteur de l'œil dessiné autour de `OBSTACLES` (trois tours de boucle par image, sans allocation). Le toit du pavillon (2,58 m, au ras sud de son emprise) a demandé un plancher haut élargi de 0,7 m quand la vue est baissée ; au repos, rien ne change. La montée d'avant du pavillon (but à 3,4 m dans l'emprise + 0,5 m) est gardée.
 - **Fiche** : `teleport.ts` ferme la carte puis gèle le saut dans la foulée ; `suivreFiche` voyait la carte fermée avant le déplacement. Avec `enSaut`, la fiche est abandonnée (même saut court ou raté) ; la carte du pseudo attend la fin du saut.
 - **Essais** (`arc-vue.test.ts`) : 146 640 poses de la terrasse (pas de 0,53 × 0,73 m, 16 caps, 5 tangages), œil à 25 cm au moins de la pierre et neuf points du plan proche hors d'elle ; marche et rotation à vue basse ; ordre exact carte, atterrissage, saut. Les cinq essais neufs échouent sur le code d'avant. Aucun navigateur, aucun temps d'image.
+## T1401 : la barrière s'ouvre aussi quand le téléphone peine (1er janv. 2027)
+
+- **Vu** sur l'iPhone d'un joueur, jeu en ligne : en voiture devant la barrière des Champs, qui reste fermée. Serveur à jour (niveau 29), paquets servis. Sur sa capture, un pixel du jeu fait exactement 4 pixels d'écran de large : finesse 0,75, le minimum (`PR_MIN`), où rien ne se chargeait.
+- **Règle** (accord du 24 déc. revu) : au minimum, une zone se charge après 3 s devant sa porte (`REGLES.PATIENCE`) ; tant qu'une zone est ouverte, les suivantes n'attendent plus. En passant, toujours rien. Les devantures fines attendent toujours que la finesse remonte.
+- **Essai** : `teleport-zones.test.mjs`, échoue sur le code d'avant. Pas vérifié sur iPhone ; pourquoi ce téléphone était au minimum n'est pas établi.
 
 ## T1390, étape 1 : l'intérieur de la chaîne « McDonard's » (1er janv. 2027)
 
