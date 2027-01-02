@@ -493,6 +493,7 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 2 janv., orchestrator : page d'essai privée du match (T1464, version 598d13c38, 89 fichiers, anciens visages) créée ce jour, visible du seul propriétaire ; adresse et compte non notés ici. Vue dans un navigateur à rendu logiciel, cadre isolé semblable ; non vus : l'hébergeur réel, un vrai iPhone.
 - 1er janv., builder-visual : T1372b à relire, la vie par fenêtre sur le boulevard Haussmann, sans rebâtir le paquet. Non vu : un vrai téléphone.
 - 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.
 - 31 déc., orchestrator : copie privée d'essai de la version « nouvelle tête du héros » (T1230, PR 466) créée ce jour, pour essai avant la fusion ; adresse et compte non notés ici.

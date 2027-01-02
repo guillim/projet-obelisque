@@ -329,13 +329,13 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1775 | (T1330) Montants de porte clairs de loin, noirs de près |
 | B1776 | (T1331) Refus de clarté : arrêter les garnitures à la 2e mesure égale |
 | B1777 | (T1331) Photo de loin trop sombre au soleil (-33 %, `peletier`) |
-| B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
+| B1683 | (T1291) Pieds de mur sans éclaboussure : 19 m `opera`, 14 m `haussmann`, 21 m `montmartre`, un peu `garnier` |
 | B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |
 | B1780 | (T1294) Haut de l'Arc : alléger l'ouest (+5 %) et, Wagram ouverte, le nord (86 000 triangles, budget 60 000) |
 | B1764 | (T1395) Vie par fenêtre, 16 lieux restants (`decor/facades.md`) |
 | B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
 | B1796 | (T1396) Tête, prise surprises ; plongeon |
-| B1810 | (T1403) Plan montrant les pieds : brins |
-| B1811 | (T1403) Ballon sous le toit |
-| B1844 | (T1455) Corps du match : col creux dans la nuque, on voit l'herbe à travers |
+| B1810, B1811 | (T1403) Plan des pieds : brins ; ballon sous le toit |
+| B1844 | (T1455) Match : col creux dans la nuque |
+| B1858 | (T1464) Avant la PR : déclarer `match/` dans `deploy/publication.mjs` (2 essais rouges) |
 | B1836, B1849, B1852, B1853, B1860, B1861 | Têtes détaillées : paupière mobile, mèches, arcade, front (`PROGRESS.md`, T1452, T1457, T1459, T1465) |
