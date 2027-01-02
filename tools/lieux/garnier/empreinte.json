@@ -834,19 +834,6 @@
     "haut": 2.78
    },
    {
-    "cle": "intimella",
-    "metier": "lingerie",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": 470.275,
-    "y": 972.489,
-    "nx": -0.984448,
-    "ny": -0.175675,
-    "demi": 4.0,
-    "haut": 2.78
-   },
-   {
     "cle": "zarabelle",
     "metier": "vetements",
     "auto": true,
@@ -870,32 +857,6 @@
     "nx": 0.99006,
     "ny": 0.140647,
     "demi": 4.25,
-    "haut": 2.78
-   },
-   {
-    "cle": "reinette",
-    "metier": "telephones",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": 469.609,
-    "y": 1056.49,
-    "nx": -0.747953,
-    "ny": -0.663752,
-    "demi": 7.0,
-    "haut": 2.78
-   },
-   {
-    "cle": "malounian",
-    "metier": "vetements",
-    "auto": true,
-    "variante": 2,
-    "version": 1,
-    "x": 450.725,
-    "y": 1082.226,
-    "nx": -0.984828,
-    "ny": -0.173536,
-    "demi": 4.75,
     "haut": 2.78
    },
    {
@@ -933,7 +894,7 @@
    ]
   }
  },
- "sha256": "63f9d1ca4dfd3992eb822bf9b7645718e839ac6a15b3ba5abfdc1fe98154fcf5",
+ "sha256": "ebd0b43fd5ee86bd8e1b542fa14f5dc11a550f9f6ff51583193751a247d40337",
  "pres": {
   "garnier-pres-cacaoyer-v1.txt": "bd7995cfda8a83dada804f461e0e012573e0787cb2a5ba9496c8de4913088345",
   "garnier-pres-amandino-v1.txt": "cc32f82876555e9158c6b8e73770723e58dc3b857d4baa98a1004ab79a244e77",
@@ -944,11 +905,8 @@
   "garnier-pres-campagnol-v1.txt": "309841b4d33cf4c9e65ced0920a22900fd934e04851022e638dc9c2fbf2117ed",
   "garnier-pres-lancelot-v1.txt": "da13e98666687d1e297c8932416fd24b693795162cdac1bea424f0066034ab00",
   "garnier-pres-carolombe-v1.txt": "42cf4811bc36ad9831655b20f68bd0d819f2b4763ede5240b3cb49ee40f79928",
-  "garnier-pres-intimella-v1.txt": "65c6749e0b4663580c8902c9a5185b2a2a5478e65ce2a5f90a3b959edf45c257",
   "garnier-pres-zarabelle-v1.txt": "f1edde95a9869407da9445e15efc877120fa22f46c5818bc7bb7ba6d846e94eb",
   "garnier-pres-pharmacieg-v1.txt": "8863f97e4070a37ceef862a35b201728a323b589a3ee302307c54859e2d08cbd",
-  "garnier-pres-reinette-v1.txt": "53032ea41327aa12d9678edcfae658e91f06d3fee1b9a1409fca0c399864e856",
-  "garnier-pres-malounian-v1.txt": "82e7defec217fdc256ffa8dac0c12afde4e0a42736fae23acd7c042a4848e0c9",
   "garnier-pres-lorgnon-v1.txt": "620a28433419e9dcd53b01814a2c448f109f87ed1a8d7752d702e133435c630c",
   "garnier-pres-nectarino-v1.txt": "7bd8c00ca27bbb2b5808e4972e7f6b29dfed7a13dd6fc9ba3b3d80d9d5baf916"
  }

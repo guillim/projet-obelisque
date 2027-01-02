@@ -1672,7 +1672,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `georgev` | 24 / 43 | posée (T1307, 19 façades), rien de plus à poser (T1458) : `elysees`, `etoile`, `rondpoint` (un bâti les recoupe) |
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | posée (T1457, 24 par l'outil, 18 à la main) ; `havre`, `vignon` |
-| `garnier` | 23 / 23 | posée (T1480, 16 façades), sept laissées de côté (`ecartee`), rien de plus à poser : `capucines`, `fayette`, `opera` (paquets changés) |
+| `garnier` | 23 / 23 | posée (T1480, 13 façades), dix laissées de côté (`ecartee`), rien de plus à poser : `capucines`, `fayette`, `opera` (paquets changés : `capucines`, `opera`) |
 | `fayette` | 21 / 28 | posée (T1453 : 17 façades), rien de plus à poser : `opera`, `peletier` |
 | `peletier` | 17 / 22 | posée (T1453 : 17 façades), rien de plus à poser : `fayette`, `opera` (paquet changé : `fayette`) |
 | `mathurins` | 17 / 34 | 16 posées ; la dix-septième, `mtencrier`, est hors d'atteinte (T1457) |
@@ -1850,3 +1850,4 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1880: (T1480) two `garnier` signs carry the real name of the business, no pastiche: `troiscoups` (rue Auber, brasserie) and `rideau` (rue Auber, bistrot), marked « réel » in `docs/details-garnier.md`. Not fitted; rename them in `boutiques_garnier.py` first
 - B1881: (T1480) the big café of the place de l'Opéra (`entente`, `entente2`) keeps its painted window: with `variante` 2 of `restaurant`, its `epices` keep a sun star. No other `variante` tried
 - B1882: (T1480, seen on photos) two `garnier` rooms do not match their sign: `nectarino` (a coffee house, filed under `the`) shows a tea shop, `amandino` (an ice cream parlour, filed under `cafe`) a coffee bar with a bare side wall
+- B1883: (T1480) `--retirer` leaves the neighbours cut for the shop it removes: put them back as on `main` (`tools/lieux`, `shared/lieux`, packs), then `--batir`. Why it mattered: a pane of `fayette-murs` crossing the room of `malounian` came out as two triangles on one line, and `t715` counted it twice (319 → 337) with no new wall
