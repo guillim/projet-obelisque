@@ -13442,6 +13442,19 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1458 : fin de la première passe des intérieurs, seconde passe à Clichy, Batignolles, Amsterdam (2 janv. 2027)
+
+- **Résultat** : 10 boutiques de plus ont une vraie pièce : `batignolles` 6, `clichy` 3, `amsterdam` 1. Rien à garder dans `georgev`, rien à poser dans `elysees` et `rondpoint`. Tableau, refus et netteté : `docs/lieux/devantures-hd.md`, « Posées par T1458 ».
+- **Poids** (limite 2 097 152 octets) : `batignolles` v7 1 829 424 ; `clichy` v20 1 684 348 ; `amsterdam` v25 1 682 688. `havre`, `vignon` et `villiers` n'ont pas bougé ; Quik et McDonald's non plus.
+- **Posées puis retirées** : `louisvoyageurb` (`georgev`, 3 390 triangles pour plus de 4 620, `t995`) ; `cydonuts2` (`clichy`, clarté 0,117 pour 0,02, `t743`). `georgev`, `elysees` et `rondpoint` sont revenus à leur paquet d'avant.
+- **Paquets déjà posés qui ont changé**, rebâtis par l'outil : `amestuaire`, `amleonce`, `amseigle`, `amgriffes`, `ampoucinet` (`amsterdam`) v2.
+- **Photos de loin** : 13,4 puis 12,2 texels/m à `batignolles`, 14,4 puis 13,3 à `clichy`, 9,5 puis 11,0 à `amsterdam`.
+- **`garnitures-metiers` réparé** (« l'outil refuse une boutique faite à la main… ») : il comptait sur une boutique restant à poser rue Tronchet, complète depuis T1457 (`IndexError`). Il part maintenant d'une fiche dont `clairiere` est ôtée en mémoire, et vérifie en plus que l'outil ne remet qu'elle. Aucune attente ôtée. Il échoue si `prise` ne voit plus les boutiques à la main, et `remises` et `ajoutees` changent si l'outil accepte `temple` ou `colonnade`.
+- **Fusion de T1457** (`a02267ced`, plafond qui déborde) : les dix boutiques étaient déjà bâties et n'ont pas ce débord ; pas refaites, leurs essais passent.
+- **Défauts vus sur photo** : des tables de vitrine nues dans les trois supérettes larges de `batignolles` (B1852).
+- **Vérifié**, après la fusion : types, `docs.mjs` ; `t743`, `t995`, `t1028`, `b1108`, `t553`, `t502` en entier (2 473 essais) ; `t1372b`, `t1283`, `t620`, `t1010`, `garnitures` (161) ; `t758` sans ses essais de poids (98) ; `lieu.mjs` sur les trois lieux.
+- **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, fluidité et iPhone.
+
 ## T1457 : première passe des intérieurs, du boulevard de la Madeleine à Malesherbes (2 janv. 2027)
 
 - **Résultat** : 14 boutiques de plus ont une vraie pièce : `tronchet` 10, `madeleine` 2, `pepiniere` 1, `malesherbes` 1. Rien à poser dans `royale` et `mathurins`. Tableau, refus et netteté des photos : `docs/lieux/devantures-hd.md`, « Posées par T1457 ».
