@@ -13444,3 +13444,28 @@ Rang 10 seul, outils hors jeu (`tools/humans/joueur/`). Rien n'est branché dans
 **Le test d'identité ne passe pas.** Rang du portrait visé parmi 22, tête finie de face : 4 en passe 3, 9 maintenant (sans la bouche : 2 puis 6) ; de trois quarts : 9 puis 9. L'argile seule, dans l'expression du portrait, est au rang 1 de face avant comme après : ajustée dessus, elle ne prouve rien. Deux tours complets faits, arrêt là. Écarts qui pèsent : bouche au repos contre sourire, joues, sourcils lus trop écartés.
 
 Défauts vus : nez encore un peu court, narines visibles de face ; brins anguleux au sommet de près ; deux brins isolés sur le front ; petite touffe sous le lobe gauche ; menton moins garni qu'en vrai. Coût : 12 appels, 260 459 triangles (passe 3 : 255 768), 5 programmes ; 594 Ko compressés en gzip, 1 619 Ko bruts. Rangs 2 et 9 refaits avec l'ancien et le nouveau `coupes.py` : fichiers identiques octet pour octet.
+
+## T1458 : la forme lue dans les ombres, essai non concluant (2 janvier 2027)
+
+B1850 et B1851. **Arrêt à la porte 1** : la tête du rang 10 n'est pas refaite, `visages.json` ne change pas. La commande `ressemble.py ombrage <rang>` existe (`tools/humans/joueur/ombrage.py`), mais `ecrit` ne lit pas son résultat.
+
+Méthode : clarté de la peau = teinte par zone × (harmoniques d'ordre 3 filtrées par le ciel vu, plus un rebond), lumière et teintes éliminées à chaque pas, 96 puis 192 puis 384 px ; 100 identités et 432 bosses ; repères, silhouette et régularisation gardés. Le canal (1,6 ; 0 ; -1) efface le reflet de la peau.
+
+Essai à blanc : neuf têtes de forme connue, deux vues chacune, photos fabriquées sous une lumière que le modèle ne sait pas écrire (boîtes, ombres portées, reflet, teinte variée, bruit), vrai détecteur. Cinq têtes ont servi à régler ; réglages et critère gelés, puis quatre têtes neuves. Erreur après recalage, moyenne :
+
+| | Repères seuls | Avec les ombres | Gain, têtes neuves | Gain, têtes de réglage |
+|---|---|---|---|---|
+| Arête du nez | 2,50 mm | 1,57 mm | 37 % | 59 % |
+| Orbites | 2,25 mm | 1,76 mm | 22 % | 24 % |
+| Joues | 2,46 mm | 2,29 mm | 7 % | 31 % |
+| Somme | 7,21 mm | 5,62 mm | **22 %** (33 voulus) | 39 % |
+
+En angle des normales, le gain des têtes neuves est de 51, 36 et 24 % ; la mesure demandée était en millimètres. Une tête neuve sur quatre ne gagne rien (arête 12 %, orbites -3 %, joues -42 %).
+
+Cause : la base sait représenter ces têtes (0,26 à 0,69 mm), mais un ajustement parti de la forme vraie finit aussi loin (arête 1,49, orbites 1,53, joues 1,97 mm). Les repères seuls, partis du vrai, éloignent de 2,46, 2,06 et 2,30 mm. Régularisation divisée par 10 : 2,07, 2,03, 2,22 ; par 100 : 3,50, 2,41, 3,28. Essayé aussi : dérivée de l'occultation (347 s au lieu de 42, pas mieux sur la tête essayée, retirée), ombres trois fois plus lourdes (arête perdue).
+
+Rang 10, argile seule : 71 s ; écart des repères, médiane et 90e, en % de l'écart des yeux : face 1,49 et 3,13, trois quarts 2,52 et 5,67. Le nez s'allonge et les joues s'aplatissent, mais les orbites perdent leur creux et le bout du nez devient carré.
+
+Distance du descripteur de visage de dlib au portrait (hors dépôt) : autre vraie photo 0,43 ; tête T1457 de face 0,515, de trois quarts 0,572 ; portrait le plus proche d'un autre joueur 0,614. La tête T1457 est donc déjà première sur 22 avec cette mesure : le rang ne départagera pas deux versions, la distance si.
+
+Non fait : portes 2 et 3, planche avant et après de la tête finie. Aucun profil réel disponible ; les deux photos de trois quarts sont la même.

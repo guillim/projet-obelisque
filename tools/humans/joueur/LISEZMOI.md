@@ -67,3 +67,11 @@ Lumière de comparaison : `studio: 1` dans une vue de la maquette (`rend`), face
 - **Une médiane de repères ne dit pas la ressemblance** : elle tient à 1 % sur une tête qu'on ne reconnaît pas. Regarder dans l'ordre le regard, les sourcils, le nez, la bouche, à la même échelle et yeux alignés, et trois hauteurs : cheveux-sourcils, sourcils-base du nez, base du nez-menton.
 - **Orbites vert sombre** : ni l'occultation cuite ni les cils, mais la lumière renvoyée par la pelouse, seule à entrer sous l'arcade. `creux` la ramène à la teinte de la peau, à clarté égale.
 - **Ressemblance : juger le rendu, pas l'argile** : ajustée sur la photo, l'argile arrive toujours première parmi les 22 portraits ; seul le rang de la tête finie, en poils et au repos, renseigne. Après `ajuste`, refaire `ecrit` et `forme.py` avant toute mesure, sinon elle porte sur la forme précédente.
+
+### Essai : la forme lue dans les ombres (T1458), non retenu
+
+`ressemble.py ombrage <rang>`, après `ajuste` : clarté de la peau = teinte par zone × lumière inconnue × ciel vu par chaque point ; l'écart à la photo entre dans la même somme que les repères et la silhouette (`ombrage.py`). 71 s pour deux vues. Il écrit `fit-<rang>-ombres.npz` et `ombrage-<rang>.jpg` (photo, argile des repères, argile des ombres) ; **`ecrit` ne lit pas ce résultat**.
+
+- **Pourquoi non retenu** : sur quatre têtes connues, gardées hors des réglages, l'erreur sur l'arête, les orbites et les joues baisse de 22 % (il en fallait 33). L'arête gagne 37 %, les orbites 22 %, les joues 7 %. Une tête sur quatre ne gagne rien, et rien ne le signale.
+- **Ce n'est pas la recherche** : partie de la forme vraie, elle finit aussi loin. Relâcher la régularisation ne gagne presque rien, puis aggrave. Une forme fausse explique déjà la clarté de la peau à 3 ou 4 % près.
+- **Ne pas y revenir sans une information nouvelle** : un vrai profil, ou plusieurs photos sous des lumières différentes (non essayé).

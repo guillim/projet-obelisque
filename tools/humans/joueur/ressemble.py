@@ -3,6 +3,7 @@ Les photos servent à mesurer : aucun de leurs pixels, aucune de leurs couleurs 
 À lancer dans le dossier de travail (formes.npz et topo.npz de forme.py) ; PHOTOS = dossier des photos ; RESSEMBLE_OUTIL = Python qui a le détecteur.
   etalon          où le détecteur pose chaque repère sur la maille (une fois pour toutes) → etalon.npz
   ajuste <rang>   sujet-<rang>.json → fit-<rang>.npz, argile-<rang>.jpg et l'écart des repères, en % de la distance des coins des yeux
+  ombrage <rang>  essai (T1458), après ajuste : reprend la forme sur les ombres de la peau → fit-<rang>-ombres.npz et ombrage-<rang>.jpg ; ecrit ne lit pas ce résultat (ombrage.py)
   ecrit <rang>    poids, bosses, expression de repos et retouches → visages.json ; puis forme.py
   trace <rang>    contours dessinés sur photo → azimut et hauteur sur la tête → visages.json ; puis cuit.py, coupes.py, calque.py
 sujet-<rang>.json (pixels de la photo) :
@@ -10,6 +11,7 @@ sujet-<rang>.json (pixels de la photo) :
     relevés à l'œil sur la photo, plus forts que le détecteur : iris [[x, y] deux yeux], narine [y du haut de l'ouverture], aile_bas [y], aile_bord [x], sous_nez y, machoire [[x, y] le long du bas du visage], points {repère 0-67 de la maille : [x ou null, y ou null, poids]}, silhouette [{pts : contour d'oreille, de joue ou de crâne, le dehors à main gauche quand on suit le trait ; poids ; sous (cm de poils à ôter) ; pres (cm, portée)}], reperes {numéro du détecteur: [x ou null, y ou null]} ; toujours l'œil ou le côté gauche de l'image d'abord
   ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif (4 à 6 chez l'homme ; 0 louche)
   neutre : vue dont l'expression des paupières et des sourcils reste ; bouche : 1 garde aussi celle de sa bouche (photo au repos) ; humeur : ces réglages corrigés à l'œil ; retouches : voir forme.retouche ; miroir : 1 dans une zone de poils la copie de l'autre côté du visage
+    pour ombrage : masque [contours fermés à ne pas lire : mèche, ombre de cheveux, faux bord], canal [poids de r, v, b dans la clarté], ombres (poids de la vue, 1 par défaut)
   cheveux, barbe, sourcils : [{vue, pts, flou (cm), dens, long (cm), bas (azimut, hauteur : ce que la photo ne montre pas)}]"""
 import os,sys,json,subprocess,numpy as np
 from PIL import Image
@@ -132,7 +134,7 @@ def lignes(V,x,tout):
         # l'iris tourne avec l'œil : vers l'objectif, ouvert vers la tempe de l'angle voulu
         o,b=tout[IRIS[i]].mean(0),tout[BLANC[i]];ce_=(b.min(0)+b.max(0))/2;v=regard(R,V['ecart'],i);de=ce_+v*np.linalg.norm(o-ce_)-o;L.append(bloc(BAS[:,IRIS[i]].mean(1)[:,None],(o+de)[None],np.array([c],float),np.full(1,6.)))
     return [np.concatenate(a) for a in zip(*L)]
-def ajuste(VV,tours,lam=.3,x=None):
+def ajuste(VV,tours,lam=.3,x=None,plus=None):
     nE=len(EXP);nV=7+nE;N=nI+len(VV)*nV;x=np.zeros(nI) if x is None else x
     for V in VV:
         if 'p' in V: continue
@@ -141,7 +143,7 @@ def ajuste(VV,tours,lam=.3,x=None):
     for it in range(tours):
         A=np.diag(np.r_[np.full(nI,lam),np.zeros(N-nI)])+np.eye(N)*1e-3;b=np.r_[-lam*x,np.zeros(N-nI)]
         for k,V in enumerate(VV):
-            tout=B+np.tensordot(np.r_[x,V['w']],BAS,1);nv=normales(tout,TV)@rot(V['p'][:3]).T;V['rive']=nv[u];V['n']=((nv)[idx]*wt[...,None]).sum(1)[:,2];r,J=lignes(V,x,tout);o=nI+k*nV;c=np.r_[np.arange(nI),np.arange(o,o+nV)];A[np.ix_(c,c)]+=J.T@J;b[c]+=J.T@r
+            tout=B+np.tensordot(np.r_[x,V['w']],BAS,1);nv=normales(tout,TV)@rot(V['p'][:3]).T;V['rive']=nv[u];V['n']=((nv)[idx]*wt[...,None]).sum(1)[:,2];r,J=lignes(V,x,tout);(r,J)=(r,J) if plus is None else [np.concatenate(a) for a in zip((r,J),plus(V,x,tout,it))];o=nI+k*nV;c=np.r_[np.arange(nI),np.arange(o,o+nV)];A[np.ix_(c,c)]+=J.T@J;b[c]+=J.T@r
             j=np.arange(o+7,o+nV);A[j,j]+=lam/V['sE']**2;b[j]-=lam*(V['w']-V['pri'])/V['sE']**2;A[o+5,o+5]+=1/.35**2;b[o+5]-=(V['p'][5]-np.log(V['dist']))/.35**2
         d=np.linalg.solve(A,b);pas=1. if it>3 else .6;x=x+pas*d[:nI];m=.5 if it<9 else 2
         for k,V in enumerate(VV): o=nI+k*nV;V['p']=V['p']+pas*np.clip(d[o:o+6],-m,m);V['f']*=np.exp(pas*np.clip(d[o+5]+d[o+6],-.5,.5));V['w']=np.clip(V['w']+pas*d[o+7:o+nV],-.35,1.)
@@ -182,4 +184,5 @@ if __name__=='__main__':
     if sys.argv[1]=='etalon': etalon();sys.exit()
     rang=sys.argv[2];S=lis(f'sujet-{rang}.json');prepare()
     if sys.argv[1]=='ajuste': visage(rang,S)
+    elif sys.argv[1]=='ombrage': import ombrage;ombrage.ombrage(sys.modules['__main__'],rang,S)
     else: O=lis(SORTIE) if os.path.exists(SORTIE) else {};dict(ecrit=ecrit,trace=trace)[sys.argv[1]](rang,S,O);json.dump(O,open(SORTIE,'w'),separators=(',',':'))
