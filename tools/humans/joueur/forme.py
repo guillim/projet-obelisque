@@ -2,6 +2,8 @@
 Usage, dans le dossier de travail (formes.npz et topo.npz de tete/charge.py) : ICT=<copie> python forme.py <nom>. Sort <nom>-forme.npz."""
 import os,sys,json
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from scipy.spatial import cKDTree
+from visages import VISAGES
 from outils import *
 from joueurs import FORMES
 ICT=os.environ.get('ICT','');z=np.load('formes.npz')
@@ -28,6 +30,33 @@ def humeur(g):
     r=np.random.default_rng(g+7);K=dict(browDown=.3,eyeSquint=.28,eyeBlink=.27,mouthDimple=.17,mouthSmile=.07,cheekSquint=.13)
     return {**{k+c:v*r.uniform(.6,1.35) for k,v in K.items() for c in('_L','_R')},'mouthRollLower':-.12*r.uniform(.5,1.3),'mouthPucker':r.uniform(0,.1)}
 TETES.update({'j%02d'%k:dict(graines=((F['graine'],.95),),mesures=F['mesures'],menton=F['menton'],cou=1.,humeur=humeur(F['graine']),graine=F['graine']) for k,F in FORMES.items()})
+# T1452 : visages ajustés sur repères (ressemble.py). poids : les 100 identités ICT ; bosses : retouches lisses en cm ; humeur : regard au repos
+def bosses(centres,B):
+    """retouches locales : bosses gaussiennes par paires, un peu de dissymétrie ; (x, y, z, rayon) -> déplacements unité"""
+    O=[]
+    for *a,s in centres:
+        a=np.array(a);g=np.exp(-((B-a)**2).sum(1)/(2*s*s))[:,None];h=np.exp(-((B-a*[-1,1,1])**2).sum(1)/(2*s*s))[:,None];k=.16*min(1,s)
+        for j in range(3):
+            e=np.eye(3)[j];m=e*[-1,1,1]
+            if abs(a[0])<.25: O.append(g*e*(k if j else .05))
+            else: O+=[(g*e+h*m)*k,(g*e-h*m)*.05]
+    return np.stack(O)
+def ferme(P):
+    """lèvres closes : un peu de mâchoire ouverte retirée, jusqu'à la fente du modèle neutre"""
+    f=lambda A: A[[L68[i] for i in(61,62,63)],1].mean()-A[[L68[i] for i in(67,66,65)],1].mean()
+    return P-z['jawOpen']*((f(P)-.07)/f(z['jawOpen']))
+def retouche(P,L):
+    """retouches à l'œil : (centre, rayons, agrandissement, glissement) ; cote -1 ou 1 : seulement sous le centre, ou au-dessus ; miroir : part rendue symétrique"""
+    for R in L:
+        q=P-R['centre'];w=np.exp(-.5*((q/R['rayons'])**2).sum(1))
+        if 'cote' in R: w=w*(q[:,1]*R['cote']>0)
+        if 'miroir' in R: m=cKDTree(z['base']).query(z['base']*[-1,1,1])[1];P=P+(w*R['miroir'])[:,None]*((P[m]*[-1,1,1]-P)/2);continue
+        P=P+w[:,None]*(q*(np.array(R['fois'])-1)+R.get('glisse',0))
+    return P
+def visage(k):
+    V=VISAGES[str(k)];B=z['base'].astype(float);P=B+sum(z['identity%03d'%i]*c for i,c in enumerate(V['poids']))+np.tensordot(np.array(V['bosses']),bosses(VISAGES['centres'],B),1)
+    for h,w in V['humeur'].items(): P=P+z[h]*w
+    return retouche(ferme(P),V.get('retouches',[]))
 def tirage(s): r=np.random.default_rng(s);return np.array([np.clip(r.normal(),-1.6,1.6)*np.exp(-k/60) for k in range(60)])
 def mesure(R,c,I):
     """T1450 : amène le tirage aux mesures voulues, par la plus petite combinaison de formes d'identité"""
@@ -74,7 +103,10 @@ def bouche(P,g):
 def sphere(q):
     a=np.linalg.lstsq(np.c_[2*q,np.ones(len(q))],(q**2).sum(1),rcond=None)[0];return a[:3],np.sqrt(a[3]+(a[:3]**2).sum())
 if __name__=='__main__':
-    nom=sys.argv[1];Q,QT,M,vt=maille();P,R=tete(nom);P=cou(asym(P,R),R);P=bouche(joint(P) if 'mesures' in R else P,R['graine']);V=vt-np.floor(vt*(1-1e-6))
+    nom=sys.argv[1];Q,QT,M,vt=maille();R=TETES[nom];vrai=nom[1:].isdigit() and str(int(nom[1:])) in VISAGES
+    if vrai: P=joint(cou(visage(int(nom[1:])),R))
+    else: P,R=tete(nom);P=cou(asym(P,R),R);P=bouche(joint(P) if 'mesures' in R else P,R['graine'])
+    V=vt-np.floor(vt*(1-1e-6))
     # globes : sphère passant par le blanc de l'œil
     t=np.load('topo.npz');G=[]
     for k in(4,6): q=P[np.unique(t['F'][t['M']==k])];cc=sphere(q);G.append([*cc[0],cc[1]])

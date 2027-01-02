@@ -31,7 +31,7 @@ const ajoute = (ou, g, m, ordre = 0) => { const o = new T.Mesh(g, m); o.frustumC
 const cOmb = new T.WebGLRenderTarget(2048, 2048, {colorBuffer: false}); cOmb.depthTexture = new T.DepthTexture(2048, 2048, T.UnsignedIntType); cOmb.depthTexture.compareFunction = T.LessEqualCompare; cOmb.depthTexture.minFilter = cOmb.depthTexture.magFilter = T.LinearFilter;
 const soleilCam = new T.OrthographicCamera(-26, 26, 26, -26, 1, 120);
 const ruban = n => { const p = [], i = []; for (let k = 0; k <= n; k++) { p.push(k / n, -1, k / n, 1); if (k < n) i.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2); } return [new Float32Array(p), i]; };
-let tete = null, regard = null, etat = {tete: 'a', vue: 'face', d: 60, ombre: false}, decor;
+let tete = null, regard = null, etat = {tete: 'a', vue: 'face', d: 60, ombre: false}, decor, soleil;
 async function monte(nom) {
  if (nom.length > 1) { scene.clear(); ombres.clear(); ajoute(scene, new T.BoxGeometry(2, 2, 2), decor, -5); regard = [new T.Matrix3(), new T.Matrix3()]; const [n, C] = await reglages(nom), l = await monteLeger(n, C, {scene, ombres, ajoute, mat, val, geo, diffusion, OMBRE, regard}); tete = {globes: l.globes.map(g => new T.Vector4(...g)), c: l.globes, C, octets: l.octets}; etat.tete = nom; return; }
  const C = TETES[nom], [d, c0, n0, c1, n1, iris, blanc] = await Promise.all([lire(nom + '-tete'), image(nom + '-c0.jpg', 1), image(nom + '-n0.png'), image(nom + '-c1.jpg', 1), image(nom + '-n1.png'), image(`iris-${nom}.jpg`, 1), image('blanc.jpg', 1)]);
@@ -53,6 +53,15 @@ async function monte(nom) {
  if (m) { const ma = await image('maille.png'), g = geo(m.ind, {position: m.pos, normal: m.nor, tangente: m.tan, uv: m.uv, libre: m.libre, cuit: m.cuit}); ajoute(scene, g, mat(TISSU, val({uMaille: ma, uFond: V3(...C.tissu), uCol: V3(...C.col)}), {side: T.DoubleSide})); ajoute(ombres, g, mat(OMBRE, {}, {side: T.DoubleSide})); }
  etat.tete = nom;
 }
+/** Lumière de studio pour comparer à un portrait : face douce, deux contre-jours, fond gris ; elle tourne avec l'objectif. Mêmes nuances, autres valeurs. */
+const LOBES = [[.20, .36, 220, 130], [.95, .75, 5, .95], [-1.1, .15, 4, .3], [2.2, .30, 10, 6.5], [-2.2, .30, 10, 6.5], [0, -.9, 2, .06]], FAUX = {};
+function studio(A) {
+ const L = LOBES.map(([a, e, k, f]) => [Math.sin(a + A) * Math.cos(e), Math.sin(e), Math.cos(a + A) * Math.cos(e), k, f]), lum = (x, y, z, r) => L.reduce((t, [a, b, c, k, f]) => { const q = 1 / (1 / k + 2.5 * r * r); return t + f * q / k * Math.exp(q * (a * x + b * y + c * z - 1)); }, .025);
+ const Y = (x, y, z) => [.282095, .488603 * y, .488603 * z, .488603 * x, 1.092548 * x * y, 1.092548 * y * z, .315392 * (3 * z * z - 1), 1.092548 * x * z, .546274 * (x * x - y * y)], h = new Float64Array(9), N = 4000, d = new Uint16Array(128 * 384 * 4);
+ for (let i = 0; i < N; i++) { const y = 1 - (2 * i + 1) / N, s = Math.sqrt(1 - y * y), p = i * 2.3999632, b = Y(Math.sin(p) * s, y, Math.cos(p) * s), l = lum(Math.sin(p) * s, y, Math.cos(p) * s, 0); for (let k = 0; k < 9; k++) h[k] += l * b[k] * 12.566371 / N * (k ? k < 4 ? 2 / 3 : .25 : 1); }
+ for (let m = 0; m < 6; m++) for (let j = 0; j < 64; j++) for (let i = 0; i < 128; i++) { const t = (j + .5) / 64 * Math.PI, p = ((i + .5) / 128 - .5) * 2 * Math.PI, v = T.DataUtils.toHalfFloat(lum(Math.sin(p) * Math.sin(t), Math.cos(t), Math.cos(p) * Math.sin(t), .03 + m * .16)), o = ((m * 64 + j) * 128 + i) * 4; d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 15360; }
+ const t = new T.DataTexture(d, 128, 384, T.RGBAFormat, T.HalfFloatType); t.wrapS = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; FAUX.fond ||= Object.assign(new T.DataTexture(new Uint8Array([112, 112, 112, 255]), 1, 1), {needsUpdate: true}); return {uHar: [...h].map(x => V3(x, x, x)), uRef: t, soleil: [Math.sin(A + .5) * .8, .6, Math.cos(A + .5) * .8]};
+}
 const VUES = {face: [-5, -5], troisquarts: [-38, -4], profil: [-88, -4], autre: [40, 1], nuque: [180, 0]};
 function rend(e = {}) {
  Object.assign(etat, e); if (nu.has('nu')) etat = {vue: 'face', d: 60, ombre: false, tete: etat.tete, ...e}; const L = toile.clientWidth, H = toile.clientHeight; r.setPixelRatio(nu.has('nu') ? 3 : Math.min(devicePixelRatio, 3)); r.setSize(L, H, false); r.getDrawingBufferSize(communs.uTaille.value);
@@ -60,13 +69,14 @@ function rend(e = {}) {
  cam.fov = etat.fov || 30; cam.aspect = L / H; cam.updateProjectionMatrix(); cam.position.copy(c).addScaledVector(D, etat.d + 8); cam.lookAt(c); cam.updateMatrixWorld(); communs.uCam.value.copy(cam.position); communs.uPixel.value = 2 * Math.tan(cam.fov * Math.PI / 360) / (H * r.getPixelRatio());
  communs.uSolC.value.set(1, .93, .82).multiplyScalar(etat.ombre ? 0 : 2.55); communs.uExpo.value = (etat.ombre ? 2.15 : 1.05) * (etat.expo || 1); communs.uGrain.value = Math.random() * 90; const t = tete.C.tissu; communs.uRenvoi.value.set(...t).multiplyScalar(etat.ombre ? .12 : .8);
  // le regard suit l'objectif tant qu'il reste devant, sinon il file droit
- tete.globes.forEach((g, i) => { const v = V3().copy(cam.position).sub(g); let y = Math.atan2(v.x, v.z), p = Math.atan2(v.y, Math.hypot(v.x, v.z)); if (Math.abs(a) > 25) { y = Math.sign(a) * .10; p = -.02; } const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(-p, y, 0, 'YXZ')); regard[i].setFromMatrix4(m); });
- const s = communs.uSol.value, o = V3(0, -6, 0); soleilCam.position.copy(o).addScaledVector(s, 60); soleilCam.lookAt(o); soleilCam.updateMatrixWorld(); communs.uOmbM.value.multiplyMatrices(soleilCam.projectionMatrix, soleilCam.matrixWorldInverse);
+ tete.globes.forEach((g, i) => { const v = V3().copy(cam.position).sub(g); let y = Math.atan2(v.x, v.z), p = Math.atan2(v.y, Math.hypot(v.x, v.z)); if (etat.studio) { y = Math.max(-.6, Math.min(.6, y)); } else if (Math.abs(a) > 25) { y = Math.sign(a) * .10; p = -.02; } const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(-p, y, 0, 'YXZ')); regard[i].setFromMatrix4(m); });
+ FAUX.plein ||= {uHar: communs.uHar.value, uRef: communs.uRef.value, fond: decor.uniforms.uFond.value}; const st = etat.studio ? studio(A) : FAUX.plein; communs.uHar.value = st.uHar; communs.uRef.value = st.uRef; decor.uniforms.uFond.value = etat.studio ? FAUX.fond : FAUX.plein.fond; if (etat.studio) { communs.uSolC.value.set(1, 1, 1).multiplyScalar(2); communs.uExpo.value = etat.expo || 1; }
+ const s = communs.uSol.value, o = V3(0, -6, 0); s.set(...(st.soleil || etat.soleil || soleil)).normalize(); soleilCam.position.copy(o).addScaledVector(s, 60); soleilCam.lookAt(o); soleilCam.updateMatrixWorld(); communs.uOmbM.value.multiplyMatrices(soleilCam.projectionMatrix, soleilCam.matrixWorldInverse);
  r.info.reset(); communs.uOmb.value = null; r.setRenderTarget(cOmb); r.clear(); r.render(ombres, soleilCam); r.setRenderTarget(null); communs.uOmb.value = cOmb.depthTexture; r.clear(); r.render(scene, cam);
  return {appels: r.info.render.calls, triangles: r.info.render.triangles, programmes: r.info.programs.length, textures: r.info.memory.textures};
 }
 (async () => {
- const c = await (await fetch('d/ciel.json')).json(), b = await (await fetch('d/reflets.bin')).arrayBuffer(); communs.uSol.value.set(...c.soleil); communs.uHar.value = c.harmoniques.map(h => V3(...h));
+ const c = await (await fetch('d/ciel.json')).json(), b = await (await fetch('d/reflets.bin')).arrayBuffer(); soleil = c.soleil; communs.uHar.value = c.harmoniques.map(h => V3(...h));
  const t = new T.DataTexture(new Uint16Array(b), 128, 384, T.RGBAFormat, T.HalfFloatType); t.wrapS = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; communs.uRef.value = t; const f = await image('fond.jpg'); f.generateMipmaps = false; f.minFilter = T.LinearFilter; decor = mat(FOND, val({uFond: f}), {side: T.DoubleSide, depthWrite: false});
  await monte(nu.get('tete') || 'a'); window.maquette = {rend, monte, r, scene};
  if (nu.has('nu')) { document.body.className = 'nu'; rend(); window.pret = true; return; }
