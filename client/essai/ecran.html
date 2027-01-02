@@ -1,0 +1,44 @@
+<style>
+/* Page d'essai (T1464) : trois écrans (accueil, attente, mesures) par-dessus le jeu, l'écran du téléphone debout et le compteur.
+   L'écran de chargement du jeu reste devant tant que rien n'est montré. */
+#start,#rotate{display:none!important}
+#essai{position:fixed;inset:0;z-index:2000;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0f1522;color:#fff;font:15px/1.35 -apple-system,system-ui,sans-serif;text-align:center;touch-action:pan-y;
+  padding:calc(10px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));box-sizing:border-box}
+#essai[data-ecran="accueil"],#essai[data-ecran="attente"],#essai[data-ecran="mesures"]{display:flex;flex-direction:column}
+#essai section{display:none;margin:auto;width:100%;max-width:760px}
+#essai[data-ecran="accueil"] #essaiAccueil,#essai[data-ecran="attente"] #essaiAttente,#essai[data-ecran="mesures"] #essaiMesures{display:block}
+#essai h1{margin:0 0 10px;font-size:30px}
+#essai p{margin:0 auto 10px;max-width:33em}
+#essai small{display:block;margin-top:10px;font-size:12px;opacity:.7}
+#essai button{min-height:46px;min-width:180px;padding:0 24px;border:0;border-radius:23px;background:#ffd84a;color:#1a1420;font:800 18px/1 inherit;font-family:inherit;touch-action:manipulation}
+#essai button:disabled{opacity:.4}
+#essaiPanne{color:#ffb4a8}#essaiPanne:empty{display:none}
+#essaiMesures{font-size:12px;line-height:1.25}
+#essaiMesures h2{margin:0 0 4px;font-size:16px}
+#essaiMesures table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+#essaiMesures th,#essaiMesures td{padding:2px 4px;border-bottom:1px solid #fff2;text-align:right}
+#essaiMesures th{font-weight:600;color:#ffe08a;font-size:11px}
+#essaiMesures tr>:first-child{text-align:left}
+#essaiDetails{margin:5px 0 7px;text-align:left}#essaiMesures #essaiDetails p{margin:0;max-width:none;overflow-wrap:anywhere}
+#essaiDebout{position:fixed;inset:0;z-index:2100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:#0f1522;color:#fff;font:18px/1.4 -apple-system,system-ui,sans-serif;text-align:center}
+@media (orientation:portrait) and (pointer:coarse){#essaiDebout.pret{display:flex}}
+#essaiIps{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1900;pointer-events:none;color:#fff;font:600 11px/1 -apple-system,system-ui,sans-serif;opacity:.65;text-shadow:0 0 3px #000}
+</style>
+<div id="essai" data-ecran="">
+  <section id="essaiAccueil">
+    <h1>PSG – Arsenal</h1>
+    <p>Pouce gauche pour courir ; à droite, un trait vers un coéquipier fait la passe, vers le but le tir, un trait courbe donne de l’effet, et en défense un trait tacle.</p>
+    <p id="essaiPanne"></p>
+    <button type="button" id="essaiJouer">Jouer</button>
+    <small>Coupe le mode économie d’énergie avant de jouer : il bride l’image et fausse la mesure.</small>
+  </section>
+  <section id="essaiAttente"><h1>PSG – Arsenal</h1><p id="essaiRecu">Le match arrive…</p></section>
+  <section id="essaiMesures">
+    <h2 id="essaiTitre">Mesures du match</h2>
+    <table id="essaiTableau"></table>
+    <div id="essaiDetails"></div>
+    <button type="button" id="essaiRejouer">Rejouer</button>
+  </section>
+</div>
+<div id="essaiDebout"><b>Tiens le téléphone en largeur.</b><span>Si l’écran ne tourne pas, déverrouille la rotation du téléphone, ou ouvre ce lien dans Safari.</span></div>
+<div id="essaiIps"></div>

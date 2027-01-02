@@ -18,3 +18,5 @@ tools/tex/out/
 *.key
 # têtes détaillées des joueurs (T1451) : rangées par tools/humans/joueur/jeu/ranger.py, commises une seule fois, quand les 22 sont validées
 client/public/match/tete-*.txt
+# page d'essai du match (T1464) : la liste écrite par `npm run essai`
+client/essai/fichiers.tsv
