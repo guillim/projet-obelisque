@@ -46,7 +46,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare basse, fondu de 3 s, jour gris, piste, filets, passants écartés, retour de l'été à l'identique. Aucun programme de plus ; au pire 30 appels et 56 521 triangles sur 60 000. À pied, la piste est fermée. Interface pour T1252 et T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : image par seconde et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1396–T1403 | **Match PSG–Arsenal au Parc des Princes** | doing | orchestrator | Solo, sans bouton, traits à l'écran. Noms : `docs/personnes-autorisees.md`. B1796–B1811 |
-| T1450–T1460, T1463–T1469, T1490–T1492 | Match | doing | builder-visual | B1830–B1869, B1890–B1895 |
+| T1450–T1460, T1463–T1469, T1490–T1492, T1496 | Match | doing | builder-visual | B1830–B1869, B1890–B1895, B1898–B1899 |
 
 ## Rues en cours
 
@@ -336,6 +336,6 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1795 | (T1395) Angle d'immeuble moucheté, `notredame` |
 | B1796 | (T1396) Tête, prise surprises ; plongeon |
 | B1810, B1811 | (T1403) Plan des pieds : brins ; ballon sous le toit |
-| B1844 | (T1455) Match : col creux dans la nuque |
-| B1858 | (T1464) Avant la PR : déclarer `match/` dans `deploy/publication.mjs` (2 essais rouges) |
-| B1836, B1849, B1852, B1853, B1860, B1861, B1864, B1865 | Têtes détaillées : paupière mobile, mèches, arcade, front (`PROGRESS.md`, T1452, T1457, T1459, T1465) |
+| B1844 | (T1455) Match : col creux à la nuque |
+| B1858 | (T1464) Avant PR : déclarer `match/` dans `deploy/publication.mjs` (2 rouges) |
+| B1836, B1849, B1852, B1853, B1860, B1861, B1864, B1865, B1868, B1869 | Têtes détaillées : paupière mobile, mèches, arcade, front (`PROGRESS.md`, T1452 à T1469) |
