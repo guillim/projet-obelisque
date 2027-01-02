@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 17,
+  "version": 18,
   "constructeur": "clichy",
   "releve": {
    "bbox": [
@@ -1115,6 +1115,19 @@
     "ny": 0.680119,
     "demi": 2.205,
     "haut": 3.1
+   },
+   {
+    "cle": "cylibrairie",
+    "metier": "librairie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -495.392,
+    "y": 2033.21,
+    "nx": 0.733102,
+    "ny": 0.680119,
+    "demi": 2.205,
+    "haut": 3.1
    }
   ],
   "pres_coupe": {
@@ -1126,8 +1139,9 @@
    ]
   }
  },
- "sha256": "47c571eda9b6f8a9f71034bc8b43ab34f20a390f665b8615f77dd3e198ee09d3",
+ "sha256": "5520a1d7d812a87f934b10a75d6b675e5d28b6772a8da037d24bbba68cb8e9d5",
  "pres": {
-  "clichy-pres-cyburger-v1.txt": "10d0aeb86a1e1aea8d3b93a268cbcc914e011e1fa145f9a30a83da829e385482"
+  "clichy-pres-cyburger-v1.txt": "10d0aeb86a1e1aea8d3b93a268cbcc914e011e1fa145f9a30a83da829e385482",
+  "clichy-pres-cylibrairie-v1.txt": "a5bdff8dd0610dc739e4b0ba8efe9d62b2790c4c1eda9aa31f20cd9fc3040fdc"
  }
 }

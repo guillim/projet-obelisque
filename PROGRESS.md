@@ -13356,3 +13356,11 @@ Demande du propriétaire : « Personne n'y joue ».
 - `maintiens.ts` : boucle à indice à la place d'un `for…of` qui créait un itérateur par image au lâcher d'un maintien. Poses identiques bit à bit sur 11 730 000 valeurs. Ce correctif seul ne change pas le chiffre de l'essai.
 - `arc-dessin`, « rien de créé par image » : fenêtres de 1344 images au lieu de 336, pour diluer les objets du profileur et de V8. Seuil inchangé (0,5) ; lancé seul dix fois, au pire 0,23 au lieu de 0,41. Une allocation par image ajoutée exprès le fait toujours échouer (1,04).
 - Nouvel essai `maintiens-alloc`, rouge sur l'ancien code. Non vérifié : navigateur, iPhone.
+
+## T1450 : la vraie pièce de la « Librairie de Paris », place de Clichy (1er janv. 2027)
+
+- **Fait** : `cylibrairie` (`clichy` v18) porte le métier `librairie`, variante 0, par l'outil automatique, sans une ligne de code : 3 588 triangles, 33 452 octets. Quik voisin : paquet identique à l'octet. Aucun voisin rebâti.
+- **Poids du lieu** : 1 682 340 octets, 47 762 triangles, textures 19,477 Mio (+0). Les photos de loin des deux boutiques passent de 28 à 23,9 texels/m, ce que le poids d'avant les photos permet.
+- **Abandonné** : la photo plate d'une autre librairie dans la vitrine simple. Ce même poids la limitait à 23 texels/m, floue de près ; refusée par le propriétaire, rien n'en reste.
+- **Durées** (machine partagée) : carte 10 s ; relevé et tri 42 s, dont environ 39 à rebâtir le lieu en mémoire ; `--poser` 48 s, qui refait ce relevé ; `--batir` 78 s, dont 2,6 s pour la boutique elle-même et environ 50 pour la coupe du lieu et sa vue de loin.
+- **Pas vérifié** : iPhone, temps d'image, essais de poids de `t758` (sautés à la demande du propriétaire, laissés à GitHub).
