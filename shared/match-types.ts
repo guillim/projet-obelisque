@@ -38,5 +38,8 @@ export interface Match {
   readonly ev: Float32Array; nEv: number;  // EV_MAX x (code, joueur ou -1, x, y). VIDÉ au début de chaque pas : lire après CHAQUE pas, pas par image
 }
 /** Trait ramené au ballon : p[0], p[1] = (0, 0) au ballon, puis les déplacements au sol en mètres. */
-export interface Trait { readonly p: Float32Array; n: number; duree: number; force: number }   // 2 x TRAIT_MAX ; s ; 0..1 (vitesse du doigt)
+export interface Trait { readonly p: Float32Array; n: number; duree: number; force: number; ecran?: Ecran }   // 2 x TRAIT_MAX ; s ; 0..1 (vitesse du doigt)
+/** T1490, facultatif : ce que le joueur voit. `p` : le même dessin à l'écran, depuis son départ, en hauteurs d'écran, y vers le haut ; `h` : homographie
+ *  pelouse (x, y, 1) vers écran (X, Y, W), mêmes unités. Sans lui, le trait se lit sur la pelouse. */
+export interface Ecran { readonly p: Float32Array; readonly h: Float64Array }
 export interface Manche { x: number; y: number }   // norme <= 1 ; +x droite, +y haut de l'écran

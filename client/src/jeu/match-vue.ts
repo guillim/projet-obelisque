@@ -20,7 +20,7 @@ import { fermerLecon, lecon, pasDeLecon } from './match-lecon';
 import { MOMENTS, VISAGES, annoncer, cadrerVisage, feter, lireTete, presenter, saluer } from './match-visages';
 import type { Marques } from './match-marques';
 import { balayer, suivreCiel } from './match-paris';
-import { annulerTrait, donnerTraits, imageTraits, prendreToucher, toutLEcran } from './match-traits';
+import { annulerTrait, donnerTraits, imageTraits, lireVisee, prendreToucher, toutLEcran, visee } from './match-traits';
 import { camera, people, renderer, scene, world } from './monde';
 
 /** Les visages que la caméra va montrer, et dans combien de temps (match-visages.ts). */
@@ -167,7 +167,8 @@ export function imageMatch(alpha: number, dt: number): void {
     const neuf = coupe || h - debut < POSE; suivreTete(p.corps, vu, i, dt, neuf); if (neuf) { cadrerGros(m, i, h, 0, coupe); poserCamera(camera); }
   }
   coupeTetes(i, coupe); eclairer(vu, i); p.ballon.image(vu, part, camera);
-  p.marques.image(m, alpha, plan === PLAN.jeu && m.phase !== PHASE.fin && m.phase !== PHASE.miTemps && m.phase !== PHASE.but);
+  lireVisee(m);
+  p.marques.image(m, alpha, plan === PLAN.jeu && m.phase !== PHASE.fin && m.phase !== PHASE.miTemps && m.phase !== PHASE.but, visee);
   imageEcran(m, plan !== PLAN.jeu || m.phase === PHASE.miTemps, i); imageTraits(dt);
   imageTetes(t); people.commit(camera.position.x, camera.position.z, camera);
   jumeler(renderer, camera, scene); renderer.render(scene, camera); images++;

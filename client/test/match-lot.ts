@@ -54,7 +54,8 @@ export function lot(numero: number): void {
     expect(ecart).toBeGreaterThan(ECART_MIN); expect(geste).toBeLessThan(GESTE_MAX);
     for (const k of Object.values(GESTE)) expect(vus[k], `geste ${k} jamais vu`).toBe(1);
     expect((pour + contre) / 50).toBeGreaterThan(1); expect((pour + contre) / 50).toBeLessThan(5);
-    // dangereux mais battable : sur 50 matchs, l'écart-type du hasard est de 3,5 victoires
-    expect(v).toBeGreaterThan(12); expect(50 - v).toBeGreaterThan(12);
+    // dangereux mais battable : sur 50 matchs, l'écart-type du hasard est de 3,5 victoires. T1490 : ce joueur vise sur la pelouse à quelques degrés
+    // près, bien mieux qu'un pouce ; avec l'aide à la visée il gagne 27 à 38 matchs sur 50 (13 à 28 avant). Le pouce moyen : match-visee.test.ts
+    expect(v).toBeGreaterThan(12); expect(50 - v).toBeGreaterThan(8);
   }, 600000);
 }

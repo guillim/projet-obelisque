@@ -3,7 +3,7 @@ import { atan2, cos, hypot, sin } from './maths';
 import { COUP, avancer, borne, cloche, evenement, faire, occupe, poserBalle, prevoir, sens, tirage, volLibre } from './match-balle';
 import { EFFECTIF } from './match-effectif';
 import { donner, meilleurePasse } from './match-ia';
-import { CONTACT, CONTACT_TOUCHE, LU, armerPasse, frapper, jouerLu, lireTrait } from './match-trait';
+import { CONTACT, CONTACT_TOUCHE, LU, armerPasse, frapper, jouerLu, relire } from './match-trait';
 import { ARBITRE, ARSENAL, BALLE_R, EV, GESTE, N_CORPS, N_J, ORDRE, PAS, PERIODE_S, PHASE, PSG, TERRAIN, campDe } from './match-types';
 import type { Etat } from './match-balle';
 import type { Balle } from './match-types';
@@ -15,6 +15,8 @@ export const REGLES = {
   pied: 0.75, receveur: 1.1, tete: 0.85,
   // duel debout : ballons chipés par seconde au contact ; tacle glissé réussi, de face et de dos
   vol: 2.6, tacle: 0.85, tacleDos: 0.6,
+  // T1490 : la glissade du joueur dirigé suit le ballon (part du cap corrigée par pas), porte plus large (m) et le lui laisse dans les pieds (m/s)
+  suivi: 0.25, porteeAide: 1.1, reste: 1,
   // gardien : envergure debout, allongée, chance de bloquer et de détourner
   debout: 0.8, allonge: 1.45, arret: 0.93,
 } as const;
@@ -128,7 +130,8 @@ function prendre(m: Etat, i: number): void {
   evenement(m, EV.controle, i, b.x, b.y);
   if (c === PSG) {
     if (m.actif !== i) { m.actif = i; m.depuisActif = 0; m.prise = 0; }
-    if (m.ordreT > 0) { m.ordreT = 0; if (lireTrait(m, i, b.x, b.y, m.ordreP, m.ordreN, m.ordreForce)) jouerLu(m, i); }
+    m.charge = 0;
+    if (m.ordreT > 0) { m.ordreT = 0; if (relire(m, i)) jouerLu(m, i); }
   }
 }
 /** Le ballon frappe un corps et repart, amorti. */
@@ -164,7 +167,7 @@ function teter(m: Etat, i: number): void {
   // le saut déjà lancé continue (une passe armée plus bas réécrit le geste)
   const deja = m.geste[i] === GESTE.tete && m.devance[i] ? m.gesteT[i] : 0;
   let lu = 0;
-  if (c === PSG && m.ordreT > 0) { lu = lireTrait(m, i, b.x, b.y, m.ordreP, m.ordreN, m.ordreForce); m.ordreT = 0; }
+  if (c === PSG && m.ordreT > 0) { lu = relire(m, i); m.ordreT = 0; }
   if (lu === ORDRE.tir || (!lu && but < 15 && Math.abs(b.y) < 13)) {
     m.coup = COUP.tete; m.coupX = s * L; m.coupY = lu ? LU.y : (tirage(m) < 0.5 ? -1 : 1) * (1.2 + 1.8 * tirage(m)); m.coupZ = 0.3 + 1.6 * tirage(m); m.coupV = 13 + 3 * tirage(m); m.coupA = 0.09; m.coupVers = -1;
   } else {
@@ -244,8 +247,13 @@ function duels(m: Etat): void {
 }
 function tacles(m: Etat, i: number): void {
   const b = m.balle; if (m.alerte[i] || m.gesteT[i] > 0.35 || b.z > 0.6 || m.mains || m.phase !== PHASE.jeu) return;
+  const aide = i === m.actif && campDe(i) === PSG;
+  if (aide) {
+    const dx = b.x - m.x[i], dy = b.y - m.y[i], d = hypot(dx, dy), w = hypot(m.vx[i], m.vy[i]);
+    if (d > 0.2 && d < 3.5) { m.vx[i] += REGLES.suivi * (dx / d * w - m.vx[i]); m.vy[i] += REGLES.suivi * (dy / d * w - m.vy[i]); m.cap[i] = atan2(m.vy[i], m.vx[i]); }
+  }
   const v = Math.max(0.1, hypot(m.vx[i], m.vy[i])), ux = m.vx[i] / v, uy = m.vy[i] / v, p = b.porteur;
-  if (hypot(m.x[i] + 0.55 * ux - b.x, m.y[i] + 0.55 * uy - b.y) > 0.85 || (p >= 0 && campDe(p) === campDe(i))) return;
+  if (hypot(m.x[i] + 0.55 * ux - b.x, m.y[i] + 0.55 * uy - b.y) > (aide ? REGLES.porteeAide : 0.85) || (p >= 0 && campDe(p) === campDe(i))) return;
   m.alerte[i] = 1;
   if (p >= 0) {
     const dos = ux * cos(m.h[p]) + uy * sin(m.h[p]) > 0.5;
@@ -253,7 +261,7 @@ function tacles(m: Etat, i: number): void {
     m.gene[p] = 0.9; m.interdit[p] = 0.8;
   }
   lacher(m); m.alerte[i] = 2; m.dernier = i; m.possede = campDe(i);
-  b.vx = ux * 4.5 + cloche(m) * 0.6; b.vy = uy * 4.5 + cloche(m) * 0.6; prevoir(m); evenement(m, EV.tacle, i, b.x, b.y);
+  const v2 = aide ? REGLES.reste : 4.5; b.vx = ux * v2 + cloche(m) * 0.6; b.vy = uy * v2 + cloche(m) * 0.6; prevoir(m); evenement(m, EV.tacle, i, b.x, b.y);
 }
 
 /** Avance les gestes ; le ballon part quand le pied arrive. Un coup dont le geste ou le ballon a été perdu est oublié. */
@@ -325,10 +333,10 @@ function jouerRemise(m: Etat, i: number): void {
 }
 /** Le preneur est au ballon : il attend le trait, ou joue seul. */
 function attendre(m: Etat, delai: number): void {
-  const b = m.balle, i = m.prenante, c = campDe(i); m.pret += PAS;
+  const i = m.prenante, c = campDe(i); m.pret += PAS;
   if (m.coup) return;
   if (c === PSG) {
-    if (m.ordreN > 0) { const n = m.ordreN; m.ordreN = 0; if (lireTrait(m, i, b.x, b.y, m.ordreP, n, m.ordreForce)) { jouerLu(m, i); return; } }
+    if (m.ordreN > 0) { const lu = relire(m, i); m.ordreN = 0; if (lu) { jouerLu(m, i); return; } }
     if (m.pret < REGLES.auto) return;
   } else if (m.pret < delai) return;
   jouerRemise(m, i);

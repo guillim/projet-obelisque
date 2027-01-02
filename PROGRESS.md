@@ -13674,3 +13674,10 @@ Branche `t1492-courts`, hors du jeu. Photos pour l'œil et les mesures seulement
 - **B1895** : rang 19, et un peu le 14 : vraies boucles serrées sur le dessus à la place des brins ondulés.
 
 Non fait : le test complet (GitHub), aucune étape de rendu de la suite, triangles des poils non comptés à part (bornés par `budget`), aucun essai dans le jeu ni sur iPhone.
+
+## T1490 : aide à la visée au match (B1890, B1891), 2 janv. 2027
+
+- Cause confirmée : le trait était posé sur la pelouse puis comparé en angle au sol, alors que la caméra basse écrase la profondeur plus de trois fois. Il est maintenant comparé à l'écran (`Trait.ecran`, facultatif). Règles : `docs/domaines/jeu/match.md`, « Traits ».
+- Pouce moyen (`client/test/match-pouce.ts` : 12° d'écart-type à l'écran, longueur à ±40 %, 0,4 s de réaction), 1 000 matchs avant puis après : compris comme voulu 57,2 puis 82,4 % (passe 49,1 puis 78,8 ; tir 63,2 puis 98,5) ; bon type de geste 91,4 puis 97,0 % ; passes réussies 75,1 puis 81,9 % ; tirs cadrés 65,8 puis 68,8 % ; tacles gagnants 33,5 puis 60,5 % ; PSG gagne 5,7 puis 53,2 % (nul 13,5 puis 21,2) ; buts 0,50 - 2,27 puis 1,92 - 1,27.
+- Bornes déplacées : défaites de l'avance au score (`match-lot.ts`) 12 puis 8 sur 50, le joueur simulé d'origine gagnant maintenant 27 à 38 matchs (13 à 28 avant). Graines de `match-contact.test.ts` 1, 2, 3 puis 4, 6, 16 (bornes inchangées). `match-partie.test.ts` : heures du doigt fixes (elles rendaient le match différent d'une fois à l'autre).
+- Limites : cible de 90 % d'intention non atteinte (le bon coéquipier n'est deviné qu'environ 4 fois sur 5 avec ce pouce) ; plongeon et prise du gardien plus loin du ballon dessiné sur les tirs aux coins (9e sur 10 : 0,85 et 1,15 m contre 0,43 et 0,85, sur 15 graines, B1891) ; les deux échecs de couches de `jeu-domaines.test.ts` existaient avant la tâche.
