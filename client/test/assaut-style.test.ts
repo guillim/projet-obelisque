@@ -1,7 +1,9 @@
 // T1464 : ce que le mode cache (`hidden`) disparaît vraiment. Une règle `display` de sa feuille l'emportait sur l'attribut : en solo,
 // « Jouer en ligne » restait sur le panneau de départ. La cascade de `display` est rejouée ici sur la vraie feuille, sans navigateur.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { creerEcrans, type Ordres } from '../src/jeu/assaut/ecrans';
 import { STYLE } from '../src/jeu/assaut/style';
+import { JEU } from '../src/jeu/textes';
 
 interface Noeud { nom: string; id?: string; classes?: string[]; attributs?: string[] }
 /** Sélecteurs simples d'un maillon : `:not(x)` compte comme x, à l'envers. */
@@ -38,5 +40,41 @@ describe('ce que le mode cache disparaît', () => {
     for (const b of boutons) for (const clavier of [false, true]) expect(affichage(pave(cacheable(b)[1], clavier)), `${b.id ?? b.attributs} ${clavier}`).toBe('none');
     for (const id of ['as-pause', 'as-achats']) for (const clavier of [false, true]) expect(affichage(pave({ nom: 'button', id }, clavier))).toBe('flex');
     const [la, cache] = cacheable({ nom: 'div', classes: ['as-ecran'] }); expect([affichage([racine, la]), affichage([racine, cache])]).toEqual(['flex', 'none']);
+  });
+});
+
+/** Un élément de page réduit à ce que les panneaux lui demandent. */
+class Faux {
+  enfants: Faux[] = []; className = ''; hidden = false; style = {}; attributs: Record<string, string> = {}; texte = '';
+  constructor(readonly nom: string) {}
+  get textContent() { return this.texte; }
+  set textContent(v: string) { this.texte = v; this.enfants = []; }
+  append(e: Faux) { this.enfants.push(e); }
+  addEventListener() {}
+  setAttribute(k: string, v: string) { this.attributs[k] = v; }
+  /** Textes vus, dans l'ordre ; rien de ce qui est caché. */
+  lus(): string[] { return this.hidden ? [] : [...this.texte ? [this.texte] : [], ...this.enfants.flatMap(e => e.lus())]; }
+  tous(): Faux[] { return [this, ...this.enfants.flatMap(e => e.tous())]; }
+}
+afterEach(() => vi.unstubAllGlobals());
+describe('ce que disent les panneaux (propriétaire, T1464)', () => {
+  const rien = () => {}, fr = (c: keyof typeof JEU) => (JEU[c] as { fr: string }).fr, NIVEAUX = ['Facile', 'Normal', 'Difficile'];
+  const ouvrir = () => {
+    vi.stubGlobal('document', { createElement: (n: string) => new Faux(n) }); const racine = new Faux('div');
+    const ordres: Ordres = { jouer: rien, enLigne: rien, reprendre: rien, quitter: rien, acheter: rien, fermer: rien, regler: rien, reglages: () => ({ niveau: 'normal', sens: 1, sensViser: 1, tirAuto: false, feuGauche: false }) as never };
+    return { racine, e: creerEcrans(racine as unknown as HTMLElement, ordres) };
+  };
+  const niveaux = (r: Faux) => r.tous().filter(x => x.attributs['aria-label'] === fr('asNiveau'));
+  it('départ : titre, camp, les trois niveaux sans étiquette, l\'aide des pouces, les boutons ; « en ligne » seulement quand le serveur le tient', () => {
+    const { racine, e } = ouvrir(); e.avant('attaque', false);
+    const lus = racine.lus();
+    expect(lus.slice(0, 1)).toEqual([fr('asTitre')]); expect(lus.slice(2)).toEqual([...NIVEAUX, fr('asAideStick'), fr('asAideVue'), fr('asJouer'), fr('quitter')]);
+    expect(niveaux(racine).map(x => [x.attributs.role, x.lus()])).toEqual([['group', NIVEAUX]]);
+    e.salle(true, 0, false); expect(racine.lus().slice(-3)).toEqual([fr('asSeul'), fr('asEnLigne'), fr('quitter')]);
+    e.salle(false, null, false); expect(racine.lus()).toEqual(lus);
+  });
+  it('pause : les mêmes trois boutons, sans étiquette', () => {
+    const { racine, e } = ouvrir(); e.ouvrir('pause');
+    expect(racine.lus()).not.toContain(fr('asNiveau')); expect(niveaux(racine).map(x => x.lus())).toEqual([NIVEAUX]);
   });
 });

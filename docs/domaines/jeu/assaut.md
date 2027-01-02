@@ -50,7 +50,7 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - Money: 800 at the start and after the swap, 16 000 at most; round won 3 250, lost 1 400 then +500 per loss in a row up to 3 400; kill 300 (knife 1 500, shotgun 900, sniper 100), plant 300. Survivors keep their weapons.
 - 100 health, armour, helmet. Damage by zone: head ×4, stomach ×1.25, legs ×0.75; falls off with distance; recoil pattern per weapon, spread that grows when moving or jumping; walking slowly makes no noise.
 - Weapons: couteau, pistolet, pistolet lourd, pistolet-mitrailleur, fusil à pompe, fusil d'assaut (attackers), carabine (defenders), fusil de précision; grenades: explosive, fumigène, aveuglante. Figures in `shared/assaut/armes.ts` only.
-- Team fire does no damage. Three bot levels: facile, normal, difficile.
+- Team fire does no damage. Three bot levels: facile, normal, difficile. Start and pause panels show the three buttons only, no written label (`aria-label`).
 
 ## Partie and bots (T1432)
 
