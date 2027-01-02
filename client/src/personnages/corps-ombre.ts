@@ -68,6 +68,8 @@ export function ecrireCapsules(c: readonly Capsule[], src: ArrayLike<number>, of
 const f = (v: number) => v.toFixed(3), PREMIERE = NB * 3 + 1, BITS = 1 << CAPSULES;
 /** Plus long bord de triangle couvert (m), pénombre comprise : en deçà, des triangles entiers perdaient leur ombre. */
 const MARGE = 0.16;
+/** Même marge le long du rayon : la face au soleil d'un membre ne note plus son propre membre, qui ne l'ombre jamais (T1471 : c'était l'essentiel du coût). */
+const PROFOND = 0.1;
 const SOMMET = `{
 	// une capsule est notée quand elle passe à moins de MARGE du sommet, vu du soleil : la marge couvre le triangle, dont tous les pixels lisent la note d'un seul coin
 	vCorps = 0; vCreux = 0.0; float pres = 1.0 - smoothstep( ${f(REGLE.loin[0])}, ${f(REGLE.loin[1])}, distance( cameraPosition, transformed ) );
@@ -76,7 +78,7 @@ const SOMMET = `{
 		for ( int k = 0; k < ${CAPSULES}; k ++ ) {
 			vec4 a = texelFetch( uBones, ivec2( ${PREMIERE} + 2 * k, LIGNE ), 0 ), b = texelFetch( uBones, ivec2( ${PREMIERE + 1} + 2 * k, LIGNE ), 0 ); vec3 d = pS - a.xyz;
 			vec3 e = b.xyz * clamp( dot( d.xy, b.xy ) * b.w, 0.0, 1.0 ) - d;
-			if ( e.z > - ${f(MARGE)} && dot( e.xy, e.xy ) < ( a.w + ${f(MARGE)} ) * ( a.w + ${f(MARGE)} ) ) note |= 1 << k;
+			if ( e.z > 0.25 * a.w - ${f(PROFOND)} && dot( e.xy, e.xy ) < ( a.w + ${f(MARGE)} ) * ( a.w + ${f(MARGE)} ) ) note |= 1 << k;
 			vec3 g = b.xyz * clamp( dot( d, b.xyz ) / max( dot( b.xyz, b.xyz ), 1e-5 ), 0.0, 1.0 ) - d; float l = max( length( g ), a.w );
 			oc += max( 0.0, dot( nS, g ) / l ) * a.w * a.w / ( l * l );
 		}
@@ -88,8 +90,8 @@ const FRAGMENT = `uniform highp sampler2D uBones; uniform mat3 uSoleilM; flat va
 float ombreCorps( vec3 vue ) {
 	int note = vCorps & ${BITS - 1}; if ( note == 0 ) return 1.0;
 	int ligne = vCorps / ${BITS}; vec3 p = uSoleilM * ( cameraPosition - vue * mat3( viewMatrix ) ); float s = 0.0;
-	for ( int k = 0; k < ${CAPSULES}; k ++ ) {
-		if ( ( note >> k & 1 ) == 0 ) continue;
+	for ( int k = 0; note != 0; k ++, note >>= 1 ) {
+		if ( ( note & 1 ) == 0 ) continue;
 		vec4 a = texelFetch( uBones, ivec2( ${PREMIERE} + 2 * k, ligne ), 0 ), b = texelFetch( uBones, ivec2( ${PREMIERE + 1} + 2 * k, ligne ), 0 ); vec3 d = p - a.xyz;
 		vec3 e = b.xyz * clamp( dot( d.xy, b.xy ) * b.w, 0.0, 1.0 ) - d;
 		// pénombre : plus large quand le membre est loin ; un membre ne se fait pas d'ombre à lui-même (il faut être derrière son axe)
@@ -107,7 +109,8 @@ export function brancherCorps(sh: { uniforms: Record<string, THREE.IUniform>; ve
   const DECL = 'varying float vSoleil;', fs = sh.fragmentShader.split(DECL); if (fs.length !== 2) throw new Error('corps : vSoleil');
   const lu = (t: string) => t.replace(/\bvSoleil\b/g, 'gSol');
   sh.fragmentShader = lu(fs[0]) + DECL + '\n' + FRAGMENT + lu(fs[1])
-    .replace('#include <lights_physical_fragment>', `gTissu = ${tissu}; gSol = vSoleil * ombreCorps( vViewPosition );
+    .replace('#include <lights_physical_fragment>', `// comme l'ombre propre, le tissu s'efface avant l'échange avec le corps de foule, qui n'a pas ces termes
+	gTissu = ( ${tissu} ) * ( 1.0 - smoothstep( ${f(REGLE.loin[0])}, ${f(REGLE.loin[1])}, vViewPosition.z ) ); gSol = vSoleil * ombreCorps( vViewPosition );
 #include <lights_physical_fragment>
 	{ float pli = gTissu * ( ${creux} ), rase = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ); rase *= rase;
 	material.specularColor *= 1.0 - ${f(1 - REGLE.reflet)} * gTissu; material.specularF90 *= 1.0 - ${f(1 - REGLE.reflet)} * gTissu;

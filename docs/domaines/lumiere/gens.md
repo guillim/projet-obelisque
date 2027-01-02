@@ -18,9 +18,11 @@ The light terms shared by every level of a person (full bodies, crowd bodies, fa
 - **Painted volume on the near bodies (T272; `VOLUME` in `personnages/proches.ts`):** no ambient-occlusion pass and no texture: the albedo of a pack body is multiplied, from the rest position, by a shade inside the legs, under the hem of the top and on the flanks; it darkens direct and ambient light alike. Decision, cost and limits: `docs/domaines/personnages/tenues.md`.
 - **Golden hour terms (T1090; `personnages/gens-dores.ts`, `GENS`):** rim, bounce, shade desaturation, each multiplied by `uJour`; near people only (`jour.md`).
 - **People pass into a cloud's shade (T1160).** `lights_fragment_begin` is read when a material compiles (`feux.ts`, `lumieres`), never copied at module load: `poserNuages` patches it in between, and people kept the full sun from T436 to T1160. The golden rim follows (`gens-dores.ts`, `solG`).
+- **Self-shadow and cloth of near bodies, trial behind `?corps`, off by default (T1471; `personnages/corps-ombre.ts`).** Eleven capsules per person, from the bones, in the sun's frame at the end of the bone row; a vertex notes which can shade it, a pixel computes only those. In those shaders everything reads `gSol`, never `vSoleil`: a new sun term goes before `brancherCorps`. The flag is read once at load: off, the shader texts are the parent's to the letter.
 
 ## Limits
 
+- `?corps` (T1471): the sculpted heads receive nothing from the capsules (no chin on the neck of a player's shirt collar, no shoulder on the jaw), nor do crowd bodies and hair; hands, folds and skirts cast none; faded out from 11 to 13.2 m.
 - The lamp map ignores walls and height: the light passes through the stage or the truck, and a body on the cube is lit as on the ground; the double lanterns' larger pool is not told apart. Cars do not take lamp light from this map.
 - Fire light: strength judged by eye at 9 m; street furniture, cars and façades receive nothing.
 - T258 and T393 were seen on night stills at the game camera; frame time (one texture read and about 12 operations per person vertex at night) not measured.
@@ -33,11 +35,13 @@ The light terms shared by every level of a person (full bodies, crowd bodies, fa
 - `personnages/feux.ts` (T224: light of burning wrecks on people; test `feux-t224.test.ts`, see `voitures.md`)
 - `personnages/gens-nuit.ts` (T393: ambient light of people, festival sources; test `t393-gens.test.ts`)
 - `personnages/lampes.ts` (T258: street-lamp light on people at night; test `t258.test.ts`, see `personnages.md`)
+- `personnages/corps-ombre.ts` (T1471, trial `?corps`: capsules, self-shadow, cloth)
 
 ## Checks
 
 One line per test; what each proves in full: `histoire/gens.md`, "Checks".
 
 - `ombre-t200.test.ts` in vitest (T200; B172: `voitures.md`; B297: the deck lines taken from the real hook of the near bodies and run: shade in the 2 m east and 0.8 m north strips up to the height the deck hides, sun beyond and on the sun side at every height; on a grid around the deck, full shade wherever the rising ray crosses more than 0.4 m of footprint and full sun where it misses it) …
+- `t1471-corps.test.ts` in vitest (T1471: flag off, same row width and no word of the trial in the shaders; on, both additions, same key, same attributes; capsule sizes of h1, f1, h4; a point behind a forearm is shaded, one beside it is not)
 
 History, measurements and replaced versions: `histoire/gens.md` (search it, do not read it whole).

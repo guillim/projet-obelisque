@@ -31,7 +31,7 @@ describe('T1471 : drapeau `?corps`', () => {
     expect(t.fragmentShader).toContain('material.specularColor *= 1.0 - 0.700 * gTissu');
     expect(t.fragmentShader).toContain('material.diffuseColor += gTissu * rase');
     // la peau et les cheveux sortent du tissu
-    expect(t.fragmentShader).toContain('gTissu = ( 1.0 - gPeau ) * ( 1.0 - tete )');
+    expect(t.fragmentShader).toContain('gTissu = ( ( 1.0 - gPeau ) * ( 1.0 - tete )');
     // plus rien n'éclaire sans passer par l'ombre propre : vSoleil n'est lu que pour la composer
     expect(t.fragmentShader.match(/\bvSoleil\b/g)).toHaveLength(2);
     expect(nb(t.vertexShader, 'attribute')).toBe(nb(avant.vertexShader, 'attribute'));
