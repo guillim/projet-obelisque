@@ -13535,6 +13535,16 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1481 : passe express des intérieurs, rue Vignon (2 janv. 2027)
+
+- **Résultat** : 70 façades de `vignon` ont une vraie pièce, posées d'un coup par l'outil (96 possibles sur 132 au tri) ; la boutique `marmite`, faite à la main, n'est pas touchée. Aucune garniture essayée, aucune retouche.
+- **Laissées de côté, 26** (vitrine peinte, raison sous `ecartee` dans `devantures.json`) : 20 pour une étoile de soleil annoncée au bâti (`aldara`, `assiette`, `caprice`, `cedre`, `ceruleen`, `choisi`, `commeavant`, `facettes`, `fleurdelune`, `graine`, `jonas`, `logis`, `noisette`, `phare`, `pho`, `reinette`, `titi`, `toque`, `toutfrais`, `vignes` : B1885) ; 6 par `t995` : `nonna`, `romanciere` (trop peu de pièces), `poste` (2 291 triangles pour plus de 2 640), `cuticules`, `poivresel`, `azur` (façade de 4 m à un arrondi près, B1884).
+- **Poids** (limite 2 097 152 octets) : `vignon` v23 1 688 616 (1 670 156 avant). Voisins recoupés : `haussmann` v26 1 964 892, `havre` v33 2 055 376, `madeleine` v15 2 049 312, `royale` v34 1 629 544, `tronchet` v40 1 905 080.
+- **Durées** (machine partagée) : tri 47 s, relevé compris ; pose et bâti 23 min 25 s (bâti : métiers 125 s, paquets 409 s, coupes du lieu et des voisins 808 s) ; `t995` 5 min 52 s ; retrait des 26 : 1 min 30 s environ.
+- **De loin** : la vitrine reste peinte, les photos des pièces ne sont pas posées (`pres_coupe.autos`).
+- **Vérifié** : `t995` passé une fois sur les 96 (5 essais rouges ; `poivresel` et `azur` n'y sont pas nommées pour la largeur, le même calcul refait à part les donne), pas repassé après le retrait ; `docs.mjs`.
+- **Pas vérifié** : `t743`, `t758`, `b1108`, types, `lieu.mjs`, `check`, vitest entier (laissés à GitHub), fluidité et iPhone.
+
 ## T1458 : fin de la première passe des intérieurs, seconde passe à Clichy, Batignolles, Amsterdam (2 janv. 2027)
 
 - **Résultat** : 10 boutiques de plus ont une vraie pièce : `batignolles` 6, `clichy` 3, `amsterdam` 1. Rien à garder dans `georgev`, rien à poser dans `elysees` et `rondpoint`. Tableau, refus et netteté : `docs/lieux/devantures-hd.md`, « Posées par T1458 ».

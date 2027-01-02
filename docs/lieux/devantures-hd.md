@@ -1649,7 +1649,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 
 | Lieu | Possibles | Voisins |
 |---|---|---|
-| `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
+| `vignon` | 96 / 132 | posée (T1481 : 70 façades), 26 laissées de côté (`ecartee` : 20 pour une étoile de soleil annoncée au bâti, 6 par `t995`) ; vue de loin encore peinte (`pres_coupe.autos` absent) : `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades ; T1457, 37) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300 ; T1457, 29) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b, 37 façades ; T1458, 38) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
@@ -1835,3 +1835,5 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1850 : (T1458) the `malles` interior is too light for `t995` on a wide front: `louisvoyageurb` (`georgev`, 14 m) gets 3,643 triangles at best, 4,364 as `sacs`, over 4,620 wanted
 - B1851 : (T1458) the sort of `clichy` offers `cytabac` and `pharmacie`, whose fronts stand 1.5 m and 1.7 m behind those of `cytabac2` and `pharmacie2`: a room nobody would see; `--poser` without keys would place them
 - B1852 : (T1458) wide `superette` and `primeur` windows leave display tables bare: `bgauchon`, `bgcarrouf`, `bgnaturalio` (`batignolles`, 10 to 11 m)
+- B1884 : (T1481) a front of exactly 4 m can measure 3.99992 m in `devantures.json` while its `demi` rounds to 2.0: `t995` (T1230b) then reads it both as a small and as a normal front and refuses it whatever the goods. Three shops of `vignon` lost only for this (`cuticules`, `poivresel`, `azur`): same rounding on both sides, then `--poser` them
+- B1885 : (T1481) 20 shops of `vignon` refused for a sun star the tool announces (`ATTENTION … étoile de soleil`), list in `tools/lieux/vignon/devantures.json`: no other `variante` tried. Trying them (`--rue`, or `--poser <clé>`) could bring most of them back
