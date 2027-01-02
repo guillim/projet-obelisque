@@ -1640,7 +1640,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
-| `clichy` | 31 / 53 | posée (T1391, T1450, T1451 : 25 façades) : `batignolles` (paquet changé) ; restent possibles au tri mais non posées : `cybraise`, `cyvernis`, `cylotus`, faux métier (`clichy.md`, T1451) |
+| `clichy` | 31 / 53 | posée (T1391, T1450, T1451 : 19 façades) : `batignolles` (paquet changé) ; restent possibles au tri mais non posées : `cybraise`, `cyvernis`, `cylotus`, faux métier (`clichy.md`, T1451) |
 | `esplanade`, `notredame` | aucune façade relevée | |
 | `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
 

@@ -1234,19 +1234,6 @@
     "haut": 2.78
    },
    {
-    "cle": "cytimbale",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": -373.521,
-    "y": 1759.432,
-    "nx": 0.910958,
-    "ny": 0.412499,
-    "demi": 2.6,
-    "haut": 2.78
-   },
-   {
     "cle": "cyodette",
     "metier": "coiffeur",
     "auto": true,
@@ -1260,19 +1247,6 @@
     "haut": 2.78
    },
    {
-    "cle": "cyviolette",
-    "metier": "cafe",
-    "auto": true,
-    "variante": 3,
-    "version": 1,
-    "x": -363.398,
-    "y": 1766.196,
-    "nx": -0.911384,
-    "ny": -0.411557,
-    "demi": 1.609,
-    "haut": 2.78
-   },
-   {
     "cle": "cyimparfait",
     "metier": "librairie",
     "auto": true,
@@ -1280,19 +1254,6 @@
     "version": 1,
     "x": -352.694,
     "y": 1742.492,
-    "nx": -0.911384,
-    "ny": -0.411557,
-    "demi": 2.6,
-    "haut": 2.78
-   },
-   {
-    "cle": "cybrioche",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 1,
-    "version": 1,
-    "x": -350.225,
-    "y": 1737.023,
     "nx": -0.911384,
     "ny": -0.411557,
     "demi": 2.6,
@@ -1322,19 +1283,6 @@
     "nx": -0.911384,
     "ny": -0.411556,
     "demi": 2.285,
-    "haut": 2.78
-   },
-   {
-    "cle": "cyrecre",
-    "metier": "cafe",
-    "auto": true,
-    "variante": 4,
-    "version": 1,
-    "x": -504.086,
-    "y": 2039.97,
-    "nx": 0.733244,
-    "ny": 0.679966,
-    "demi": 2.7,
     "haut": 2.78
    },
    {
@@ -1390,19 +1338,6 @@
     "haut": 3.05
    },
    {
-    "cle": "cyvauplaine",
-    "metier": "restaurant",
-    "auto": true,
-    "variante": 3,
-    "version": 1,
-    "x": -453.7,
-    "y": 2045.95,
-    "nx": 0.444111,
-    "ny": -0.895972,
-    "demi": 4.116,
-    "haut": 3.05
-   },
-   {
     "cle": "cyvauplaines2",
     "metier": "restaurant",
     "auto": true,
@@ -1414,19 +1349,6 @@
     "ny": -0.895965,
     "demi": 4.116,
     "haut": 3.05
-   },
-   {
-    "cle": "cytabac2",
-    "metier": "bazar",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": -420.9,
-    "y": 2011.2,
-    "nx": -0.884383,
-    "ny": 0.466763,
-    "demi": 3.771,
-    "haut": 3.1
    }
   ],
   "pres_coupe": {
@@ -1442,7 +1364,7 @@
    ]
   }
  },
- "sha256": "dc7d87d70efce90daffc0364466b6da36c700e81bb4bca9040012f4408316420",
+ "sha256": "71fe0b1019f16e0411dbfaf83f6998001b513ea0f12365e56ec2f36545576443",
  "pres": {
   "clichy-pres-cyburger-v1.txt": "10d0aeb86a1e1aea8d3b93a268cbcc914e011e1fa145f9a30a83da829e385482",
   "clichy-pres-cylibrairie-v1.txt": "a5bdff8dd0610dc739e4b0ba8efe9d62b2790c4c1eda9aa31f20cd9fc3040fdc",
@@ -1454,20 +1376,14 @@
   "clichy-pres-cykoala-v1.txt": "5c3f2037fa4a3060a76c7d811e365cb809a51a3ee3c658ac751daebe6aa81ba8",
   "clichy-pres-cyrepar-v1.txt": "d4c1b475b2b72c233880d372939685d79d2cec14bc23b20bb2f7bb3e852e40be",
   "clichy-pres-cyleon-v1.txt": "c9a5d2c4b8781aa57be64d4c82c2bffd2ee008e9f195d857927002c510ade08e",
-  "clichy-pres-cytimbale-v1.txt": "323b346626523de413ffe9456eec6672fa711a13189bf31c87f981d9e6b5d69f",
   "clichy-pres-cyodette-v1.txt": "69a20d21f2904ab68a45bc1d9b564e9000d1f4b1e24044580bd2346f67c70d10",
-  "clichy-pres-cyviolette-v1.txt": "12c85b516ad3c57dcc8b902edd8434749b8afc6ee8ce71a8b0c4181c1abfb642",
   "clichy-pres-cyimparfait-v1.txt": "97b915edb77391cd18dc2bf2351ad2457d838a0a15d40b6d538fc95a77da03e0",
-  "clichy-pres-cybrioche-v1.txt": "a5ccb38b95b6444beacf7748932e64b6554cff43d84f960922b0ce3fa4943640",
   "clichy-pres-cyperle-v1.txt": "31c4e3498a06de2fc2aa1db73fd9cb0d21b9cca9885ac319e44bb4574b91ed39",
   "clichy-pres-cyfranche-v1.txt": "710e0876be2cfa9409a4399040254a1f39726589243ca592ce892595f9ac8634",
-  "clichy-pres-cyrecre-v1.txt": "98afaba562a8945bbdf97c00dca069e5aaac46ecdf4c67ea3f3232af02f43dbf",
   "clichy-pres-banque2-v1.txt": "9ebe7d5e6e681799cc7025199ef8a0c36e2f4a0d0c25f87d6c6aeced21b3e137",
   "clichy-pres-cyrose-v1.txt": "ea886d86cb8ad42c6eeee8f295cad81e773e787c8f047bd16bcc35ea70544248",
   "clichy-pres-banque22-v1.txt": "43f2a7e54e3587a629460bb855a64964cd05b432533ed6d1cf2fead9e2a4a05a",
   "clichy-pres-cyvauplaines-v1.txt": "9f6309655647b7edf9777feec1418a80959f4164a02b7a02c31a5c5bb771b2c1",
-  "clichy-pres-cyvauplaine-v1.txt": "6a227c951ceb3f687ff0e64496a327db92bf6aa05ceface3314e6066574a9572",
-  "clichy-pres-cyvauplaines2-v1.txt": "bd4eb1b6e26b664146aad88d8ea1c3600dfc568a5b6a53de50465826252bad87",
-  "clichy-pres-cytabac2-v1.txt": "946b7b7b0c65923d4d80a9e86f7e873216854e2f9c7b8711dd65d8c508301fbb"
+  "clichy-pres-cyvauplaines2-v1.txt": "bd4eb1b6e26b664146aad88d8ea1c3600dfc568a5b6a53de50465826252bad87"
  }
 }

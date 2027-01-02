@@ -13406,9 +13406,9 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 
 ## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
 
-- **`clichy` v19** : 23 façades de plus (25 en tout), 1 685 884 octets sur 2 097 152, 47 016 triangles ; `batignolles` recoupé, v6, 1 830 436 octets. Liste des refus : `docs/lieux/clichy.md`.
+- **`clichy` v19** : 17 façades de plus (19 en tout), 1 683 356 octets sur 2 097 152, 47 278 triangles ; `batignolles` recoupé, v6, 1 830 404 octets. Liste des refus : `docs/lieux/clichy.md`.
+- **Posées puis retirées, six** : 23 étaient posées au premier envoi, GitHub en a refusé cinq (`t743` deux, `t758`, `t995`, `t1028`), et la sixième se cachait derrière la première de `t1028`, qui s'arrête à la première faute.
 - **`amsterdam` et `batignolles`** : rien à poser. Tout ce que l'outil accepte y est déjà (37 et 23) ; le reste a été retiré (huit, B1630) ou laissé de côté par les essais (neuf).
 - **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
-- **Méthode** : sans `--rue`, donc sans essais ; une étoile de soleil fait ôter la boutique au premier bâti, avant la coupe des voisins.
-- **Durées** (machine partagée à trois) : `clichy` 366 s, dont relevé 31, métiers 45, boutiques 65, deux coupes 69 et 137 ; tri d'`amsterdam` 47 s, de `batignolles` 43 s.
-- **Pas vérifié** : aucun essai du lieu joué ici (`t743`, `t995`, `b1108`, `t758`), laissés à GitHub ; iPhone, temps d'image.
+- **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
+- **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.

@@ -1236,19 +1236,6 @@
         "haut": 2.78
       },
       {
-        "cle": "cytimbale",
-        "metier": "rapide",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": -373.521,
-        "y": 1759.432,
-        "nx": 0.910958,
-        "ny": 0.412499,
-        "demi": 2.6,
-        "haut": 2.78
-      },
-      {
         "cle": "cyodette",
         "metier": "coiffeur",
         "auto": true,
@@ -1262,19 +1249,6 @@
         "haut": 2.78
       },
       {
-        "cle": "cyviolette",
-        "metier": "cafe",
-        "auto": true,
-        "variante": 3,
-        "version": 1,
-        "x": -363.398,
-        "y": 1766.196,
-        "nx": -0.911384,
-        "ny": -0.411557,
-        "demi": 1.609,
-        "haut": 2.78
-      },
-      {
         "cle": "cyimparfait",
         "metier": "librairie",
         "auto": true,
@@ -1282,19 +1256,6 @@
         "version": 1,
         "x": -352.694,
         "y": 1742.492,
-        "nx": -0.911384,
-        "ny": -0.411557,
-        "demi": 2.6,
-        "haut": 2.78
-      },
-      {
-        "cle": "cybrioche",
-        "metier": "rapide",
-        "auto": true,
-        "variante": 1,
-        "version": 1,
-        "x": -350.225,
-        "y": 1737.023,
         "nx": -0.911384,
         "ny": -0.411557,
         "demi": 2.6,
@@ -1324,19 +1285,6 @@
         "nx": -0.911384,
         "ny": -0.411556,
         "demi": 2.285,
-        "haut": 2.78
-      },
-      {
-        "cle": "cyrecre",
-        "metier": "cafe",
-        "auto": true,
-        "variante": 4,
-        "version": 1,
-        "x": -504.086,
-        "y": 2039.97,
-        "nx": 0.733244,
-        "ny": 0.679966,
-        "demi": 2.7,
         "haut": 2.78
       },
       {
@@ -1392,19 +1340,6 @@
         "haut": 3.05
       },
       {
-        "cle": "cyvauplaine",
-        "metier": "restaurant",
-        "auto": true,
-        "variante": 3,
-        "version": 1,
-        "x": -453.7,
-        "y": 2045.95,
-        "nx": 0.444111,
-        "ny": -0.895972,
-        "demi": 4.116,
-        "haut": 3.05
-      },
-      {
         "cle": "cyvauplaines2",
         "metier": "restaurant",
         "auto": true,
@@ -1416,19 +1351,6 @@
         "ny": -0.895965,
         "demi": 4.116,
         "haut": 3.05
-      },
-      {
-        "cle": "cytabac2",
-        "metier": "bazar",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": -420.9,
-        "y": 2011.2,
-        "nx": -0.884383,
-        "ny": 0.466763,
-        "demi": 3.771,
-        "haut": 3.1
       }
     ],
     "pres_coupe": {"autos": true, "entiers": ["clichy-boutiques-ombre", "clichy-boutiques-soleil", "clichy-boutiques-verre"], "tailles": [], "fonds": ["clichy-sol"]}
