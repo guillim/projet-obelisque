@@ -13414,6 +13414,23 @@ Demande du propriétaire : « Personne n'y joue ».
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
 
+## T1452 : première passe des intérieurs, `maubeuge1` à `3`, `fayette`, `peletier` (2 janv. 2027)
+
+- **Résultat** : rien à poser, aucun lieu rebâti, aucun paquet changé. Le tri de l'outil trouve 118 façades possibles sur 198, et ce sont les 118 déjà posées (34, 24, 31, 15, 14). Les cinq relevés ressortent identiques.
+- **Les 80 autres** : 49 sans garniture, 21 déjà écartées, 4 locaux vides, 3 coins de rue, 3 de plus de 14 m. Détail par lieu et par commerce : `docs/lieux/devantures-hd.md`, « Rues à poser ».
+- **Poids, inchangé** (limite 2 097 152 octets) : `maubeuge1` v18 1 928 324 ; `maubeuge2` v17 1 588 592 ; `maubeuge3` v18 1 789 372 ; `fayette` v24 1 627 876 ; `peletier` v19 1 672 156.
+- **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
+- **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
+
+## T1453 : les commerces sans garniture prennent l'intérieur le plus proche (2 janv. 2027)
+
+- **Résultat** : 26 boutiques de plus ont une vraie pièce : `maubeuge1` 6, `maubeuge2` 9, `maubeuge3` 6, `fayette` 2, `peletier` 3. Table `PROCHES` de `garnitures.py`, par commerce ; approximations voulues, accord du propriétaire pour cette passe. Détail et reste à faire : `docs/lieux/devantures-hd.md`, « Métiers proches ».
+- **Rendues à leur vitrine peinte** : 7 agences trop peu meublées pour `t995` (330 triangles par mètre), `m2dentaire` (copie d'une voisine), `cagette` (refusée par la sonde), et après le premier passage de GitHub `gamelle`, `myrtille`, `galettiere` (clarté 0,039 pour 0,02 : la faïence vernie du genre `burger`). `m2emploi` (288 sommets lus pour plus de 300) passe avec sa variante 1. Fleurs, laverie, animaux, billard, bain, auto, garage, sculpture et écran n'ont aucun intérieur crédible : peints.
+- **Poids** (limite 2 097 152 octets) : `maubeuge1` v19 1 930 588 ; `maubeuge2` v18 1 587 080 ; `maubeuge3` v19 1 790 424 ; `fayette` v25 1 626 068 ; `peletier` v20 1 672 604 ; `opera` v23, voisin recoupé, 1 848 856.
+- **Durées** (machine partagée) : pose 33, 30, 45, 50 et 31 s ; bâti 445, 285, 322, 1 161 et 357 s (dont environ 13 min pour la seule `cagette`) ; retraits 120, 178 et 90 s ; photos 2 à 4 min par lieu.
+- **À savoir** : `frisquet` et `dentelure` (`peletier`), déjà posées, passent en v2 (une cloison recule de 17 cm).
+- **Vérifié après la correction** : `t553`, `t502`, `t743`, `t995`, `t1028`, `b1108` en entier (2 229 essais, 4 min 16 s), `t758` sans ses essais de poids (12 min ; un essai sur `amsterdam` a dépassé ses 240 s, machine chargée, et passe seul en 218 s), `docs.mjs`, types.
+- **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, `lieu.mjs`, fluidité et iPhone.
 ## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
 
 - **`clichy` v19** : 17 façades de plus (19 en tout), 1 683 356 octets sur 2 097 152, 47 278 triangles ; `batignolles` recoupé, v6, 1 830 404 octets. Liste des refus : `docs/lieux/clichy.md`.
