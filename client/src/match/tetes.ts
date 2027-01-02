@@ -13,7 +13,7 @@ import { OMBRE_CENTRE } from '../soleil';
 import { ALLURES } from './allures';
 import { habitDe, MODELES } from './corps';
 import { PROGRAMMES_TETES, rendreProgrammes, reprendreProgrammes } from './programmes';
-import { CALE, DIFFUSION, diffusion, fentes, habiller, OS, PAR_BRIN, partCou, paupiere, planter, reliefs } from './tetes-corps';
+import { cachee, CALE, DIFFUSION, diffusion, fentes, habiller, OS, PAR_BRIN, partCou, paupiere, planter, reliefs } from './tetes-corps';
 import { BRINS, OEIL, PEAU, TETE_U } from './tetes-nuances';
 import { charger, Paquet, possible } from './tetes-paquet';
 import { BUTEURS, COMMUN, TETES } from './tetes-table';
@@ -72,15 +72,17 @@ function* fabriquer(rang: number, place: number, p: Paquet, c: Commun, attente: 
   const groupe = new THREE.Group(), deux = matiere, cartes: THREE.Texture[] = [], lot = (nom: string, srgb: boolean): THREE.Texture => { const t = carte(p, nom, srgb, attente); cartes.push(t); return t; };
   for (const [k, q] of Object.entries(D.brins!)) {
     const b = yield* planter(q.n, { F: p.brut(k + 'F'), W: p.lire(k + 'W'), P: p.lire(k + 'P'), N: p.lire(k + 'N'), G: p.lire(k + 'G') }, c.ind, pos, nor, tan, k.startsWith('cheveux') ? coupe : null, k === 'cils' ? cil : null);
-    groupe.add(maille(ruban(q.pas, b), deux(BRINS, { uLarge: q.large, uTeinte: V(q.teinte), uPointe: V(q.pointe), uBrille: q.brille, uEpais: q.epais, uGros: q.gros ?? 2.1, uRas: q.ras ?? 0, uRacine: q.racine }), 2)); yield;
+    groupe.add(maille(ruban(q.pas, b), deux(BRINS, { uLarge: q.large, uTeinte: V(q.teinte), uPointe: V(q.pointe), uBrille: q.brille, uEpais: q.epais, uGros: q.gros ?? 2.1, uRas: q.ras ?? (k === 'barbe' ? 1 : 0), uRacine: q.racine }), 2)); yield;
   }
   const o = new THREE.Vector3(), rangs = new Int8Array(NB).fill(-1); OS.forEach((n, k) => { rangs[B[n]] = k; }); people.os(place, B.upperarm_l, new THREE.Matrix4(), o);
   // la coque de la coupe, puis la peau rentre sous le col
-  const coque = new Float32Array(pos.length), ic: number[] = []; for (let i = 0; i < coque.length; i++) coque[i] = pos[i] + nor[i] * coupe[i / 3 | 0] * COQUE;
+  const coque = new Float32Array(pos.length), ic: number[] = []; const cache = new Uint8Array(pos.length / 3); for (let i = 0; i < cache.length; i++) cache[i] = +cachee(pos[3 * i], pos[3 * i + 1]);
+  for (let i = 0; i < coque.length; i++) coque[i] = pos[i] + nor[i] * coupe[i / 3 | 0] * COQUE;
   for (let t = 0; t < c.ind.length; t += 3) { const v = 3 * c.ind[t]; if (partCou(pos[v + 1], pos[v + 2]) < 0.5) ic.push(c.ind[t], c.ind[t + 1], c.ind[t + 2]); } yield;
   const H = yield* habiller(corps, rangs, pos, nor, cil, c.M), m = H.maillot, cuit = p.lire('cuit'); yield;
+  const peau = (I: Uint16Array): Uint16Array => { const r: number[] = []; for (let t = 0; t < I.length; t += 3) if (!cache[I[t]] || !cache[I[t + 1]] || !cache[I[t + 2]]) r.push(I[t], I[t + 1], I[t + 2]); return Uint16Array.from(r); };
   const at = { position: attribut(pos, 3), normal: attribut(serrer(nor, Int16Array), 4, true), tangente: attribut(serrer(tan, Int16Array), 4, true), uv: attribut(c.uv.slice(), 2), libre: attribut(serrer(p.lire('libre'), Int8Array), 4, true), cuit: attribut(cuit, 3), plus: attribut(H.peau.plus, 3), os: attribut(H.peau.os, 4), poids: attribut(H.peau.poids, 4, true) }; yield;
-  for (const k of [0, 1]) groupe.add(maille(geometrie(at, k ? c.ind.slice(c.visage) : c.ind.slice(0, c.visage)), deux(PEAU, { uTissu: 0, uCoul: lot('teinte' + k, true), uRelief: lot('relief' + k, false), uCalque: lot('calque' + k, false), uDiff: c.diff, uDiffus: D.peau!.diffus, uHuile: D.peau!.huile, uForce: D.peau!.force, uHaut: new THREE.Color(...h.haut) }))); yield;
+  for (const k of [0, 1]) groupe.add(maille(geometrie(at, peau(k ? c.ind.subarray(c.visage) : c.ind.subarray(0, c.visage))), deux(PEAU, { uTissu: 0, uCoul: lot('teinte' + k, true), uRelief: lot('relief' + k, false), uCalque: lot('calque' + k, false), uDiff: c.diff, uDiffus: D.peau!.diffus, uHuile: D.peau!.huile, uForce: D.peau!.force, uHaut: new THREE.Color(...h.haut) }))); yield;
   const tissu = { position: attribut(m.pos, 3), normal: attribut(serrer(m.nor, Int16Array), 4, true), tangente: attribut(serrer(c.M.tan, Int8Array, m.garde), 4, true), uv: attribut(choisir(c.M.uv, 2, m.garde), 2), libre: attribut(serrer(c.M.libre, Int8Array, m.garde), 4, true), cuit: attribut(choisir(c.M.cuit, 3, m.garde), 3), plus: attribut(m.plus, 3), os: attribut(m.os, 4), poids: attribut(m.poids, 4, true) };
   const e = corpsMotif(o), dessous = new Float32Array(m.pos.length); for (let i = 0; i < dessous.length; i++) dessous[i] = m.pos[i] - m.nor[i] * 0.6;
   const drap = deux(PEAU, { uTissu: 1, uRelief: c.maille, uHaut: new THREE.Color(...h.haut), uBas: new THREE.Color(...h.bas), uCode: h.motif, uCoupe: new THREE.Vector3(coupeTenue(MODELES[ALLURES[rang].corps].rang).x, e.x, e.y) }); drap.shadowSide = THREE.BackSide; groupe.add(maille(geometrie(tissu, m.ind), drap)); yield;
@@ -158,18 +160,24 @@ export function fermerTetes(): void {
 export const etatTetes = () => E && { pretes: E.tetes.map(t => t.rang), travail: E.travail, montree: montree?.rang ?? -1, recu: E.recu, refus: [...E.refus] };
 
 // ce que le soleil et les autres porteurs d'ombre étaient avant le plan
-const AVANT = { demi: 0, pres: 0, loin: 0, biais: 0, normale: 0, on: false, porteurs: [] as THREE.Object3D[] };
-function cadrerOmbre(s: THREE.DirectionalLightShadow, demi: number, pres: number, loin: number, biais: number, normale: number): void { const c = s.camera; c.left = c.bottom = -demi; c.right = c.top = demi; c.near = pres; c.far = loin; c.updateProjectionMatrix(); s.bias = biais; s.normalBias = normale; }
+const AVANT = { cadree: false, gauche: 0, droite: 0, bas: 0, haut: 0, pres: 0, loin: 0, biais: 0, normale: 0, on: false, porteurs: [] as THREE.Object3D[] };
+/** La boîte du match (ombres.ts) se resserre sur la tête, puis revient telle quelle. */
+function serrerOmbre(s: THREE.DirectionalLightShadow): void {
+  const c = s.camera, A = AVANT, d = OMBRE.demi; A.cadree = true; A.gauche = c.left; A.droite = c.right; A.bas = c.bottom; A.haut = c.top; A.pres = c.near; A.loin = c.far; A.biais = s.bias; A.normale = s.normalBias;
+  c.left = c.bottom = -d; c.right = c.top = d; c.near = 80 - OMBRE.fond; c.far = 80 + OMBRE.fond; c.updateProjectionMatrix(); s.bias = OMBRE.biais; s.normalBias = OMBRE.normale;
+}
+function rendreOmbre(s: THREE.DirectionalLightShadow): void {
+  const c = s.camera, A = AVANT; if (!A.cadree) return; A.cadree = false;
+  c.left = A.gauche; c.right = A.droite; c.bottom = A.bas; c.top = A.haut; c.near = A.pres; c.far = A.loin; c.updateProjectionMatrix(); s.bias = A.biais; s.normalBias = A.normale;
+}
 function montrer(e: Etat, t: Tete): void {
-  const s = e.soleil.shadow, c = s.camera, A = AVANT; montree = t; debut = -1; t.groupe.visible = true; people.sansTete(e.place0 + t.rang);
-  A.demi = c.right; A.pres = c.near; A.loin = c.far; A.biais = s.bias; A.normale = s.normalBias; A.on = OMBRE_CENTRE.on;
+  const A = AVANT; montree = t; debut = -1; t.groupe.visible = true; people.sansTete(e.place0 + t.rang); A.on = OMBRE_CENTRE.on;
   // la carte ne sert plus qu'à ce visage : les autres retrouvent leur ombre couchée au sol, celle d'un téléphone lent
   for (const o of scene.children) if (o !== e.racine && o.visible) o.traverse(x => { if (x.castShadow && (x as THREE.Mesh).isMesh) { x.castShadow = false; A.porteurs.push(x); } });
-  OMBRE_CENTRE.on = false; t.globes.forEach((g, k) => TETE_U.uGlobe.value[k].fromArray(g)); TETE_U.uOmbM.value = s.matrix; cadrerOmbre(s, OMBRE.demi, 80 - OMBRE.fond, 80 + OMBRE.fond, OMBRE.biais, OMBRE.normale);
+  OMBRE_CENTRE.on = false; t.globes.forEach((g, k) => TETE_U.uGlobe.value[k].fromArray(g)); TETE_U.uOmbM.value = e.soleil.shadow.matrix;
 }
 function cacher(e: Etat): void {
-  const A = AVANT; montree!.groupe.visible = false; montree = null; people.sansTete(-1); for (const o of A.porteurs) o.castShadow = true; A.porteurs.length = 0; OMBRE_CENTRE.on = A.on && renderer.shadowMap.autoUpdate;
-  cadrerOmbre(e.soleil.shadow, A.demi, A.pres, A.loin, A.biais, A.normale);
+  const A = AVANT; rendreOmbre(e.soleil.shadow); montree!.groupe.visible = false; montree = null; people.sansTete(-1); for (const o of A.porteurs) o.castShadow = true; A.porteurs.length = 0; OMBRE_CENTRE.on = A.on && renderer.shadowMap.autoUpdate;
 }
 
 /** Du repère de la tête au corps au repos (tetes-corps.ts). */
@@ -194,18 +202,17 @@ function animer(e: Etat, T: Tete, t: number): void {
   }
   const c = Math.floor(u / VIE.cligne), v = (u - c * VIE.cligne - 0.5 - 1.2 * alea(c + 7)) / VIE.duree; U.uClin.value = v <= 0 || v >= 1 ? 0 : v < 0.4 ? doux(v / 0.4) : doux((1 - v) / 0.6);
   // la carte d'ombre suit la tête
-  const s = e.soleil, map = s.shadow.map; OU.set(0, OMBRE.bas, 2).applyMatrix4(M); s.target.position.copy(OU); s.position.copy(OU).addScaledVector(U.uSunDir.value, 80); s.target.updateMatrixWorld(); s.updateMatrixWorld();
-  U.uOmb.value = map ? map.depthTexture : null; U.uOmbK.value.set(map && A_JOUR() ? s.shadow.intensity : 0, 1 / (200 * OMBRE.demi));
+  const s = e.soleil, map = s.shadow.map; if (!AVANT.cadree) serrerOmbre(s.shadow); OU.set(0, OMBRE.bas, 2).applyMatrix4(M); s.target.position.copy(OU); s.position.copy(OU).addScaledVector(U.uSunDir.value, 80); s.target.updateMatrixWorld(); s.updateMatrixWorld();
+  U.uOmb.value = map ? map.depthTexture : null; U.uOmbK.value.set(map && renderer.shadowMap.autoUpdate ? s.shadow.intensity : 0, 1 / (200 * OMBRE.demi));
 }
-const A_JOUR = (): boolean => renderer.shadowMap.autoUpdate;
-/** À chaque image du match, les corps posés et la caméra placée. `i` : le visage montré, -1 sinon ; `coupe` : un plan commence. */
-export function imageTetes(i: number, coupe: boolean, t: number): void {
+/** À chaque image du match, les corps posés, avant leurs ombres. `i` : le visage montré, -1 sinon ; `coupe` : un plan commence. */
+export function coupeTetes(i: number, coupe: boolean): void {
   const e = E; if (!e) return;
   if (e.images < 3 && ++e.images === 3) { e.amorces.visible = false; void avancer(); }
-  if (coupe) {
-    if (montree) cacher(e);
-    const T = i < 0 ? undefined : e.tetes.find(x => x.rang === i); if (T && performance.now() / 1000 - T.depuis >= AVANCE && people.habille(e.place0 + i) >= 0) montrer(e, T);
-    if (i < 0) void avancer();
-  }
-  if (montree) animer(e, montree, t);
+  if (!coupe) return;
+  if (montree) cacher(e);
+  const T = i < 0 ? undefined : e.tetes.find(x => x.rang === i); if (T && performance.now() / 1000 - T.depuis >= AVANCE && people.habille(e.place0 + i) >= 0) montrer(e, T);
+  if (i < 0) void avancer();
 }
+/** Juste avant le dessin : la caméra placée, la carte d'ombre du match cadrée. */
+export function imageTetes(t: number): void { if (E && montree) animer(E, montree, t); }

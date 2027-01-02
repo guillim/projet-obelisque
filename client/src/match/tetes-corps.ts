@@ -10,8 +10,9 @@ export const OS = ['head', 'neck_01', 'spine_03', 'clavicle_l', 'upperarm_l', 'c
 /** Du repère de la tête (cm : x vers sa gauche, y en haut, z devant) à celui du corps au repos (m : x devant, y depuis le sol, z vers sa droite). Les trois corps du match ont le même squelette au repos. */
 export const CALE = { x: 0.021, y: 1.64 } as const;
 /** Centimètres. Le maillot détaillé garde sa forme au col et rejoint la surface du corps plus bas ; il s'arrête là où le tissu du corps reprend. `marge` :
- *  de combien il passe au-dessus. La peau s'enfonce sous le col. */
-export const MAILLOT = { libre: -14.5, pose: -23, bas: -37, large: 15.5, fondu: 5, marge: 0.5, dessous: -0.35, peau: [-13.5, -16.5, 1.6] } as const;
+ *  de combien il passe au-dessus. `peau` : du bord du col (cm au-dessus, cm dessous)
+ *  à l'endroit où la peau est enfoncée, et de combien. */
+export const MAILLOT = { libre: -14.5, pose: -23, bas: -37, large: 24, aisselle: 16, fondu: 3, marge: 0.5, dessous: -0.5, peau: [0.5, -1.2, 1.6] } as const;
 
 const TAU = Math.PI * 2, borne = (v: number, a: number, b: number): number => v < a ? a : v > b ? b : v, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const doux = (a: number, b: number, v: number): number => { const t = borne((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -38,6 +39,11 @@ export function* reliefs(P: Float32Array, uv: Float32Array, I: Uint16Array, somm
 
 /** Part du cou d'un point de la tête : 0 au crâne et à la mâchoire, 1 à la base du cou ; le menton et la gorge suivent la tête. */
 export const partCou = (y: number, z: number): number => 1 - doux(-12.5, -4.5, y + 0.55 * Math.max(0, z - 3));
+
+/** Ce que la peau et le col suivent du cou plutôt que du buste, à cette hauteur : la même part pour les deux, sinon la peau perce le col quand l'épaule monte. */
+const suitCou = (y: number): number => doux(-17, -10, y);
+/** La peau tout entière sous le maillot ne se dessine pas : elle percerait au bord du tissu. */
+export const cachee = (x: number, y: number): boolean => y < -19 || (y < -12 && Math.abs(x) > 10);
 
 /** Ce que les paupières ont à parcourir (rad), par pas d'azimut autour de chaque globe : `haut`, bord de la paupière du haut, `ecart`, jusqu'à celle du bas ;
  *  `milieu` : élévation du milieu de la fente, l'œil droit devant. */
@@ -154,14 +160,14 @@ function surTriangle(p: Float32Array, A: number, B: number, C: number, x: number
   } else d = (qx - s * ux - t * vx) ** 2 + (qy - s * uy - t * vy) ** 2 + (qz - s * uz - t * vz) ** 2;
   W[0] = 1 - s - t; W[1] = s; W[2] = t; return d;
 }
-/** Les quatre os qui portent le plus ce point du buste, parmi `OS` ; `rangs` : os du corps vers rang dans `OS`. Le reste va au dos, le plus proche. */
-function porter(b: Buste, rangs: Int8Array, os: Uint8Array, poids: Uint8Array, o: number, cou: number, tete: number, S: Float32Array): void {
+/** Dans `S`, ce que chaque os de `OS` porte de ce point du buste ; `rangs` : os du corps vers rang dans `OS`. Le reste va au dos, le plus proche. */
+function porter(b: Buste, rangs: Int8Array, cou: number, tete: number, S: Float32Array): void {
   S.fill(0); const { bi, bw } = b.r, corps = Math.max(0, 1 - cou - tete);
   for (let k = 0; k < 3; k++) { const v = b.I[T.t + k]; for (let j = 0; j < 4; j++) { const r = rangs[bi[4 * v + j]]; S[r < 0 ? 7 : r] += T.w[k] * bw[4 * v + j]; } }
   let s = 0; for (let k = 0; k < S.length; k++) s += S[k];
   for (let k = 0; k < S.length; k++) S[k] *= corps / (s || 1); S[0] += tete; S[1] += cou;
-  ranger(S, os, poids, o);
 }
+/** Les quatre plus forts, sur 255. */
 function ranger(S: Float32Array, os: Uint8Array, poids: Uint8Array, o: number): void {
   let total = 0; const q = [0, 0, 0, 0];
   for (let j = 0; j < 4; j++) { let m = 0; for (let k = 1; k < S.length; k++) if (S[k] > S[m]) m = k; os[o + j] = m; q[j] = S[m]; total += S[m]; S[m] = -1; }
@@ -171,38 +177,52 @@ function ranger(S: Float32Array, os: Uint8Array, poids: Uint8Array, o: number): 
 /** Ce que la carte graphique reçoit pour la peau ou le tissu, en plus de la forme. */
 export interface Porte { os: Uint8Array; poids: Uint8Array; plus: Float32Array }
 export interface Vetement extends Porte { pos: Float32Array; nor: Float32Array; ind: Uint16Array; /** rangs gardés du maillot commun */ garde: number[] }
+/** Le maillot détaillé va jusqu'à la couture de la manche, mais reste sur le torse à l'aisselle : un bras levé l'y déchirait. Même passage que le corps (proches.ts). */
+const largeur = (y: number): number => mix(MAILLOT.aisselle, MAILLOT.large, doux(-27, -19, y));
+/** Hauteur du bord du col, par pas d'azimut autour du cou. */
+function bordDuCol(P: Float32Array): (x: number, z: number) => number {
+  const N = 24, h = new Float32Array(N).fill(-99), pas = (x: number, z: number): number => (Math.atan2(x, z + 2) / TAU + 0.5) * N;
+  for (let i = 0; i < P.length; i += 3) if (P[i] * P[i] + (P[i + 2] + 2) ** 2 < 144) { const k = Math.floor(pas(P[i], P[i + 2])) % N; h[k] = Math.max(h[k], P[i + 1]); }
+  return (x, z) => { const k = pas(x, z) - 0.5 + N, i = Math.floor(k); return mix(h[i % N], h[(i + 1) % N], k - i); };
+}
 /** Habille le corps `r` : poids de la peau (`pos` rentre sous le col, sur place), maillot fondu dans celui du corps. */
 export function* habiller(r: Repos, rangs: Int8Array, pos: Float32Array, nor: Float32Array, paupieres: (x: number, y: number, z: number) => number, M: { pos: Float32Array; nor: Float32Array; ind: Uint16Array }): Generator<void, { peau: Porte; maillot: Vetement }> {
-  const b = yield* buste(r), S = new Float32Array(OS.length), nv = pos.length / 3, peau: Porte = { os: new Uint8Array(nv * 4), poids: new Uint8Array(nv * 4), plus: new Float32Array(nv * 3) };
+  const b = yield* buste(r), col = bordDuCol(M.pos), S = new Float32Array(OS.length), nv = pos.length / 3, peau: Porte = { os: new Uint8Array(nv * 4), poids: new Uint8Array(nv * 4), plus: new Float32Array(nv * 3) };
   for (let i = 0; i < nv; i++) {
-    const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2], k = partCou(y, z), c = doux(-17, -10, y); peau.plus[3 * i] = y > 0 ? paupieres(x, y, z) : 0;
-    if (c < 1 && proche(b, z / 100 + CALE.x, y / 100 + CALE.y, -x / 100, nor[3 * i + 2], nor[3 * i + 1], -nor[3 * i])) porter(b, rangs, peau.os, peau.poids, 4 * i, k * c, (1 - k) * c, S);
+    const x = pos[3 * i], y = pos[3 * i + 1], z = pos[3 * i + 2], k = partCou(y, z), c = suitCou(y); peau.plus[3 * i] = y > 0 ? paupieres(x, y, z) : 0;
+    if (c < 1 && proche(b, z / 100 + CALE.x, y / 100 + CALE.y, -x / 100, nor[3 * i + 2], nor[3 * i + 1], -nor[3 * i])) { porter(b, rangs, k * c, (1 - k) * c, S); ranger(S, peau.os, peau.poids, 4 * i); }
     else { S.fill(0); S[0] = 1 - k; S[1] = k; ranger(S, peau.os, peau.poids, 4 * i); }
-    const e = MAILLOT.peau[2] * doux(MAILLOT.peau[0], MAILLOT.peau[1], y); for (let j = 0; j < 3; j++) pos[3 * i + j] -= nor[3 * i + j] * e;
+    const e = MAILLOT.peau[2] * doux(MAILLOT.peau[0], MAILLOT.peau[1], y - col(x, z)); for (let j = 0; j < 3; j++) pos[3 * i + j] -= nor[3 * i + j] * e;
     if (i % 150 === 149) yield;
   }
   // le maillot : d'abord ce qu'on en garde
-  const n = M.pos.length / 3, dedans = (i: number): boolean => Math.abs(M.pos[3 * i]) < MAILLOT.large && M.pos[3 * i + 1] > MAILLOT.bas, rang = new Int32Array(n).fill(-1), ind: number[] = [], garde: number[] = [];
+  const n = M.pos.length / 3, dedans = (i: number): boolean => Math.abs(M.pos[3 * i]) < largeur(M.pos[3 * i + 1]) && M.pos[3 * i + 1] > MAILLOT.bas, rang = new Int32Array(n).fill(-1), ind: number[] = [], garde: number[] = [];
   for (let t = 0; t < M.ind.length; t += 3) { const a = M.ind[t], c = M.ind[t + 1], d = M.ind[t + 2]; if (!dedans(a) || !dedans(c) || !dedans(d)) continue; for (const v of [a, c, d]) { if (rang[v] < 0) { rang[v] = garde.length; garde.push(v); } ind.push(rang[v]); } }
   const G = garde.length, m: Vetement = { pos: new Float32Array(G * 3), nor: new Float32Array(G * 3), ind: Uint16Array.from(ind), os: new Uint8Array(G * 4), poids: new Uint8Array(G * 4), plus: new Float32Array(G * 3), garde };
   // `va` : du tissu détaillé à la surface du corps, lissé de proche en proche pour que les plis restent ; `bord` : 0 au cœur, 1 où il s'arrête
   let va = new Float32Array(G * 3), lisse = new Float32Array(G * 3); const but = new Float32Array(G * 3), nc = new Float32Array(G * 3), bord = new Float32Array(G), voisins = new Float32Array(G);
+  // une couture de carte double ses sommets : ils bougent ensemble, au premier d'entre eux (`un`). `tient` : poids des os, lissés comme `va`, sinon l'aisselle se déchire bras levés
+  const un = new Uint16Array(G), lieux = new Map<string, number>(); for (let g = 0; g < G; g++) { const i = 3 * garde[g], k = `${Math.round(M.pos[i] * 50)},${Math.round(M.pos[i + 1] * 50)},${Math.round(M.pos[i + 2] * 50)}`, u = lieux.get(k); if (u === undefined) lieux.set(k, g); un[g] = u ?? g; }
+  let tient = new Float32Array(G * 8), tenu = new Float32Array(G * 8);
   for (let g = 0; g < G; g++) {
     const i = garde[g], x = M.pos[3 * i], y = M.pos[3 * i + 1], z = M.pos[3 * i + 2], nx = M.nor[3 * i], ny = M.nor[3 * i + 1], nz = M.nor[3 * i + 2];
-    bord[g] = Math.max(doux(MAILLOT.bas + MAILLOT.fondu, MAILLOT.bas + 0.6, y), doux(MAILLOT.large - MAILLOT.fondu, MAILLOT.large - 0.6, Math.abs(x)));
-    if (!proche(b, z / 100 + CALE.x, y / 100 + CALE.y, -x / 100, nz, ny, -nx)) { ranger(S.fill(0).fill(1, 2, 3), m.os, m.poids, 4 * g); but.set([x, y, z], 3 * g); nc.set([nx, ny, nz], 3 * g); m.plus.set([z / 100 + CALE.x, y / 100 + CALE.y, -x / 100], 3 * g); continue; }
-    porter(b, rangs, m.os, m.poids, 4 * g, 0, 0, S);
+    bord[g] = Math.max(doux(MAILLOT.bas + MAILLOT.fondu, MAILLOT.bas + 0.6, y), doux(largeur(y) - MAILLOT.fondu, largeur(y) - 0.6, Math.abs(x)));
+    if (!proche(b, z / 100 + CALE.x, y / 100 + CALE.y, -x / 100, nz, ny, -nx)) { tient[8 * un[g] + 2] += 1; but.set([x, y, z], 3 * g); nc.set([nx, ny, nz], 3 * g); m.plus.set([z / 100 + CALE.x, y / 100 + CALE.y, -x / 100], 3 * g); continue; }
+    { const c = suitCou(y), v = partCou(y, z); porter(b, rangs, v * c, (1 - v) * c, S); for (let j = 0; j < 8; j++) tient[8 * un[g] + j] += S[j]; }
     const q = [0, 0, 0], k = [0, 0, 0]; for (let c = 0; c < 3; c++) { const v = 3 * b.I[T.t + c]; for (let j = 0; j < 3; j++) { q[j] += b.p[v + j] * T.w[c]; k[j] += b.n[v + j] * T.w[c]; } }
     m.plus.set(q, 3 * g); nc.set([-k[2], k[1], k[0]], 3 * g); unir(nc, 3 * g); but.set([-q[2] * 100, (q[1] - CALE.y) * 100, (q[0] - CALE.x) * 100], 3 * g);
     for (let j = 0; j < 3; j++) va[3 * g + j] = but[3 * g + j] + nc[3 * g + j] * MAILLOT.marge - M.pos[3 * i + j];
     if (g % 100 === 99) yield;
   }
+  for (let t = 0; t < ind.length; t++) ind[t] = un[ind[t]];
+  for (let g = 0; g < G; g++) { let s = 0; for (let j = 0; j < 8; j++) s += tient[8 * g + j]; if (s) for (let j = 0; j < 8; j++) tient[8 * g + j] /= s; }
   for (let tour = 0; tour < 14; tour++) {
-    lisse.fill(0); voisins.fill(0);
-    for (let t = 0; t < ind.length; t += 3) for (let e = 0; e < 3; e++) { const a = ind[t + e], c = ind[t + (e + 1) % 3]; voisins[a]++; voisins[c]++; for (let j = 0; j < 3; j++) { lisse[3 * a + j] += va[3 * c + j]; lisse[3 * c + j] += va[3 * a + j]; } }
-    for (let g = 0; g < G; g++) for (let j = 0; j < 3; j++) lisse[3 * g + j] = (va[3 * g + j] + lisse[3 * g + j] / (voisins[g] || 1)) / 2;
-    const l = va; va = lisse; lisse = l; if (tour % 4 === 3) yield;
+    lisse.fill(0); tenu.fill(0); voisins.fill(0);
+    for (let t = 0; t < ind.length; t += 3) for (let e = 0; e < 3; e++) { const a = ind[t + e], c = ind[t + (e + 1) % 3]; voisins[a]++; voisins[c]++; for (let j = 0; j < 3; j++) { lisse[3 * a + j] += va[3 * c + j]; lisse[3 * c + j] += va[3 * a + j]; } for (let j = 0; j < 8; j++) { tenu[8 * a + j] += tient[8 * c + j]; tenu[8 * c + j] += tient[8 * a + j]; } }
+    for (let g = 0; g < G; g++) { const v = voisins[g] || 1; for (let j = 0; j < 3; j++) lisse[3 * g + j] = (va[3 * g + j] + lisse[3 * g + j] / v) / 2; for (let j = 0; j < 8; j++) tenu[8 * g + j] = (tient[8 * g + j] + tenu[8 * g + j] / v) / 2; }
+    const l = va, k = tient; va = lisse; lisse = l; tient = tenu; tenu = k; if (tour % 4 === 3) yield;
   }
+  for (let g = 0; g < G; g++) { for (let j = 0; j < 3; j++) va[3 * g + j] = va[3 * un[g] + j]; S.set(tient.subarray(8 * un[g], 8 * un[g] + 8)); ranger(S, m.os, m.poids, 4 * g); }
   for (let g = 0; g < G; g++) {
     const i = 3 * garde[g], k = 1 - doux(MAILLOT.pose, MAILLOT.libre, M.pos[i + 1]), e = bord[g], p = (j: number): number => M.pos[i + j] + va[3 * g + j] * k;
     // au cœur, jamais sous la surface du corps d'où l'on a tiré la marge ; au bord, juste dessous : le tissu du corps reprend

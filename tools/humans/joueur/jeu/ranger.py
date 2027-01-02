@@ -72,7 +72,7 @@ def main():
         r = Rangement()
         r.doc['globes'] = r.tableaux(d / f'{n}-tete')['globes']
         familles = r.tableaux(d / f'{n}-poils')['brins']
-        r.doc.update(peau=g['peau'], oeil=g['oeil'], brins={k: {**v, **g['brins'][k]} for k, v in familles.items()})
+        r.doc.update(peau=g['peau'], oeil=g['oeil'], brins={k: {**v, **g['brins'][k.replace('2', '')]} for k, v in familles.items()})
         r.ecrire(o.sortie, f'forme-{n}')
         r = Rangement()
         for c in ('teinte', 'relief', 'calque'):

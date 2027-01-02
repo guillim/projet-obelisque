@@ -7,6 +7,7 @@ import { GENS_U } from '../personnages/gens-nuit';
 import { LUM } from '../personnages/lum';
 import { ENV_FOULE, partSoleil } from '../personnages/materiaux';
 import { FOOT_GLSL } from '../personnages/motifs';
+import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
 import { OMBRE_U } from '../decor/sol-texture';
 import { SH } from '../soleil';
 import { BRIN, OS } from './tetes-corps';
@@ -14,7 +15,7 @@ import { WORLD } from '../../../shared/world';
 
 /** Partagés par les têtes ; `uOs`, `uGlobe`, `uRegard` sont à la tête montrée. */
 export const TETE_U = {
-  uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, ...GENS_U, uOmbre: OMBRE_U,
+  uSun: LUM.uSun, uSunDir: LUM.uSunDir, uEnv: LUM.uEnv, ...GENS_U, uOmbre: OMBRE_U, ...NUAGE_U,
   uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) },
   /** Carte d'ombre du jeu, resserrée sur la tête : sa profondeur, sa matrice, (force, pas de la carte par centimètre). */
   uOmb: { value: null as THREE.Texture | null }, uOmbM: { value: new THREE.Matrix4() }, uOmbK: { value: new THREE.Vector2() },
@@ -27,8 +28,8 @@ export const TETE_U = {
 };
 
 const SOMMET = /* glsl */ `
-uniform mat4 uOs[ ${OS.length} ]; uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying vec3 vW; varying float vSoleil;
-void finir( vec3 w ) { vW = w; vec2 gs = vec2( w.x, -w.z ) + uOmbreK.zw * w.y; vSoleil = ${partSoleil('gs')}; gl_Position = projectionMatrix * viewMatrix * vec4( w, 1. ); }
+${NUAGE_PARS}uniform mat4 uOs[ ${OS.length} ]; uniform sampler2D uOmbre; uniform vec4 uOmbreK; varying vec3 vW; varying float vSoleil;
+void finir( vec3 w ) { vW = w; vec2 gs = vec2( w.x, -w.z ) + uOmbreK.zw * w.y; vSoleil = ${partSoleil('gs')}; vSoleil *= ${nuageEnHaut('w')}; gl_Position = projectionMatrix * viewMatrix * vec4( w, 1. ); }
 vec3 lever( vec3 p, vec3 c, float a ) { vec3 v = p - c; float s = sin( a ), k = cos( a ); return c + vec3( v.x, v.y * k - v.z * s, v.z * k + v.y * s ); }
 `;
 const TRONC = /* glsl */ `
@@ -93,6 +94,7 @@ void peau( vec3 sl ) {
  // duvet à contre-jour
  o += ( ciel( N ) * .5 + sl * .16 * clamp( dot( N, L ) * .6 + .4, 0., 1. ) * s1 ) * c * pow( 1. - clamp( dot( N, V ), 0., 1. ), 3.5 ) * .55 * ao;
  gl_FragColor = vec4( ton( o ), 1. ); }
+// ciel à moitié et reflet relevé (.085) : mesurés sur le maillot du corps, au soleil et sous un nuage
 void tissu( vec3 sl ) {
  vec3 N = normalize( vN ), V = normalize( cameraPosition - vW ); if ( ! gl_FrontFacing ) N = -N; vec3 T = normalize( vT - N * dot( vT, N ) ), B = cross( N, T ), L = uSunDir;
  float col = step( .5, vC.y ), co = vU.x * 28.6; vec4 m = texture( uRelief, vU / 1.2 ); vec2 fw = fwidth( vU ) * 8.; float net = 1. - smoothstep( .13, .44, max( fw.x, fw.y ) ); m = mix( vec4( .5, .5, .55, 1. ), m, net );
@@ -100,8 +102,8 @@ void tissu( vec3 sl ) {
  if ( col > .5 ) { float fi = 1. - smoothstep( .5, 1.6, fwidth( co ) ); g = vec2( -sin( co ) * .55 * fi, 0. ); m.z = mix( .65, .5 + .5 * cos( co ), fi ); }
  vec3 n = normalize( N + T * g.x + B * g.y ), c = col > .5 ? uHaut * .7 : tenueFoot( vR, uCode, uHaut, uBas, uCoupe.yz, uCoupe.x, .002 ).rgb; c *= .80 + .36 * m.z;
  float s = ombre( vW + N * .0006, .10, .30, 8 ), nl = dot( n, L ), ao = max( vC.x, gl_FrontFacing ? .35 * col : .35 ), nv = clamp( dot( n, V ), .03, 1. );
- vec3 o = c * ( sl * clamp( ( nl + .12 ) / 1.12, 0., 1. ) * s + ciel( normalize( mix( n, normalize( vL ), .4 ) ) ) * ao ), H = normalize( L + V ); float nh = clamp( dot( n, H ), 0., 1. );
- o += sl * s * clamp( nl, 0., 1. ) * ( ggx( nh, .55 ) * .015 + pow( 1. - nh, 2. ) * .05 * ( c + .04 ) ) + reflet( reflect( -V, n ), .6 ) * ao * ( .01 + .09 * pow( 1. - nv, 4. ) ) * ( c * .6 + .4 );
+ vec3 o = c * ( sl * clamp( ( nl + .12 ) / 1.12, 0., 1. ) * s + ciel( normalize( mix( n, normalize( vL ), .4 ) ) ) * ao * .5 ), H = normalize( L + V ); float nh = clamp( dot( n, H ), 0., 1. );
+ o += sl * s * clamp( nl, 0., 1. ) * ( ggx( nh, .55 ) * .015 + pow( 1. - nh, 2. ) * .05 * ( c + .04 ) ) + reflet( reflect( -V, n ), .6 ) * ( .085 + .09 * pow( 1. - nv, 4. ) );
  gl_FragColor = vec4( ton( o ), 1. ); }
 void main() { vec3 sl = uSun * .3183099 * vSoleil; if ( uTissu > .5 ) tissu( sl ); else peau( sl ); }`,
 };
