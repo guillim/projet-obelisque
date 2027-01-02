@@ -84,9 +84,9 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 ## Client (T1435)
 
 - `jeu/assaut/`: `mode.ts` (scene, fixed 1/60 loop, load behind the black screen: scenery and fog first, then actors, `compileAsync`), `source.ts` (`SourcePartie`; `enligne.ts` replaces the local one), `vue.ts` (first-person camera, death then team mates), `commandes.ts` + `gestes.ts` (floating stick, drag to aim with acceleration, keys by `code`), `visee.ts` (aim assist, off at difficile), `hud.ts`, `radar.ts`, `ecrans.ts` (one panel: before, purchases in four shelves, pause, scores), `pictos.ts` (own SVG silhouettes; the word stays in `aria-label`), `fin.ts`, `conseil.ts`, `reglages.ts`, `style.ts`.
-- Money shows in €. Purchases: « Conseillé » buys and closes, a tap outside closes, Escape closes. Each round start calls `vider()`.
+- Money in €. Purchases: « Conseillé » buys and closes, a tap outside closes, Escape closes. Each round start calls `vider()`.
 - While inside, Paris is not simulated nor drawn and the player is sent as gone. Test hooks: `window.__game.allerAssaut()`, `assaut()`, `assautEssai()`.
-- Measured in software (633×292, not an iPhone), court with 8 bots against the Paris start square: 83 ms against 150 ms a frame (0.56), about 28 calls and 117,000 triangles (weapon and soldiers included). Seen only in software Chromium at 844×390. With scenery and actors the page is 273.9 kB heavier than before the mode (105.2 kB gzip).
+- Measured in software (633×292, not an iPhone), court with 8 bots against the Paris start square: 83 ms against 150 ms a frame (0.56), 28 calls and 117,000 triangles (weapon and soldiers included). Software Chromium only. With scenery and actors the page is 273.9 kB heavier than before the mode (105 gzip).
 
 ## Actors and sounds (T1434)
 
