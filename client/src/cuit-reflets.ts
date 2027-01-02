@@ -39,8 +39,7 @@ vec3 refVoir( vec3 p, vec3 d, float pix, float flou ) {
 	if ( sol ) { t = - p.y / d.y; r = p + d * t; v = mix( ${f(q.bandes[1])}, 1.0, clamp( ( ${f(q.est)} - r.x ) / ${f(q.est - q.ouest)}, 0.01, 0.99 ) ); }
 	else v = ( 1.0 - est ) * ${f(q.bandes[0])} + ( 1.0 - clamp( r.y / ${f(q.haut)}, 0.005, 0.999 ) ) * ${f(q.bandes[0])};
 	float u = ( - r.z - ${f(q.y[0])} ) / ${f(q.y[1] - q.y[0])}, niveau = clamp( log2( pix * ( t + distance( p, cameraPosition ) ) * ${f(q.l / (q.y[1] - q.y[0]))} ), 0.0, 3.0 ) + flou;
-	// au-delà de l'image, la rue continue en miroir
-	vec4 c = textureLod( refRue, vec2( 1.0 - abs( 1.0 - mod( u, 2.0 ) ), v ), niveau ); c.rgb *= c.rgb * ${f(q.k)};
+	vec4 c = textureLod( refRue, vec2( u, v ), niveau ); c.rgb *= c.rgb * ${f(q.k)};
 	if ( sol || c.a > 0.99 ) return c.rgb;
 	vec3 ciel = textureLod( vivCiel, vec2( atan( d.z, - d.x ) * 0.1591549, asin( clamp( d.y, 0.0, 1.0 ) ) * 0.6366198 ), 1.0 + flou ).rgb * vivCielC;
 	return mix( ciel, c.rgb, c.a ); }
@@ -103,7 +102,8 @@ export function* refleter(nom: string, p: PaquetZone): Generator<void, ((mats: M
   const q = plan as PlanReflets | null, im = image as ImageBitmap | null; if (!q || !im) return null;
   if (!p.mailles.some(m => m.nom === 'reflets-eau')) p.mailles.push(mailleEau(q.eau));
   return (mats, textures, r) => {
-    const x = new THREE.Texture(im); x.flipY = false; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; x.onUpdate = () => { im.close(); };
+    // au-delà de l'image la rue continue en miroir ; un seul niveau lu par pixel, c'est le premier poste d'une vitrine de près
+    const x = new THREE.Texture(im); x.flipY = false; x.wrapS = THREE.MirroredRepeatWrapping; x.minFilter = THREE.LinearMipmapNearestFilter; x.needsUpdate = true; x.onUpdate = () => { im.close(); };
     textures.push(x); r.initTexture(x);
     for (const d of p.mats) { const m = mats.get(d.nom), mur = d.base === 't38-vitres'; if (m && (mur || d.nom === 'z-vitrine')) crochetReflets(m, { value: x }, q, mur); }
   };

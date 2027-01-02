@@ -13580,3 +13580,17 @@ Calculé sur les relevés, non essayé au-delà de la deuxième ligne. Rue Royal
 - **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
+
+## T1469 : la rue d'en face dans les vitres et les flaques, rue Royale, derrière `?reflets` (2 janv. 2027)
+
+Essai accepté par le propriétaire, éteint par défaut, rien de vu sur iPhone. Règles et fichiers : `docs/domaines/lumiere/cuit-reflets.md`.
+
+- **Tronçon** : y de 245 à 285, sans décalage. L'image couvre y de 205 à 333, pour que les vitres vues de biais aient quelque chose à montrer.
+- **Ce qui est posé** : vitrines et portes vitrées, fenêtres des étages, 124 rectangles de sol mouillé (chaussée, caniveaux, trottoirs). Carrosseries : non, leur programme sert à toutes les voitures du jeu (piste B1868).
+- **Procédé** : façades est et ouest et sol déroulés à plat dans une image de 2048 × 1024 ; chaque pixel renvoie son rayon et lit le point touché sur le plan d'en face. Préféré à une image d'environnement corrigée par une boîte : la parallaxe est juste à 3 m, et les points de l'image vont tous aux façades.
+- **Coût mesuré** (navigateur d'essai, rendu logiciel) : fichier de 388 200 octets hors de la page ; page 5 553 490 → 5 559 312 octets (+5 822) ; programmes 151 → 153 ; textures +1 ; géométries +1 ; appels de dessin −2 (vitrines en une passe au lieu de deux, flaques +1). **Calculé** : mémoire graphique +11,2 Mo (RVBA et mipmaps). Recalcul de l'image : 272 s, machine partagée.
+- **Temps d'image, allumé / éteint** (médianes de 16 paires, même build, sous le verrou, machine chargée) : vitrine à 3 m **1,087** (au-dessus de la limite de +5 %), flaque à hauteur d'homme 1,044, milieu de la rue 1,035. Premier passage de la vitrine, avant allègement (deux niveaux d'image lus par pixel) : 1,118 à 16 paires, 1,089 à 8 ; le gain est donc de l'ordre du bruit. À 8 paires, sans le reflet des vitrines 1,005 : tout le surcoût est dans leurs pixels. Arrêté là (30 min d'allègement) : aller plus bas demanderait de ne plus lire le ciel ni le flou, ou de limiter le reflet aux vitrines proches.
+- **Ce que l'on voit** : de près, la vitrine n'est plus un rectangle brun ; les flaques de la chaussée se voient dès la caméra de jeu. Les fenêtres des étages changent peu.
+- **Ce qui reste faux** : ni passants, ni voitures, ni joueur dans la vitre (de face à 3 m, l'absence du joueur et des voitures garées se voit ; piste B1869, une silhouette peinte) ; garnitures un peu noyées par le reflet ; flaques du trottoir trop ovales ; façade d'en face plate.
+- **Avec `?cuit&pellicule`** : les trois drapeaux s'ouvrent ensemble, 158 programmes, tous liés.
+- **Pas essayé** : neige, Noël, devantures haute définition, bords du tronçon image par image ; vitest entier et essais de rendu complets non lancés.

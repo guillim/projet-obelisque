@@ -21,6 +21,7 @@ Forty metres of rue Royale (y 245 to 285) whose shop windows, upper windows and 
 
 ## Limits
 
+- **Frame time over the +5 % limit in front of a window:** 1.087 at 3 m, 1.044 on a puddle, 1.035 mid-street (16 pairs, software rendering, T1469). All of it is in the panes' pixels; to settle before it leaves the flag.
 - People and cars are not reflected: parked cars are missing behind you in a window and under their own wheels in the gutter; the player has no reflection face-on at 3 m.
 - Car bodies: not done. Their paint program is shared by every car of the game, so a hook would not stay on 40 m.
 - The facade opposite is a plane: balconies and dormers do not slide against it. Beyond 128 m of street the image mirrors.
