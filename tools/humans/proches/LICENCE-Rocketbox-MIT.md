@@ -2,6 +2,8 @@ Modèles Microsoft Rocketbox utilisés (https://github.com/microsoft/Microsoft-R
 
 Clips de marche utilisés (T1121, Assets/Animations), portés sur nos 22 os par tools/anim/marche.mjs : m_walk_cool_01, m_walk_cool_02, m_walk_neutral, m_walk_neutral_02, f_walk_neutral, f_walk_neutral_01, f_walk_neutral_02, f_walk_neutral_03, f_walk_stroll_01.
 
+Autres clips utilisés (T1471, essai `?mouvements`), portés sur nos 22 os par tools/anim/mouvements.mjs : m_walk_start, m_walk_neutral, m_turn_left_90, m_walk_stop.
+
 MIT License
 
 Copyright (c) 2020 Microsoft

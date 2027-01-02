@@ -33,7 +33,7 @@ export const cap: FabriqueCouche = k => {
       const { i, q, dt } = c;
       const saut = hypot(q.x - lx[i], q.y - ly[i]) > SAUT; lx[i] = q.x; ly[i] = q.y;
       const exact = c.fresh || saut || (q.tilt ?? 0) > 0 || (q.hang ?? 0) > 0 || !!q.arc;
-      const geste = q.act !== undefined || q.ax !== undefined || !!q.hug || !!q.selfie || !!q.huddle || !!q.grimpe || (q.batteT ?? FIN_COUP) < FIN_COUP || vise(q);
+      const geste = q.act !== undefined || q.ax !== undefined || !!q.hug || !!q.selfie || !!q.huddle || !!q.grimpe || !!q.mvt || (q.batteT ?? FIN_COUP) < FIN_COUP || vise(q);
       if (exact) { rh[i] = q.h; vit[i] = 0; }
       else if (dt > 0) {
         // e : retard d'avant cette image ; d : ce dont la simulation vient de tourner
