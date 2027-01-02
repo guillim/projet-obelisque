@@ -140,9 +140,10 @@ def paquet_du_lieu(nom, fiche):
 
 def couper(nom, fiche, doc, binaire, chemin):
     """Range à la fin des maillages du lieu, sous `pres/<cle>`, ce que chaque devanture proche remplace. Garde les coupes des annexes ; relancer refait la même. Écrit `chemin`, laisse `doc`."""
-    regle = pres_auto.regle_de(fiche, doc['mailles']); prof = charger(nom).PROF; percees = [p['cle'] for p in fiche['paquet']['pres'] if p.get('auto') or p.get('perce')]; autos = pres_auto.releve(nom) if percees else {}; doc = json.loads(json.dumps(doc))
+    regle = pres_auto.regle_de(fiche, doc['mailles']); prof = charger(nom).PROF; percees = [p['cle'] for p in fiche['paquet']['pres'] if p.get('auto') or p.get('perce')]; autos = pres_auto.releve(nom) if any(p.get('auto') for p in fiche['paquet']['pres']) or percees and os.path.exists(pres_auto.fichier(nom)) else {}; doc = json.loads(json.dumps(doc))
     neufs, avant = {}, sum(m['tri'] for m in doc['mailles'])
-    salles = [('pres/' + c, r, *v) for c, r in pres_auto.pieces(nom, {c: autos[c] for c in percees}).items() for v in ((), (autos[c],))]      # la pièce, puis l'ouverture entre les piles
+    salles = [('pres/' + c, r, *v) for c, r in pres_auto.pieces(nom, {c: autos[c] for c in percees if c in autos}).items() for v in ((), (autos[c],))]      # la pièce, puis l'ouverture entre les piles
+    salles += list(pres_auto.pieces(nom, {'pres/' + p['cle']: dict(zip('ab', coins(p))) for p in fiche['paquet']['pres'] if p.get('perce') and p['cle'] not in autos}).items())      # T1398 : une façade refaite par numéro n'a pas de relevé, sa pièce se prend sur sa largeur
     for m in doc['mailles']:
         if m['nom'] not in regle['entiers'] + regle['tailles'] + regle['fonds'] + regle['decor']:
             if autos and m in pres_auto.dessinees(doc) and (x := pres_auto.ouvrir_maille(m, binaire, salles)): neufs[m['nom']] = x      # B1477 : un lointain du lieu, qui traverse une pièce posée toute seule
