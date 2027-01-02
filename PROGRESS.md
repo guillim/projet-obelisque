@@ -13439,3 +13439,88 @@ Essai demandé par le propriétaire, moitié « qualité » du compilateur. Éte
 - **Tous les lieux, estimation** : 81 lieux et passages (sans les devantures proches) ont 2,83 millions de m² de murs (180 fois la rue Royale) et 3,23 millions de sommets colorés (79 fois). À finesse et répartition égales : **environ 22 Mo de fichiers** hors de la page (+22 % des 96,6 Mo de ces paquets), 270 Ko par lieu en moyenne, environ 32 milliards de chemins soit **environ un jour** sur 4 cœurs, et 6 Mo de mémoire graphique par lieu de la taille de la rue Royale (le double pour un lieu moyen). Hypothèses : coût proportionnel à la surface des murs et au nombre de sommets, une grille de sol comme ici par lieu ; les cartes de lieux très découpés coûteraient plus.
 - **Pas essayé** : autres lieux, Noël, neige, mode photo, paquets haute définition, flaques des lampadaires (ce lieu n'ouvre jamais la nuit).
 - **Idées** : B1828, atlas compressé ou à deux canaux pour réduire les 6,1 Mo ; B1829, cuire les devantures proches et remplacer, sur les rebords et les arcades à l'ombre, la fausse lumière du jeu par la cuisson.
+## T1443 : recensement chiffré de la rue Royale et essai de « lieu compilé » (`?compile`) (2 janv. 2027)
+
+Demande du propriétaire : savoir ce qu'un compilateur hors ligne de lieux (décor fixe fusionné, moins de programmes, visibilité précalculée) libérerait. Réponse courte : **peu avec une fusion automatique seule (7 appels et 2 600 à 6 600 triangles rue Royale, 0 programme, 0 à la Concorde), parce que le jeu est déjà fusionné à la main** ; le reste de la marge (20 à 30 appels, une dizaine de programmes) demande de refaire les matériaux et un atlas de textures, ce qui n'a pas été essayé. Rien n'a été mesuré sur iPhone.
+
+**Méthode.** Chromium en rendu logiciel (SwiftShader), 844 × 390 à densité 2 (1688 × 780), `?zones=1`, finesse 2, image figée. Vues : `concorde` (−6, −34, côté obélisque), `royale-entree` (0,2 ; 140, depuis la place vers la Madeleine), `royale-milieu` (0,25 ; 262), `royale-entree-nuit`. Chaque appel de dessin est relevé en enveloppant `renderBufferDirect` ; une famille par objet : fixe (matrice et uniformes inchangés sur 7 relevés espacés de 20 pas), animé, ciel et lointain, ombres (passe de la carte d'ombre). L'horloge n'est pas fixée d'un chargement à l'autre : piétons et voitures diffèrent entre deux pages (quelques appels, quelques milliers de triangles), seules les comparaisons faites dans la même page sont exactes.
+
+### Recensement, drapeau éteint (page de base, 5 540 792 octets)
+
+| | concorde | royale-entree | royale-milieu | royale-entree-nuit |
+|---|---|---|---|---|
+| Appels / triangles de l'image | 109 / 206 231 | 95 / 144 543 | 95 / 133 784 | 89 / 140 234 |
+| dont décor fixe | 62 / 104 762 | 60 / 80 508 | 48 / 48 648 | 60 / 84 472 |
+| dont animé | 31 / 83 638 | 25 / 48 736 | 41 / 80 254 | 22 / 44 477 |
+| dont ciel et lointain | 7 / 9 076 | 4 / 5 280 | 4 / 2 819 | 3 / 4 562 |
+| dont ombres | 9 / 8 755 | 6 / 10 019 | 2 / 2 063 | 4 / 6 723 |
+| Programmes vivants / employés par l'image | 151 / 66 | 151 / 53 | 151 / 46 | 152 / 47 |
+| Décor fixe : matériaux / programmes / textures propres | 55 / 41 / 77 | 44 / 27 / 54 | 36 / 19 / 56 | 46 / 29 / 54 |
+| Temps JavaScript de `render`, médiane (p95), ms | 2,6 (2,8) | 2,4 (3,0) | 2,1 (2,5) | 4,1 (4,5) |
+| dont décor fixe / animé / tout masqué, ms | 1,6 / 0,8 / 0,2 | 1,2 / 0,6 / 0,2 | 1,3 / 0,5 / 0,2 | 1,6 / 0,7 / 1,6 |
+| Surdessin de l'image, fragments par pixel | 1,90 | 2,25 | 2,62 | 1,59 |
+| Surdessin du décor fixe seul (couverture) | 0,89 (76 %) | 1,17 (96 %) | 1,17 (96 %) | 1,35 (100 %) |
+| Décor fixe seul, opaque d'avant en arrière | 0,86 | 1,07 | 1,17 | 1,53 |
+| Image entière, opaque d'avant en arrière | 1,29 | 1,46 | 2,57 | 1,58 |
+| Triangles fixes envoyés / ayant au moins un pixel | 104 762 / 8 750 | 80 508 / 7 360 | 48 648 / 6 634 | 84 472 / 8 296 |
+
+Ce que vaut chaque ligne :
+- **Appels, triangles, programmes** : lus dans `renderer.info`, exacts pour cette image. « Vivants » = `info.programs.length` (151 à l'écran de départ, 151 après la première image, 151 après une minute de marche de la place au bout de la rue Royale, 152 la nuit) ; ce compte n'est pas celui du plafond de 127 de `test/programmes.test.ts`, que je n'ai pas rapproché.
+- **Temps JavaScript** : mesuré ici, ordinateur et non téléphone. 5 séries de 300 images par réglage ; `gl.finish()` avant chaque image et hors chronomètre, découpe de 1 × 1 pixel, et les appels `gl.draw*` remplacés par une fonction vide : il reste le tri, les matrices, les uniformes et les changements d'état émis par Three.js, pas le pilote. Horloge à 0,1 ms ; les médianes des 5 séries tiennent dans 0,2 ms (2,5 à 2,7 ; 2,3 à 2,5 ; 2,1 à 2,2 ; 3,9 à 4,1). Parts par différence (décor fixe masqué, puis animé masqué). Avec les appels de dessin laissés au rendu logiciel, la médiane monte de 0,05 à 0,15 ms et le p95 va de 28 à 49 ms : ce p95 est celui de SwiftShader, il ne dit rien.
+- **Surdessin** : compté par pochoir dans une cible de 1688 × 780 sans lissage, même ordre et même test de profondeur qu'en jeu ; indépendant de la machine. Chaque rendu de comptage lève une erreur GL `INVALID_OPERATION` dont je n'ai pas trouvé la source (une passe du jeu qui refuse la cible), et il fait naître des programmes de plus (231 à 237 après lui) : artefact de l'outil. Entre deux chargements la valeur bouge de 0,6 % là où rien ne change (Concorde).
+- **Triangles ayant un pixel** : rendu d'identifiants par triangle, décor fixe opaque pour seul masque (les voitures et les passants ne cachent rien dans ce compte), exact à cette taille. La répartition du reste est estimée sur le processeur et son total s'écarte jusqu'à 20 % du compte exact (maillages instanciés) : environ 19 à 52 % hors champ, 13 à 22 % de dos, le reste caché derrière un autre immeuble ou plus petit qu'un pixel.
+- **Mémoire graphique**, calculée à partir des tableaux de la scène, borne haute : 60,0 Mo de géométrie et 162 Mo de textures à la Concorde (textures comptées sans compression, avec leurs réductions), 63,9 et 188 Mo rue Royale ouverte.
+
+### Ce qui empêche deux appels du décor fixe de fusionner, et le plancher
+
+| Appels du décor fixe | concorde | royale-entree | royale-milieu | nuit |
+|---|---|---|---|---|
+| aujourd'hui | 62 | 60 | 48 | 60 |
+| même matériau, même état (fusion pure, sans rien réécrire) | 56 | 47 | 36 | 47 |
+| + uniformes passés en attributs de sommet (même programme, mêmes textures) | 55 | 38 | 29 | 40 |
+| + atlas ou tableau de textures (même programme) | 41 | 28 | 19 | 30 |
+| + un seul programme unifié (il ne reste que l'état : transparence, ordre de tracé, couche, face) | 12 | 13 | 8 | 15 |
+
+Calculé sur les relevés, non essayé au-delà de la deuxième ligne. Rue Royale vue de l'entrée, les 60 appels sont séparés par : 12 objets distincts de même matériau, 9 jeux d'uniformes (`coul`, `uni` des murs), 10 textures, 15 programmes, 13 états de tracé. Le décor fixe emploie 19 à 41 programmes par image ; une fusion ne rend un programme que si tous ses matériaux sont refaits en un seul, avec les retouches de nuanceur de chacun derrière des attributs : une dizaine de programmes à espérer au mieux, estimation non essayée.
+
+### L'essai : `?compile` (`client/src/compile.ts`)
+
+À l'ouverture d'une zone, les maillages simples, opaques et d'un seul matériau nommés `zone-…` sont groupés par (parent, matériau, ordre de tracé, couche, ombres, forme des sommets) et fondus ; chaque source devient une partie de la fenêtre par blocs de `decor/fenetre.ts`, qui n'envoie que les blocs dans le champ et de face des sources que le moteur des zones veut visibles. Rue Royale : **7 lots, 14 sources, 21 414 triangles** (sol, bordures, murs et leurs dos, mobilier, chacun avec sa moitié « vue lointaine de la Madeleine »). Aucun lot à la Concorde : son décor est déjà fusionné et fenêtré à la main.
+
+| Drapeau éteint → allumé, même page, même image | concorde | royale-entree | royale-milieu | nuit |
+|---|---|---|---|---|
+| Appels | 109 → 109 | 95 → 88 | 95 → 88 | 95 → 88 |
+| Triangles | 206 949 → 206 949 | 144 754 → 142 129 | 133 784 → 127 149 | 150 270 → 147 645 |
+| Pixels différents sur 1 316 640 | 0 | 0 | 9 (écart max 40 / 255) | 0 |
+| Programmes vivants | 151 → 151 | 151 → 151 | 151 → 151 | 152 → 152 |
+
+| Autre chargement, drapeau allumé (à lire contre le premier tableau) | concorde | royale-entree | royale-milieu | nuit |
+|---|---|---|---|---|
+| Décor fixe : appels / triangles | 62 / 104 762 | 53 / 78 014 | 41 / 42 013 | 53 / 81 847 |
+| Temps JavaScript, médiane (p95), ms | 2,6 (3,5) | 2,4 (3,4) | 2,2 (2,4) | 3,8 (4,8) |
+| Surdessin de l'image / du décor fixe | 1,88 / 0,90 | 2,25 / 1,18 | 2,64 / 1,22 | 1,69 / 1,49 |
+| Triangles fixes ayant au moins un pixel | 8 750 | 7 353 | 6 634 | 8 296 |
+
+- **Obtenu** : 7 appels sur les 13 (entrée) ou 12 (milieu) que la fusion pure permet ; les autres sont les feuillages (exclus, voir plus bas), la peinture au sol et les vitrines (transparentes) et les maillages que le moteur règle à chaque image. 2 625 à 6 635 triangles de moins (blocs hors champ ou de dos).
+- **Temps JavaScript : aucun gain mesurable** (écarts de 0 à 0,1 ms, sous la résolution ; la nuit 4,1 → 3,8 ms entre deux chargements, dans le bruit de cette vue). Sept appels de moins ne pèsent rien face au tri par blocs que la fenêtre ajoute.
+- **Le surdessin du décor fixe monte** (+ 1 % entrée, + 4 % milieu, + 11 % la nuit, entre deux chargements) : la fenêtre range les triangles par blocs d'espace et défait l'ordre dans lequel les murs avaient été construits. Un vrai compilateur devrait trier chaque lot d'avant en arrière depuis l'axe de la rue.
+- **9 pixels** diffèrent au milieu de la rue, cause non isolée (ordre des triangles sur des faces coplanaires, à vérifier). Avec les feuillages fondus (première version) c'était 9 pixels aussi et + 5 % de surdessin : les feuillages à couverture par l'alpha sont exclus.
+- **`?compile=z`** (tout l'opaque d'avant en arrière, dans chaque rang de tracé) : surdessin de l'image 2,25 → 1,45 à l'entrée, 2,64 → 2,58 au milieu, temps JavaScript + 0,1 à 0,2 ms, mais **180 et 3 920 pixels changent** : l'image n'est pas la même, réglage non retenu. Le gain vient de l'ordre entre ciel, sol et immeubles, pas du décor fixe (1,17 → 1,07 au mieux pour lui). Sur une puce à rendu différé par tuiles le surdessin opaque coûte en principe peu : non mesuré.
+- **Drapeau éteint** : `compiler` et `decompiler` sortent à leur première ligne. Page 5 540 792 → 5 545 198 octets (+ 4 406 ; gzip 2 734 948 → 2 737 410, + 2 462). 151 programmes au départ et 152 la nuit des deux côtés, 62 / 48 / 60 appels de décor fixe des deux côtés (61 contre 60 à l'entrée, contenu animé différent). Pixels page contre page : non vérifié : deux chargements de la MÊME page de base diffèrent déjà de 24 % (Concorde) et 88 % (entrée de la rue) des pixels, même avec l'horloge du jeu fixée (nuages, passants et voitures ne partent pas du même état), et la page modifiée contre la base donne 24 % et 76 %, donc la même chose ; l'égalité repose sur la lecture du code (retour à la première ligne) et sur les comptes ci-contre.
+- **Mémoire** : + 1 916 976 octets de géométrie drapeau allumé (les sources restent en mémoire ; un compilateur hors ligne ne garderait que les lots).
+
+### La marge libérée, en détails à ajouter
+
+- **Avec l'essai tel quel** : 7 appels rue Royale (sur un budget de 150, ces vues en dépensent 95), 2 600 à 6 600 triangles (budget 350 000, ces vues 134 000 à 145 000), 0 programme, 0 ms. À la Concorde : rien.
+- **Avec un compilateur complet** (matériaux refaits, atlas ; calculé, non essayé) : le décor fixe tomberait de 60 à 28 appels à l'entrée de la rue, de 48 à 19 au milieu, de 62 à 41 à la Concorde, soit **21 à 32 appels rendus** ; une dizaine de programmes au mieux ; en triangles, la borne est ce qui n'a aucun pixel : 42 000 (milieu) à 96 000 (Concorde), dont une visibilité par cellule ne rendrait qu'une partie.
+- **Ce que cela ne change pas** : le temps passé dans Three.js pour le décor fixe est de 1,2 à 1,6 ms sur cet ordinateur, la moitié du temps de `render` ; il dépend du nombre d'appels restants et l'essai ne l'a pas fait bouger. Les objets animés (22 à 41 appels, 44 000 à 84 000 triangles) sont hors de portée d'un compilateur de décor.
+
+### Non essayé, limites, ce qui casse
+
+- Rien sur iPhone. Ni `check`, ni `regression`, ni `perf`, ni `ab.mjs`, ni le vitest entier (GitHub seulement).
+- Seule la rue Royale a été regardée drapeau allumé ; les autres lieux, Noël, la neige et le mode photo n'ont pas été ouverts. La nuit a été vue par `basculerNuit` du crochet de test (0 pixel d'écart à l'entrée).
+- Un maillage de zone que le jeu retouche (réverbère proche : les sommets du mobilier sont réécrits) est refondu à chaque retouche, puis laissé tel quel à la troisième ; la refonte coûte le tri de la fenêtre dans l'image où elle a lieu, non mesuré. Avant cette garde, le réverbère était dessiné deux fois (4 230 pixels au milieu de la rue).
+- La scène est parcourue toutes les 20 images pour voir si les maillages de zone ont changé : coût non mesuré à part, compris dans le temps ci-dessus.
+- Cellules le long de la rue et visibilité précalculée : non faites. Atlas, matériau unifié : non faits.
+- Suites proposées (IDs réservés) : **B1826** trier chaque lot fondu d'avant en arrière depuis l'axe de la rue et trouver les 9 pixels ; **B1827** mesurer sur iPhone ce que vaut l'ordre ciel / sol / immeubles (surdessin 2,25 → 1,45 à l'entrée de la rue) avant d'y toucher.
+- Outils et relevés, hors dépôt : `<bloc-notes de session>/t1443/` (`recense.mjs`, `analyse.mjs`, `diff.py`, `planche.py`) et `<bloc-notes de session>/planches/T1443/`.
