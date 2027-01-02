@@ -2,7 +2,7 @@
   "//": "Rue d'Amsterdam, de la rue de Liège à la place de Clichy, et la place (T617, docs/details-clichy.md). `repere` : la rue, en biais, est l'axe y, la porte l'origine. Enfant de `amsterdam` (T664, `repli`) ; hors du jeu tant que celui-ci n'est pas raccordé à `havre`.",
   "rang": 25,
   "paquet": {
-    "version": 19,
+    "version": 20,
     "constructeur": "clichy",
     "releve": {
       "bbox": [
@@ -1351,6 +1351,45 @@
         "ny": -0.895965,
         "demi": 4.116,
         "haut": 3.05
+      },
+      {
+        "cle": "cyplume",
+        "metier": "librairie",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -416.658,
+        "y": 1884.775,
+        "nx": -0.911635,
+        "ny": -0.411,
+        "demi": 2.6,
+        "haut": 2.78
+      },
+      {
+        "cle": "cyperd",
+        "metier": "epicerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -392.82,
+        "y": 1831.9,
+        "nx": -0.911625,
+        "ny": -0.411023,
+        "demi": 2.6,
+        "haut": 2.78
+      },
+      {
+        "cle": "cywagon",
+        "metier": "librairie",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": -341.582,
+        "y": 1717.884,
+        "nx": -0.911384,
+        "ny": -0.411557,
+        "demi": 2.6,
+        "haut": 2.78
       }
     ],
     "pres_coupe": {"autos": true, "entiers": ["clichy-boutiques-ombre", "clichy-boutiques-soleil", "clichy-boutiques-verre"], "tailles": [], "fonds": ["clichy-sol"]}
