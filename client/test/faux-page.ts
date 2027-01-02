@@ -1,6 +1,6 @@
 // Page et carte graphique factices (B388) : assez pour charger jeu/monde.ts en vitest et faire écrire à Three.js, avec son vrai
 // code, les sources des nuanceurs qu'il donnerait à la carte. Rien n'est dessiné ni lié : les sources sont lues et comptées
-// (programmes.test.ts). À importer avant tout module du jeu.
+// (programmes.test.ts). À importer avant tout module du jeu. PAGE_SEARCH='?corps=1' : le jeu tel qu'un drapeau d'adresse l'ouvre.
 
 /** Sources données à la carte, par programme. */
 export const PROGRAMMES: Programme[] = [];
@@ -65,7 +65,7 @@ const g = globalThis as unknown as Record<string, unknown>;
 const poser = (nom: string, v: unknown) => Object.defineProperty(g, nom, { value: v, configurable: true, writable: true });
 poser('window', g); poser('self', g);
 poser('document', { getElementById: (id: string) => { if (!PAR_ID.has(id)) return null; return PAR_ID.get(id) ?? PAR_ID.set(id, element()).get(id)!; }, createElement: element, createElementNS: element, addEventListener: rien, removeEventListener: rien, body: element(), head: element(), documentElement: element(), querySelector: element, querySelectorAll: () => [], hidden: false });
-poser('location', { hash: '#test', search: '', href: 'http://localhost/', hostname: 'localhost', protocol: 'http:', host: 'localhost', pathname: '/' });
+poser('location', { hash: '#test', search: (g.process as { env: Record<string, string | undefined> }).env.PAGE_SEARCH ?? '', href: 'http://localhost/', hostname: 'localhost', protocol: 'http:', host: 'localhost', pathname: '/' });
 poser('navigator', { userAgent: 'node', language: 'fr', maxTouchPoints: 0 });
 poser('localStorage', { getItem: () => null, setItem: rien, removeItem: rien });
 poser('Image', class { onload: unknown; onerror: unknown; set src(_: string) {} });
