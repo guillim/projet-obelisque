@@ -72,7 +72,7 @@ const MARGE = 0.16;
 const PROFOND = 0.1;
 const SOMMET = `{
 	// une capsule est notée quand elle passe à moins de MARGE du sommet, vu du soleil : la marge couvre le triangle, dont tous les pixels lisent la note d'un seul coin
-	vCorps = 0; vCreux = 0.0; float pres = 1.0 - smoothstep( ${f(REGLE.loin[0])}, ${f(REGLE.loin[1])}, distance( cameraPosition, transformed ) );
+	vCorps = 0; vCreux = 0.0; vSolP = vec4( 0.0 ); float pres = 1.0 - smoothstep( ${f(REGLE.loin[0])}, ${f(REGLE.loin[1])}, distance( cameraPosition, transformed ) );
 	if ( pres > 0.0 ) {
 		vec3 pS = uSoleilM * transformed, nS = normalize( uSoleilM * objectNormal ); int note = 0; float oc = 0.0;
 		for ( int k = 0; k < ${CAPSULES}; k ++ ) {
@@ -82,17 +82,19 @@ const SOMMET = `{
 			vec3 g = b.xyz * clamp( dot( d, b.xyz ) / max( dot( b.xyz, b.xyz ), 1e-5 ), 0.0, 1.0 ) - d; float l = max( length( g ), a.w );
 			oc += max( 0.0, dot( nS, g ) / l ) * a.w * a.w / ( l * l );
 		}
-		vCorps = LIGNE * ${BITS} + note; vCreux = pres * min( 1.0, 1.5 * oc );
+		vCorps = LIGNE * ${BITS} + note; vCreux = pres * min( 1.0, 1.5 * oc ); vSolP = vec4( pS, nS.z );
 	}
 }
 #include <project_vertex>`;
-const FRAGMENT = `uniform highp sampler2D uBones; uniform mat3 uSoleilM; flat varying int vCorps; varying float vCreux; float gSol = 1.0; float gTissu = 0.0;
+const FRAGMENT = `uniform highp sampler2D uBones; flat varying int vCorps; varying float vCreux; varying vec4 vSolP; float gSol = 1.0; float gTissu = 0.0;
 float ombreCorps( vec3 vue ) {
 	int note = vCorps & ${BITS - 1}; if ( note == 0 ) return 1.0;
-	int ligne = vCorps / ${BITS}; vec3 p = uSoleilM * ( cameraPosition - vue * mat3( viewMatrix ) ); float s = 0.0;
-	for ( int k = 0; note != 0; k ++, note >>= 1 ) {
+	int ligne = vCorps / ${BITS};
+	// un pixel qui tourne le dos au soleil est derrière son propre membre : déjà à l'ombre, aucune capsule à lire (à contre-jour, presque tout le corps)
+	float s = smoothstep( 0.25, 0.65, - vSolP.w );
+	for ( int k = 0; note != 0 && s < 0.99; k ++, note >>= 1 ) {
 		if ( ( note & 1 ) == 0 ) continue;
-		vec4 a = texelFetch( uBones, ivec2( ${PREMIERE} + 2 * k, ligne ), 0 ), b = texelFetch( uBones, ivec2( ${PREMIERE + 1} + 2 * k, ligne ), 0 ); vec3 d = p - a.xyz;
+		vec4 a = texelFetch( uBones, ivec2( ${PREMIERE} + 2 * k, ligne ), 0 ), b = texelFetch( uBones, ivec2( ${PREMIERE + 1} + 2 * k, ligne ), 0 ); vec3 d = vSolP.xyz - a.xyz;
 		vec3 e = b.xyz * clamp( dot( d.xy, b.xy ) * b.w, 0.0, 1.0 ) - d;
 		// pénombre : plus large quand le membre est loin ; un membre ne se fait pas d'ombre à lui-même (il faut être derrière son axe)
 		float flou = 0.008 + 0.08 * clamp( e.z, 0.0, 0.4 );
@@ -105,7 +107,7 @@ float ombreCorps( vec3 vue ) {
  *  la profondeur du pli (0 à 1) ; `ligne` : rang de la personne dans la texture des os. Le texte doit déjà porter `vSoleil` : tout ce qui le lisait lit `gSol`, soleil et ombre propre ensemble. */
 export function brancherCorps(sh: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, tissu: string, creux: string, ligne = 'gl_InstanceID'): void {
   sh.uniforms.uSoleilM = SOLEIL;
-  sh.vertexShader = 'uniform mat3 uSoleilM; flat varying int vCorps; varying float vCreux;\n' + sh.vertexShader.replace('#include <project_vertex>', SOMMET.split('LIGNE').join(ligne));
+  sh.vertexShader = 'uniform mat3 uSoleilM; flat varying int vCorps; varying float vCreux; varying vec4 vSolP;\n' + sh.vertexShader.replace('#include <project_vertex>', SOMMET.split('LIGNE').join(ligne));
   const DECL = 'varying float vSoleil;', fs = sh.fragmentShader.split(DECL); if (fs.length !== 2) throw new Error('corps : vSoleil');
   const lu = (t: string) => t.replace(/\bvSoleil\b/g, 'gSol');
   sh.fragmentShader = lu(fs[0]) + DECL + '\n' + FRAGMENT + lu(fs[1])
