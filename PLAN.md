@@ -338,4 +338,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1810, B1811 | (T1403) Plan des pieds : brins ; ballon sous le toit |
 | B1844 | (T1455) Match : col creux à la nuque |
 | B1858 | (T1464) Avant PR : déclarer `match/` dans `deploy/publication.mjs` (2 rouges) |
-| B1836, B1849, B1852, B1853, B1860, B1861, B1864, B1865, B1868, B1869, B1892, B1893, B1894, B1895 | Têtes détaillées (`PROGRESS.md`, T1452 à T1492) |
+| B1836, B1849, B1852, B1853, B1860, B1861, B1868, B1869, B1892, B1893, B1894, B1895, B1898, B1899 | Têtes détaillées (`PROGRESS.md`, T1452 à T1496) |
