@@ -13748,3 +13748,9 @@ Hors du jeu : rien n'est rangé pour `client/`. Photos pour l'œil et les mesure
 - **B1904, rangs 11 et 12, reste** : rang 11, mèches de la nuque lâches au lieu d'anneaux, patte trop sombre et à bord net, coins de la bouche encore un peu tombants ; il ne reste que 2,4 Ko sous le plafond. Rang 12, visage un peu large, nez un peu court, sourcils pâles.
 - **B1905, rang 17, reste** : sourcils trop sévères, mâchoire un peu carrée, cheveux trop ras sur le dessus, dégradé moins progressif que sur la photo.
 - **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.
+## T1501 — couches et paquets du match, avant la PR (B1908, B1909, B1858)
+
+- **Couches** (`jeu-domaines.test.ts`) : les deux échecs venaient de quatre modules sans couche, aucun import ne remontait. `match-camera` et `match-visages` en couche 0 (ils ne lisent que `shared/`), `match-lecon` et `match-marques` avec les domaines (ils lisent `monde`). Aucun code du jeu changé.
+- **Publication** : `match/parc-v1.txt` toujours ; les têtes (`match/tete-*-v2.txt`) seulement s'il y en a, et alors toutes : la table doit couvrir les 22 rangs et chaque fichier qu'elle cite être là. Aucune tête : permis, le jeu joue les têtes ordinaires.
+- **Limite** : une fois les têtes commises, les perdre toutes passerait encore ; les rendre obligatoires à ce moment-là.
+- **Vérifié** : `publication-tetes.test.mjs` rouge 5 sur 6 avec l'ancien script ; `node deploy/publication.mjs` sur une construction sans têtes : 566 fichiers. Jamais essayé avec les vraies têtes, ni au navigateur, ni sur iPhone.
