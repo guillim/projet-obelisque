@@ -13592,20 +13592,14 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
 
-## T1470 : ombre propre et tissu sur le modèle h1, derrière `?corps=1` (2 janv. 2027)
+## T1470 : ombre propre et tissu sur le modèle h1, essayé puis abandonné (2 janv. 2027)
 
-Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. Règle et réglages : `docs/domaines/lumiere/gens.md`.
-
-- **Où.** `personnages/essai-corps.ts` (réglages, bouts des capsules, texte), appelé par une ligne de `proches.ts` ; `rendu.ts` élargit la ligne d'os de h1 de 67 à 83 texels et y écrit les bouts à chaque image. Tous les modèles portent le même texte (programme partagé `proche`) ; `uEssai` ne vaut 1 que pour h1.
-- **Capsules.** Dix segments : deux par membre, tronc, tête. Par sommet : soleil arrêté (pénombre de 3 cm, plus 10 cm par mètre), ciel caché (0,9 au contact, puis rayon / distance). Un premier calcul en carré de la distance ne se voyait pas à l'ombre. Le volume peint des jambes et du flanc s'efface, sinon les creux comptaient double.
-- **Tissu.** Reflet 0,3 ; duvet 0,04 + 0,35 × teinte ; enveloppe 0,25 ; relief effacé de 9,5 à 13,5 m au lieu de 8,5 à 12,5. Creux des plis lus dans la luminance de la photo, non cuits : seuils 0,35 à 0,9 d'abord, mais le jean sortait tacheté ; 0,2 à 0,8, et 0,8 du ciel au fond.
-- **Marges, éteint puis allumé.** 125 programmes et 125 (plafond 127) ; 4 229 567 caractères, comme avant la tâche, puis 4 235 969 (plafond 4 300 000) ; attributs 16 et 16 ; varyings 14 et 14. Page : 5 840 375 octets avant, 5 846 030 après (gzip 2 844 815 et 2 846 170).
-- **Temps d'image** (`ab.mjs`, 6 paires, même build, sans puis avec le drapeau, rendu logiciel, pas un iPhone) : `visage` -0,4 %, `p-6` +0,2 %. `t1470-h1` (six h1 à 1,4 m, le joueur au loin pour qu'ils aient les six places proches) : environ **+4,7 %**, à la limite de +5 %. Passes : +4,2, +5,1 et +4,7 %, et +4,7 % les deux pages échangées (20 à 24 paires) ; une cinquième, machine plus chargée, +1,4 % ; même page des deux côtés, -1,7 %. Le premier chiffre (+1,7 %) était faux : `ab.mjs` prenait les sept valeurs de la vue pour une caméra brute, sans poser personne.
-- **Passer le drapeau à `ab.mjs`** : le coller au chemin du build, depuis `client/` : `flock /tmp/obelisque-mesure.lock node --import ./test/avec-paquet.mjs test/ab.mjs "$PWD/dist/index.html" "$PWD/dist/index.html?corps=1" 24 t1470-h1`.
-- **`PAGE_SEARCH='?corps=1'` prend bien effet** : `uEssai` est dans 0 programme sans, dans 2 des 125 du chargement (`elague`) et 4 des 411 de `programmes` avec. Ces deux essais n'affichent rien de tout cela, d'où une sortie identique.
-- **Images** (`test/t1470-vues.mjs`, environ 50 s). Sur habits clairs, l'ombre des avant-bras sur la chemise se lit à 2 m ; à 8 m, et sur le bleu nuit, l'écart est à peine visible. Bord de l'ombre un peu irrégulier : les sommets du torse sont à 5 cm.
-- **Limites.** L'effet s'efface de 9,5 à 13,5 m, mais disparaît d'un coup, à toute distance, pour qui sort des six plus proches (`NEAR_MAX`, joueur compris) : constaté sur image fixe, pas vu en mouvement. Ni la tenue en tissu du joueur, ni les têtes sculptées, ni les sacs et chapeaux ne reçoivent l'essai. Une capsule ignore ce que la personne porte.
-- **Si c'est adopté.** Le porter aux sept autres modèles et à tous les niveaux ; idée gardée : ombre des plis et des cheveux cuite par sommet pour 8 à 12 caps.
+- **Abandonné par le propriétaire** : pas de profit significatif. Environ +4,7 % de temps d'image avec six h1 plein cadre (limite +5 %), pour un écart net seulement à 2 m. Le code est retiré, dernier état au commit 40e1c96c5 ; `proches.ts` et `rendu.ts` sont revenus à ceux de `main`.
+- **Essayé** : ombre propre par dix capsules calculée au sommet, et réponse du tissu (reflet à 0,3, duvet, lumière enveloppante, creux des plis, relief jusqu'à 13,5 m), au seul niveau proche de h1, derrière un drapeau d'adresse.
+- **Vu** sur images fixes, rendu logiciel : avant-bras sur chemise claire lisibles à 2 m, presque rien à 8 m ou sur du bleu nuit ; l'effet disparaît d'un coup hors des six plus proches, joueur compris.
+- **Chiffres**, sans puis avec : 125 et 125 programmes ; 4 229 567 puis 4 235 969 caractères ; visage -0,4 %, six passants +0,2 %, six h1 à 1,4 m environ +4,7 %. Rendu logiciel, pas un iPhone.
+- **Un premier +1,7 % était faux** : `ab.mjs` prend toute vue de sept valeurs pour une caméra brute et ne posait personne (B1870 : `x-brasier` a le même défaut).
+- **Récit complet, réglages et pistes non essayées** : `docs/domaines/lumiere/histoire/gens.md`.
 ## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
 
 - **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.

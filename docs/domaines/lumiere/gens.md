@@ -18,8 +18,6 @@ The light terms shared by every level of a person (full bodies, crowd bodies, fa
 - **Painted volume on the near bodies (T272; `VOLUME` in `personnages/proches.ts`):** no ambient-occlusion pass and no texture: the albedo of a pack body is multiplied, from the rest position, by a shade inside the legs, under the hem of the top and on the flanks; it darkens direct and ambient light alike. Decision, cost and limits: `docs/domaines/personnages/tenues.md`.
 - **Golden hour terms (T1090; `personnages/gens-dores.ts`, `GENS`):** rim, bounce, shade desaturation, each multiplied by `uJour`; near people only (`jour.md`).
 - **People pass into a cloud's shade (T1160).** `lights_fragment_begin` is read when a material compiles (`feux.ts`, `lumieres`), never copied at module load: `poserNuages` patches it in between, and people kept the full sun from T436 to T1160. The golden rim follows (`gens-dores.ts`, `solG`).
-- **Trial, off by default: own shadow and cloth (T1470, 2 Jan; `?corps=1`, `personnages/essai-corps.ts`).** Model h1, near body only, waiting for the owner's judgement on images. Ten capsules (arms, legs, trunk, head) whose ends sit in 16 more texels of the bone row: per vertex, the sun they stop goes into `vSoleil`, the sky they hide into `vPropre.x`; a limb never shades itself (bone weights), and the painted `VOLUME` of legs and flank steps aside. Cloth (garment masks): reflection kept at 0.3, fuzz lobe 0.04 + 0.35 × tint, wrap 0.25 instead of 0.1, fold hollows read from the photo's luminance (not baked), relief to 13.5 m instead of 12.5. All models carry the same text (shared program `proche`), `uEssai` is 1 for h1 alone. Flag off: no text, same bone texture. **The effect fades from 9.5 to 13.5 m, but it drops all at once, at any distance, when a person is no longer among the six nearest (`NEAR_MAX`, the player counts): the other levels have none of it.** Cost with six h1 filling the picture: about +4.7 %, at the +5 % limit, so nothing may be added to it without lightening it first. Account and figures: `histoire/gens.md`.
-- **If it is adopted, it goes into every level** (first rule above): middle and far bodies, crowd bodies, the player's cloth outfit (`tenue-heros.ts`), sculpted heads (`tete-heros.ts`), the other seven models. Until then a body passing to another level loses it at once. Idea kept, not done: the sun's height never changes, only a standing person's heading does, so the shade of folds and hair could be baked per vertex for 8 to 12 headings, as `aOmbre` does for hair on the face; it needs room in the attributes (16 of 16).
 
 ## Limits
 
@@ -35,13 +33,11 @@ The light terms shared by every level of a person (full bodies, crowd bodies, fa
 - `personnages/feux.ts` (T224: light of burning wrecks on people; test `feux-t224.test.ts`, see `voitures.md`)
 - `personnages/gens-nuit.ts` (T393: ambient light of people, festival sources; test `t393-gens.test.ts`)
 - `personnages/lampes.ts` (T258: street-lamp light on people at night; test `t258.test.ts`, see `personnages.md`)
-- T1470: `personnages/essai-corps.ts` (the trial: settings, capsule ends, shader text), set by one line of `proches.ts`; the bone row is widened in `rendu.ts`.
 
 ## Checks
 
 One line per test; what each proves in full: `histoire/gens.md`, "Checks".
 
 - `ombre-t200.test.ts` in vitest (T200; B172: `voitures.md`; B297: the deck lines taken from the real hook of the near bodies and run: shade in the 2 m east and 0.8 m north strips up to the height the deck hides, sun beyond and on the sun side at every height; on a grid around the deck, full shade wherever the rising ray crosses more than 0.4 m of footprint and full sun where it misses it) …
-- `t1470.test.ts` in vitest (T1470): the capsule's own shader text run (shade, penumbra, sky); on the real h1, the bent arm shades the chest and the shade leaves with the arm; flag off, nothing of the trial. `t1470-vues.mjs`: the four before/after stills (browser, owner's yes). `PAGE_SEARCH='?corps=1'` before `programmes` and `elague` counts the game with the flag.
 
 History, measurements and replaced versions: `histoire/gens.md` (search it, do not read it whole).
