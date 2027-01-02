@@ -2428,19 +2428,6 @@
         "haut": 2.78
       },
       {
-        "cle": "colombage",
-        "metier": "agence",
-        "auto": true,
-        "variante": 2,
-        "version": 1,
-        "x": 877.516,
-        "y": 1891.217,
-        "nx": -0.88226,
-        "ny": 0.470763,
-        "demi": 3.0,
-        "haut": 2.78
-      },
-      {
         "cle": "valise",
         "metier": "agence",
         "auto": true,
@@ -2491,19 +2478,6 @@
         "ny": -0.979616,
         "demi": 4.5,
         "haut": 3.1
-      },
-      {
-        "cle": "girouette",
-        "metier": "agence",
-        "auto": true,
-        "variante": 4,
-        "version": 1,
-        "x": 852.041,
-        "y": 1877.583,
-        "nx": 0.881193,
-        "ny": -0.472758,
-        "demi": 3.1,
-        "haut": 2.78
       },
       {
         "cle": "epoque",

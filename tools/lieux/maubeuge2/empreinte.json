@@ -2133,6 +2133,123 @@
     "ny": 0.769532,
     "demi": 3.25,
     "haut": 2.93
+   },
+   {
+    "cle": "m2croisette",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 944.395,
+    "y": 2050.342,
+    "nx": 0.882143,
+    "ny": -0.470981,
+    "demi": 5.25,
+    "haut": 3.1
+   },
+   {
+    "cle": "m2parisette",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 1061.834,
+    "y": 2167.313,
+    "nx": -0.76765,
+    "ny": 0.64087,
+    "demi": 5.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "m2emploi",
+    "metier": "agence",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 1052.091,
+    "y": 2155.643,
+    "nx": -0.767645,
+    "ny": 0.640875,
+    "demi": 2.2,
+    "haut": 2.78
+   },
+   {
+    "cle": "m2recoltes",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": 1099.431,
+    "y": 2212.18,
+    "nx": -0.763407,
+    "ny": 0.645918,
+    "demi": 2.625,
+    "haut": 3.1
+   },
+   {
+    "cle": "m2gantelet",
+    "metier": "agence",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": 1019.38,
+    "y": 2116.624,
+    "nx": -0.766656,
+    "ny": 0.642058,
+    "demi": 3.49,
+    "haut": 3.1
+   },
+   {
+    "cle": "m2parapluie",
+    "metier": "agence",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": 1006.176,
+    "y": 2100.858,
+    "nx": -0.766664,
+    "ny": 0.642049,
+    "demi": 4.235,
+    "haut": 2.78
+   },
+   {
+    "cle": "m2auguste",
+    "metier": "agence",
+    "auto": true,
+    "variante": 5,
+    "version": 1,
+    "x": 994.112,
+    "y": 2086.452,
+    "nx": -0.76666,
+    "ny": 0.642053,
+    "demi": 3.05,
+    "haut": 2.93
+   },
+   {
+    "cle": "m2nacelle",
+    "metier": "agence",
+    "auto": true,
+    "variante": 7,
+    "version": 1,
+    "x": 1079.16,
+    "y": 2213.33,
+    "nx": 0.768727,
+    "ny": -0.639577,
+    "demi": 2.94,
+    "haut": 2.93
+   },
+   {
+    "cle": "m2guidon",
+    "metier": "sport",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 1079.912,
+    "y": 2187.402,
+    "nx": -0.971537,
+    "ny": 0.236888,
+    "demi": 2.17,
+    "haut": 2.93
    }
   ],
   "pres_coupe": {
@@ -2149,7 +2266,7 @@
    "autos": true
   }
  },
- "sha256": "ee9a14a364f3f114c7c95d3960b2b21a151ca78b8959ba40997b4ea9283a1539",
+ "sha256": "f5042f400df575247b54b4629eb033c1e415cf504409465d445802710dd37cc3",
  "pres": {
   "maubeuge2-pres-m2massage-v1.txt": "d3abaec41f9930ee1549575ee54de43ea6ff3d4a710c6917ab253c2e45f86497",
   "maubeuge2-pres-m2famette-v1.txt": "57f42f23d45e744675a85f869f1b63bd270fb719316da64a5df337d1dab96a76",
@@ -2174,6 +2291,15 @@
   "maubeuge2-pres-m2truelle-v1.txt": "8dbf44006274a5c69cf34db8400d5f294c7c7c8d41907ad89bbb946f45223fba",
   "maubeuge2-pres-m2houppette-v1.txt": "97871783a5813739a4b8c6b8e780ba22e4ac4745e545cfec2cc115550140eb1e",
   "maubeuge2-pres-m2meche-v1.txt": "17238685ff20dc0d580d9fa5c875e399e407b49cbadfbd48371f2e8b1cb1192c",
-  "maubeuge2-pres-pharmacie-v1.txt": "e0284dbce27958ef35bb70714dce66281c005e62e3b186ba647f647a34a8d8c7"
+  "maubeuge2-pres-pharmacie-v1.txt": "e0284dbce27958ef35bb70714dce66281c005e62e3b186ba647f647a34a8d8c7",
+  "maubeuge2-pres-m2croisette-v1.txt": "d7cf8477a3e4b0c3d656003fe53209544c01c6dd5bb43c2b2d154d94fd940162",
+  "maubeuge2-pres-m2parisette-v1.txt": "10a454acc63b592518c572312da9dae072ec8e7e76341f725e307842adffa0ce",
+  "maubeuge2-pres-m2emploi-v1.txt": "851d9d589917ff440172c08953b9e99722222ae5b0af6a07961b5ad483128740",
+  "maubeuge2-pres-m2recoltes-v1.txt": "9c914aefafab1b9610956f2f68b5a58ecbd016465800f1de7d4dd4b6a8308936",
+  "maubeuge2-pres-m2gantelet-v1.txt": "eb8caf51780d6b9506b36da35c67f03c79af1216e0e834f8ee493e721417f8fe",
+  "maubeuge2-pres-m2parapluie-v1.txt": "468ab9d06a92cae894f202b5bff980d9ef8c148db7d7b4422f396d5c0ce21123",
+  "maubeuge2-pres-m2auguste-v1.txt": "b55cfdc0062787f014487bf08c4d6540bc108ba2cc843564a40cc5c136e89e01",
+  "maubeuge2-pres-m2nacelle-v1.txt": "e1514b2169c29eefa98baa6f3a5f24d91b5a7a238823c52998689280e4ff3b75",
+  "maubeuge2-pres-m2guidon-v1.txt": "706d68e7115a2abfcbd0b7fbd42f19120abc95b86a98c13de7f5699c20f6d554"
  }
 }
