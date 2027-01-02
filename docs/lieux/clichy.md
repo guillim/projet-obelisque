@@ -110,3 +110,12 @@ T1230b (31 déc.) : v14, murs du repli qui traversaient les salles posées rue d
 ## T1450 (1er janv. 2027) : la vraie pièce de la « Librairie de Paris » (paquet v18)
 `cylibrairie` (-495,4 ; 2033,2), voisine du Quik, porte le métier `librairie`, variante 0, par l'outil automatique : 3 588 triangles, 33 452 octets. Le lieu : 1 682 340 octets, 47 762 triangles, textures 19,477 Mio (+0), aucun voisin touché, paquet du Quik identique à l'octet. Les photos de loin des deux boutiques passent de 28 à 23,9 texels/m, pour tenir dans le poids du lieu d'avant ses photos.
 Essayée d'abord, la photo plate d'une autre librairie dans la vitrine simple : refusée par le propriétaire (floue de près : ce même poids ne laissait que 23 texels/m). Rien n'en reste dans l'outil.
+
+## T1451 (2 janv. 2027) : première passe, 23 intérieurs de métier (paquet v19)
+23 façades posées par l'outil automatique, sans retouche : 25 en tout avec le Quik et la librairie. Le lieu : 1 685 884 octets sur 2 097 152, 47 016 triangles (−746), textures 19,477 Mio (+0). Les photos de loin sont à 13,3 texels/m (23,9 quand elles n'étaient que deux) : le poids d'avant les photos est le même, partagé en 25. `batignolles` voisin passe en v6 (murs cachés cédés, 1 830 436 octets).
+Non posées, sur 53 :
+- au tri, 22 : neuf locaux vides ; huit sans garniture (cantine asiatique 3, beignets 2, papeterie, supérette, maquettes) ; deux au coin d'une rue (`pharmacie`, `cytabac`) ; deux trop étroites (`cyroxane`, `cycailloux`, 1,7 m) ; `cysicile`, 0,4 m de fond ;
+- au bâti, trois, notées `ecartee` : `pharmacie2` (les rayons ne tiennent pas dans 3,03 m), `cypourquoi` et `cynatale` (étoile de soleil) ;
+- à la relecture, trois dont le métier proposé contredit l'enseigne : `cybraise` (cuisine japonaise, l'outil donne un bistrot), `cyvernis` (ongles) et `cylotus` (thaï), rangées en parfumerie. Elles restent « possibles » au tri : `--poser` sans clé les poserait.
+
+Rangées au plus proche, à revoir : `cysimples` (herboristerie, salle de parfumerie), `cyperle` (thé aux perles, salle de marchand de thé). `cyrecre` est au bord de l'aire où l'on marche (11 à 12 m) : posé devant, le joueur est ramené en arrière et la pièce ne se montre pas, on n'en voit que la photo de loin.

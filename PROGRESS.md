@@ -13392,3 +13392,12 @@ Demande du propriétaire : « Personne n'y joue ».
 ### Suite : défauts relevés à la relecture (seconde PR)
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
+
+## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
+
+- **`clichy` v19** : 23 façades de plus (25 en tout), 1 685 884 octets sur 2 097 152, 47 016 triangles ; `batignolles` recoupé, v6, 1 830 436 octets. Liste des refus : `docs/lieux/clichy.md`.
+- **`amsterdam` et `batignolles`** : rien à poser. Tout ce que l'outil accepte y est déjà (37 et 23) ; le reste a été retiré (huit, B1630) ou laissé de côté par les essais (neuf).
+- **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
+- **Méthode** : sans `--rue`, donc sans essais ; une étoile de soleil fait ôter la boutique au premier bâti, avant la coupe des voisins.
+- **Durées** (machine partagée à trois) : `clichy` 366 s, dont relevé 31, métiers 45, boutiques 65, deux coupes 69 et 137 ; tri d'`amsterdam` 47 s, de `batignolles` 43 s.
+- **Pas vérifié** : aucun essai du lieu joué ici (`t743`, `t995`, `b1108`, `t758`), laissés à GitHub ; iPhone, temps d'image.
