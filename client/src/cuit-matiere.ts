@@ -4,13 +4,14 @@
 //    photo est vide (fenêtres, portes), rien ne change. Une face en retour lit la pierre voisine, dépliée de la longueur du retour ;
 //  - sol : un facteur de couleur et une rugosité à 2 cm, par-dessus les pavés et les dalles du jeu.
 import * as THREE from 'three';
+import { ATTENTE_ESSAI_MS, envoyerVerifie, ESSAI, essaiAllume, noterEssai, noterPose, recuEssai } from './cuit-essai';
 import type { PaquetZone } from './zones/paquet';
 
 const MURS = 'cuit/royale-matiere-v1-mur.webp', SOL = 'cuit/royale-matiere-v1-sol.webp', ATTENTE_MS = 4000;
 /** Nombres de `tools/cuit/matiere.py` : le tronçon, les plans des murs, et le rangement des images. */
 export const PLAN = { u0: 244.52, pas: 0.02, l: 2048, coupe: 6.56, haut: 16.04, nb: 328, nh: 237, marge: 8, k: 3, ksol: 2, ouest: 13.9, est: 14.4, x0: -14.4, ls: 1440 };
 const H = 2 * PLAN.nb + PLAN.nh + 6 * PLAN.marge, f = (v: number): string => v.toFixed(5);
-const voulu = (): boolean => typeof location !== 'undefined' && /[?&]matiere(?:=1)?(?:&|$)/.test(location.search);
+const voulu = (): boolean => (ESSAI && essaiAllume()) || (typeof location !== 'undefined' && /[?&]matiere(?:=1)?(?:&|$)/.test(location.search));
 
 /** Remplace `a` par `b` dans `s` ; une version de Three.js ou un crochet qui a changé se voit au lieu de s'éteindre sans bruit. */
 function pose(s: string, a: string, b: string): string {
@@ -68,7 +69,7 @@ export function crochetSol(m: THREE.Material, photo: { value: THREE.Texture }): 
   });
 }
 
-const image = async (u: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(u, { credentials: 'same-origin' })).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+const image = async (u: string): Promise<ImageBitmap> => createImageBitmap(await (await (ESSAI ? recuEssai(u) : fetch(u, { credentials: 'same-origin' }))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 
 /** Pendant le chantier du lieu : charge les deux images, puis rend ce qu'il reste à faire à ses matériaux (`pierre` : le matériau partagé du
  *  relief, dont le lieu reçoit une copie). Nul drapeau éteint, hors de la rue Royale, ou si une image manque. */
@@ -76,17 +77,21 @@ export function* photographier(nom: string, p: PaquetZone): Generator<void, ((ma
   if (nom !== 'royale' || !voulu()) return null;
   let lu: ImageBitmap[] | null = null, fini = false; const t = performance.now();
   Promise.all([image(MURS), image(SOL)]).then(x => { lu = x; }, e => console.warn('matière photographiée', e)).finally(() => { fini = true; });
-  while (!fini && performance.now() - t < ATTENTE_MS) yield;
-  const im = lu as ImageBitmap[] | null; if (!im) return null;
+  while (!fini && performance.now() - t < (ESSAI ? ATTENTE_ESSAI_MS : ATTENTE_MS)) yield;
+  const im = lu as ImageBitmap[] | null;
+  if (ESSAI && !im) noterEssai(fini ? 'matière non posée : une image a manqué' : `matière non posée : images pas arrivées en ${ATTENTE_ESSAI_MS / 1000} s`);
+  if (!im) return null;
   return (mats, a, r, pierre) => {
     const [mur, sol] = im.map((b, i) => {
       const x = new THREE.Texture(b); x.flipY = false; x.anisotropy = 2; x.minFilter = THREE.LinearMipmapLinearFilter; if (i) x.format = THREE.RGFormat;
-      x.needsUpdate = true; x.onUpdate = () => { b.close(); }; a.textures.push(x); r.initTexture(x); return { value: x };
+      x.needsUpdate = true; x.onUpdate = () => { b.close(); }; a.textures.push(x);
+      ESSAI ? envoyerVerifie(r, x, i ? 'sol' : 'mur') : r.initTexture(x); return { value: x };
     });
     for (const n of ['z-mur', 'z-mur-dos']) { const m = mats.get(n); if (m) crochetPierre(m, mur); }
     const s = mats.get('z-sol'); if (s) crochetSol(s, sol);
     if (pierre && p.mailles.some(m => m.mat === 'vcFlatP')) {
       const c = pierre.clone(); c.onBeforeCompile = pierre.onBeforeCompile; c.customProgramCacheKey = pierre.customProgramCacheKey; crochetPierre(c, mur, true); a.materiaux.push(c); mats.set('vcFlatP', c);
     }
+    if (ESSAI) noterPose(`matière branchée : ${['z-mur', 'z-mur-dos', 'z-sol', 'vcFlatP'].filter(n => mats.get(n)).join(', ')}`);
   };
 }

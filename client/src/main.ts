@@ -10,3 +10,5 @@ import './jeu/crochets';
 import './jeu/remise';
 // T60 : banc de mesure guidé (« ?bench »)
 import './jeu/banc';
+// T1493 : copie d'essai de la matière (ESSAI_MATIERE=1), absente de la page normale
+import './cuit-essai-page';

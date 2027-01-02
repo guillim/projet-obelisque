@@ -6,12 +6,13 @@
 //  - pierre en relief et mobilier : un octet par sommet, multiplié dans la couleur ;
 //  - sol : l'occlusion des pieds de mur, ajoutée à la couverture d'ombre de sa texture avant l'envoi.
 import * as THREE from 'three';
+import { ATTENTE_ESSAI_MS, envoyerVerifie, ESSAI, essaiAllume, noterEssai, recuEssai } from './cuit-essai';
 import { deBase64, decompresser, type MailleZone, type PaquetZone } from './zones/paquet';
 
 const FICHIER = 'cuit/royale-v1.txt', ATTENTE_MS = 4000;
 /** Ombre la plus forte que l'occlusion peut donner au sol (sur 255) ; l'ombre portée du lieu vaut 153. */
 const SOL_MAX = 255;
-const voulu = (): boolean => typeof location !== 'undefined' && /[?&]cuit(?:=1)?(?:&|$)/.test(location.search);
+const voulu = (): boolean => (ESSAI && essaiAllume()) || (typeof location !== 'undefined' && /[?&]cuit(?:=1)?(?:&|$)/.test(location.search));
 
 interface Plan { k: number; l: number; h: number; cartes: number[]; murs: Record<string, [number, number]>; sommets: Record<string, [number, number]>; sol: { x: number; z: number; pas: number; l: number; h: number; o: [number, number] }; atlas: [number, number] }
 export interface Cuit { plan: Plan; prendre: (o: [number, number]) => Uint8Array }
@@ -80,11 +81,12 @@ export function* cuire(nom: string, p: PaquetZone): Generator<void, ((mats: Map<
   if (nom !== 'royale' || !voulu()) return null;
   let c: Cuit | null = null, image: ImageBitmap | null = null, fini = false; const t = performance.now();
   (async () => {
-    c = lireCuit(await decompresser(deBase64(await (await fetch(FICHIER, { credentials: 'same-origin' })).text())));
+    c = lireCuit(await decompresser(deBase64(await (await (ESSAI ? recuEssai(FICHIER) : fetch(FICHIER, { credentials: 'same-origin' }))).text())));
     image = await createImageBitmap(new Blob([c.prendre(c.plan.atlas) as BlobPart], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   })().catch(e => console.warn('lumière cuite', e)).finally(() => { fini = true; });
-  while (!fini && performance.now() - t < ATTENTE_MS) yield;
-  const lu = c as Cuit | null, im = image as ImageBitmap | null; if (!lu || !im) return null;
+  while (!fini && performance.now() - t < (ESSAI ? ATTENTE_ESSAI_MS : ATTENTE_MS)) yield;
+  const lu = c as Cuit | null, im = image as ImageBitmap | null; if (ESSAI && (!lu || !im)) noterEssai(fini ? 'lumière cuite non posée' : `lumière cuite pas arrivée en ${ATTENTE_ESSAI_MS / 1000} s`);
+  if (!lu || !im) return null;
   if (!convient(p, lu.plan)) { console.warn('lumière cuite : autre version du paquet', nom); im.close(); return null; }
   for (const m of p.mailles) {
     const a = lu.plan.murs[m.nom], s = lu.plan.sommets[m.nom];
@@ -94,7 +96,7 @@ export function* cuire(nom: string, p: PaquetZone): Generator<void, ((mats: Map<
   const sol = p.tex.find(x => x.nom === 'sol'); if (sol) yield* poserSol(sol.data, sol.l, sol.h, lu.plan.sol, lu.prendre(lu.plan.sol.o));
   return (mats, textures, r) => {
     const x = new THREE.Texture(im); x.flipY = false; x.anisotropy = 4; x.minFilter = THREE.LinearMipmapLinearFilter; x.needsUpdate = true; x.onUpdate = () => { im.close(); };
-    textures.push(x); r.initTexture(x);
+    textures.push(x); ESSAI ? envoyerVerifie(r, x, 'lumière') : r.initTexture(x);
     for (const d of p.mats) { const m = mats.get(d.nom); if (d.base === 't38-vitres' && m) crochetCuit(m, { value: x }, lu.plan.k); }
   };
 }

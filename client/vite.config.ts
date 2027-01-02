@@ -32,7 +32,8 @@ export const scriptsCourts = (html: string): string =>
   html.replace(/(<script(?: id="[\w-]+")?>)([\s\S]*?)(?=<\/script>)/g, (_, balise: string, js: string) => balise + transformSync(js, { minify: true, target: 'es2020', charset: 'utf8' }).code.trim());
 const pageCourte = (): Plugin => ({ name: 'obelisque-scripts-courts', apply: 'build', transformIndexHtml: { order: 'post', handler: scriptsCourts } });
 export default defineConfig({
-  define: { __BUILD__: JSON.stringify(build) },
+  // T1493 : ESSAI_MATIERE=1 ne sert qu'à la copie privée d'essai de la matière (docs/domaines/lumiere/matiere.md)
+  define: { __BUILD__: JSON.stringify(build), __ESSAI__: JSON.stringify(process.env.ESSAI_MATIERE === '1') },
   plugins: [versionPubliee(build), traduction(), pageCourte(), viteSingleFile(), scriptApresLaPage()],
   resolve: { alias: { '@shared': path.resolve(__dirname, '../shared') } },
   server: { fs: { allow: ['..'] }, host: true },

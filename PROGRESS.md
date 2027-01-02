@@ -13839,3 +13839,10 @@ Demande du propriétaire : pousser 40 m de la rue Royale au maximum derrière un
 - **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
 - **Essai « T995 : l'outil refuse une boutique… »** : rouge au premier passage, et déjà sur la base (T1457 avait tout posé rue Tronchet, `poser` n'y écrivait plus rien) ; réparé par la PR 580, il passe ici après la fusion de `main`.
 - **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
+
+## T1493 : copie d'essai de la matière pour l'iPhone du propriétaire (à publier, rien de fusionné)
+
+- Construction `ESSAI_MATIERE=1` : état par `#matiere` ou `#eteint` puis stockage de session (aucune requête ne passe dans l'hôte de la copie), barre dans la page, arrivée sur le tronçon, mesure de deux vues fixes, chiffres et erreurs dans le rapport existant. Détail et risques propres à Safari : `docs/domaines/lumiere/matiere.md`.
+- Sans la variable, page identique à l'octet près (`cmp`). Dossier à publier : 74 fichiers, 25,2 Mo (seul le lieu `royale`).
+- Vérifié dans Chromium en rendu logiciel, sans chaîne de requête, `tex/` et `cuit/` refusés sans cookie : arrivée, bascule, deux mesures dans le rapport, aucune erreur de page. Non vérifié : tout iPhone, Safari, le presse-papiers dans le cadre de l'hôte, la copie une fois publiée.
+- Les chiffres du rendu logiciel (7 contre 9 images par seconde en façade) ne disent rien d'un téléphone.
