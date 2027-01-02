@@ -2,7 +2,7 @@
   "//": "Rue de Rivoli, de la place des Pyramides aux guichets de Rohan (T502, docs/details-louvre-rues.md)",
   "rang": 12,
   "paquet": {
-    "version": 7,
+    "version": 8,
     "constructeur": "rivoli",
     "releve": {
       "bbox": [
@@ -29,7 +29,22 @@
         1232
       ],
       "sel": 2
-    }
+    },
+    "pres": [
+      {
+        "cle": "macadams",
+        "metier": "mcdonard",
+        "version": 1,
+        "x": 926.62466,
+        "y": 190.68516,
+        "nx": -0.0052708699,
+        "ny": -0.9999861,
+        "demi": 7.145,
+        "haut": 3.37,
+        "devant": 0.5
+      }
+    ],
+    "pres_coupe": {"entiers": ["rohan-boutiques-ombre", "rohan-boutiques-verre", "rohan-pierre"], "tailles": [], "fonds": ["rohan-sol"], "serre": true}
   },
   "catalogue": {
     "octetsMax": 2097152,

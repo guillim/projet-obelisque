@@ -2,7 +2,7 @@
   "//": "Boulevard de Courcelles, de la rue Léon-Jost à la place des Ternes, et la place (docs/details-ternes.md). Cinquième morceau de la liaison Clichy – Étoile. `repere` : l'axe du boulevard est l'axe y, la porte l'origine, x > 0 du côté du 17e. Enfant de `courcelles`.",
   "rang": 70,
   "paquet": {
-    "version": 1,
+    "version": 2,
     "constructeur": "ternes",
     "releve": {
       "bbox": [

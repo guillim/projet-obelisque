@@ -23,6 +23,7 @@ import './neige-butte';
 import './descente';
 import './arc';
 import './pigeon';
+import './assaut';
 import './esquiver';
 import './levriers';
 import './debut';

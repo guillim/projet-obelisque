@@ -23,6 +23,8 @@ import { camera, cars, DT, FIGE, FINESSE_CLE, me, NIVEAUX, pixelRatio, PR_MAX, P
 import { regimeMonture } from './trottinette';
 import { driving, mode } from './voiture';
 import { netSend, step } from './pas';
+import { enPassage } from './passage';
+import { enAssaut, imageAssaut } from './assaut/mode';
 import { fpsEl, hud, setHudTick } from './hud';
 import { sonner } from './sons';
 import { started, setNowMs, nowMs, setStarted } from './etat';
@@ -97,6 +99,10 @@ export function advance(now: number, dt: number): void {
   acc += dt; let n = 0;
   while (acc >= DT && n++ < 5) { step(); acc -= DT; }
   if (n > 5) acc = 0;
+  envoyer(dt);
+}
+/** Mon état au serveur, à sa cadence. */
+function envoyer(dt: number): void {
   sendAcc += dt; if (sendAcc >= 1 / SEND_HZ) { sendAcc %= 1 / SEND_HZ; netSend(); }
 }
 
@@ -105,6 +111,12 @@ export function frame(now: number): void {
   if (calib) calibrer(now);
   noterImage(now, started);
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000) || 0); last = now;   // jamais négatif (départ donné dans cette image)
+  // T1435 : dans l'Assaut, ni pas, ni image, ni son de Paris (le mode a les siens) ; aux autres je suis parti
+  if (enAssaut() && !enPassage()) {
+    setNowMs(now); syncNet(now); envoyer(dt); imageAssaut(now, dt);
+    // le garde-fou de Paris repart de zéro au retour
+    frames = 0; fpsT = now; return;
+  }
   hdTick(); const t0 = performance.now(); let t1 = t0;
   if (started) {
     // le rapport iPhone couvre tout l'écran : en solo la partie attend derrière lui

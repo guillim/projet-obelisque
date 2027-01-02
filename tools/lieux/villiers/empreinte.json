@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 5,
+  "version": 6,
   "constructeur": "villiers",
   "releve": {
    "bbox": [
@@ -1910,6 +1910,58 @@
     "ny": -0.730172,
     "demi": 2.375,
     "haut": 2.78
+   },
+   {
+    "cle": "viqueijaria",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -1037.958,
+    "y": 1496.222,
+    "nx": 0.680978,
+    "ny": -0.732304,
+    "demi": 2.3,
+    "haut": 2.78
+   },
+   {
+    "cle": "viprestige",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1016.575,
+    "y": 1516.107,
+    "nx": 0.680983,
+    "ny": -0.732299,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "vihavane",
+    "metier": "agence",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -1000.903,
+    "y": 1530.68,
+    "nx": 0.680987,
+    "ny": -0.732296,
+    "demi": 2.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "virusse",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -949.483,
+    "y": 1521.2,
+    "nx": -0.680713,
+    "ny": 0.73255,
+    "demi": 2.75,
+    "haut": 2.78
    }
   ],
   "pres_coupe": {
@@ -1925,7 +1977,7 @@
    "autos": true
   }
  },
- "sha256": "820357efa6c272870626b74bb52e25bdfa4de6952a4b7b937013dfb82583178c",
+ "sha256": "6d2e7b3b3fc1fb3aeabb6f88bbc559cd0101a02f27152525c87b668002e5c53c",
  "pres": {
   "villiers-pres-banque-v1.txt": "c1591232785f3f52de260b35a8c5ce8573691d0b4772d8f338ac6c627d4ec48a",
   "villiers-pres-vibriquettes-v1.txt": "cbdbdfc1cc6332b07223e8097288eea95cf41f115698807527fe8c8bb75890e2",
@@ -1950,6 +2002,10 @@
   "villiers-pres-vigladinette-v1.txt": "b1583463e993dcd9b85dc1d1c12e699364059e1152740caaf018cc6b1ea2fab5",
   "villiers-pres-vichaptal-v1.txt": "05f8275b024d86d128784f717d8fad0c4361fccf05abe5f414b6051d67be32bd",
   "villiers-pres-pharmacie-v1.txt": "2d7c57bd0fb91375206206c4067825c85f22d2a62b85cf9f7ccdf2d89996bb89",
-  "villiers-pres-viatout-v1.txt": "b03f1197479e60592c17cbed74dbd74962d0dcb9c02a0248941106952cd68893"
+  "villiers-pres-viatout-v1.txt": "b03f1197479e60592c17cbed74dbd74962d0dcb9c02a0248941106952cd68893",
+  "villiers-pres-viqueijaria-v1.txt": "85fe62a85cbc2be9e2520296d3ec6fea3682c9f6ade5033205a203dbde13cfb1",
+  "villiers-pres-viprestige-v1.txt": "0e77b53834650ff33eb36742fab00c52c2e124c19488a7e52dd05728ea85fc24",
+  "villiers-pres-vihavane-v1.txt": "6f486fd1755a54b0e887da6e8783f899b33d66db9000a64d2131f62dda2253a5",
+  "villiers-pres-virusse-v1.txt": "ab836796cb89b298ce5282340be960c2f4d263e82f1d65742232746d2a686483"
  }
 }
