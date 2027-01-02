@@ -32,6 +32,9 @@ from zones_outils import SH, Maille, ReliefRenvoi, trancher
 ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'butte')
 MUR, COURONNE, MARCHE, CONTRE = (201, 191, 168), (214, 206, 186), (198, 191, 175), (178, 170, 153)
 HUMUS = (150, 128, 90)
+# plantations du square (2 janv.) : buis taillé, fond sombre des fourrés, terre des massifs, fleurs ; teintes proposées, non vérifiées sur photo
+BUIS, FOURRE, TERRE = (60, 84, 46), (54, 68, 38), (104, 88, 62)
+FLEURS = [(196, 52, 60), (226, 120, 150), (236, 232, 222), (232, 196, 70), (150, 96, 170)]
 PELOUSE, DALLE, BITUME, PAVE, TERRASSE = (150, 172, 84), (196, 188, 170), (136, 132, 124), (148, 143, 134), (226, 212, 176)
 LOIN_BASILIQUE = 110                            # m : au-delà, 4 552 triangles au lieu de 16 000
 DEPASSE = 0.088                                 # un limon dépasse la pente du pied de moins que la tolérance de 9 cm
@@ -365,10 +368,10 @@ class Butte:
              # autour du carrousel, face à lui, puis au bord des paliers, face à Paris
              (-12.4, -7.5, 0), (-12.4, -13.5, 0), (-6.6, 52, -90), (26, 52, -90), (-40.5, 151, -90)]
     # répartis sur toute la montée ; cap en degrés
-    GENS = [(-30, -45, 20), (12, -46, 200), (40, -44, 90), (-48, -28, 60), (10, -31, 90), (-18, -10, 80), (30, -20, 140), (2, 6, 90), (24, 4, 0), (2, 19, 90), (20, 18, 270), (0, 50, 90), (24, 49, 200), (-10, 84, 60), (20, 88, 250), (31, 92, 120), (-12, 103, 270), (2.4, 105.4, 270), (26, 102, 260),
+    GENS = [(-30, -45, 20), (12, -46, 200), (40, -44, 90), (-48, -28, 60), (10, -31, 90), (-18, -10, 80), (32.4, -20, 140), (2, 6, 90), (24, 4, 0), (2, 19, 90), (20, 18, 270), (0, 50, 90), (24, 49, 200), (-10, 84, 60), (20, 88, 250), (31, 92, 120), (-12, 103, 270), (2.4, 105.4, 270), (26, 102, 260),
             (-59, 30, 90), (-56, 56, 270), (-55, 80, 90), (-44, 114, 10), (0, 123, 0), (30, 125, 180), (-24, 152, 270), (0, 150, 270), (3, 158, 90), (28, 151, 280), (-6, 170, 270), (8, 173, 260), (-50, 142, 30),
             # devant les gares, autour du carrousel, sur les lacets et les paliers intermédiaires
-            (-45.5, -14, 80), (-40, -15.5, 160), (-46, 109.6, 270), (-41, 110, 200), (-10.4, -10, 0), (-9.2, -5.4, 320), (-3, -18.6, 90), (-1, -3, 270), (-21.5, 32, 90), (38.6, 37, 280), (-21.5, 64, 80), (37.5, 66, 250), (52, -43, 60), (-59, 100, 90)]
+            (-45.5, -14, 80), (-40, -15.5, 160), (-46, 109.6, 270), (-41, 110, 200), (-10.4, -10, 0), (-9.2, -5.4, 320), (-3, -17.2, 90), (-1, -3, 270), (-21.5, 32, 90), (38.6, 37, 280), (-21.5, 64, 80), (37.5, 66, 250), (52, -43, 60), (-59, 100, 90)]
 
     def libre(self, u, v, quoi):
         a, b, c, d = BP.COULOIR
@@ -382,12 +385,93 @@ class Butte:
             self.libre(u, v, 'banc'); z = float(self.H(u, v)); a = math.radians(c); self.poses['banc'] += [u, z, -v, a, 1.0]; ca, sa = abs(round(math.cos(a))), abs(round(math.sin(a)))
             self.solide(u, v, 0.3 * ca + 0.9 * sa, 0.3 * sa + 0.9 * ca, 'zone-banc', z + 0.9); self.mobilier.append(['banc', u, v, round(a, 2)]); self.taches.append(('b', u, v, 0.3 * ca + 0.9 * sa, 0.3 * sa + 0.9 * ca, 0.6, 0.6))
 
+    # -------------------------------------------------------------- plantations (2 janv., « ajoute plus de détails » : le square vu de la terrasse)
+    # pelouses du fer à cheval gardées de buis : hors du couloir de ski (u 4..16) et du manège ; dessin plausible, non relevé
+    PARTERRES = [(-6, -26, 4, -18), (16, -26, 30, -18), (16, -14, 31, -2)]
+
+    def pres_de(self, u, v, r):
+        """Vrai près d'un arbre, d'un réverbère ou d'un banc : un fourré n'y va pas."""
+        return any(math.hypot(u - a, v - b) < r + 1.0 for a, b in self.ARBRES) or any(math.hypot(u - a, v - b) < r + 0.4 for a, b in self.LAMPES) or any(math.hypot(u - a, v - b) < r + 1.1 for a, b, _ in self.BANCS)
+
+    def sur_herbe(self, u, v):
+        Fe = self.Fe; i = int((u - Fe.X0) / (Fe.LX / Fe.W)); j = int((v - Fe.Y0) / (Fe.LY / Fe.H))
+        return 0 <= i < Fe.W and 0 <= j < Fe.H and bool(self.herbe[j, i])
+
+    def planter(self, mettre, r, SABLE_):
+        """Ce que le square a de planté, peint sur la feuille puis dressé : tonte, litière, bords usés, massifs de fleurs gardés de buis, fourrés."""
+        Fe = self.Fe; X, Y = Fe.x, Fe.y; R = np.random.RandomState(1101); assert not Fe.tourne
+        self.fourres = []
+        # fourrés : le long des grandes volées et des allées en pas d'âne, sur l'herbe seulement
+        cands = []
+        for u0, v0, u1, v1, z0, z1, n in BP.VOLEES:
+            if n < 26 or u0 == -61: continue
+            for uu in (u0 - 1.9, u1 + 1.9): cands += [(uu, v, math.pi / 2) for v in np.arange(v0 + 2.6, v1 - 1.6, 4.6)]
+        for ua, va, _, ub, vb, _, w in BP.LACETS:
+            L = math.hypot(ub - ua, vb - va); d = ((ub - ua) / L, (vb - va) / L)
+            for sg in (-1, 1): cands += [(ua + d[0] * t - d[1] * sg * (w / 2 + 1.9), va + d[1] * t + d[0] * sg * (w / 2 + 1.9), math.atan2(d[1], d[0])) for t in np.arange(2.2, L - 1.6, 4.6)]
+        c0, c1, c2, c3 = BP.COULOIR
+        for x, y, a in cands:
+            if R.rand() > 0.8 or c0 - 1.5 < x < c2 + 1.5 and c1 - 3 < y < c3 + 3 or self.dans_monument(x, y) or self.pres_de(x, y, 1.2) or any(math.hypot(x - g[0], y - g[1]) < 2.0 for g in self.GENS): continue
+            ca, sa = math.cos(a), math.sin(a); L, l = 2.4 + 0.8 * R.rand(), 1.15 + 0.2 * R.rand()
+            if not all(self.sur_herbe(x + ca * s * (L / 2 + 0.3) - sa * t * (l / 2 + 0.3), y + sa * s * (L / 2 + 0.3) + ca * t * (l / 2 + 0.3)) for s in (-1, 0, 1) for t in (-1, 0, 1)): continue
+            self.fourres.append((x, y, a, L, l, 0.85 + 0.35 * R.rand()))
+        # peint : tonte en bandes, litière sous les arbres, sable qui mord le bord de l'herbe, terre sous les fourrés et massifs de fleurs
+        h = self.herbe; rgb = Fe.rgb; grain = R.rand(*X.shape)
+        rgb[h & (np.mod(X, 3.2) < 1.6)] *= 1.045
+        for u, v in self.ARBRES:
+            q = h & ((X - u) ** 2 + (Y - v) ** 2 < 2.8 ** 2) & (grain < 0.35); rgb[q] = rgb[q] * 0.55 + np.array((118, 96, 56)) * 0.45
+        dur = ~h; e = dur.copy()
+        for dj in range(-2, 3):
+            for di in range(-2, 3):
+                if dj * dj + di * di <= 4: e |= np.roll(dur, (dj, di), (0, 1))
+        q = h & e & (grain > 0.3); rgb[q] = rgb[q] * 0.55 + np.array((200, 180, 140)) * 0.45
+        for x, y, a, L, l, k in self.fourres:
+            ca, sa = math.cos(a), math.sin(a); du, dv = (X - x) * ca + (Y - y) * sa, -(X - x) * sa + (Y - y) * ca
+            mettre((du / (L / 2 + 0.35)) ** 2 + (dv / (l / 2 + 0.35)) ** 2 < 1, TERRE, SABLE_)
+        for u0, v0, u1, v1 in self.PARTERRES:
+            b = 0.45; dedans = r(u0 + b, v0 + b, u1 - b, v1 - b); coeur = r(u0 + 1.25, v0 + 1.25, u1 - 1.25, v1 - 1.25); m = dedans & ~coeur
+            mettre(m, TERRE, SABLE_); fl = m & (grain < 0.62); k = R.randint(len(FLEURS), size=X.shape)
+            for i, c in enumerate(FLEURS): q = fl & (k == i); rgb[q] = c
+            # au milieu, un rond de fleurs d'une seule teinte
+            cu, cv = (u0 + u1) / 2, (v0 + v1) / 2; rond = ((X - cu) / 1.6) ** 2 + ((Y - cv) / 1.1) ** 2 < 1; mettre(rond, TERRE, SABLE_); q = rond & (grain < 0.7); rgb[q] = FLEURS[(int(cu) // 7) % len(FLEURS)]
+        # ombres portées des buis et des fourrés, cuites avec celles du mobilier
+        for u0, v0, u1, v1 in self.PARTERRES:
+            e = 0.25; self.taches += [('b', (u0 + u1) / 2, v0 + e, (u1 - u0) / 2, 0.2, 0.5, 0.45), ('b', (u0 + u1) / 2, v1 - e, (u1 - u0) / 2, 0.2, 0.5, 0.45),
+                                      ('b', u0 + e, (v0 + v1) / 2, 0.2, (v1 - v0) / 2, 0.5, 0.45), ('b', u1 - e, (v0 + v1) / 2, 0.2, (v1 - v0) / 2, 0.5, 0.45)]
+        self.taches += [('d', x, y, L / 2 + 0.2, 0.5) for x, y, a, L, l, k in self.fourres]
+
+    def dresser(self):
+        """Buis taillé autour des parterres, fourrés (fond sombre et touffes de feuilles, comme aux Batignolles) : volumes et solides."""
+        H, F, C = self.H, self.F, self.H_
+        for u0, v0, u1, v1 in self.PARTERRES:
+            # un massif clos, comme aux Batignolles : un seul solide le couvre, buis compris ; ni poche fermée, ni passant dedans
+            self.solide((u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2 - 0.05, (v1 - v0) / 2 - 0.05, 'zone-haie', max(float(H(u, v)) for u in (u0, u1) for v in (v0, v1)) + 0.55)
+            e = 0.25; P = [(u0 + e, v0 + e), (u1 - e, v0 + e), (u1 - e, v1 - e), (u0 + e, v1 - e)]
+            for a, b in zip(P, P[1:] + P[:1]):
+                L = math.dist(a, b); n = max(1, round(L / 2.0))
+                for i in range(n):
+                    p, q = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (i / n, (i + 1) / n)]; z = [float(H(*p)), float(H(*q))]
+                    x0, x1, y0, y1 = min(p[0], q[0]) - 0.2, max(p[0], q[0]) + 0.2, min(p[1], q[1]) - 0.2, max(p[1], q[1]) + 0.2; F.bloc(x0, y0, x1, y1, min(z) - 0.08, max(z) + 0.5, BUIS, 'hsnoe')
+        R = np.random.RandomState(1102)
+        for x, y, a, L, l, k in self.fourres:
+            ca, sa = math.cos(a), math.sin(a); d = lambda s, t: (x + ca * s - sa * t, y + sa * s + ca * t); z = float(H(x, y)); hh = k * 1.05
+            self.poutre(F, d(-L / 2 + 0.25, 0), d(L / 2 - 0.25, 0), l / 2 - 0.22, (float(H(*d(-L / 2, 0))) - 0.1, float(H(*d(L / 2, 0))) - 0.1), (z + hh * 0.72,) * 2, FOURRE, 'hgdx')
+            teinte = [(0.74, 0.86, 0.66), (0.9, 0.98, 0.62), (0.62, 0.78, 0.6)]
+            for j, (s0, t0, s1, t1) in enumerate(((-L / 2, -l / 2, L / 2, -l / 2), (L / 2, -l / 2, L / 2, l / 2), (L / 2, l / 2, -L / 2, l / 2), (-L / 2, l / 2, -L / 2, -l / 2))):
+                A, B = d(s0, t0), d(s1, t1); S = math.dist(A, B); m = max(1, round(S / 1.5)); ux, uy = (B[0] - A[0]) / S, (B[1] - A[1]) / S
+                for i in range(m):
+                    t = (i + 0.5) * S / m; cx, cy = A[0] + ux * t - uy * 0.16, A[1] + uy * t + ux * 0.16; hc = hh * (1.05 + 0.2 * R.rand()); zc = float(H(cx, cy))
+                    C.essence = (teinte[(i + j) % 3], (cx, cy), 1.0, 1.0); C.carte((cx, cy, zc + hc * 0.47), (ux, uy, 0.0), (0.0, 0.0, 1.0), S / m * 1.12, hc)
+            C.essence = (teinte[1], (x, y), 1.0, 1.0); C.carte((x, y, z + hh * 0.6), (math.cos(a + 0.8), math.sin(a + 0.8), 0.0), (0.0, 0.0, 1.0), 2.0, hh * 1.2); C.essence = None
+            self.solide(x, y, L / 2, l / 2, 'zone-haie', z + 1.0, ca, sa)
+
     # -------------------------------------------------------------- sol
     def feuille(self):
         a, b, c, d = BP.DESSIN; Fe = self.Fe = FeuilleLieu((a, c, b, d), PELOUSE); X, Y = Fe.x, Fe.y
         HERBE_, SABLE_, DALLE_, PAVE_ = (0, 0, 255, 0), (0, 0, GRAIN_SABLE, 0), (0, 255, 0, 0), (255, 0, 0, 0)
         Fe.masque[:] = HERBE_; Fe.bruit(7.0, 0.10, 1244); Fe.bruit(1.7, 0.06, 1245)
-        def mettre(q, c, m): Fe.rgb[q] = c; Fe.masque[q] = m
+        herbe = self.herbe = np.ones(X.shape, bool)
+        def mettre(q, c, m): Fe.rgb[q] = c; Fe.masque[q] = m; herbe[q] = c is PELOUSE
         def r(x0, y0, x1, y1, e=0.0): return (X >= x0 - e) & (X <= x1 + e) & (Y >= y0 - e) & (Y <= y1 + e)
         voies = [q[:4] for q in BP.AVANT[:9] if q[1] != -28] + [q[:4] for q in BP.LIENS]
         # d'abord les bordures de pierre, puis le sable par-dessus
@@ -412,6 +496,7 @@ class Butte:
         for q in BP.HAUT_FOYATIER: mettre(r(*q[:4]), DALLE, DALLE_)
         mettre(r(-36, 147, 43, 163) | r(-62, 146, -34, 163), (214, 205, 184), DALLE_); mettre(r(*BP.BASILIQUE) | r(-36, 163, 43, 180), (214, 205, 184), DALLE_)
         for u0, v0, u1, v1, *_ in BP.VOLEES + BP.PALIERS: mettre(r(u0, v0, u1, v1), MARCHE, DALLE_)
+        self.planter(mettre, r, SABLE_)
         Fe.bruit(11.0, 0.05, 1246); Fe.ombre = self.O.a_l_ombre(X, Y, self.H(X, Y) + 0.05).astype(float); Fe.ombres_mobilier(self.taches)
 
     def sol(self):
@@ -435,7 +520,7 @@ class Butte:
 
     # -------------------------------------------------------------- le paquet
     def construire(self):
-        self.maisons(); self.basilique(); self.monuments(); self.murs(); self.volees(); self.clore(); self.arbres(); self.meubler(); self.feuille(); nom = self.nom
+        self.maisons(); self.basilique(); self.monuments(); self.murs(); self.volees(); self.clore(); self.arbres(); self.meubler(); self.feuille(); self.dresser(); nom = self.nom
         sol = self.sol(); mailles = [dict(nom='%s-sol-%s' % (nom, k), mat='z-sol', m=m, ombre=1) for k, m in zip('ab', trancher(sol, 'y', 88.0)) if m.tri()]
         textures = self.Fe.rendre(); mats = [dict(nom='z-sol', base='sol', tex={'map': 'sol', 'groundC': 'sol-c', 'matMask': 'sol-m'}, sel=self.st.get('sel', 1))]
         mailles += self.FA.mailles(nom); textures += self.FA.textures(); mats += self.FA.mats()

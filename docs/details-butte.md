@@ -45,6 +45,7 @@ Funiculaire : 34,72 m entre les gares sur la grille (réel 36 m sur 108 m de voi
 - **Murs** : fer à cheval autour du parterre, grand mur à arcades (y 96,5, 9 m), limons, perrons ; balustrades dessus, solides plus hauts que le pas. Le bord d'une aire avance par pas de 10 cm au plus.
 - **Basilique** (T1242) : posée à la cote 54,2 (`PORCHE`), copie du paquet, version lointaine au-delà de 110 m. Ses dix degrés de 30 cm sont recouverts par vingt marches de 15 cm, sinon le pied s'écarterait de 15 cm. Les vantaux et leurs piédroits ont leurs solides.
 - **Soleil** : dans ce repère il vient de l'ouest (x négatif) ; les murs qui regardent Paris lui tournent le dos et sont éclairés par le renvoi. `zones.py` tourne le soleil avant de lire le constructeur ; l'ombre cuite et l'ombre du joueur vont dans le même sens sur les vues.
+- **Plantations (2 janv., paquet v5 ; dessin plausible, non relevé)** : les trois pelouses du fer à cheval hors du couloir et du manège (`PARTERRES`) gardées de buis taillé (0,5 m), bande de fleurs et rond d'une seule teinte, un seul solide `zone-haie` par massif clos (ni poche fermée, ni passant dedans) ; 55 fourrés le long des grandes volées et des allées en pas d'âne, sur l'herbe seulement, loin des arbres, bancs, réverbères, passants et du couloir (fond sombre et cartes de feuilles des platanes, comme aux Batignolles : aucun appel de plus) ; peints : tonte en bandes de 1,6 m, litière sous les arbres, sable qui mord le bord de l'herbe. Pas de corbeille : c'est une pièce de la bibliothèque commune, qui ne lit pas le relief (`t1249-mobilier.test.ts`).
 - **Emprises des monuments** (posés par T1249, `docs/lieux/monuments-butte.md`) : funiculaire x -50..-38, y -10..106 ; carrousel x -8..3, y -16..-5 ; halle x 71..116, y -41..41.
 
 ## Descente réservée (ski, PR suivante)
@@ -76,6 +77,6 @@ OpenStreetMap, © ses contributeurs (ODbL) ; OpenCities (ODbL, hauteurs IGN BD T
 - **Limites voulues, à pied** : on ne fait pas le tour de la basilique (le sol praticable s'arrête au porche, v 178) et on n'approche pas de la halle (la grille ferme le square à u 45 à 47 ; la rue de la halle, le talus et le coteau au nord sont un décor qu'on voit).
 - **À l'est de la grille** : talus planté (12 platanes sans solide, `TALUS`), puis trottoirs et chaussée le long de la halle, pelouse au nord. Dessin plausible, non relevé.
 
-## Budget mesuré (`node test/lieu.mjs butte`, T1249)
+## Budget mesuré (`node test/lieu.mjs butte`)
 
-48 551 triangles au pire point sur 60 000 (81 %), 25 appels sur 40, 1 206 780 octets compressés sur 1 600 000, textures 19,9 Mio sur 24, paquet v4 de 1 615 316 octets sur 2 097 152. Avant T1249 : 44 012 triangles, 23 appels, 1 422 708 octets. Vues entières à la caméra du jeu : 27 à 42 appels, 54 000 à 83 000 triangles (plafonds 150 et 350 000). Image par seconde : non mesurée.
+Paquet v5 (plantations) : 51 329 triangles au pire point sur 60 000 (86 %), 25 appels sur 40, 1 324 107 octets compressés sur 1 600 000, textures 19,9 Mio sur 24, 1 783 072 octets sur 2 097 152. T1249 (v4) : 48 551 triangles, 1 206 780 octets compressés, paquet de 1 615 316 octets. Avant T1249 : 44 012 triangles, 23 appels, 1 422 708 octets. Vues entières à la caméra du jeu : 27 à 42 appels, 54 000 à 83 000 triangles (plafonds 150 et 350 000). Image par seconde : non mesurée.
