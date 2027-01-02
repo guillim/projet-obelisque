@@ -27,7 +27,7 @@ class Coiffure:
         l=np.array(K.get('lisiere') or trace(k,'cheveux')[0]['pts'],float);t=np.linspace(0,1,40)[:,None];s.li=np.concatenate([a+(b-a)*t for a,b in zip(l[:-1],l[1:])]);s.ligne=cKDTree(dirige(s.li)*RAYON)
         p=np.concatenate([l,[[l[-1,0],-90],[180,-90],[180,90],[-180,90],[-180,-90],[l[0,0],-90]]]);a=np.zeros((720,1440),np.uint8)
         s.dedans=cv2.fillPoly(a,[np.round(np.c_[p[:,0]+180,90-p[:,1]]*4).astype(np.int32)],1)
-        s.graines=None;s.B=K.get('boucles');s.val_b=np.array([[g.get('boucle',0),g.get('avance',.5),g.get('ras',.4)] for g in G],float)
+        s.graines=None;s.semis=None;s.B=K.get('boucles');s.val_b=np.array([[g.get('boucle',0),g.get('avance',.5),g.get('ras',.4)] for g in G],float)
     def bord(s,p):
         """distance (cm) à la ligne d'implantation, positive dans les cheveux ; golfes larges et accrocs fins"""
         u=nm(np.asarray(p,float)-CENTRE);f=u.reshape(-1,3);az=np.degrees(np.arctan2(f[:,0],f[:,2]));el=np.degrees(np.arcsin(np.clip(f[:,1],-1,1)));d=s.ligne.query(f*RAYON,workers=4)[0]*np.where(s.dedans[np.clip((90-el)*4,0,719).astype(int),np.clip((az+180)*4,0,1439).astype(int)]>0,1,-1)
@@ -76,9 +76,18 @@ class Coiffure:
         X=X+(X[j][m]-X)*(M['serre']*(F*sm(1.,4.,L))[:,None]*t[None]**1.5)[...,None]
         for i in range(1,nb+1): _,k=arbre.query(X[:,i],workers=4);h=((X[:,i]-P[k])*N[k]).sum(1);X[:,i]+=N[k]*np.maximum(.06-h,0)[:,None]
         B=np.stack([(1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3],1);Y=X-B[None,:,:1]*X[:,:1]-B[None,:,3:]*X[:,-1:];c=np.einsum('kt,ntj->nkj',np.linalg.pinv(B[:,1:3]),Y);return adoucit(np.stack([c[:,0]-p,c[:,1]-p,X[:,-1]-p],1),s.K.get('pli',14.))
-    def part_boucles(s,p):
-        """densité des boucles à la racine : part boucle des guides, coupée net par net (des brins trop rares feraient des étoiles), nulle à moins de retrait cm de la ligne d'implantation"""
-        B=s.B;q=np.asarray(p,float);f=q.reshape(-1,3);o=np.zeros(len(f));d=s.bord(f);i=np.flatnonzero(d>0);o[i]=sm(B['retrait'],B['retrait']+B.get('fondu',.8),d[i])*sm(*B.get('net',(0,1)),s.poids(f[i]) @ s.val_b[:,0]);return o.reshape(q.shape[:-1])
+    def part_boucles(s,p,P):
+        """densité des boucles à la racine : part boucle des guides, coupée net par net (des brins trop rares feraient des étoiles), nulle à moins de retrait cm de la ligne d'implantation et là où la lisière s'éclaircit (la ligne nuque, elle, ne compte pas ici : boucle 0 sur les guides du dégradé). semis=(écart, rayon) en cm groupe les racines par taches : chaque boucle part d'un point, donc son anneau reste creux"""
+        B=s.B;q=np.asarray(p,float);f=q.reshape(-1,3);o=np.zeros(len(f));d=s.bord(f);i=np.flatnonzero(d>0);o[i]=sm(B['retrait'],B['retrait']+B.get('fondu',.8),d[i])*sm(*B.get('net',(0,1)),s.poids(f[i]) @ s.val_b[:,0])*sm(.45,.75,s.densite(f[i],cuir=True))
+        if 'semis' in B:
+            e,r=B['semis']
+            if s.semis is None:
+                g=np.random.default_rng(s.g+7);k=np.flatnonzero(s.bord(P)>0);k=k[g.permutation(len(k))];X=P[k];A=cKDTree(X);libre=np.ones(len(k),bool);C=[]
+                for a in range(len(k)):
+                    if libre[a]: C.append(a);libre[A.query_ball_point(X[a],e*(.85+.3*g.random()))]=False
+                s.semis=cKDTree(X[C])
+            o[i]*=sm(r,.6*r,s.semis.query(f[i],workers=4)[0])
+        return o.reshape(q.shape[:-1])
     def ressorts(s,p,n,arbre,P,N):
         """poil guide d'une boucle : il file vers sa place (avance cm le long du peigne, haut cm au-dessus du crâne), puis y reste pendant que frise le fait tourner. Le tracé a la longueur long du guide : le trop dépasse la place et revient, donc l'anneau se forme au bout"""
         w=s.poids(p);a,b=w @ s.part,w @ s.fin;H=w @ s.val[:,1];A=w @ s.val_b[:,1];L=w @ s.val[:,0];q=p.copy();nq=n;m=6

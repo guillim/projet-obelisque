@@ -188,7 +188,7 @@ def main(nom,plein,out,vue=None):
     def texels(m): w=raster(uv,I[:vis] if m==0 else I[vis:],S);T_=I[:vis] if m==0 else I[vis:];v=w[0]>=0;return comble(porte(*w,T_,p),v),comble(porte(*w,T_,n),v)
     for m in(0,1):
         q,_=texels(m);h=implant(q,nom,C,yg)*pav(q);h=h*(1 if K.B else K.sillons(q)) if K else sm(*C['net'],h) if 'net' in C else h;h=h*sm(.05,.35,hors_ovale(q,ov)[0]) if ov else h;carte[f'cheveuxD{m}']=reduit8(h,2 if m==0 else 4,14 if K else 42)
-        if K and K.B: carte[f'duvetD{m}']=carte[f'cheveuxD{m}'];carte[f'cheveuxD{m}']=reduit8(K.part_boucles(q)*pav(q),2 if m==0 else 4,14)
+        if K and K.B: carte[f'duvetD{m}']=carte[f'cheveuxD{m}'];carte[f'cheveuxD{m}']=reduit8(K.part_boucles(q,P)*pav(q),2 if m==0 else 4,14)
         if m==0: ba=pose_barbe(nom,C,F,q)*(1 if trace(int(nom[1:]),'barbe') else 1-.4*sm(-3,1,q[...,1]));ba=sm(*C['net'],ba) if 'net' in C else ba;ba=ba*pav(q) if C.get('oreille_nue') else ba;carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov else ba,2,14 if K else 42);carte['sourcilsD0']=reduit8(np.clip(pose_sourcil(nom,C,q),0,1)**1.3,2)
     dos=np.zeros(len(p),bool);dos[I[vis:]]=True
     so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh,2 if K else 1);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
