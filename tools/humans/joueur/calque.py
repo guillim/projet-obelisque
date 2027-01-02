@@ -88,6 +88,7 @@ def reglages():
         gros={'ras':2.2,'crepu':2.7,'boucle':2.3,'court':2.1,'long':2.3}[C['genre']]
         o['j%02d'%k]=dict(nom='j%02d'%k,teinte=base(k),relief='a' if base(k)=='a' else 'b',oeil=H['oeil'][0],iris=H['oeil'][1],pupille=.38 if f else .35,diffus=.75 if f else .9,huile=H['huile'],force=H['force'],**{a:H[a] for a in('ecart','blanc','creux') if a in H},**({'propre':1} if k in REGARD else {}),gain=l(gain(k)[1]*H.get('marge',MARGE)),
             poils=dict(cheveux=dict(**(dict(ras=.9) if C['genre']=='ras' else {}),teinte=l(t),pointe=l(p),brille={'ras':.35,'court':1.,'long':1.}.get(C['genre'],.8),epais=.9 if cr else .5,racine=.45,gros=gros),barbe=dict(teinte=l(t*1.6 if cr else np.minimum(t*1.5,np.array(BARBE)*1.3)),pointe=l(p*1.7 if cr else np.minimum(p*1.3,np.array(BARBE)*2.4)),brille=.75,epais=.65,racine=.7,gros=1.45),sourcils=dict(teinte=l(t*(1. if f or 'dense' in C else 1.6)),pointe=l(p*(1. if f or 'dense' in C else 1.4)),brille=.2 if 'dense' in C else .5,epais=.32,racine=.7,gros=1.15),cils=dict(teinte=l(np.minimum(t,.018)),pointe=l(np.minimum(p,.03)),brille=.45,epais=.2,racine=.8,gros=1)),**maillot)
+        if 'duvet' in C.get('brins',{}): o['j%02d'%k]['poils']['duvet']=dict(o['j%02d'%k]['poils']['cheveux'])
         for s,v in H.get('poils',{}).items(): o['j%02d'%k]['poils'][s].update(v)
     return o
 if __name__=='__main__':

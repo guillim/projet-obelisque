@@ -13576,3 +13576,15 @@ Reste :
 - **B1863** : rang 16, le dessus des cheveux fait encore des pointes de face, et le cuir se voit entre les mèches des tempes ; teinte plus pâle et barbe moins rousse que voulu.
 
 Non fait : le test complet (GitHub), aucune étape de rendu de la suite, aucun essai dans le jeu ni sur iPhone.
+
+## T1467 : de vraies boucles, rangs 8 et 1 (2 janvier 2027)
+
+Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Coiffer des boucles ». Clé `boucles` de `coiffures.json` ; par guide `boucle`, `avance`, `ras` ; sorte `duvet` à la place de `cheveux2`. Format livré, `pousse`, `tetes.ts` et shaders inchangés, aucun code par rang.
+
+- **Principe** : la boucle se lit par paquets de brins. Le guide file vers sa place et s'y attarde : `frise`, qui existait, y forme un anneau. Les racines sont groupées par taches, sinon l'anneau se remplit et se lit comme une touffe ; c'est ce qui a le plus changé l'image.
+- **Rang 8** : boucles aux pointes blondes sur fond sombre, bande courte et ligne droite au front, côtés en dégradé ras. **Rang 1** : boucles noires qui tombent sur le front, côtés en dégradé. Huit tours de réglage par tête (un neuvième rendu au 8, son huitième n'ayant rien changé).
+- **Coût** : poils 132 102 (rang 8) et 143 465 triangles (rang 1), contre 155 031 et 155 628 avant ; 529,7 et 570,2 Ko en gzip, contre 534,0 et 570,7. Page d'essai : 11 et 12 appels, 5 programmes, comme avant au rang 8.
+- **Contrôles** : rangs 2, 9, 10, 15, 16 et 21 identiques à l'octet, ancien et nouveau code ; deux cuissons des rangs 1 et 8 identiques.
+- **Essai au rang 2**, réglages non gardés : boucles plus longues, volume et tempes reculées obtenus sans toucher au code (145 034 triangles). Restent la ligne du front trop haute et trop nette, le volume des côtés, la barbe.
+- **Ne va pas encore** : B1864, rang 1, quelques boucles isolées sur la peau au-dessus de l'oreille (`boucles` ignore la ligne `nuque` ; multiplier la part de boucles par la densité de la coupe dans `coupes.py`, ou `boucle` 0 sur les guides « côté ») ; B1865, rang 8, fins brins sombres et droits sur la silhouette (`ras` du dessus à baisser de 2,1 vers 1,4), boucles plus larges et moins fermées que sur les photos. De très près, les brins restent des traits un peu épais.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.
