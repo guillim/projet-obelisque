@@ -7,7 +7,9 @@ Les photos servent à mesurer : aucun de leurs pixels, aucune de leurs couleurs 
   trace <rang>    contours dessinés sur photo → azimut et hauteur sur la tête → visages.json ; puis cuit.py, coupes.py, calque.py
 sujet-<rang>.json (pixels de la photo) :
   vues : {nom: {img, dist (cm, départ), menton (y), oD / oG (oreille : haut, bas, bord), cheveux (épaisseur aux tempes, au sommet, sur fond uni), barbe (poids du contour de mâchoire), close (1 : lèvres jointes, 2 : bouche au repos), poids}}
-  neutre : vue dont l'expression des paupières et des sourcils reste ; humeur : ces réglages corrigés à l'œil ; retouches : voir forme.retouche
+    relevés à l'œil sur la photo, plus forts que le détecteur : iris [[x, y] deux yeux], narine [y du haut de l'ouverture], aile_bas [y], aile_bord [x], sous_nez y, machoire [[x, y] le long du bas du visage], reperes {numéro du détecteur: [x ou null, y ou null]} ; toujours l'œil ou le côté gauche de l'image d'abord
+  ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif (4 à 6 chez l'homme ; 0 louche)
+  neutre : vue dont l'expression des paupières et des sourcils reste ; bouche : 1 garde aussi celle de sa bouche (photo au repos) ; humeur : ces réglages corrigés à l'œil ; retouches : voir forme.retouche
   cheveux, barbe, sourcils : [{vue, pts, flou (cm), dens, long (cm), bas (azimut, hauteur : ce que la photo ne montre pas)}]"""
 import os,sys,json,subprocess,numpy as np
 from PIL import Image
@@ -68,6 +70,10 @@ def prepare():
     global idx,wt,sd,EXP,CEN,BAS,BK,B0,nI
     e=np.load('etalon.npz');idx,wt,sd=e['idx'],e['wt'],e['sd'];EXP=[k for k in z.files if k.split('_')[0] in GENRES];CEN=centres();RB=bosses(CEN,B);nI=100+len(RB);BAS=np.concatenate([I100,RB,np.stack([z[k] for k in EXP]).astype(float)]);BK=(BAS[:,idx]*wt[None,...,None]).sum(2);B0=(B[idx]*wt[...,None]).sum(1)
 u=np.unique(TV);OREILLE={k:u[(B[u,0]*s>7.45)&(B[u,1]>-3.2)&(B[u,1]<4.6)&(np.abs(B[u,2]+.05)<2.95)] for k,s in(('oG',1),('oD',-1))};CRANE=u[B[u,1]>5.5];MENTON=u[(np.abs(B[u,0])<2.2)&(B[u,1]<-5)&(B[u,1]>-8.2)&(B[u,2]>6.5)]
+# sommets du nez suivis sur la photo, côté gauche du visage ; l'autre côté est leur miroir
+_mir=cKDTree(B);NEZ={k:[_mir.query(B[v]*[-1,1,1])[1],v] for k,v in dict(narine=[5430,5467,5246],aile_bas=[2309,3485,2308],aile_bord=[5200,5203,5211,5212,5223,5214,5208,5313]).items()}
+IRIS=[np.unique(F[M==k]) for k in(7,5)];IRIS.sort(key=lambda i:B[i,0].mean());BLANC=[np.unique(F[M==k]) for k in(6,4)];BLANC.sort(key=lambda i:B[i,0].mean())
+_j=np.concatenate([np.linspace(B[L68[i]],B[L68[i+1]],12) for i in range(3,13)]);JOUE=u[cKDTree(_j).query(B[u])[0]<.9]
 def photo(V): return Image.open(PHOTOS+'/'+V['img']).convert('RGB')
 def crane(V):
     """droites qui touchent le haut du crâne, sur un fond uni"""
@@ -76,9 +82,10 @@ def charge(S):
     os.makedirs('vues',exist_ok=True);o=[]
     for n,V in S['vues'].items():
         if not os.path.exists(f'vues/{n}.json'): Image.open(PHOTOS+'/'+V['img']).save(f'vues/{n}.png');detecte('vues')
-        R=lis(f'vues/{n}.json');V=dict(V,nom=n,q=np.array(R['p'])[:,:2],e=R['e'],c=(R['taille'][1]/2,R['taille'][0]/2));V.update(io=np.hypot(*(V['q'][33]-V['q'][263])),cib=V['q'].copy(),sup=crane(V) if 'cheveux' in V else []);o.append(V)
+        R=lis(f'vues/{n}.json');V=dict(V,nom=n,ecart=S.get('ecart',0),q=np.array(R['p'])[:,:2],e=R['e'],c=(R['taille'][1]/2,R['taille'][0]/2));V.update(io=np.hypot(*(V['q'][33]-V['q'][263])),cib=V['q'].copy(),sup=crane(V) if 'cheveux' in V else []);o.append(V)
     return o
 # --- ajustement : toutes les vues ensemble, moindres carrés ; chacune garde sa pose, son champ et son expression
+def regard(R,ecart,i): a=np.radians(ecart)*(2*i-1);v=R.T@[0,0,1.];return np.array([v[0]*np.cos(a)+v[2]*np.sin(a),v[1],v[2]*np.cos(a)-v[0]*np.sin(a)])
 def lignes(V,x,tout):
     """écarts (cm sur la tête) et dérivées : repères, menton, oreilles, crâne"""
     p,f=V['p'],V['f'];ce=np.r_[x,V['w']];Dm=np.exp(p[5]);R=rot(p[:3])
@@ -97,13 +104,27 @@ def lignes(V,x,tout):
         I=[];c=[]
         for d,v,h in V['sup']: q=uv[CRANE]@d;i=CRANE[q.argmax()];I.append(i);c.append(uv[i]+d*(v-(V['cheveux'][0]*(1-h)+V['cheveux'][1]*h)*f/Dm-q.max()))
         g(I,c,3.,[a[0] for a in V['sup']])
+    for k,(s,c) in dict(narine=(1,-1),aile_bas=(1,1),aile_bord=(0,0)).items():
+        for i,I in enumerate(NEZ[k]):
+            if k in V and V[k][i] is not None: q=uv[I,s]*(c or 2*i-1);g([I[q.argmax()]],[[V[k][i]]*2],8.,[np.eye(2)[s]])
+    if 'sous_nez' in V: g([L68[33]],[[0,V['sous_nez']]],8.,[[0,1]])
+    for k,c in V.get('reperes',{}).items():
+        for s in(0,1):
+            if c[s] is not None: k_=int(k);L.append(bloc(BK[:,[k_]],X[[k_]],np.array([[c[s]]*2],float),np.full(1,5.),np.eye(2)[[s]]))
+    if 'machoire' in V:
+        m=np.array(V['machoire'],float);I=[];c=[];D_=[]
+        for a in np.radians([8,20,35,50,65,80,100,115,130,145,160,172]): d=np.array([np.cos(a),np.sin(a)]);i=JOUE[(uv[JOUE]@d).argmax()];I.append(i);c.append(uv[i]+d*((m@d).max()-uv[i]@d));D_.append(d)
+        g(I,c,4.,D_)
+    for i,c in enumerate(V.get('iris',())):
+        # l'iris tourne avec l'œil : vers l'objectif, ouvert vers la tempe de l'angle voulu
+        o,b=tout[IRIS[i]].mean(0),tout[BLANC[i]];ce_=(b.min(0)+b.max(0))/2;v=regard(R,V['ecart'],i);de=ce_+v*np.linalg.norm(o-ce_)-o;L.append(bloc(BAS[:,IRIS[i]].mean(1)[:,None],(o+de)[None],np.array([c],float),np.full(1,6.)))
     return [np.concatenate(a) for a in zip(*L)]
 def ajuste(VV,tours,lam=.3,x=None):
     nE=len(EXP);nV=7+nE;N=nI+len(VV)*nV;x=np.zeros(nI) if x is None else x
     for V in VV:
         if 'p' in V: continue
         nom=lambda k:'browInnerUp' if k[:11]=='browInnerUp' else k.replace('_L','Left').replace('_R','Right');q=V['q'];V['f']=V['io']/8.9*V['dist'];a=np.clip((q[1,0]-(q[234,0]+q[454,0])/2)/V['io']*1.6,-.9,.9);V['p']=np.array([0,a,0,(q[1,0]-V['c'][0])/V['f']*V['dist']-7*np.sin(a),-(q[1,1]-V['c'][1])/V['f']*V['dist'],np.log(V['dist'])])
-        V['sE']=np.array([.02 if k.split('_')[0] in('jawOpen','mouthLowerDown','mouthUpperUp') and V.get('close') else .04 if k[:5] in('mouth','jawOp') and V.get('close')==2 else .2 for k in EXP]);V['w']=np.array([V['e'].get(nom(k),0)*.5 for k in EXP])*(V['sE']>=.2);V['pri']=V['w'].copy()
+        V['sE']=np.array([.02 if k.split('_')[0] in('jawOpen','mouthLowerDown','mouthUpperUp','noseSneer') and V.get('close') else .04 if k[:5]=='noseS' else .04 if k[:5] in('mouth','jawOp') and V.get('close')==2 else .2 for k in EXP]);V['w']=np.array([V['e'].get(nom(k),0)*.5 for k in EXP])*(V['sE']>=.2);V['pri']=V['w'].copy()
     for it in range(tours):
         A=np.diag(np.r_[np.full(nI,lam),np.zeros(N-nI)])+np.eye(N)*1e-3;b=np.r_[-lam*x,np.zeros(N-nI)]
         for k,V in enumerate(VV):
@@ -130,7 +151,7 @@ def visage(rang,S):
     for j,V in enumerate(VV): c,k=cadre(V);r=310/k;a=photo(V).crop(tuple(int(v) for v in(*(c-r),*(c+r)))).resize((620,620));b=Image.fromarray(V['argile']);[P.paste(i,(620*n,620*j)) for n,i in enumerate((a,b,Image.blend(a,b,.5)))]
     P.save(f'argile-{rang}.jpg',quality=90);np.savez(f'fit-{rang}.npz',x=x,**{V['nom']+'_'+k:V[k] for V in VV for k in('p','f','w','cib')})
 def ecrit(rang,S,O):
-    d=np.load(f'fit-{rang}.npz');h={k:float(v) for k,v in zip(EXP,d[S['neutre']+'_w']) if k[:3] in('eye','bro')};h.update(S.get('humeur',{}));O['centres']=CEN
+    d=np.load(f'fit-{rang}.npz');h={k:float(v) for k,v in zip(EXP,d[S['neutre']+'_w']) if S.get('bouche') or k[:3] in('eye','bro')};h.update(S.get('humeur',{}));O['centres']=CEN
     O[rang]=dict(O.get(rang,{}),poids=d['x'][:100].round(3).tolist(),bosses=d['x'][100:].round(3).tolist(),humeur={k:round(v,3) for k,v in h.items() if abs(v)>.02},retouches=S.get('retouches',[]))
 def trace(rang,S,O):
     """chaque point du contour : le point de peau vu à cet endroit de la photo, puis son azimut et sa hauteur sur la tête livrée"""

@@ -52,6 +52,7 @@ COIFFES={
  19:C('crepu','libre',1.9,.12,1.5,.05,.0,.0,1.,('naissante','bouc',.14),(1.,.1,.1)),
  20:C('long','raie',8.,3.6,-.7,.2,.0,.4,1.,('naissante','legere',.11),(1.,-.1,.05),contourne=1),
  21:C('court','haut',1.9,.4,.4,.05,.0,.15,1.05,('naissante','bouc',.11),(1.02,.15,.0))}
+# ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif ; blanc : clarté du blanc de l'œil, 1 par défaut (T1452).
 # levres : couleur de la lèvre du haut et de celle du bas, en multiple de la peau (T1452).
 # Peau : clarté de la table d'allures, puis nuance (rouge, bleu), âge, rousseurs, grains de beauté, sang aux joues, cernes, force du relief (pores et rides), brillance, œil (carte, intensité)
 def S(clarte,nuance,age,rousseurs,grains,sang,cernes,force,huile,oeil,**k): return dict(clarte=clarte,nuance=nuance,age=age,rousseurs=rousseurs,grains=grains,sang=sang,cernes=cernes,force=force,huile=huile,oeil=oeil,**k)
@@ -65,8 +66,8 @@ PEAUX={
  6:S(.90,(.98,1.03),.35,160,18,.20,.25,1.30,1.10,('c',.6)),
  7:S(.94,(1.03,.95),.1,420,12,.40,.10,1.15,1.06,('c',.7)),
  8:S(.42,(1.02,.95),.05,0,5,.08,.08,.95,.95,('a',.42)),
- 9:S(.35,(1.13,.92),.4,0,5,.0,.15,1.20,1.25,('a',.13),levres=((.86,.70,.70),(1.55,1.14,1.16))),
- 10:S(.95,(1.06,.95),.35,25,6,.18,.10,1.40,1.08,('a',.62),levres=((.92,.72,.72),(1.,.80,.80))),
+ 9:S(.35,(1.13,.92),.4,0,5,.0,.15,1.20,1.25,('a',.13),levres=((.80,.66,.68),(1.60,1.14,1.16)),ecart=5,blanc=.72),
+ 10:S(.95,(1.06,.95),.35,25,6,.18,.10,1.40,1.08,('a',.62),levres=((.92,.72,.72),(1.,.80,.80)),ecart=5,blanc=.8),
  11:S(.88,(.99,.98),.65,40,16,.20,.35,1.60,1.05,('a',.6)),
  13:S(.36,(1.05,.97),.35,0,6,.05,.15,1.15,.90,('a',.36)),
  15:S(.92,(1.02,.94),.25,110,13,.30,.15,1.25,1.02,('c',.65)),
