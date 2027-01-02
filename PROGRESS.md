@@ -13628,16 +13628,13 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 
 ## T1470 : ombre propre et tissu sur le modèle h1, essayé puis abandonné (2 janv. 2027)
 
-Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. Règle et réglages : `docs/domaines/lumiere/gens.md`.
+- **Abandonné par le propriétaire** : pas de profit significatif. Environ +4,7 % de temps d'image avec six h1 plein cadre (limite +5 %), pour un écart net seulement à 2 m. Le code est retiré, dernier état au commit 40e1c96c5 ; `proches.ts` et `rendu.ts` sont revenus à ceux de `main`.
+- **Essayé** : ombre propre par dix capsules calculée au sommet, et réponse du tissu (reflet à 0,3, duvet, lumière enveloppante, creux des plis, relief jusqu'à 13,5 m), au seul niveau proche de h1, derrière un drapeau d'adresse.
+- **Vu** sur images fixes, rendu logiciel : avant-bras sur chemise claire lisibles à 2 m, presque rien à 8 m ou sur du bleu nuit ; l'effet disparaît d'un coup hors des six plus proches, joueur compris.
+- **Chiffres**, sans puis avec : 125 et 125 programmes ; 4 229 567 puis 4 235 969 caractères ; visage -0,4 %, six passants +0,2 %, six h1 à 1,4 m environ +4,7 %. Rendu logiciel, pas un iPhone.
+- **Un premier +1,7 % était faux** : `ab.mjs` prend toute vue de sept valeurs pour une caméra brute et ne posait personne (B1870 : `x-brasier` a le même défaut).
+- **Récit complet, réglages et pistes non essayées** : `docs/domaines/lumiere/histoire/gens.md`.
 
-- **Où.** `personnages/essai-corps.ts` (réglages, bouts des capsules, texte), appelé par une ligne de `proches.ts` ; `rendu.ts` élargit la ligne d'os de h1 de 67 à 83 texels et y écrit les bouts à chaque image. Tous les modèles portent le même texte (programme partagé `proche`) ; `uEssai` ne vaut 1 que pour h1.
-- **Capsules.** Dix segments : deux par membre, tronc, tête. Par sommet : soleil arrêté (pénombre de 3 cm, plus 10 cm par mètre), ciel caché (0,9 au contact, puis rayon / distance). Un premier calcul en carré de la distance ne se voyait pas à l'ombre. Le volume peint des jambes et du flanc s'efface, sinon les creux comptaient double.
-- **Tissu.** Reflet 0,3 ; duvet 0,04 + 0,35 × teinte ; enveloppe 0,25 ; relief effacé de 9,5 à 13,5 m au lieu de 8,5 à 12,5. Creux des plis lus dans la luminance de la photo, non cuits : seuils 0,35 à 0,9 d'abord, mais le jean sortait tacheté ; 0,2 à 0,8, et 0,8 du ciel au fond.
-- **Marges, éteint puis allumé.** 125 programmes et 125 (plafond 127) ; 4 229 567 caractères, comme avant la tâche, puis 4 235 969 (plafond 4 300 000) ; attributs 16 et 16 ; varyings 14 et 14. Page : 5 840 375 octets avant, 5 846 030 après (gzip 2 844 815 et 2 846 170).
-- **Temps d'image** (`ab.mjs`, 6 paires, même build, sans puis avec le drapeau, rendu logiciel, pas un iPhone) : `visage` -0,4 %, `p-6` +0,2 %, `t1470-h1` (vue ajoutée : six h1 à 1,4 m) +1,7 %. Limite +5 %.
-- **Images** (`test/t1470-vues.mjs`, environ 50 s). Sur habits clairs, l'ombre des avant-bras sur la chemise se lit à 2 m ; à 8 m, et sur le bleu nuit, l'écart est à peine visible. Bord de l'ombre un peu irrégulier : les sommets du torse sont à 5 cm.
-- **Limites.** Un h1 qui change de niveau perd ou retrouve l'effet d'un coup (pas vu en mouvement). Ni la tenue en tissu du joueur, ni les têtes sculptées, ni les sacs et chapeaux ne reçoivent l'essai. Une capsule ignore ce que la personne porte.
-- **Si c'est adopté.** Le porter aux sept autres modèles et à tous les niveaux ; idée gardée : ombre des plis et des cheveux cuite par sommet pour 8 à 12 caps.
 ## T1482 : l'intérieur « KFD » au 20 boulevard Montmartre (2 janv. 2027)
 
 - **B1854 fait** : `mon20-rapide2` porte l'intérieur du métier `kfd`, posé à la main (clé `kfd20`, `tools/lieux/montmartre/pres.py`) ; façade du même dessin que la devanture simple (porte à droite, auvent rouge, entresol), nom pastiché, affiches inventées.
@@ -13655,12 +13652,6 @@ Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. R�
 - **Essais** : `assaut-trafic` (9 049 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés ; éblouissement mal lu ; borne de taille retirée ; borne des armes retirée.
 - **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
 - **Vu en passant** : B1822 ; B1823, corrigé ici.
-- **Abandonné par le propriétaire** : pas de profit significatif. Environ +4,7 % de temps d'image avec six h1 plein cadre (limite +5 %), pour un écart net seulement à 2 m. Le code est retiré, dernier état au commit 40e1c96c5 ; `proches.ts` et `rendu.ts` sont revenus à ceux de `main`.
-- **Essayé** : ombre propre par dix capsules calculée au sommet, et réponse du tissu (reflet à 0,3, duvet, lumière enveloppante, creux des plis, relief jusqu'à 13,5 m), au seul niveau proche de h1, derrière un drapeau d'adresse.
-- **Vu** sur images fixes, rendu logiciel : avant-bras sur chemise claire lisibles à 2 m, presque rien à 8 m ou sur du bleu nuit ; l'effet disparaît d'un coup hors des six plus proches, joueur compris.
-- **Chiffres**, sans puis avec : 125 et 125 programmes ; 4 229 567 puis 4 235 969 caractères ; visage -0,4 %, six passants +0,2 %, six h1 à 1,4 m environ +4,7 %. Rendu logiciel, pas un iPhone.
-- **Un premier +1,7 % était faux** : `ab.mjs` prend toute vue de sept valeurs pour une caméra brute et ne posait personne (B1870 : `x-brasier` a le même défaut).
-- **Récit complet, réglages et pistes non essayées** : `docs/domaines/lumiere/histoire/gens.md`.
 
 ## T1464 : l'Assaut par les toilettes des Invalides, panneaux allégés (2 janv. 2027)
 
@@ -13702,9 +13693,11 @@ Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. R�
 
 - **Résultat** : une personne de plus, en solo, joue départ, trois foulées, arrêt, virage de 90° sur place, deux fois, puis départ, foulées, arrêt (19,97 s), 4 s de repos, et reprend. `?mouvements=actuel` joue l'allure d'aujourd'hui sur le même trajet. Sans le drapeau : aucune demande du fichier, et trois images du même endroit identiques au pixel à celles de la base.
 - **Source** : Microsoft Rocketbox (MIT, notice déjà livrée). `m_walk_start` images 2 à 29 (0,90 s, 0,60 m), `m_walk_neutral` 0 à 32 en boucle (1,07 s, 1,50 m, 1,40 m/s), `m_turn_left_90` 9 à 55 (1,53 s), `m_walk_stop` 0 à 46 (1,53 s, 1,38 m). Ni `.fbx` ni corps dans le dépôt. Aucun virage de 90° en marchant dans la source : seulement sur place, ou 60, 120 et 180° vers la marche.
-- **Poids** : `tex/m1-h1-mouvements.txt`, 11 941 octets à 15 images/s (14 642 à 20, 19 686 à 30) ; écart le plus grand à la capture 2,70 cm (arrêt). Page : +4 039 octets, +2 137 compressée (avant la fusion de T1470).
-- **Pieds** (posés par la fonction du jeu, 60 et 120 Hz, toute la séquence ; h1, h2, h3, h5, f1, f2, f3) : glissement d'un pied posé 0,25 à 0,49 cm en moyenne, 3,3 cm au plus (h1 : 2,8 à 60 Hz, 3,1 à 120). Témoin `?mouvements=actuel` : h1 6,9 à 7,6 cm au plus à 60 Hz, 10,0 à 120 ; tous corps 14,5 (h3, 120 Hz). Le verrou retenait les pieds lents puis les lâchait d'un coup : en capture, un pied est tenu pour parti à 1 m/s (`SP_MVT`).
+- **Poids** : `tex/m1-h1-mouvements.txt`, 11 941 octets à 15 images/s (14 642 à 20, 19 686 à 30) ; écart le plus grand à la capture 2,70 cm (arrêt). Page : +4 284 octets, +2 635 compressée (gzip -9 ; la même base sans le code de la tâche, construite deux fois).
+- **Pieds** (posés par la fonction du jeu, toute la séquence ; h1, h2, h3, h5, f1, f2, f3), chemin d'un pied posé, moyenne par corps puis maximum : captures 0,18 à 0,22 cm et 1,6 à 60 Hz, 0,11 à 0,22 et 1,4 à 120. Témoin `?mouvements=actuel` : 0,11 à 0,81 et 12,7 (h3) à 60 Hz, 0,30 à 1,29 et 14,5 (h3) à 120 ; h1 0,51 à 0,53 et 7,6, puis 1,07 et 10,0. À 60 Hz la moyenne du témoin est meilleure chez f1 seulement (0,11 à 0,16).
+- **Seconde revue** : `SP_MVT` (un pied capturé tenu pour parti à 1 m/s) est retiré, `pieds.ts` est celui de `main`. Avec lui : 0,25 à 0,49 cm en moyenne, 3,3 au plus ; la raison de sa pose (pied lent retenu) venait de la vitesse fausse, corrigée à la première revue. `mvt` rejoint la liste `pris` de `freinage.ts`. Essais vus en échec : `SP_MVT` remis ; `mvt` ôté de `cap.ts` (cap imposé à 17 rad/s : retard 0,10 rad avec, 1,62 sans).
+- **Limite, départ après un virage** (7,4 et 14,5 s, 60 Hz) : la cheville droite passe de 0,1 à 7,5 cm par image en une image (h1 ; 0,5 à 6,8 avec `SP_MVT`) ; témoin : 0,5, 3,8, 6,5, 7,3. Cause non établie, laissée à T1495.
 - **Revue** : l'essai posait à 1 m/s partout ; posé comme le jeu, un pied glissait de 8,4 cm au dernier arrêt (h1 aussi, à une autre place). Cause : vitesse de 0,7 m/s gardée jusqu'au bout de l'arrêt. La vitesse donnée est maintenant celle de la racine. Le témoin sautait d'environ 4 cm à chaque nouveau départ (le virage capturé déplace la racine) : il va droit d'un départ au suivant. `mvt` rejoint la liste `geste` de `cap.ts` (retard du cap mesuré : 0,000 rad avant comme après) ; `people.gabarit` n'est plus appelé qu'à chaque départ.
 - **Raccords** (120 Hz) : mains 1,84 cm par image au plus, 7,10 sans le raccord ; tête 0,64 contre 1,80. Coupée en route à 0,5, 2,3 et 6,3 s : sans saut.
-- **Bras** : mains et avant-bras dans le corps, au départ qui suit le virage : h1 et h2 0, h3 0,22 cm, h5 0,30 ; femmes f1 3,72, f2 4,38, f3 3,22 (clips d'homme) ; h4 non mesuré.
+- **Bras** : mains et avant-bras dans le corps, au départ qui suit le virage : h1 et h2 0, h3 0,22 cm, h5 0,43 ; femmes f1 3,85, f2 4,53, f3 3,27 (clips d'homme) ; h4 non mesuré.
 - **Pas vérifié** : iPhone, temps d'image (aucun programme ni maillage nouveau, une personne de plus), suite complète, jeu en ligne avec le drapeau. La séquence traverse les obstacles.

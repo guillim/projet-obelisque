@@ -59,4 +59,5 @@ Text moved as it was from `docs/domaines/personnages.md` by `tools/docs/domaine.
 - Asked by the owner as a trial: 20 s with four captured clips (start, walk, 90° turn, stop). Full motion matching and animation textures were ruled out beforehand (data, conflict with the foot lock).
 - First version: the clip's rotations were never drawn (the layer wrote only `mix.acc`, after `NORMALISE`), and the foot lock held slow swing feet then let go at 3 to 4 m/s: hence `Q` written directly and `SP_MVT`.
 - First review: the test posed at 1 m/s everywhere and hid an 8.4 cm slide at the last stop; `Pose.speed` is now the root's real speed and test and game share `poserSequence`. Today's gait on the same path jumped by about 4 cm at each new start: it now goes straight from one start to the next.
+- Second review: once `Pose.speed` was right, `SP_MVT` (a captured foot counted as gone at 1 m/s) did harm: slide 0.25–0.49 cm on average and 3.3 at most with it, 0.11–0.22 and 1.6 without. Removed; `pieds.ts` is as before the task.
 - Cadence: 15 images per second (11,941 bytes; 20: 14,642; 30: 19,686); largest gap to the capture 2.70 cm, in the stop.

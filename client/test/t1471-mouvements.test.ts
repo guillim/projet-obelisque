@@ -65,8 +65,8 @@ describe('mouvements capturés (T1471)', () => {
     dire('racine : au plus', d.toFixed(2), 'hanche/s et', a.toFixed(2), 'rad/s'); expect(d).toBeLessThan(2.2); expect(a).toBeLessThan(4);
   });
   it('pieds : le pied posé ne glisse pas, à 60 et 120 Hz', () => {
-    for (const i of MESURE ? [MOI, 0, 1, 2, 3, 4, 5, 6, 7] : [MOI, 0, 3, 5]) for (const hz of [60, 120]) { const E = joue(i, hz), g = glisse(E, hz), a = glisse(joue(i, hz, { actuel: true }), hz);
-      if (!MESURE) { expect(g.nb).toBeGreaterThan(35); expect(g.moyen).toBeLessThan(0.7); expect(g.max).toBeLessThan(5); }
+    for (const i of MESURE ? [MOI, 0, 1, 2, 3, 4, 5, 6, 7] : [MOI, 3, 5, 6]) for (const hz of [60, 120]) { const E = joue(i, hz), g = glisse(E, hz), a = glisse(joue(i, hz, { actuel: true }), hz);
+      if (!MESURE) { expect(g.nb).toBeGreaterThan(35); expect(g.moyen).toBeLessThan(0.3); expect(g.max).toBeLessThan(2.2); }
       dire('cap en retard de', Math.max(...E.map(e => e.retard)).toFixed(3));
       dire('corps', i, 'modèle', b.P.gabarit(i)!.pf, hz, 'Hz', 'chemin des appuis', g.nb, g.moyen.toFixed(2), 'max', g.max.toFixed(1), g.ou, '; allure actuelle', a.nb, a.moyen.toFixed(2), a.max.toFixed(1), a.ou); }
   });
@@ -77,6 +77,10 @@ describe('mouvements capturés (T1471)', () => {
     const A = joue(MOI, 120), E = joue(MOI, 120, { change: m => ({ ...m, rang: 0 }) }), m = [A, E].map(q => sauts(q, SUIVIS.mains).change), t = [A, E].map(q => sauts(q, SUIVIS.tete).change);
     dire('avec puis sans raccord : mains', m.map(v => v.toFixed(2)), 'tête', t.map(v => v.toFixed(2)));
     expect(m[0]).toBeLessThan(m[1] / 2); expect(t[0]).toBeLessThan(t[1] / 2);
+  });
+  it('le corps suit le cap qu\'un mouvement lui impose (liste `geste` de cap.ts), même plus vite qu\'un virage de marche', () => {
+    const retard = (mvt: boolean): number => { let d = 0; b.P.hide(1); b.P.probe(1); for (let k = 0; k < 60; k++) { const h = 17 * Math.max(0, k - 30) / 60, q: Pose = { x: 0, y: 0, h, phase: 0, speed: 0 }; if (mvt) { q.mvt = B4.virage; q.mvtT = k / 60; } b.P.pose(1, q, 900 + (mvt ? 0 : 10) + k / 60); d = Math.max(d, Math.abs(Math.atan2(Math.sin(b.J[66] - h), Math.cos(b.J[66] - h)))); } return d; };
+    const a = retard(true), sans = retard(false); dire('cap imposé à 17 rad/s : retard', a.toFixed(2), 'sans mouvement', sans.toFixed(2)); expect(a).toBeLessThan(sans / 2);
   });
   it('les mains et les avant-bras ne traversent pas le corps (h1, h2, h5, h3 ; clips d\'homme : les femmes n\'y passent pas)', () => {
     for (const i of MESURE ? [MOI, 1, 2, 3, 4, 5, 6, 7] : [MOI, 2, 4, 6]) { const { pos, bi, bw } = b.P.maillage(i), nv = pos.length / 3, dom = new Uint8Array(nv), ma: number[] = [], tri: number[] = [], vus = new Set<string>();
