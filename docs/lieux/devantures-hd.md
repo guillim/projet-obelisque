@@ -1664,12 +1664,12 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades ; T1457, 37) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300 ; T1457, 29) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
-| `amsterdam` | 45 / 61 | posée (T1230b, 37 façades) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
+| `amsterdam` | 45 / 61 | posée (T1230b, 37 façades ; T1458, 38) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
 | `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 40, 33 et 37 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
-| `batignolles` | 23 / 42 | posée (23 façades), neuf laissées de côté par les essais (`ecartee`), rien de plus à poser (T1451) : `clichy`, `villiers` |
+| `batignolles` | 29 / 42 | posée (T1458 : 29 façades), neuf laissées de côté par les essais (`ecartee`), rien de plus à poser : `clichy`, `villiers` |
 | `villiers` | 26 / 31 | posée (T1455 : 28 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
-| `georgev` | 24 / 43 | posée (T1307, 19 façades) : `elysees`, `etoile` |
+| `georgev` | 24 / 43 | posée (T1307, 19 façades), rien de plus à poser (T1458) : `elysees`, `etoile`, `rondpoint` (un bâti les recoupe) |
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | posée (T1457, 24 par l'outil, 18 à la main) ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
@@ -1683,7 +1683,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
-| `clichy` | 31 / 53 | posée (T1391, T1450, T1451 : 19 façades) : `batignolles` (paquet changé) ; restent possibles au tri mais non posées : `cybraise`, `cyvernis`, `cylotus`, faux métier (`clichy.md`, T1451) |
+| `clichy` | 31 / 53 | posée (T1391, T1450, T1451, T1458 : 22 façades) : `batignolles` (paquet changé) ; restent possibles au tri mais non posées : `cybraise`, `cyvernis`, `cylotus`, faux métier (`clichy.md`, T1451) |
 | `esplanade`, `notredame` | aucune façade relevée | |
 | `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
 
@@ -1751,13 +1751,19 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 - **Plafond qui déborde (`plafond`, en mètres, dans `devantures.json`)** : 1 cm derrière les murs pour chaque boutique neuve. Bord à bord, `t1010` voyait le ciel par l'arête (`tisanes`, `clarence`). Cet essai ne lit que `tronchet` : une boutique posée avant, ailleurs, peut avoir le même défaut, invisible à l'œil.
 - **Joue de bout au-dessus du bandeau** : `pres_auto.py` la garde maintenant derrière le nu de la façade. Un nouveau bâti de `mathurins` faisait sortir `mtgreville` de 3 mm, et `t1028` le refusait.
 
-**Ce qui reste, lieux pas encore repassés** (tri du 2 janv., avant `PROCHES`) :
+**Posées par T1458** (2 janv. 2027), 10 de plus :
 
-| Lieu | Façades | Posées (outil + main) | Possibles non posées | Sans garniture | Écartées | Autres refus | Nouvelles avec `PROCHES` |
-|---|---|---|---|---|---|---|---|
-| `elysees` | 43 | 16 | 0 | 3 | 15 | 9 | 0 |
-| `georgev` | 43 | 19 + 1 | 0 | 2 | 6 | 15 | 2 |
-| `rondpoint` | 20 | 5 | 0 | 1 | 14 | 0 | 0 |
+| Lieu | Ajoutées | Posées en tout | Octets (limite 2 097 152), avant puis après | Photos de loin, texels/m | Laissées |
+|---|---|---|---|---|---|
+| `batignolles` v7 | 6 : `bgauchon`, `bgcarrouf`, `bglefranc`, `bgnaturalio` (supérettes), `bglegende`, `bgrecolte` (primeurs) | 29 | 1 830 404 puis 1 829 424 | 13,4 puis 12,2 | `bgpressing` (laverie), `bganimalos` (animaux), `bgflor` (fleurs), `bgpikard` (écran) |
+| `clichy` v20 | 3 : `cyperd` (supérette), `cyplume` (papeterie), `cywagon` (maquettes, en magasin de jeux) | 22 | 1 683 356 puis 1 684 348 | 14,4 puis 13,3 | `cydonuts2` (clarté) ; `cytabac`, `pharmacie` (cachées, B1851) ; trois cantines asiatiques |
+| `amsterdam` v25 | 1 : `ammarche` (supérette) | 38 + 1 à la main | 1 678 852 puis 1 682 688 | 9,5 puis 11,0 | les huit de B1630 ; `amvapeurs` (écran), trois cantines asiatiques |
+| `georgev` v21 | 0 | 19 + 2 à la main | 1 698 076, pas rebâti | 13,7, inchangé | `louisvoyageurb` (trop légère, B1850) |
+| `elysees` v20, `rondpoint` v20 | 0 | 16 et 5 | pas rebâtis | inchangé | `monoprune` (grand magasin), `belvedere`, `kiyomizu` (cantines asiatiques), `renaudot` (garage) |
+
+- **Quatre enseignes rangées à la main** (`BOUTIQUES`) : `am-marche` et `cy-perd` en supérette, `cy-plume` en papeterie, `cy-wagon` en jeux. Leur commerce relevé (`bazar`) les donnait à un intérieur faux.
+- **`georgev`, un bâti pour rien** : poser `louisvoyageurb` recoupait aussi `elysees` et `rondpoint` de quelques dizaines de triangles. `t995` l'a refusée ; les trois lieux sont revenus à leur paquet d'avant. Essayer `t995` sur la boutique seule avant le bâti du lieu.
+- **Sans `plafond`** : les dix ont été bâties avant ce champ, leur plafond touche les murs bord à bord. `t1010` ne lit que `tronchet` : rien ne mesure ce défaut ici. Un nouveau `--poser` ne l'ajoute pas à une boutique déjà dans la fiche.
 
 **`wagram`, `monceau` et `villiers`, repassés (T1455, 2 janv.)** :
 
@@ -1838,3 +1844,6 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1686 : (T1300) `t995` counts as standing the walls ranged under `<rue>` or `<rue>-<porte>/voisin`, which the game removes: 8 shops of `pepiniere` set aside for that. Owner, 31 Dec: not now; the refused shops keep their painted window, the test does not change, and one PR for the problem shops of all streets comes later
 - B1847 : (T1457) `pres_auto.py` accepts a shop that the player can never get near enough to see in HD (`mtencrier`, `mathurins`, beyond the end of the `aire`): the sort should measure the nearest walkable point
 - B1848 : (T1457) `agence` interiors (genres `agence`, `guichets`) too light for `t995`: `pposte`, `mcopie`, `maircimes`, plus the 7 of T1453; a little more furniture would give them back
+- B1850 : (T1458) the `malles` interior is too light for `t995` on a wide front: `louisvoyageurb` (`georgev`, 14 m) gets 3,643 triangles at best, 4,364 as `sacs`, over 4,620 wanted
+- B1851 : (T1458) the sort of `clichy` offers `cytabac` and `pharmacie`, whose fronts stand 1.5 m and 1.7 m behind those of `cytabac2` and `pharmacie2`: a room nobody would see; `--poser` without keys would place them
+- B1852 : (T1458) wide `superette` and `primeur` windows leave display tables bare: `bgauchon`, `bgcarrouf`, `bgnaturalio` (`batignolles`, 10 to 11 m)

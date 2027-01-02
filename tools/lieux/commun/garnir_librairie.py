@@ -2,7 +2,7 @@
 from garnitures import HAUT, SOL, file, rampes, salle
 
 COMMERCES = {'culture': 'livres', 'livres': 'livres', 'papeterie': 'papier', 'jeux': 'jeux', 'figurines': 'jeux'}
-BOUTIQUES = {'p-papeterie': 'papier', 'mt-encrier': 'papier', 'am-joujou': 'jeux'}      # classées « culture » ou « bazar » au relevé, leur enseigne dit le reste
+BOUTIQUES = {'p-papeterie': 'papier', 'mt-encrier': 'papier', 'cy-plume': 'papier', 'am-joujou': 'jeux', 'cy-wagon': 'jeux'}      # classées « culture » ou « bazar » au relevé, leur enseigne dit le reste
 SAUF = {}
 
 
