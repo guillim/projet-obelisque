@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 4, zone: {
   nom: "haussmann",
-  version: 26,
+  version: 27,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -19,4 +19,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 4, zone: {
   sansPlace: 0,
   repli: ["repli-murs", "repli-murs-dos", "repli-arbres", "repli-eglise", "repli-sol"],
   velos: [[-17.4, 1045.07, 0.77], [-16.72, 1044.35, 0.77], [7.6, 971.4, 3.14]],
+  pres: [{"cle": "moulin", "version": 1, "x": 200.053, "y": 1057.819, "nx": -0.247802, "ny": 0.968811, "demi": 4.8, "metier": "boulangerie"}, {"cle": "othertales", "version": 1, "x": 160.235, "y": 1047.635, "nx": -0.247792, "ny": 0.968813, "demi": 5.1, "metier": "vetements"}, {"cle": "paulino", "version": 1, "x": -33.699, "y": 998.138, "nx": -0.251531, "ny": 0.967849, "demi": 3.45, "metier": "boulangerie"}, {"cle": "bosquet", "version": 1, "x": -45.555, "y": 1025.833, "nx": 0.246393, "ny": -0.96917, "demi": 6.25, "metier": "chaussures"}, {"cle": "temperance", "version": 1, "x": -18.728, "y": 975.389, "nx": 0.950994, "ny": 0.30921, "demi": 4.0, "metier": "maison"}, {"cle": "banqueb", "version": 1, "x": -40.42, "y": 1037.881, "nx": 0.882915, "ny": 0.469532, "demi": 4.0, "metier": "agence"}, {"cle": "jadis", "version": 1, "x": 21.578, "y": 999.621, "nx": 0.25366, "ny": 0.967293, "demi": 5.6, "metier": "chaussures"}, {"cle": "jadis2", "version": 1, "x": 13.928, "y": 987.468, "nx": -0.99999, "ny": 0.004422, "demi": 6.4, "metier": "chaussures"}],
 } };

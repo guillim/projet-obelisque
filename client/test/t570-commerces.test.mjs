@@ -17,6 +17,8 @@ function centres(nom, m) {
   return r;
 }
 const maille = (nom, q) => LIEUX[nom].mailles.find(m => m.nom === `${nom}-${q}`);
+/** Les volumes du boulevard et le relief de ses devantures, qui a son maillage depuis T1483 (`style.relief_a_part`) : ensemble, ce que `haussmann-volumes` portait seul. */
+const pleins = () => ['volumes', 'boutiques-relief'].flatMap(q => centres('haussmann', maille('haussmann', q)));
 
 describe('T570 : commerces du boulevard vers l’ouest et de la place', () => {
   it('un seul maillage texturé par lieu pour les deux côtés de la rue, une seule matière de plus', () => {
@@ -26,11 +28,11 @@ describe('T570 : commerces du boulevard vers l’ouest et de la place', () => {
     }
   });
   it('le magasin de sport de l’angle a deux niveaux de verre noir et ses traits de néon jaune', () => {
-    const jaune = centres('haussmann', maille('haussmann', 'volumes')).filter(([x, y, z, r, v, b]) => x > 20 && x < 44 && y > 15 && y < 45 && r > 0.6 && v > 0.6 && b < 0.45 * v);
+    const jaune = pleins().filter(([x, y, z, r, v, b]) => x > 20 && x < 44 && y > 15 && y < 45 && r > 0.6 && v > 0.6 && b < 0.45 * v);
     expect(jaune.filter(q => q[2] < 3).length).toBeGreaterThan(8); expect(jaune.filter(q => q[2] > 4.6).length).toBeGreaterThan(8);
   });
   it('le magasin de jouets a six arcades de deux étages à glaces noires', () => {
-    const noir = centres('haussmann', maille('haussmann', 'volumes')).filter(([x, y, z, r, v, b]) => x > 14 && x < 15.2 && y > 64 && y < 97 && z > 4.8 && z < 6.4 && Math.max(r, v, b) < 0.2).map(q => q[1]).sort((a, b) => a - b);
+    const noir = pleins().filter(([x, y, z, r, v, b]) => x > 14 && x < 15.2 && y > 64 && y < 97 && z > 4.8 && z < 6.4 && Math.max(r, v, b) < 0.2).map(q => q[1]).sort((a, b) => a - b);
     expect(noir.filter((y, i) => !i || y - noir[i - 1] > 2).length).toBe(6);
   });
   it('les deux enseignes de mode sont au pied des maisons, avant l’auvent du grand magasin', () => {

@@ -13572,6 +13572,21 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1483 : passe express des intérieurs, boulevard Haussmann, Capucines, Montmartre (2 janv. 2027)
+
+- **Résultat** : 9 façades ont une vraie pièce. `haussmann`, 8 : `moulin` (Chez Meunière), `othertales` (& Other Stores), `jadis` et `jadis2` (JP Sports), `paulino` (Paulo), `bosquet` (Blocage), `temperance` (Tempura), `banqueb` (Banque). `montmartre`, 1 : `mon16livres` (librairie, sans nom). `capucines` : rien à poser, aucune devanture simple au relevé. Aucune boutique faite à la main touchée.
+- **Laissées de côté, dix sur les 18 possibles de `haussmann`** (`ecartee` dans `devantures.json`) : `mila`, `unikoto`, `etamineest`, `etamineest2`, `sephirine`, `laguna`, dessinées par `opera` (B1891) ; `eglantier`, `hirondelles`, enseigne au vrai nom (B1892) ; `manguier`, `t995` (B1893) ; `zarabelle`, `b1108` contre `t1028` (B1894).
+- **Refus de GitHub sur la PR 591, `b1108` (8) et `t1028`** : le relief des devantures de `haussmann` était versé dans `haussmann-volumes`, où ni l'outil ni les essais ne le cherchent. L'outil croyait les bouts ouverts et ajoutait des joues jusqu'à 3,25 m de haut. `style.relief_a_part` lui garde son maillage, `haussmann-boutiques-relief`, comme `garnier` : un appel de dessin de plus, 6 256 octets, mêmes triangles (16 999 + 3 420). Lieu rebâti depuis ses sources : ses vues lointaines vers `havre` et `augustin` sont refaites, voir B1731.
+- **B1731 clos pour `haussmann`** : la copie de la rue du Havre a ses 33 triangles de pied de mur sali, chacun avec son jumeau dans `havre` (mêmes sommets, mêmes points d'atlas, 1,297 m au plus), celle d'`augustin` ses 20. Saillies à l'ancienne teinte : 412 sur 903 et 296 sur 661 avant, 0 après. `t402-raccord` attendait l'état périmé : il exige maintenant 0 pied de mur propre. `mathurins-augustin-v3` n'est pas rebâti (B1733).
+- **`t570-commerces`** lit les volumes et le relief ensemble, mêmes seuils : 14 et 18 triangles de néon, 90 de glace noire en 6 arcades, comme sur `main`.
+- **Autres lieux** : seuls `haussmann` et `opera` passent par `partage.py` ; `opera` bâti nu avec l'ancien et le nouveau code donne le même fichier, à l'octet.
+- **Outil réparé** : `haussmann` porte deux fois l'image `vitrine` ; `avant_photos.lire` perdait la première et arrêtait le bâti. Il relit maintenant les deux.
+- **Poids** (limite 2 097 152 octets) : `haussmann` v27 1 976 120, `augustin` v24 2 092 008, `havre` v34 2 055 468, `mathurins` v13 1 206 148, `opera` v25 1 848 912, `tronchet` v41 1 905 132, `montmartre` v14 1 731 076, `capucines` v19 1 915 132. `vignon`, `fayette` et `garnier` n'ont pas bougé. Coupe de `haussmann` : 106 triangles (limite 800).
+- **Empreinte de `mathurins` recopiée** dans `RELEVES` (`t1372b`) : les cinq compteurs (497, 2384, 72, 305, 0) n'ont pas bougé.
+- **Durées** : tri 4 min, une panne de réseau comprise ; pose 1 min ; `haussmann` bâti cinq fois (16, 7, 9, 9 et 8 boutiques), 13 à 15 min chacune, après une panne ; `montmartre` 3 min.
+- **Vérifié** : sur les paquets livrés, `b1108`, `t743`, `t758` limités aux huit lieux (225), `t1028`, `t1372b`, `t715` (42), `t995` limité (127 ; entier, 1 132, sur le bâti précédent, à neuf boutiques dans `haussmann`), `docs.mjs`. Photos de face des neuf boutiques, et bas des bouts en rasant pour les huit de `haussmann` : aucun trou vers la pièce ; un filet clair très fin au pied de quelques bouts (`moulin`, `jadis2`, `temperance`), pas comparé aux autres rues.
+- **Pas vérifié** : bascule à 12 m, voisins recoupés en photo, types, `lieu.mjs`, `check`, vitest entier (laissés à GitHub), fluidité, iPhone.
+
 ## T1481 : passe express des intérieurs, rue Vignon (2 janv. 2027)
 
 - **Résultat** : 60 façades de `vignon` ont une vraie pièce, posées d'un coup par l'outil (96 possibles sur 132 au tri) ; la boutique `marmite`, faite à la main, n'est pas touchée. Aucune garniture essayée, aucune retouche.

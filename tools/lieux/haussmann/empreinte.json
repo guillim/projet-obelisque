@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 26,
+  "version": 27,
   "constructeur": "partage",
   "releve": {
    "bbox": [
@@ -910,6 +910,7 @@
    ],
    "terrasses": 0,
    "pas_sol": 4,
+   "relief_a_part": true,
    "partage": {
     "enfant": "opera",
     "y": 223.9,
@@ -1099,7 +1100,132 @@
      "manguier"
     ]
    ]
+  },
+  "pres": [
+   {
+    "cle": "moulin",
+    "metier": "boulangerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 200.053,
+    "y": 1057.819,
+    "nx": -0.247802,
+    "ny": 0.968811,
+    "demi": 4.8,
+    "haut": 2.78
+   },
+   {
+    "cle": "othertales",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": 160.235,
+    "y": 1047.635,
+    "nx": -0.247792,
+    "ny": 0.968813,
+    "demi": 5.1,
+    "haut": 2.78
+   },
+   {
+    "cle": "paulino",
+    "metier": "boulangerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -33.699,
+    "y": 998.138,
+    "nx": -0.251531,
+    "ny": 0.967849,
+    "demi": 3.45,
+    "haut": 2.78
+   },
+   {
+    "cle": "bosquet",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -45.555,
+    "y": 1025.833,
+    "nx": 0.246393,
+    "ny": -0.96917,
+    "demi": 6.25,
+    "haut": 2.78
+   },
+   {
+    "cle": "temperance",
+    "metier": "maison",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -18.728,
+    "y": 975.389,
+    "nx": 0.950994,
+    "ny": 0.30921,
+    "demi": 4.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "banqueb",
+    "metier": "agence",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -40.42,
+    "y": 1037.881,
+    "nx": 0.882915,
+    "ny": 0.469532,
+    "demi": 4.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "jadis",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 21.578,
+    "y": 999.621,
+    "nx": 0.25366,
+    "ny": 0.967293,
+    "demi": 5.6,
+    "haut": 2.78
+   },
+   {
+    "cle": "jadis2",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 13.928,
+    "y": 987.468,
+    "nx": -0.99999,
+    "ny": 0.004422,
+    "demi": 6.4,
+    "haut": 2.78
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "haussmann-verre"
+   ],
+   "tailles": [],
+   "fonds": [
+    "haussmann-sol"
+   ]
   }
  },
- "sha256": "eae079415ef4eac5f73d1f6252f163db7c7036cefe3a7641bc1d877806695332"
+ "sha256": "9b8ff53a6143f74a0dd73d3cab2ee62dc397e650c86be316b9f01b281d2cd46d",
+ "pres": {
+  "haussmann-pres-moulin-v1.txt": "80e8721c9bfe2b922fcfaf1b66216a1fca6d876753eaa7c795daca58377ad48d",
+  "haussmann-pres-othertales-v1.txt": "096a30aa88a36907fb9654a59b132dfd6ed5a85eb40ff8da181333711e91c196",
+  "haussmann-pres-paulino-v1.txt": "9c29d2acdb589a489f4cff513217493855aade43265f863eb60693c3f0e8479f",
+  "haussmann-pres-bosquet-v1.txt": "d08f4ed59b8d4e214da5cf5850eaa7f2b1aa9b1dae099853b26dfbb60c213628",
+  "haussmann-pres-temperance-v1.txt": "54a9b86b07a9c7b22e677634e64903366f3890b66a37375c81b2f07f7acef9b1",
+  "haussmann-pres-banqueb-v1.txt": "778efb1de4ebaa9f25582f36f781b4d16d3ae65ee51ae44db2011dfca02b0474",
+  "haussmann-pres-jadis-v1.txt": "83fbe8bf58ad280ac45517500a37ea698426a2a3988452f9a3648f1c61f06a06",
+  "haussmann-pres-jadis2-v1.txt": "4f24cec94d08737a6dfccffa4086ee24a07b39d08c07f3dc5080310e700bf96e"
+ }
 }

@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 39, zone: {
   nom: "montmartre",
-  version: 13,
+  version: 14,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -20,5 +20,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 39, zone: {
   aCote: true,
   repli: ["repli-sol", "repli-volumes", "repli-mur", "repli-mur-dos", "repli-feuilles"],
   velos: [[1055.9, 1256.89, 0.1], [844.8, 1145.2, 0.19], [1074.65, 1274.44, 3.41], [1074.4, 1275.4, 3.41], [975.88, 1254.3, -1.37]],
-  pres: [{"cle": "kfd20", "version": 1, "x": 957.8702, "y": 1278.257, "nx": 0.20311, "ny": -0.97916, "demi": 3.0, "metier": "kfd"}],
+  pres: [{"cle": "kfd20", "version": 1, "x": 957.8702, "y": 1278.257, "nx": 0.20311, "ny": -0.97916, "demi": 3.0, "metier": "kfd"}, {"cle": "mon16livres", "version": 1, "x": 1018.191, "y": 1290.77, "nx": 0.203119, "ny": -0.979154, "demi": 4.2, "metier": "librairie"}],
 } };
