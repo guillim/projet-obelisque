@@ -13397,3 +13397,7 @@ Règles : `docs/domaines/jeu/match-tetes.md`. Mesures faites ici, rendu logiciel
 | barbe peinte, lecture de relief en moins | non essayés : la limite tenait | |
 
 Dans le navigateur, garde-fou coupé : 153 programmes à Paris, 144 au match, comme T1451. Reçu : 22,5 Mo pour les trois visages de l'entrée (mesuré), environ 10 Mo avant le premier (calculé).
+
+## T1454 : un objet par image dans `coupeTetes` (3 janv. 2027)
+
+`alloc-match.test.ts` échouait au hasard sous charge (1,2 objet par image en jeu, devant les visages et à l'entrée). Cause : la fermeture `x => x.rang === i` de `coupeTetes` capturait son paramètre `i`, et V8 crée alors un contexte (40 octets) dès l'entrée dans la fonction, même quand rien n'est fait. Le code optimisé l'efface, plus tard sous charge. Preuve avec `node --no-opt` : `coupeTetes` 1,000 objet par appel avant, absente après. Correction : la recherche est dans `teteDe`, appelée à la coupe seulement ; ni image ni simulation changées, essai et seuil intacts. Après : 6 passages sur 6 sous trois boucles (0,22 en jeu, 0,05 au plus ailleurs), 22 fichiers `match*` et `alloc*` verts. Aucun essai avec navigateur, rien vu sur un iPhone.

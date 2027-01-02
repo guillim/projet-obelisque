@@ -9,7 +9,7 @@
 - **Cartes partagées** : `E.partages` compte les têtes qui tiennent chaque fichier de teinte, de relief et d'iris ; la dernière les rend. Les cartes `calque` sont à une seule tête.
 - **Repli** : `dans <= 1` et la tête pas prête, tout ce plan garde la tête du corps. Tête présente ou non se décide à la coupe, jamais pendant le plan.
 - **Chargement** après l'entrée seulement, un fichier à la fois, dans l'ordre de `voulus` : visages annoncés, qui vient de marquer, puis `BUTEURS`. 3 ms de décodage et 4 ms de fabrication (pousse des brins comprise) par image, une carte ou un maillage envoyé par image, rien pendant un visage. Trois têtes vivantes au plus ; la moins voulue part **avant** que la suivante prenne de la mémoire.
-- **Hors d'un plan de visage** : deux comparaisons par image, aucun appel.
+- **Hors d'un plan de visage** : deux comparaisons par image, aucun appel, aucun objet : pas de fermeture sur un paramètre ou une variable d'une fonction jouée à chaque image (V8 crée son contexte dès l'entrée, T1454).
 
 ## Décisions et raisons
 

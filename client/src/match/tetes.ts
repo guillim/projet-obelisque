@@ -241,13 +241,15 @@ function animer(e: Etat, T: Tete, t: number): void {
   const s = e.soleil, map = s.shadow.map; if (!AVANT.cadree) serrerOmbre(s.shadow); OU.set(0, OMBRE.bas, 2).applyMatrix4(M); s.target.position.copy(OU); s.position.copy(OU).addScaledVector(U.uSunDir.value, 80); s.target.updateMatrixWorld(); s.updateMatrixWorld();
   U.uOmb.value = map ? map.depthTexture : null; U.uOmbK.value.set(map && renderer.shadowMap.autoUpdate ? s.shadow.intensity : 0, 1 / (200 * OMBRE.demi));
 }
+// à part : une fermeture sur `i` dans `coupeTetes` lui ferait créer un contexte à chaque image, même sans plan neuf (T1454)
+const teteDe = (e: Etat, rang: number): Tete | undefined => e.tetes.find(x => x.rang === rang);
 /** À chaque image du match, les corps posés, avant leurs ombres. `i` : le visage montré, -1 sinon ; `coupe` : un plan commence. */
 export function coupeTetes(i: number, coupe: boolean): void {
   const e = E; if (!e) return;
   if (e.images < 3 && ++e.images === 3) { e.amorces.visible = false; void avancer(); }
   if (!coupe) return;
   if (montree) cacher(e);
-  const T = i < 0 ? undefined : e.tetes.find(x => x.rang === i); if (T && performance.now() / 1000 - T.depuis >= AVANCE && people.habille(e.place0 + i) >= 0) montrer(e, T);
+  const T = i < 0 ? undefined : teteDe(e, i); if (T && performance.now() / 1000 - T.depuis >= AVANCE && people.habille(e.place0 + i) >= 0) montrer(e, T);
   if (i < 0) void avancer();
 }
 /** Juste avant le dessin : la caméra placée, la carte d'ombre du match cadrée. */
