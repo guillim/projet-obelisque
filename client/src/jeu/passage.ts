@@ -38,6 +38,8 @@ let ici = PORTES_[0];
 const vers = (): Monde => { const m = ici.n === GIVREE ? 'noel' : ici.n === COURSE ? 'gp' : ici.n === PIGEON ? 'pigeon' : ici.n === ASSAUT ? 'assaut' : 'nuit'; return monde === m ? 'jour' : m; };
 // T761 : « jour » est la carte du retour, la même quel que soit le monde quitté
 const TITRES: Record<Monde, [string, string]> = { jour: [texte('retourParis'), 'PLACE DE LA CONCORDE'], nuit: ['CONCORDE PLAYA', 'WELCOME TO THE PLAYA'], noel: ['CONCORDE ON ICE', texte('joyeuxNoel')], gp: ['GRAND PRIX', texte('gpSousTitre')], pigeon: ['PIGEON PARISIEN', texte('pigeonSousTitre')], assaut: ['ASSAUT', texte('asTitre')] };
+/** T1465 : la classe de #passage propre à chaque monde, qui porte sa couleur et sa fonte (client/index.html) ; l'arc-en-ciel est à la Playa seule. */
+const CARTES: Record<Monde, string> = { jour: 'retour', nuit: 'playa', noel: 'givre', gp: 'gp', pigeon: 'pigeon', assaut: 'assaut' };
 const rang = (e: Etape) => ETAPES.findIndex(s => s[0] === e);
 const AVANT_NOIR = ETAPES.slice(0, rang('noir')).reduce((a, e) => a + e[1], 0);
 const ecran = el('passage');
@@ -66,7 +68,7 @@ function commencer(): void {
   body.classList.add('passage'); setVerrou(true);
   // le titre n'est écrit dans la page qu'au passage : rien ne le trahit avant d'avoir franchi la porte
   const but = vers(), [a, b] = TITRES[but]; ecran.firstElementChild!.textContent = a; ecran.children[1].textContent = but !== 'jour' ? b : ici.n === PIGEON ? 'RUE DE MAUBEUGE' : ici.n === ASSAUT ? 'HÔTEL DES INVALIDES' : b;
-  ecran.classList.toggle('givre', but === 'noel'); ecran.classList.toggle('gp', but === 'gp'); ecran.classList.toggle('retour', but === 'jour');
+  for (const m in CARTES) ecran.classList.toggle(CARTES[m as Monde], m === but);
 }
 // T733 : « Quitter » touché pendant la course, à pied devant la cabine
 brancherGp(() => { ici = PORTES_[2]; commencer(); });
