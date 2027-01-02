@@ -13535,6 +13535,18 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1483 : passe express des intérieurs, boulevard Haussmann, Capucines, Montmartre (2 janv. 2027)
+
+- **Résultat** : 10 façades ont une vraie pièce. `haussmann`, 9 : `zarabelle` (ZAZA), `moulin` (Chez Meunière), `othertales` (& Other Stores), `jadis` et `jadis2` (JP Sports), `paulino` (Paulo), `bosquet` (Blocage), `temperance` (Tempura), `banqueb` (Banque). `montmartre`, 1 : `mon16livres` (librairie, sans nom). `capucines` : rien à poser, aucune devanture simple au relevé. Aucune boutique faite à la main touchée.
+- **Laissées de côté, neuf sur les 18 possibles de `haussmann`** (`ecartee` dans `devantures.json`) : `mila`, `unikoto`, `etamineest`, `etamineest2`, `sephirine`, `laguna`, dessinées par `opera` (B1891) ; `eglantier`, `hirondelles`, enseigne au vrai nom (B1892) ; `manguier`, `t995` (B1893).
+- **Outil réparé** : `haussmann` porte deux fois l'image `vitrine` ; `avant_photos.lire` perdait la première et arrêtait le bâti. Il relit maintenant les deux. Les sources des 25 autres lieux vérifiés se relisent comme avant.
+- **Réglage du lieu** : `haussmann-volumes` et `haussmann-verre` nommés dans `pres_coupe.entiers`. La coupe de sept boutiques tombe de 973 triangles (limite 700) à 68, celle des neuf est de 112 ; le lieu ne prend que 0,17 % (limite 1 %).
+- **Poids** (limite 2 097 152 octets) : `haussmann` v27 1 968 136, `augustin` v24 2 092 020 (5 132 octets libres), `havre` v34 2 055 468, `mathurins` v13 1 206 148, `opera` v25 1 848 920, `tronchet` v41 1 905 132, `montmartre` v14 1 731 076, `capucines` v19 1 915 132. `vignon`, `fayette` et `garnier` n'ont pas bougé.
+- **Empreinte de `mathurins` recopiée** dans `RELEVES` (`t1372b`) : les cinq compteurs (497, 2384, 72, 305, 0) n'ont pas bougé.
+- **Durées** : tri 4 min, une panne de réseau comprise ; pose 1 min ; bâtis de `haussmann`, quatre (panne, 16 boutiques, 7, puis 9) : 2, 15, 13 et 13 min ; `montmartre` 3 min ; essais 6 puis 6 min.
+- **Vérifié** : `t995` entier sur les 17 premières, puis sur les lieux changés ; `t743` et `t758` sur les lieux changés ; `t715`, `docs.mjs`. Photos : en cours.
+- **Pas vérifié** : vue de côté, bascule à 12 m, voisins recoupés en photo, `b1108`, types, `lieu.mjs`, `check`, vitest entier (laissés à GitHub), fluidité, iPhone.
+
 ## T1481 : passe express des intérieurs, rue Vignon (2 janv. 2027)
 
 - **Résultat** : 60 façades de `vignon` ont une vraie pièce, posées d'un coup par l'outil (96 possibles sur 132 au tri) ; la boutique `marmite`, faite à la main, n'est pas touchée. Aucune garniture essayée, aucune retouche.

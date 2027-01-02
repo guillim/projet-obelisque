@@ -1680,9 +1680,10 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `monceau` | 15 / 19 | posée (T1455 : 15 façades) : `villiers` |
 | `wagram` | 33 / 40 | posée (T1455 : 21 façades) : `etoile`, `ternes` |
 | `madeleine` | 14 / 40 | posée (T1313, 12 façades ; T1457, 14) : `malesherbes`, `royale` |
-| `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
+| `haussmann` | 18 / 35 | posée (T1483 : 9 façades), neuf laissées de côté (`ecartee`) : six dont la devanture est dans le paquet d'`opera` (B1891), deux enseignes au vrai nom (B1892), `manguier` (B1893). Ses devantures sont dans `haussmann-volumes` et `haussmann-verre`, nommés dans `pres_coupe.entiers` : sans cela chaque boutique coûtait 139 triangles et 2,5 Ko au lieu : `augustin`, `havre`, `mathurins`, `opera`, `tronchet` (paquets changés) |
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
-| `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
+| `montmartre` | 1 / 2 | posée (T1483 : `mon16livres`), rien de plus à poser : `capucines` (paquet changé) |
+| `capucines` | 0 | aucune devanture simple au relevé (toutes refaites par numéro) : rien à poser par l'outil (T1483) |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
 | `clichy` | 31 / 53 | posée (T1391, T1450, T1451, T1458 : 22 façades) : `batignolles` (paquet changé) ; restent possibles au tri mais non posées : `cybraise`, `cyvernis`, `cylotus`, faux métier (`clichy.md`, T1451) |
 | `esplanade`, `notredame` | aucune façade relevée | |
@@ -1856,3 +1857,6 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1885 : (T1481) 20 shops of `vignon` refused for a sun star the tool announces (`ATTENTION … étoile de soleil`), list in `tools/lieux/vignon/devantures.json`: no other `variante` tried. Trying them (`--rue`, or `--poser <clé>`) could bring most of them back
 - B1886 : (T1481, seen on photos) `creche` (rue Vignon, sign « CRÈCHE ») shows a clothes shop with a dress in the window: no goods of its trade exist. Same family as B1882
 - B1890 : (T1481) `t758` weighs the cut of the place against its source before the cut, with a 1 % limit: the gap grows with the number of shops (`tronchet` 42 shops 0.31 %, `amsterdam` 39 shops 0.73 %, `vignon` 71 shops 1.12 %, 18 788 bytes). `vignon` is down to 61 shops and 0.98 %, 328 bytes left: no room for more there until the cut costs fewer bytes (`couper`, `pres_paquets.py`; what costs, order of triangles or `coupes` lists, not measured). Given back to their painted window: `marbre` and `pagode` for this; `vents`, `clairiere`, `consigne`, `cuir` (fewer than 300 room vertices) and `bimbam`, `paindodu`, `billot`, `braises` (brightness off by more than 0.02) for `t743`. Owner, 2 Jan 2027: the `t758` limit may go from 1 % to 1.5 % for `vignon` ONLY, in the pull request for the problem shops (it gives back `marbre` and `pagode`); everywhere else it stays at 1 %. The test is not changed yet
+- B1891 : (T1483) the sort of `haussmann` offers six fronts (`mila`, `unikoto`, `etamineest`, `etamineest2`, `sephirine`, `laguna`) that the pack of `opera` draws (`releve_de`): `haussmann` has nothing to cut there, and the game refuses the room (`le paquet du lieu n'a pas sa coupe`). `sephirine` and `laguna` cut only a far wall, and no test saw it. Sort them from `opera`, and make the tool refuse a front the place does not draw
+- B1892 : (T1483) two `haussmann` signs carry the real name, no pastiche: `eglantier` (« Flores », bar) and `hirondelles` (« Aux Tortues », hotel, name carved on the building). Not fitted, same family as B1880
+- B1893 : (T1483) `manguier` (`haussmann`, 13.6 m, clothes, `variante` 1) is over the triangle count: its room loses its hanging lamp, and `t995` refuses it. No other `variante` tried

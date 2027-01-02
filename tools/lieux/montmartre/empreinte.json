@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 13,
+  "version": 14,
   "constructeur": "boutiques_montmartre",
   "pres": [
    {
@@ -22,6 +22,19 @@
      2.31
     ],
     "perce": true
+   },
+   {
+    "cle": "mon16livres",
+    "metier": "librairie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 1018.191,
+    "y": 1290.77,
+    "nx": 0.203119,
+    "ny": -0.979154,
+    "demi": 4.2,
+    "haut": 2.78
    }
   ],
   "pres_coupe": {
@@ -1321,8 +1334,9 @@
    ]
   }
  },
- "sha256": "feef47da5699833e22a779ac3c265bedd97c0350274f6b4d640ecf5adc23e9d9",
+ "sha256": "ecd66600b7787f021d1cfb61235d927fc1c5f49513114723d6c962c2438c2605",
  "pres": {
-  "montmartre-pres-kfd20-v1.txt": "d5d479ce74ceefca3624772efb2eea3f73d4acbde52b6302b904c06b29c1e3c3"
+  "montmartre-pres-kfd20-v1.txt": "d5d479ce74ceefca3624772efb2eea3f73d4acbde52b6302b904c06b29c1e3c3",
+  "montmartre-pres-mon16livres-v1.txt": "9a7893c5f1d7b8d3f43a78b7030c4d9db5d6206d814094fe462d24ccd38db67b"
  }
 }

@@ -1117,19 +1117,6 @@
         "haut": 2.78
       },
       {
-        "cle": "manguier",
-        "metier": "vetements",
-        "auto": true,
-        "variante": 1,
-        "version": 1,
-        "x": 197.541,
-        "y": 1088.132,
-        "nx": 0.246838,
-        "ny": -0.969057,
-        "demi": 6.8,
-        "haut": 2.78
-      },
-      {
         "cle": "moulin",
         "metier": "boulangerie",
         "auto": true,
@@ -1153,58 +1140,6 @@
         "nx": -0.247792,
         "ny": 0.968813,
         "demi": 5.1,
-        "haut": 2.78
-      },
-      {
-        "cle": "mila",
-        "metier": "vetements",
-        "auto": true,
-        "variante": 3,
-        "version": 1,
-        "x": 443.08,
-        "y": 1174.853,
-        "nx": 0.736241,
-        "ny": -0.67672,
-        "demi": 7.0,
-        "haut": 2.78
-      },
-      {
-        "cle": "jadis",
-        "metier": "chaussures",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 21.578,
-        "y": 999.621,
-        "nx": 0.25366,
-        "ny": 0.967293,
-        "demi": 5.6,
-        "haut": 2.78
-      },
-      {
-        "cle": "jadis2",
-        "metier": "chaussures",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 13.928,
-        "y": 987.468,
-        "nx": -0.99999,
-        "ny": 0.004422,
-        "demi": 6.4,
-        "haut": 2.78
-      },
-      {
-        "cle": "sephirine",
-        "metier": "beaute",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 475.016,
-        "y": 1128.094,
-        "nx": -0.241478,
-        "ny": 0.970406,
-        "demi": 7.0,
         "haut": 2.78
       },
       {
@@ -1234,19 +1169,6 @@
         "haut": 2.78
       },
       {
-        "cle": "laguna",
-        "metier": "maroquinerie",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 473.531,
-        "y": 1158.421,
-        "nx": 0.238701,
-        "ny": -0.971093,
-        "demi": 4.5,
-        "haut": 2.78
-      },
-      {
         "cle": "temperance",
         "metier": "maison",
         "auto": true,
@@ -1257,32 +1179,6 @@
         "nx": 0.950994,
         "ny": 0.30921,
         "demi": 4.0,
-        "haut": 2.78
-      },
-      {
-        "cle": "unikoto",
-        "metier": "vetements",
-        "auto": true,
-        "variante": 4,
-        "version": 1,
-        "x": 293.845,
-        "y": 1037.972,
-        "nx": 0.989928,
-        "ny": 0.14157,
-        "demi": 5.0,
-        "haut": 2.78
-      },
-      {
-        "cle": "etamineest",
-        "metier": "lingerie",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 447.841,
-        "y": 1098.606,
-        "nx": -0.984835,
-        "ny": -0.173493,
-        "demi": 7.0,
         "haut": 2.78
       },
       {
@@ -1299,21 +1195,37 @@
         "haut": 2.78
       },
       {
-        "cle": "etamineest2",
-        "metier": "lingerie",
+        "cle": "jadis",
+        "metier": "chaussures",
         "auto": true,
         "variante": 0,
         "version": 1,
-        "x": 450.584,
-        "y": 1113.36,
-        "nx": -0.276878,
-        "ny": 0.960905,
-        "demi": 2.95,
-        "haut": 3.1
+        "x": 21.578,
+        "y": 999.621,
+        "nx": 0.25366,
+        "ny": 0.967293,
+        "demi": 5.6,
+        "haut": 2.78
+      },
+      {
+        "cle": "jadis2",
+        "metier": "chaussures",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 13.928,
+        "y": 987.468,
+        "nx": -0.99999,
+        "ny": 0.004422,
+        "demi": 6.4,
+        "haut": 2.78
       }
     ],
     "pres_coupe": {
-      "entiers": [],
+      "entiers": [
+        "haussmann-volumes",
+        "haussmann-verre"
+      ],
       "tailles": [],
       "fonds": [
         "haussmann-sol"
