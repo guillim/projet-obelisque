@@ -37,6 +37,7 @@ import { relever } from './travees';
 import { grainesDeVie } from '../decor/vie-fenetres';
 import { derrierePlein, MONUMENTS, plageDuTour, parSecteurs, TOUR_MIN, type Monument, type Tour } from './tour';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
+import { cuire } from '../cuit';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
 /** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
@@ -323,6 +324,8 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   const mats = a.mats = new Map(), tex = a.tex = new Map<string, THREE.Texture>();
   // le masque des matières du sol, gardé d'ici au mobilier : la texture envoyée, ses octets sont lâchés
   let attendu = 0, platane = 0; const masque = p.tex.find(t => t.nom === 'sol-m')?.data;
+  // T1444 : lumière cuite, derrière `?cuit`
+  const cuit = yield* cuire(a.cat.nom, p);
   for (const t of p.tex) {
     // B549 : une texture ne s'envoie pas dans l'image où un autre paquet envoie les siennes, sauf à attendre trop longtemps
     while (envoiEnCours && attendu < ATTENTE_MAX) { attendu++; yield; }
@@ -334,6 +337,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     const base = materiau(h.scene, d.base); if (!base) throw new Error(`matériau inconnu : ${d.base}`);
     const c = variante(base, d, tex); a.materiaux.push(c); mats.set(d.nom, c);
   }
+  cuit?.(mats, a.textures, h.renderer);
   // T1170 : avant les maillages, qui prennent les lisses coupées
   yield* relever(p);
   yield* grainesDeVie(p.mailles, p.mats);

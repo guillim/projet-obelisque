@@ -14,6 +14,7 @@ A clear summer afternoon (owner, 19 Dec: strong warm sun, crisp long shadows, le
 |---|---|
 | `soleil.ts` (sun, `JOUR`, `TONS`, tone function, exposure), `jeu/monde.ts`; the day's colours and contrast, the golden hour | `docs/domaines/lumiere/jour.md` |
 | stone materials, `pierreAuSoleil`, `facades.ts`, `decor/palais.ts`, `decor/vitrages.ts`, `decor/mur.ts`, `decor/marbre.ts`; baked wall shadows, palace glass, shade in a street canyon | `docs/domaines/lumiere/pierre.md` |
+| `cuit.ts`, `tools/cuit/`, `client/public/cuit/`; light traced offline for a place (trial, `?cuit`) | `docs/domaines/lumiere/cuit.md` |
 | `porteurs.ts`, `decor/sol-texture.ts`; the single shadow colour, baked and dynamic shadows on the ground, the stage's shadow, who receives baked shade (people, cars) | `docs/domaines/lumiere/ombres.md` |
 | `contact.ts`, `debris.ts`; blob shadows, contact shadow under a car, foot occlusion, playa noise | `docs/domaines/lumiere/taches.md` |
 | `decor/sol.ts`, `decor/nuages.ts`, `decor/sol-vivant.ts`, `decor/peinture.ts`, `sol-vie.ts`; the ground's tone, sheen, grain, cloud shadows, road paint, puddles | `docs/domaines/lumiere/sol.md` |
