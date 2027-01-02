@@ -7,7 +7,7 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 ## Règles en vigueur
 
 - **Les noms** : les 22 de `docs/personnes-autorisees.md`, pour ce match seulement ; ni remplaçant, ni arbitre nommé. Un nom retiré devient un joueur inventé : l'effectif n'est que des données. Ni écusson, ni sponsor, ni nom d'un jeu du commerce. Tout est à nous.
-- **Entrée** : le point « Parc des Princes » de la carte (`PARC`, `carte-plan.ts`), à sa vraie place, toujours montré et nommé (ce n'est pas un secret), aussi dans la vue TOUT PARIS. Un simple toucher (`ToucherBref`, 9 px, moins de 0,55 s) ouvre la carte de confirmation ; l'appui long aussi. On arrive droit sur la pelouse.
+- **Entrée** : le point « Parc des Princes » de la carte (`PARC`, `carte-plan.ts`), à sa vraie place, toujours montré et nommé, aussi dans la vue TOUT PARIS. Un simple toucher (`ToucherBref`, 9 px, moins de 0,55 s) ouvre la carte de confirmation ; l'appui long aussi. On arrive droit sur la pelouse.
 - **Sortie** : une petite croix en haut à droite, seul bouton de l'écran. Au lever du doigt resté dessus : « Quitter ? » pendant 2 s, un second toucher quitte ; un trait parti du coin ne quitte pas.
 - **Paris n'est pas touché** : au retour, même véhicule à sa place (arrêté), mêmes pièces et amis, tour et chrono des pièces suspendus. Stade non chargé : rien n'a changé.
 - **But contre son camp ou sans auteur** (`buts[k]` à -1) : ni nom ni visage, l'équipe qui marque seule.
@@ -75,7 +75,7 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 
 ## Sons (`audio-match.ts`)
 
-Tout est synthétisé. La foule est un bruit filtré à trois voies dont le volume suit le danger (place du ballon et camp qui l'a) ; un but du PSG la fait éclater, un but d'Arsenal à peine. Aucun chant, aucune voix.
+Synthétisé. La foule : bruit filtré à trois voies dont le volume suit le danger (place du ballon et camp qui l'a) ; un but du PSG la fait éclater, un but d'Arsenal à peine. Ni chant ni voix.
 
 ## Le ballon dessiné (T1401, `client/src/match/ballon.ts`)
 
@@ -105,7 +105,7 @@ Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, a
 - Un ballon surgi à moins de 8 pas (contre, frappe de près) ne laisse pas d'élan : tête et prise restent à 27-32 cm au 9e contact sur 10. Le plongeon n'a pas d'instant de contact dessiné : ses mains suivent le ballon (16 cm au milieu, 25 au 9e sur 10).
 
 - Les autres joueurs en ligne avancent pendant le match.
-- En ligne, une voiture déplacée puis quittée par un autre pendant le match revient à ma place d'avant.
+- En ligne, ma voiture, déplacée par un autre pendant le match, revient à ma place d'avant.
 - Sur un petit écran, le nom « Parc des Princes » s'éloigne de son point sur la carte (83 px à 568 × 320).
 - Les noms des maillots sont crénelés en plan rapproché (texture de la partie C).
 - Visée : le bon coéquipier n'est deviné qu'environ 4 fois sur 5 ; les mains du plongeon sont plus loin du ballon (9e sur 10 : 0,85 contre 0,43 m, tirs vers les coins).
