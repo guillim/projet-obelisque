@@ -13,6 +13,7 @@ import { YEUX_GLSL, uniformesYeux } from './yeux';
 import { POING_NUL, poingNuanceur } from './poing';
 import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
 import { GENS_DORES } from './gens-dores';
+import { CORPS, brancherCorps } from './corps-ombre';
 
 /** Les trois cartes d'un modèle, en un seul atlas chacune : couleur (alpha : découpe des cheveux), normales, et R = haut du
  *  vêtement (tiers haut de l'atlas, le corps) ou cheveux (tiers bas : tête et mèches), G = rugosité, B = peau, A = bas du vêtement. */
@@ -246,6 +247,12 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
     if (pres && !coupe) poingNuanceur(sh, mod?.poing ?? POING_NUL);
     alleger(sh);
     if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('lumT, uChev )') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5') || !sh.vertexShader.includes('vRepos = repB;') || !sh.vertexShader.includes('transformed += posB - position;') || !sh.fragmentShader.includes('* hautM,') || !sh.fragmentShader.includes('diffuseColor.rgb *= volume;') || !sh.fragmentShader.includes('dot( gPente, pxR )') || !sh.fragmentShader.includes('( gMeche.x - 0.5 )') || !sh.fragmentShader.includes('refletMeche( directLight') || !sh.vertexShader.includes('uCoiffe.xy, 0.0')) throw new Error('proches : nuanceur');
+    // T1471 (essai, `?corps`) : ombre propre et tissu ; le creux d'un pli vient de la luminance du tissu, plus sombre que sa moyenne, et de la pente de sa carte de normales
+    if (CORPS) brancherCorps(sh, '( 1.0 - gPeau ) * ( 1.0 - tete ) * max( texelRoughness.r, texelRoughness.a )', `0.7 * ( 1.0 - smoothstep( 0.35, 0.9, lumT * mix( uTissu.z, uTissu.x, step( texelRoughness.a, texelRoughness.r ) ) ) )
+#ifdef USE_NORMALMAP
+	+ 0.6 * saturate( 1.5 * dot( mapN.xy, mapN.xy ) )
+#endif
+	`);
   });
   mat.customProgramCacheKey = () => 'proche';
   return mat;

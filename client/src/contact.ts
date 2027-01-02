@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { NUAGE_PARS, NUAGE_U, nuageSol } from './decor/nuages';
 import { OMBRE_CUITE, OMBRE_JOUR, OMBRE_SOL, pierreAuSoleil, srgb, tons } from './soleil';
 import { WORLD } from '@shared/world';
+import { siPellicule } from './pellicule';
 
 /** Bruit de la playa (26 déc.) : la nuit du festival seulement (1 ; 0 le jour et à Noël), les couleurs unies du décor sont cassées
  *  par un bruit calculé dans le shader, sans texture donc sans motif répété : grandes taches douces (~3,5 m et ~0,9 m) et grain fin
@@ -103,7 +104,7 @@ export const CAISSE_FORCE = 2.4;
 const TUILES = 6, PX = 64;
 // Exposant qui ramène la teinte d'ombre (linéaire) à l'espace de l'écran, où la tache multiplie l'image : celui que la fonction
 // de tons (T91, `tons`) donne à l'ombre du jour sur un sol gris moyen (0,64 avec la courbe Neutre seule, avant T91)
-const SOL_GRIS = 0.3, ECRAN_N = Math.log(srgb(tons(Array(3).fill(SOL_GRIS * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(SOL_GRIS))[1])) / Math.log(OMBRE_JOUR[1]), ECRAN = ECRAN_N.toFixed(3);
+const SOL_GRIS = 0.3, ECRAN_N = Math.log(srgb(tons(Array(3).fill(SOL_GRIS * OMBRE_JOUR[1]))[1]) / srgb(tons(Array(3).fill(SOL_GRIS))[1])) / Math.log(OMBRE_JOUR[1]), ECRAN = siPellicule(ECRAN_N.toFixed(3), '1.0');
 
 /** (T200, B290) La tache multiplie l'image déjà passée par la fonction de tons : sa part de lumière à l'écran est la même sur
  *  tous les sols, alors que l'ombre cuite et l'ombre dynamique du sol, posées avant la fonction de tons et relevées sur sol

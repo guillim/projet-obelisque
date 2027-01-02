@@ -10,6 +10,7 @@ import { OMBRE_SOL, OUVERT, ombreUniquePars, SOL_SOLEIL } from '../soleil';
 import { BRUIT_GLSL, NEIGE } from '../neige';
 import { cielPhotoEtat } from './ciel-photo';
 import { VENT } from '../saison';
+import { COURBE_GLSL, siPellicule } from '../pellicule';
 import type { Decor } from './contexte';
 import { deposer, ESPECE, type Depots } from './sol-depots';
 import { poseNuit, SOL_NUIT_PARS, SOL_NUIT_U } from './sol-nuit';
@@ -57,14 +58,14 @@ export const REFLET_GLSL = `
 vec4 vivDalle( vec2 uv, float haut ) {
 	vec2 m = haut > 0.05 ? vec2( 1.2, 0.6 ) : vec2( 1.6, 0.8 ), g = uv * vec2( ${(WORLD.halfW * 2).toFixed(2)}, ${(WORLD.halfH * 2).toFixed(2)} ) / m; g.x += 0.5 * mod( floor( g.y ), 2.0 );
 	return vec4( g, ( 0.5 - abs( fract( g ) - 0.5 ) ) * m ); }
-vec3 vivReflet( vec2 p, vec2 d, float e, float nuit ) {
+${siPellicule('', COURBE_GLSL + '\n')}vec3 vivReflet( vec2 p, vec2 d, float e, float nuit ) {
 	// les rides étirent le reflet vers l'horizon : il est lu à 60 % de sa hauteur, là où le ciel est pâle
 	// la voûte de ce monde, lue comme elle est dessinée (hémisphère du haut, tons et espace de l'écran) ; pendant le fondu du ciel photo, un ton uni
 	vec3 ciel = textureLod( vivCiel, vec2( atan( - d.y, - d.x ) * 0.1591549, atan( e ) * 0.6366198 * 0.6 ), 0.0 ).rgb * vivCielC;
 	#ifdef TONE_MAPPING
-	ciel = toneMapping( ciel );
+	ciel = ${siPellicule('toneMapping', 'courbe')}( ciel );
 	#endif
-	ciel = linearToOutputTexel( vec4( ciel, 1.0 ) ).rgb; ciel = mix( ciel, mix( vec3( 0.8, 0.86, 0.92 ), vec3( 0.13, 0.09, 0.19 ), nuit ), vivCielK );
+	ciel = ${siPellicule('linearToOutputTexel', 'sRGBTransferOETF')}( vec4( ciel, 1.0 ) ).rgb; ciel = mix( ciel, mix( vec3( 0.8, 0.86, 0.92 ), vec3( 0.13, 0.09, 0.19 ), nuit ), vivCielK );
 	ciel = mix( vec3( dot( ciel, vec3( 0.3, 0.59, 0.11 ) ) ), ciel, 0.6 - 0.35 * nuit ) * ( 1.0 - 0.5 * nuit );   // la nuit, l'horizon pourpre mêlé aux lampes faisait une tache rose
 	vec2 g = vec2( d.x > 0.0 ? 118.0 : -112.0, d.y > 0.0 ? 166.0 : -205.0 ), t2 = ( g - p ) / ( d + vec2( d.x > 0.0 ? 1e-4 : -1e-4, d.y > 0.0 ? 1e-4 : -1e-4 ) );
 	float t = min( t2.x, t2.y ), nord = step( t2.y, t2.x ) * step( 0.0, d.y ); vec2 q = p + d * t; float a = t2.x < t2.y ? q.y : q.x, z = t * e;
@@ -116,7 +117,7 @@ export const EAU_GLSL = `#include <colorspace_fragment>
 	  float fr = 1.0 - clamp( c, 0.0, 1.0 ); vivF = ( 0.02 + 0.98 * fr * fr * fr * fr * fr ) * vivEau;
 	  vec3 r = vivReflet( vM, dd, e, nuit );
 	  if ( nuit > 0.5 ) { float av = max( - dot( vViewPosition.yz, uSolVue.xy ), 0.5 ); vec3 sb = texture2D( uSolBande, vec2( 0.5 - uSolVue.z * vViewPosition.x / av + on * 0.4, uSolVue.w / ( av + uSolVue.w ) ) ).rgb; r += sb * sb * 5.0 * vec3( 0.8, 0.95, 0.9 ); }
-	  gl_FragColor.rgb = r;
+	  gl_FragColor.rgb = ${siPellicule('r', 'scene( pow( r, vec3( 2.2 ) ) )')};
 	}`;
 const FIN_GLSL = `#include <fog_fragment>
 	if ( vivEau > 0.0 ) gl_FragColor = vec4( gl_FragColor.rgb * vivF, 1.0 - ( 1.0 - vivF ) * ( 1.0 - gl_FragColor.a ) );

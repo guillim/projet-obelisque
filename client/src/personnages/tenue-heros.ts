@@ -10,6 +10,7 @@ import { JEUX, type Tenue3D } from './tenue-fichier';
 import { EMBLEME, EMBLEME_GLSL } from './embleme';
 import { GENS_DORES } from './gens-dores';
 import { LUM, ombreRecue, patch, suivreLumiere } from './materiaux';
+import { CORPS, brancherCorps } from './corps-ombre';
 import { TENUE } from './motifs';
 import { JEAN } from './tenues';
 
@@ -164,6 +165,7 @@ export class TenueHeros {
         .replace('#include <roughnessmap_fragment>', COULEUR).replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= mix( 0.35, 1.0, vTissu.x ); reflectedLight.indirectSpecular *= vTissu.x;')
         .replace('#include <opaque_fragment>', `{ float bord = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ); bord *= bord; bord *= bord; outgoingLight += uCielBord.rgb * uCielBord.a * mix( diffuseColor.rgb, vec3( 0.6 ), 0.3 ) * bord * vTissu.x * ( 0.5 + 0.5 * inverseTransformDirection( normal, viewMatrix ).y ); }\n${GENS_DORES}#include <opaque_fragment>`);
       if (!sh.vertexShader.includes('transformed = posT') || !sh.vertexShader.includes('plisDe( posT') || !sh.fragmentShader.includes('vec3 toile') || !sh.fragmentShader.includes('indirectDiffuse *= mix( 0.35') || !sh.fragmentShader.includes('uCielBord.rgb')) throw new Error('tenue : nuanceur');
+      if (CORPS) brancherCorps(sh, '1.0', '1.0 - vTissu.x', 'int( aRang )');
     });
     mat.customProgramCacheKey = () => 'tenue-heros';
     this.im = new THREE.InstancedMesh(g, mat, places); this.im.count = 0; this.im.frustumCulled = false; this.im.castShadow = false; this.im.receiveShadow = true;

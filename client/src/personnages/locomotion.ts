@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { B, CLIPS, FOULEES, LOOPC, MARCHES, AX, eul, sstep, tourner } from './squelette';
 import { alea, creerMaintiens } from './maintiens';
+import { creerMouvement, mouvementVoulu } from './mouvement';
 import { ORDRE, type FabriqueCouche } from './couche';
 import { hypot } from '@shared/maths';
 
@@ -22,7 +23,7 @@ const ALLURE_BAS = 0.22;
 // Dernier pas d'un arrêt (T99, B169) : la part de marche ne tombe pas en moins de MOVE_BAS s, et le cycle rejoint les pieds côte à côte à
 // RATT foulée/s tant que la marche domine, 1,7 quand elle s'efface (à 1,7 d'emblée, le pied qui finissait son pas allait deux fois plus
 // vite qu'en marchant)
-const RATT = 0.8, MOVE_BAS = 0.45;
+const RATT = 0.8, MOVE_BAS = 0.45, MOVE_MVT = 0.2;
 // T245 (B513) : arrivé dans une étreinte (Pose.hug), la marche s'efface plus vite, une fois le rapprochement fini (Ctx.calin de
 // 0,85 à 0,95 : 0,21 à 0,33 s) : part de marche en MOVE_CALIN s, sur la vitesse vraie, cycle à RATT_ARRET ; les pieds, posés en arc par pieds.ts, trouvent leur place définitive.
 const RATT_ARRET = 1.7, MOVE_CALIN = 0.2;
@@ -57,8 +58,10 @@ export const locomotion: FabriqueCouche = k => {
   let dist = 0, wW = 0, wJ = 0, wR = 0, vir = 0;
   // Maintiens à l'arrêt (T73) : qui se tient comment et le passage d'un maintien à l'autre, dans maintiens.ts
   const maintiens = creerMaintiens(n, mix, Q);
+  // T1472 (essai `?mouvement`) : clips capturés de départ, d'arrêt, de virage et d'attente ; null sans le drapeau
+  const mvt = mouvementVoulu() ? creerMouvement(n, femme, k.P) : null;
   return {
-    etat: [dem, libre, a1, a2, mv, cyc, tour, vr, vl, spd, lx, ly, lh, yawR, acl, ...maintiens.etat],
+    etat: [dem, libre, a1, a2, mv, cyc, tour, vr, vl, spd, lx, ly, lh, yawR, acl, ...maintiens.etat, ...(mvt ? mvt.etat : [])],
     debug(i, cycle) { cyc[i] = cycle; libre[i] = 0; },
     foulee: i => cyc[i],
     etapes: [
@@ -70,6 +73,7 @@ export const locomotion: FabriqueCouche = k => {
         lx[i] = q.x; ly[i] = q.y;
         // venu d'un corps de foule (people.entree : foulée donnée), il part de la marche de ce corps ; la marche capturée monte ensuite
         if (fresh) { if (libre[i]) cyc[i] = alea(i, 3); vr[i] = libre[i] && q.propre === undefined ? 1 : 0; tour[i] = 0; libre[i] = 1; }
+        if (mvt) dist += mvt.avance(c, cyc[i]);
         const sp0 = spd[i]; spd[i] += (q.speed - spd[i]) * c.ease(9);
         // Virage et élan : vitesse de rotation du cap et accélération, lissées (lues plus bas pour pencher le corps)
         let dh = q.h - lh[i]; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); lh[i] = q.h;
@@ -89,6 +93,10 @@ export const locomotion: FabriqueCouche = k => {
         const stride = (vW * dW * wW * (1 - COURT * np * Math.max(0, 1 - sp / vW)) + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex * (sp > vR * 1.1 ? Math.pow(sp / (vR * 1.1), 0.55) : 1);   // au sprint, la foulée s'allonge autant que la cadence monte
         const av = cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0))), tr = Math.floor(av);
         cyc[i] = av - tr; if (tr) tour[i] = ((tour[i] + tr) % FOULEES + FOULEES) % FOULEES;
+        if (mvt && mvt.pas(i)) {
+          // le clip mène les pas : le cycle le suit, pour reprendre où il finit
+          cyc[i] = mvt.phase(i, c.pf); c.move = mv[i] = mvt.pose(i, c.pf) ? Math.max(0, mv[i] - dt / MOVE_BAS) : Math.min(1, mv[i] + dt / MOVE_MVT); return;
+        }
         const k = q.hug ? sstep(0.85, 0.95, c.calin) : 0, move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / (MOVE_BAS + (MOVE_CALIN - MOVE_BAS) * k), sstep(0.08, 0.5 * vW, sp - Math.max(0, sp - q.speed) * k));
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,
         // et le départ suivant part de là, d'un vrai premier pas. Seulement en ralentissant ou à l'arrêt, sous l'allure de marche.
@@ -96,14 +104,15 @@ export const locomotion: FabriqueCouche = k => {
       } },
       { ordre: ORDRE.BASE, run(c) {
         const { i, q, sol, move } = c;
-        const live = (1 - sol) * (1 - c.berce), lp = q.loop !== undefined && q.loop >= 0 ? LOOPC[q.loop] : null, w0 = live * (1 - move);
+        const live = (1 - sol) * (1 - c.berce), lp = q.loop !== undefined && q.loop >= 0 ? LOOPC[q.loop] : null, pm = mvt ? mvt.part[i] : 0, w0 = live * (1 - move) * (1 - pm), wm = live * move * (1 - pm);
+        if (mvt && pm > 0) mix.add(mvt.clipDe(i, c.pf), mvt.im[i], live * pm);
         if (lp) mix.add(lp, (q.loopT ?? 0) * lp.n, w0);   // concert (T24) : la boucle remplace l'attente
         maintiens.base(c, w0, !!lp);
         const W = MARCHES[femme[c.pf] ? 1 : 0], np = vr[i];
-        mix.add(WALK, cyc[i] * WALK.n, live * move * wW * (1 - np));
-        mix.add(W, (tour[i] + cyc[i]) * W.n / FOULEES, live * move * wW * np);
-        mix.add(JOG, cyc[i] * JOG.n, live * move * wJ);
-        mix.add(RUN, cyc[i] * RUN.n, live * move * wR);
+        mix.add(WALK, cyc[i] * WALK.n, wm * wW * (1 - np));
+        mix.add(W, (tour[i] + cyc[i]) * W.n / FOULEES, wm * wW * np);
+        mix.add(JOG, cyc[i] * JOG.n, wm * wJ);
+        mix.add(RUN, cyc[i] * RUN.n, wm * wR);
       } },
       { ordre: ORDRE.BRAS, run(c) { maintiens.bras(c); } },
       { ordre: ORDRE.DEMARCHE, run(c) {
@@ -141,6 +150,7 @@ export const locomotion: FabriqueCouche = k => {
         c.ouvG += OUVRE[vir > 0 ? 0 : 1] * vir; c.ouvD += OUVRE[vir > 0 ? 1 : 0] * vir;
         c.ecart = Math.max(c.ecart, PIED_MARCHE + LARGE * Math.abs(vir));
       } },
+      ...(mvt ? [mvt.decale] : []),
     ],
   };
 };

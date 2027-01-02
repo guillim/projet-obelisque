@@ -13533,6 +13533,89 @@ Demande du propriétaire : « Personne n'y joue ».
 - `arc-dessin`, « rien de créé par image » : fenêtres de 1344 images au lieu de 336, pour diluer les objets du profileur et de V8. Seuil inchangé (0,5) ; lancé seul dix fois, au pire 0,23 au lieu de 0,41. Une allocation par image ajoutée exprès le fait toujours échouer (1,04).
 - Nouvel essai `maintiens-alloc`, rouge sur l'ancien code. Non vérifié : navigateur, iPhone.
 
+## T1468 à T1472 : essais de rendu en cours, numéros réservés (2 janv. 2027)
+
+- **Réservés** par la session des essais de rendu, travail sur des branches locales pas encore poussées : T1468 matière, T1469 reflets, T1470 relief (rue Royale, 40 m) ; T1471 ombre propre et tissu d'un personnage, T1472 mouvements capturés. Dossier : B1866 à B1875.
+
+- **Réservé aussi** (2 janv. 2027) : T1493, copie d'essai privée pour mesurer la matière photographiée sur un iPhone sans fusion dans `main` ; idées B1896 et B1897.
+
+- **Réservé aussi** (2 janv. 2027) : T1503, suite de l'essai `?mouvement` (plusieurs marches, course, pivot sur place, attente vivante), sur une branche locale ; idées B1912 et B1913.
+
+## T1472 : départs, arrêts, virages et attente capturés, derrière `?mouvement` (2 janv. 2027)
+
+Essai demandé par le propriétaire, éteint par défaut. Règles, fichiers et limites : `docs/domaines/personnages/marche.md`.
+
+- **Source** : Microsoft Rocketbox (MIT, © Microsoft ; licence lue dans le dépôt de la source, notice déjà chez nous), dépôt au commit `0943055d`. Ni Quaternius ni 100STYLE n'ont servi. L'interface de programmation de GitHub a refusé la liste des fichiers de ce dépôt ; un clonage public ordinaire a suffi.
+- **Huit clips** (`tools/anim/mouvement.mjs`, avec les outils de `marche.mjs`, dont la sortie reste identique à l'octet) : départ homme et femme, arrêt homme et femme, virage de 120° vers la marche (ramené à l'angle voulu, miroir à droite), demi-tour, attente homme (11,7 s) et femme (11,3 s).
+- **Choix** : un seul clip à la fois, selon vitesse, repos et direction du déplacement, entré à la phase du pas. La simulation part et s'arrête en 3 pas de calcul (0,05 s, calculé), un corps en une seconde : le clip accélère et le corps dessiné prend jusqu'à 0,25 m de retard, ou finit son pas 0,2 m plus loin.
+- **Poids, mesuré** : `tex/mouvement-v1.txt` 59 907 octets (44 018 compressé), hors de la page, demandé seulement avec le drapeau ; page 5 854 658 → 5 860 270 octets (+5 612, +0,10 %). Aucun programme ni matériau ajouté.
+- **Drapeau éteint, mesuré** : 10 080 poses (4 profils, 60 et 120 Hz, marche, course, virages, arrêts) identiques au bit près à celles du commit parent ; aucune demande au réseau.
+- **Glissement des pieds, mesuré** (pied à moins de 1,2 cm du sol, 60 Hz, accélération du joueur ; moyenne puis 95e centile, en cm/s) : homme, virage à gauche 0,0 et 0,1 avant, 0,0 et 0,1 après ; à droite 0,0 et 0,1 → 0,3 et 0,3 ; femme, à gauche 0,1 et 0,1 → 1,5 et 0,4, à droite 0,1 et 0,1 → 1,6 et 0,3. La moyenne de la femme vient de 3 images au départ, où le pied levé rase le sol à 1 cm : un passage de jambe, pas un pied d'appui qui glisse.
+- **Sauts par image, mesuré** (profils 0 et 2, 60 et 120 Hz, accélération de 7 m/s², gestes interrompus compris) : mains au plus 5,74 m/s avant, 6,04 après ; pieds 5,72 avant, 6,57 après. Le pied va donc un peu plus vite.
+- **Temps d'image, mesuré** (rendu logiciel, trois pages entrelacées, machine partagée, un groupe de 5 passants proches ; rapport médian allumé / éteint, [quartiles], témoin éteint / éteint) : 844 × 390, 196 ms, 14 séries, 0,994 [0,979 ; 0,999], témoin 0,997 ; 160 × 90, où le calcul des poses pèse plus, 58 ms, 20 séries, 1,011 [0,997 ; 1,028], témoin 0,984. Sous la limite de +5 % ; mêmes 67 appels et 163 797 triangles. Non relevé : combien de ces passants jouaient un clip pendant la mesure (ils marchent surtout droit).
+- **Ce que l'on voit** : au départ, le premier pas est court et le poids bascule, au lieu d'une grande enjambée immédiate ; au virage, il pivote sur le pied posé en se penchant. L'arrêt change peu. L'attente est plus sobre, pas plus vivante. La marche établie est la même : moins raide aux transitions, pas un saut vers la référence AAA monde ouvert.
+- **Non vérifié** : iPhone, arrêt contre un mur (calcul : pointe du pied au contact du mur, à 5 cm près), passants de près, `marche.mjs`, `anim.mjs`, `regression`, vitest entier (GitHub). Rien pour la course ni pour tourner sur place.
+- **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1874, départ et arrêt de course, virage de femme, pivot sur place ; B1875, faire attendre le début du déplacement dans la simulation (0,1 à 0,2 s) pour jouer les clips à leur vraie vitesse, décision de maniabilité pour le propriétaire.
+## T1471 : ombre propre et réponse du tissu des personnes proches, pour voir (2 janv. 2027)
+
+Essai derrière `?corps`, éteint par défaut, pour tout corps proche ; jugé sur h1 (joueur habillé et passant), bras croisés.
+
+- **Ombre propre** (`client/src/personnages/corps-ombre.ts`) : onze capsules (bras, avant-bras, cuisses, jambes, deux côte à côte pour le tronc, tête), rayons mesurés sur le maillage, calculées une fois par personne et par image sur le processeur, dans le repère du soleil, et rangées dans 22 cases de plus au bout de la ligne d'os. Le sommet note celles qui peuvent l'ombrer, le pixel ne calcule que celles-là. Creux entre membres et tronc au sommet.
+- **Tissu** : reflets à 30 %, duvet rasant, lumière qui passe davantage le terminateur, creux des plis assombris (luminance et normales de l'atlas, `ciel` de la tenue), relief jusqu'à 10,5–12,8 m au lieu de 8,5–12,5 (la peau aussi, même terme).
+- **Ce qui se voit** : à contre-jour, à 2 m comme à 8 m, les éclats de soleil qui traversaient le corps (manches, flanc, entrejambe) s'éteignent pour la plupart. Côté soleil, l'ombre des bras est nette sur le polo du passant, courte et discrète sur le pull de h1 (les avant-bras le touchent) ; à 8 m elle se devine. Le tissu seul change peu l'image.
+- **Éteint, mesuré** : textes des nuanceurs du chargement identiques au commit parent (même empreinte), 125 programmes, 4 229 567 caractères des deux côtés.
+- **Allumé, mesuré** : 125 programmes, 4 256 155 caractères (+26 588, plafond 4 300 000) ; 16 attributs au pire, comme avant ; mêmes appels de dessin (55 ou 56) sur les 8 vues. Page : 5 854 698 → 5 861 927 octets (+7 229 ; gzip +3 167).
+- **Temps d'image logiciel, mesuré** : même construction, deux pages, 16 paires, 780 × 1688 ; rapport médian allumé / éteint [quartiles] :
+
+| Vue | Éteint | Allumé | Écart médian |
+|---|---|---|---|
+| joueur à 2 m, côté soleil | 480,9 ms | 496,8 ms | +3,9 % [3,1 ; 5,0] |
+| passant à 2 m, côté ombre | 546,5 ms | 567,3 ms | +3,1 % [1,0 ; 4,5] |
+| joueur à 1,2 m, côté ombre | 466,8 ms | 497,9 ms | **+7,3 %** [4,0 ; 13,9] |
+| joueur à 1,2 m, côté soleil | 427,1 ms | 480,6 ms | **+11,8 %** [5,6 ; 15,4] |
+
+Limite de +5 % tenue à 2 m, **dépassée à 1,2 m**, quand le personnage remplit l'écran. Mesures bruitées (machine partagée) : à 1,2 m, les constructions successives ont donné de +4,7 à +11,8 %. Vue à 1,2 m côté ombre, ombre propre coupée et tissu gardé : +1,5 % ; c'est donc l'ombre au pixel qui coûte.
+
+- **Essayé et retiré** : ne pas noter de capsule aux sommets qui tournent le dos au soleil. Un peu moins cher (+6,0 et +5,9 % à 1,2 m), mais des triangles entiers de la manche reprenaient le soleil, aux bords coupés net.
+
+- **Bascule** (mesurée sur une construction antérieure, pas refaite) : écart moyen entre allumé et éteint de 3,9 à 14,3 m ; côté soleil il tombe de 4,0 niveaux sur 255 à 10,8 m à 0,0 à 13,7 m, avant l'échange avec le corps de foule. À contre-jour il reste 0,5 à 0,8 au-delà de 13 m, cause non cherchée.
+- **Limites** : les têtes sculptées ne reçoivent rien (ni menton sur le cou, ni épaule sur la mâchoire) ; mains, plis et jupes ne portent pas d'ombre ; quelques taches de soleil restent sur la manche de h1 à contre-jour, et des creux de cette manche virent au brun.
+- **Non vérifié** : iPhone, nuit, Noël, neige, marche et course image par image, autres modèles à l'écran que h1, `regression`, vitest entier (GitHub).
+- Outils : `#test`, poses à la main ; les ombres de nuages sont retirées des captures (elles glissent, et une paire n'avait pas le même soleil des deux côtés).
+- **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1872, donner les capsules aux têtes sculptées, pour le menton sur le cou et l'épaule sur la mâchoire ; B1873, mesurer `?corps` sur l'iPhone du propriétaire, éteint puis allumé, à 1 ou 2 m d'un personnage, avant toute adoption.
+
+## T1441 : une passe plein écran « pellicule », pour voir (1er janv. 2027)
+
+Expérience demandée par le propriétaire, derrière `?pellicule`, éteinte par défaut. La règle « pas de passe plein écran » n'est pas changée.
+
+- **Fait** (`client/src/pellicule.ts`) : scène en lumière linéaire dans une cible demi-flottante à 4 échantillons ; halo en 4 réductions à partir du quart et 3 remontées ; une composition (halo un peu chaud, `glslTons`, vignette, grain). `isXRRenderTarget` garde dans la cible la marque `TONE_MAPPING` et l'exposition, à quoi les nuanceurs distinguent couleur de scène et couleur d'écran.
+- **Raccords** : brume, horizon peint, lueurs additives et flaques se mêlaient en couleurs d'écran ; ils passent par l'inverse de la courbe. La part de brume est élevée à 1,47 (jour) ou 2,1 (nuit), sinon voile laiteux.
+- **Réglages à l'œil** : halo 0,05 le jour, 1 la nuit ; seuil 1,15 et 0,38. À 0,22 la nuit, le halo ne se voyait presque pas.
+- **Éteint** contre la base `fb4946d62` : 125 programmes au chargement, 130 à la Concorde, 131 la nuit, des deux côtés ; 14 pixels différents sur 1,3 million le jour (un appel de plus dans la scène, horloge de la page), 0 la nuit.
+- **Allumé** : 8 appels de plus à contenu égal (99 → 107 Concorde, 117 → 125 nuit côté phares), 5 programmes de plus (3 passes, 2 variantes), soit au-delà du plafond de 127 s'il fallait l'adopter tel quel. Page : 5 521 886 → 5 529 234 octets, +7 348 (+0,13 %), avant la fusion de `main`.
+- **Temps de trame logiciel**, même build, deux pages entrelacées, 844 × 390, 5 images par mesure ; rapport médian allumé / éteint, [quartiles], puis témoin éteint / éteint. D'autres agents chargeaient la machine :
+
+| Vue | 1re série (10 paires) | 2e série (14 paires) |
+|-|-|-|
+| Rue Royale, jour (circulation différente : 161 000 et 170 000 triangles) | 1,028 [0,965 ; 1,118], témoin 0,907 | non refaite |
+| Concorde, jour | 1,000 [0,870 ; 1,046], témoin 0,952 | 1,031 [0,957 ; 1,140], témoin 1,021 |
+| Nuit de fête, lampadaires | 1,058 [1,005 ; 1,111], témoin 1,049 | 1,031 [0,974 ; 1,112], témoin 1,029 |
+| Nuit, côté phares | 1,165 [1,135 ; 1,183], témoin 0,988 | 1,055 [0,939 ; 1,258], témoin 0,970 |
+
+- **À retenir** : le rendu logiciel ne dit rien du débit mémoire d'un téléphone. Calcul, non mesuré : à 1688 × 780, couleur et profondeur à 4 échantillons font environ 63 Mo, plus 10,5 Mo pour l'image réduite.
+- **Non vérifié** : iPhone, Noël, neige, mode photo, autres lieux, `regression`, vitest entier (GitHub). Non adapté : le seuil lavé (`gardienne-sol.ts`).
+- Outils : deux pages `#test`, hasard fixé, horloge pas à pas ; la rue Royale demande `#boucle` pour ouvrir sa zone.
+- **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1822, mesurer `?pellicule` sur l'iPhone du propriétaire, éteint puis allumé, avant toute décision sur la règle ; B1823, si l'image plaît, alléger (cible R11G11B10F, moitié de la mémoire de couleur, 2 échantillons) et revenir sous le plafond de programmes.
+
+## T1442 : la rue Royale tracée hors ligne, pour savoir ce que vaudrait un éclairage global précalculé (1er janv. 2027)
+
+Essai demandé par le propriétaire, sans code dans le dépôt : la géométrie du jeu (135 813 triangles, 59 objets) exportée et rendue par un traceur de chemins libre, même caméra, même soleil, même courbe de tons recopiée. Outils et images restés hors du dépôt.
+
+- **Constat inattendu** : avec le soleil du jeu (ouest-sud-ouest, 30° de haut) et nos propres immeubles, la chaussée et le trottoir de la rue Royale sont presque entièrement dans l'ombre du côté gauche ; le jeu les montre en plein soleil. Seule la façade de droite est éclairée en direct.
+- **Éclairage global contre direct seul** (luminance linéaire par zone) : façade à l'ombre × 5,9, du bleu au chaud (R/B de 0,61 à 2,23) ; trottoir × 3,6 ; chaussée × 3,0 ; façade au soleil × 1,08 et vitrines × 1,09, donc rien de visible. Soleil tourné dans l'axe de la rue : sol × 1,10 à 1,12, façades à l'ombre × 2,3 à 5.
+- **À retenir** : le rebond ne paie que sur les surfaces à l'ombre. Même avec lui, l'image reste loin de la référence AAA monde ouvert : l'écart restant tient au contenu (façades plates à fenêtres peintes, sol sans matière, aucun reflet). Une seule flaque réfléchissante attire plus l'œil que tout le rebond.
+- **Limites** : sol gris uni (le pavage vit dans le nuanceur du jeu), gains de fausse lumière des façades remis à 1, ciel constant et faible (ombres plus denses qu'avec un vrai ciel), normales par face, courbe de tons non vérifiée au pixel, vitrines sans vrai verre. Temps : 38 s en direct, 278 s en global à 384 échantillons, sur 4 cœurs.
+- **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1824, décider du soleil de la rue Royale (assumer l'ombre vraie des immeubles sur le sol, avec un ciel plus fort, ou tourner le soleil pour ce lieu) ; B1825, cuire le rebond par sommet sur les seules surfaces à l'ombre, à la place des gains fixes, après un nouvel essai avec un ciel réaliste et la vraie teinte du sol.
 ## T1450 : la vraie pièce de la « Librairie de Paris », place de Clichy (1er janv. 2027)
 
 - **Fait** : `cylibrairie` (`clichy` v18) porte le métier `librairie`, variante 0, par l'outil automatique, sans une ligne de code : 3 588 triangles, 33 452 octets. Quik voisin : paquet identique à l'octet. Aucun voisin rebâti.
@@ -13544,6 +13627,123 @@ Demande du propriétaire : « Personne n'y joue ».
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
 
+## T1468 : matière photographiée sur 40 m de la rue Royale, derrière `?matiere` (2 janv. 2027)
+
+Essai accepté par le propriétaire (« On peut essayer oui »). Éteint par défaut, tout mesuré ici en rendu logiciel, rien de vu sur iPhone. Règles, commande et fichiers : `docs/domaines/lumiere/matiere.md`.
+
+- **Tronçon** : y = 245 à 285 tombe bien sur la rue, rien décalé. Fondu de 1,2 m à chaque bout.
+- **Façades** : une photo droite de chaque mur, à travers la vraie géométrie du paquet (un rayon par point), puis pierre, joints, coulures, pied noirci, mousse inventés, et lumière tracée. Elle remplace la couleur de la pierre ; vitres, portes et enseignes gardent celle du jeu.
+- **Sol** : facteur de couleur et rugosité, par-dessus les pavés et dalles du jeu.
+- **Finesse tenue** : 2 cm jusqu'à 6,56 m et au sol, 4 cm au-dessus.
+- **Poids** (mesuré) : 712 464 octets pour 40 m (murs 367 790, sol 344 674), soit 17,8 Ko par mètre ; calculé pour 240 m de rue : 4,3 Mo, donc l'estimation de 5 Mo tient. **Mémoire graphique** (calculé, mipmaps comprises) : 18,1 Mo pour 40 m ; 109 Mo pour 240 m d'un coup. C'est elle la limite, pas le poids : il faut des tuiles ou un format compressé.
+- **Page** (mesuré) : 5 553 490 puis 5 558 032 octets (+4 542). **Programmes** (mesuré) : 151 sans drapeau, 152 avec `?cuit`, 156 avec les deux. **Textures** : 209, 210, 212. **Appels** : 62 de face dans les trois états ; 94, 90, 94 sur `royale-milieu` (la foule bouge, aucune maille ajoutée).
+- **Cuisson** (mesuré) : 132 s, machine partagée ; 15 à 16 s avec `--garder`.
+- **Temps d'image** : **au-dessus de la limite de +5 %** (mesuré, 16 paires sous verrou, 844 × 390, médianes ; machine partagée, paires de 1,00 à 1,26). `?cuit&matiere` / éteint : `royale-milieu` 1,115, façade à 3 m 1,191, chaussée 1,102 ; contre `?cuit` seul : 1,082, 1,115, 1,076. Avant allègement (6 paires) : 1,261, 1,050, 1,291. Allègement : filtrage anisotrope 8 → 2 et lecture simple du sol. Même sans anisotropie il restait 1,12 à 1,14 contre `?cuit` (8 paires, avant la lecture simple du sol) : c'est le prix des lectures elles-mêmes, en rendu logiciel. Le coût sur une vraie puce n'est pas connu.
+- **Essais** : sans le test du drapeau, le premier essai de `t1468-matiere.test.ts` échoue.
+- **Tours** : 1, retours d'arcade lumineux à l'ombre et taches nuageuses au trottoir ; 2, ombre des stores répétée dans les retours ; 3, relief à l'ombre trop jaune, refroidi dans le nuanceur (`OMBRE_RELIEF`).
+- **Jugé raté** : devantures, enseignes, vitres et descentes inchangées, trop propres à côté de leur mur ; façade à l'ombre encore brun-gris sombre ; 2 cm mou à 3 m ; gain faible sur la chaussée, où la tranchée rebouchée se lit comme une barre sombre ; tout reste plat ; rupture visible aux deux bouts.
+- **Pas essayé** : Noël, neige, mode photo, paquets haute définition, autres lieux, formats compressés.
+- **Idées** : B1866, tuiles de 40 m compressées (ASTC, ETC2), chargées et libérées à l'approche ; B1867, photographier aussi devantures, menuiseries et descentes.
+
+## T1444 : lumière cuite hors ligne sur la rue Royale, derrière `?cuit` (2 janv. 2027)
+
+Essai demandé par le propriétaire, moitié « qualité » du compilateur. Éteint par défaut, rien de vu sur iPhone. Règles et fichiers : `docs/domaines/lumiere/cuit.md`.
+
+- **Ce qui est cuit** (`tools/cuit/cuire.py`, Mitsuba 3.10) : le ciel et le soleil après au moins un rebond, sur les murs, les devantures, la pierre en relief, le mobilier et le sol, avec la vraie teinte du sol et un ciel réaliste (manques de T1442) ; puis suie, coulures sous les corniches et pieds de mur salis, déduits des saillies et d'un bruit (inventés, pas tracés). Le soleil direct est laissé de côté : B1824 reste au propriétaire.
+- **Texture pour les murs, octet par sommet pour le reste.** Nos murs ont des faces jusqu'à 184 m² : une cuisson par sommet n'y montrerait rien, et la même finesse (8 points par mètre sur la rue, 3 ailleurs) demanderait 651 816 sommets au lieu d'environ 7 000. L'atlas (1200 × 952, 658 cartes) se lit par des coordonnées rangées dans un attribut déjà envoyé (`aFen.xy`, nul le jour).
+- **Écart physique** : lumière d'ambiance tracée / celle du jeu sur la façade à l'ombre = 0,77 (sans compter les reflets du ciel). Le jeu était donc déjà assez clair en moyenne ; ce qui lui manquait est le dégradé (0,145 au pied, 0,225 entre 8 et 16 m). La médiane du jeu est gardée. La teinte moyenne aussi est un réglage de goût : celle du tracé (0,96 ; 1 ; 0,75) virait au vert olive dans notre courbe de tons.
+- **Coût** : fichier de 159 952 octets hors de la page, chargé à l'approche (+9,8 % du paquet du lieu, 1 629 400 octets) ; page 5 540 792 → 5 544 355 octets (+3 563, +0,06 %) ; mémoire graphique +6,1 Mo calculés (RVBA et mipmaps) ; programmes 151 sans, **152 avec** (navigateur d'essai) ; textures 209 puis 210 ; aucun appel ni triangle ajouté (mêmes mailles ; les écarts d'une capture à l'autre viennent du trafic) ; une lecture de texture de plus par pixel de mur. Temps d'image **non mesuré**. Cuisson : 196 millions de chemins, 534 s sur 4 cœurs partagés, puis 5 s de composition.
+- **Drapeau éteint** : mêmes 151 programmes et 209 textures ; appels égaux sur la vue de la Concorde (96). Au pixel, la foule, les voitures et les nuages bougent entre deux chargements : l'écart avec la version d'avant (0,4 % à 33,7 % des pixels selon la vue) est du même ordre que celui de la version d'avant avec elle-même (0,7 % à 48,7 %). L'identité stricte n'est donc pas prouvée par l'image, seulement par le code (`cuire` rend nul avant toute écriture, vérifié par l'essai vitest).
+- **Ce que l'on voit** : net sur la façade à l'ombre (coulures, ombre sous les corniches, autour des fenêtres et des arcades), moins bleue et moins neuve. Discret au milieu de la rue et au soleil (salissures seules), presque rien sur le trottoir au soleil. Ce n'est pas un saut vers la référence AAA monde ouvert : le manque de relief et de matière domine toujours.
+- **Ce qui reste faux** : les rebords et l'intérieur des arcades restent jaune clair à l'ombre, comme éclairés par le soleil (c'est la lumière du jeu, que la cuisson ne remplace pas) ; les fenêtres sont peintes à plat, donc sans creux à cuire ; les coulures se ressemblent sous chaque corniche ; devantures proches (paquets `pres`), Madeleine, arbres, voitures et passants ne lisent pas la cuisson. Ni taches, ni joints, ni fuites vus sur les cinq vues ; le reste de la rue n'a pas été parcouru.
+- **Tous les lieux, estimation** : 81 lieux et passages (sans les devantures proches) ont 2,83 millions de m² de murs (180 fois la rue Royale) et 3,23 millions de sommets colorés (79 fois). À finesse et répartition égales : **environ 22 Mo de fichiers** hors de la page (+22 % des 96,6 Mo de ces paquets), 270 Ko par lieu en moyenne, environ 32 milliards de chemins soit **environ un jour** sur 4 cœurs, et 6 Mo de mémoire graphique par lieu de la taille de la rue Royale (le double pour un lieu moyen). Hypothèses : coût proportionnel à la surface des murs et au nombre de sommets, une grille de sol comme ici par lieu ; les cartes de lieux très découpés coûteraient plus.
+- **Pas essayé** : autres lieux, Noël, neige, mode photo, paquets haute définition, flaques des lampadaires (ce lieu n'ouvre jamais la nuit).
+- **Idées** : B1828, atlas compressé ou à deux canaux pour réduire les 6,1 Mo ; B1829, cuire les devantures proches et remplacer, sur les rebords et les arcades à l'ombre, la fausse lumière du jeu par la cuisson.
+## T1443 : recensement chiffré de la rue Royale et essai de « lieu compilé » (`?compile`) (2 janv. 2027)
+
+Demande du propriétaire : savoir ce qu'un compilateur hors ligne de lieux (décor fixe fusionné, moins de programmes, visibilité précalculée) libérerait. Réponse courte : **peu avec une fusion automatique seule (7 appels et 2 600 à 6 600 triangles rue Royale, 0 programme, 0 à la Concorde), parce que le jeu est déjà fusionné à la main** ; le reste de la marge (20 à 30 appels, une dizaine de programmes) demande de refaire les matériaux et un atlas de textures, ce qui n'a pas été essayé. Rien n'a été mesuré sur iPhone.
+
+**Méthode.** Chromium en rendu logiciel (SwiftShader), 844 × 390 à densité 2 (1688 × 780), `?zones=1`, finesse 2, image figée. Vues : `concorde` (−6, −34, côté obélisque), `royale-entree` (0,2 ; 140, depuis la place vers la Madeleine), `royale-milieu` (0,25 ; 262), `royale-entree-nuit`. Chaque appel de dessin est relevé en enveloppant `renderBufferDirect` ; une famille par objet : fixe (matrice et uniformes inchangés sur 7 relevés espacés de 20 pas), animé, ciel et lointain, ombres (passe de la carte d'ombre). L'horloge n'est pas fixée d'un chargement à l'autre : piétons et voitures diffèrent entre deux pages (quelques appels, quelques milliers de triangles), seules les comparaisons faites dans la même page sont exactes.
+
+### Recensement, drapeau éteint (page de base, 5 540 792 octets)
+
+| | concorde | royale-entree | royale-milieu | royale-entree-nuit |
+|---|---|---|---|---|
+| Appels / triangles de l'image | 109 / 206 231 | 95 / 144 543 | 95 / 133 784 | 89 / 140 234 |
+| dont décor fixe | 62 / 104 762 | 60 / 80 508 | 48 / 48 648 | 60 / 84 472 |
+| dont animé | 31 / 83 638 | 25 / 48 736 | 41 / 80 254 | 22 / 44 477 |
+| dont ciel et lointain | 7 / 9 076 | 4 / 5 280 | 4 / 2 819 | 3 / 4 562 |
+| dont ombres | 9 / 8 755 | 6 / 10 019 | 2 / 2 063 | 4 / 6 723 |
+| Programmes vivants / employés par l'image | 151 / 66 | 151 / 53 | 151 / 46 | 152 / 47 |
+| Décor fixe : matériaux / programmes / textures propres | 55 / 41 / 77 | 44 / 27 / 54 | 36 / 19 / 56 | 46 / 29 / 54 |
+| Temps JavaScript de `render`, médiane (p95), ms | 2,6 (2,8) | 2,4 (3,0) | 2,1 (2,5) | 4,1 (4,5) |
+| dont décor fixe / animé / tout masqué, ms | 1,6 / 0,8 / 0,2 | 1,2 / 0,6 / 0,2 | 1,3 / 0,5 / 0,2 | 1,6 / 0,7 / 1,6 |
+| Surdessin de l'image, fragments par pixel | 1,90 | 2,25 | 2,62 | 1,59 |
+| Surdessin du décor fixe seul (couverture) | 0,89 (76 %) | 1,17 (96 %) | 1,17 (96 %) | 1,35 (100 %) |
+| Décor fixe seul, opaque d'avant en arrière | 0,86 | 1,07 | 1,17 | 1,53 |
+| Image entière, opaque d'avant en arrière | 1,29 | 1,46 | 2,57 | 1,58 |
+| Triangles fixes envoyés / ayant au moins un pixel | 104 762 / 8 750 | 80 508 / 7 360 | 48 648 / 6 634 | 84 472 / 8 296 |
+
+Ce que vaut chaque ligne :
+- **Appels, triangles, programmes** : lus dans `renderer.info`, exacts pour cette image. « Vivants » = `info.programs.length` (151 à l'écran de départ, 151 après la première image, 151 après une minute de marche de la place au bout de la rue Royale, 152 la nuit) ; ce compte n'est pas celui du plafond de 127 de `test/programmes.test.ts`, que je n'ai pas rapproché.
+- **Temps JavaScript** : mesuré ici, ordinateur et non téléphone. 5 séries de 300 images par réglage ; `gl.finish()` avant chaque image et hors chronomètre, découpe de 1 × 1 pixel, et les appels `gl.draw*` remplacés par une fonction vide : il reste le tri, les matrices, les uniformes et les changements d'état émis par Three.js, pas le pilote. Horloge à 0,1 ms ; les médianes des 5 séries tiennent dans 0,2 ms (2,5 à 2,7 ; 2,3 à 2,5 ; 2,1 à 2,2 ; 3,9 à 4,1). Parts par différence (décor fixe masqué, puis animé masqué). Avec les appels de dessin laissés au rendu logiciel, la médiane monte de 0,05 à 0,15 ms et le p95 va de 28 à 49 ms : ce p95 est celui de SwiftShader, il ne dit rien.
+- **Surdessin** : compté par pochoir dans une cible de 1688 × 780 sans lissage, même ordre et même test de profondeur qu'en jeu ; indépendant de la machine. Chaque rendu de comptage lève une erreur GL `INVALID_OPERATION` dont je n'ai pas trouvé la source (une passe du jeu qui refuse la cible), et il fait naître des programmes de plus (231 à 237 après lui) : artefact de l'outil. Entre deux chargements la valeur bouge de 0,6 % là où rien ne change (Concorde).
+- **Triangles ayant un pixel** : rendu d'identifiants par triangle, décor fixe opaque pour seul masque (les voitures et les passants ne cachent rien dans ce compte), exact à cette taille. La répartition du reste est estimée sur le processeur et son total s'écarte jusqu'à 20 % du compte exact (maillages instanciés) : environ 19 à 52 % hors champ, 13 à 22 % de dos, le reste caché derrière un autre immeuble ou plus petit qu'un pixel.
+- **Mémoire graphique**, calculée à partir des tableaux de la scène, borne haute : 60,0 Mo de géométrie et 162 Mo de textures à la Concorde (textures comptées sans compression, avec leurs réductions), 63,9 et 188 Mo rue Royale ouverte.
+
+### Ce qui empêche deux appels du décor fixe de fusionner, et le plancher
+
+| Appels du décor fixe | concorde | royale-entree | royale-milieu | nuit |
+|---|---|---|---|---|
+| aujourd'hui | 62 | 60 | 48 | 60 |
+| même matériau, même état (fusion pure, sans rien réécrire) | 56 | 47 | 36 | 47 |
+| + uniformes passés en attributs de sommet (même programme, mêmes textures) | 55 | 38 | 29 | 40 |
+| + atlas ou tableau de textures (même programme) | 41 | 28 | 19 | 30 |
+| + un seul programme unifié (il ne reste que l'état : transparence, ordre de tracé, couche, face) | 12 | 13 | 8 | 15 |
+
+Calculé sur les relevés, non essayé au-delà de la deuxième ligne. Rue Royale vue de l'entrée, les 60 appels sont séparés par : 12 objets distincts de même matériau, 9 jeux d'uniformes (`coul`, `uni` des murs), 10 textures, 15 programmes, 13 états de tracé. Le décor fixe emploie 19 à 41 programmes par image ; une fusion ne rend un programme que si tous ses matériaux sont refaits en un seul, avec les retouches de nuanceur de chacun derrière des attributs : une dizaine de programmes à espérer au mieux, estimation non essayée.
+
+### L'essai : `?compile` (`client/src/compile.ts`)
+
+À l'ouverture d'une zone, les maillages simples, opaques et d'un seul matériau nommés `zone-…` sont groupés par (parent, matériau, ordre de tracé, couche, ombres, forme des sommets) et fondus ; chaque source devient une partie de la fenêtre par blocs de `decor/fenetre.ts`, qui n'envoie que les blocs dans le champ et de face des sources que le moteur des zones veut visibles. Rue Royale : **7 lots, 14 sources, 21 414 triangles** (sol, bordures, murs et leurs dos, mobilier, chacun avec sa moitié « vue lointaine de la Madeleine »). Aucun lot à la Concorde : son décor est déjà fusionné et fenêtré à la main.
+
+| Drapeau éteint → allumé, même page, même image | concorde | royale-entree | royale-milieu | nuit |
+|---|---|---|---|---|
+| Appels | 109 → 109 | 95 → 88 | 95 → 88 | 95 → 88 |
+| Triangles | 206 949 → 206 949 | 144 754 → 142 129 | 133 784 → 127 149 | 150 270 → 147 645 |
+| Pixels différents sur 1 316 640 | 0 | 0 | 9 (écart max 40 / 255) | 0 |
+| Programmes vivants | 151 → 151 | 151 → 151 | 151 → 151 | 152 → 152 |
+
+| Autre chargement, drapeau allumé (à lire contre le premier tableau) | concorde | royale-entree | royale-milieu | nuit |
+|---|---|---|---|---|
+| Décor fixe : appels / triangles | 62 / 104 762 | 53 / 78 014 | 41 / 42 013 | 53 / 81 847 |
+| Temps JavaScript, médiane (p95), ms | 2,6 (3,5) | 2,4 (3,4) | 2,2 (2,4) | 3,8 (4,8) |
+| Surdessin de l'image / du décor fixe | 1,88 / 0,90 | 2,25 / 1,18 | 2,64 / 1,22 | 1,69 / 1,49 |
+| Triangles fixes ayant au moins un pixel | 8 750 | 7 353 | 6 634 | 8 296 |
+
+- **Obtenu** : 7 appels sur les 13 (entrée) ou 12 (milieu) que la fusion pure permet ; les autres sont les feuillages (exclus, voir plus bas), la peinture au sol et les vitrines (transparentes) et les maillages que le moteur règle à chaque image. 2 625 à 6 635 triangles de moins (blocs hors champ ou de dos).
+- **Temps JavaScript : aucun gain mesurable** (écarts de 0 à 0,1 ms, sous la résolution ; la nuit 4,1 → 3,8 ms entre deux chargements, dans le bruit de cette vue). Sept appels de moins ne pèsent rien face au tri par blocs que la fenêtre ajoute.
+- **Le surdessin du décor fixe monte** (+ 1 % entrée, + 4 % milieu, + 11 % la nuit, entre deux chargements) : la fenêtre range les triangles par blocs d'espace et défait l'ordre dans lequel les murs avaient été construits. Un vrai compilateur devrait trier chaque lot d'avant en arrière depuis l'axe de la rue.
+- **9 pixels** diffèrent au milieu de la rue, cause non isolée (ordre des triangles sur des faces coplanaires, à vérifier). Avec les feuillages fondus (première version) c'était 9 pixels aussi et + 5 % de surdessin : les feuillages à couverture par l'alpha sont exclus.
+- **`?compile=z`** (tout l'opaque d'avant en arrière, dans chaque rang de tracé) : surdessin de l'image 2,25 → 1,45 à l'entrée, 2,64 → 2,58 au milieu, temps JavaScript + 0,1 à 0,2 ms, mais **180 et 3 920 pixels changent** : l'image n'est pas la même, réglage non retenu. Le gain vient de l'ordre entre ciel, sol et immeubles, pas du décor fixe (1,17 → 1,07 au mieux pour lui). Sur une puce à rendu différé par tuiles le surdessin opaque coûte en principe peu : non mesuré.
+- **Drapeau éteint** : `compiler` et `decompiler` sortent à leur première ligne. Page 5 540 792 → 5 545 198 octets (+ 4 406 ; gzip 2 734 948 → 2 737 410, + 2 462). 151 programmes au départ et 152 la nuit des deux côtés, 62 / 48 / 60 appels de décor fixe des deux côtés (61 contre 60 à l'entrée, contenu animé différent). Pixels page contre page : non vérifié : deux chargements de la MÊME page de base diffèrent déjà de 24 % (Concorde) et 88 % (entrée de la rue) des pixels, même avec l'horloge du jeu fixée (nuages, passants et voitures ne partent pas du même état), et la page modifiée contre la base donne 24 % et 76 %, donc la même chose ; l'égalité repose sur la lecture du code (retour à la première ligne) et sur les comptes ci-contre.
+- **Mémoire** : + 1 916 976 octets de géométrie drapeau allumé (les sources restent en mémoire ; un compilateur hors ligne ne garderait que les lots).
+
+### La marge libérée, en détails à ajouter
+
+- **Avec l'essai tel quel** : 7 appels rue Royale (sur un budget de 150, ces vues en dépensent 95), 2 600 à 6 600 triangles (budget 350 000, ces vues 134 000 à 145 000), 0 programme, 0 ms. À la Concorde : rien.
+- **Avec un compilateur complet** (matériaux refaits, atlas ; calculé, non essayé) : le décor fixe tomberait de 60 à 28 appels à l'entrée de la rue, de 48 à 19 au milieu, de 62 à 41 à la Concorde, soit **21 à 32 appels rendus** ; une dizaine de programmes au mieux ; en triangles, la borne est ce qui n'a aucun pixel : 42 000 (milieu) à 96 000 (Concorde), dont une visibilité par cellule ne rendrait qu'une partie.
+- **Ce que cela ne change pas** : le temps passé dans Three.js pour le décor fixe est de 1,2 à 1,6 ms sur cet ordinateur, la moitié du temps de `render` ; il dépend du nombre d'appels restants et l'essai ne l'a pas fait bouger. Les objets animés (22 à 41 appels, 44 000 à 84 000 triangles) sont hors de portée d'un compilateur de décor.
+
+### Non essayé, limites, ce qui casse
+
+- Rien sur iPhone. Ni `check`, ni `regression`, ni `perf`, ni `ab.mjs`, ni le vitest entier (GitHub seulement).
+- Seule la rue Royale a été regardée drapeau allumé ; les autres lieux, Noël, la neige et le mode photo n'ont pas été ouverts. La nuit a été vue par `basculerNuit` du crochet de test (0 pixel d'écart à l'entrée).
+- Un maillage de zone que le jeu retouche (réverbère proche : les sommets du mobilier sont réécrits) est refondu à chaque retouche, puis laissé tel quel à la troisième ; la refonte coûte le tri de la fenêtre dans l'image où elle a lieu, non mesuré. Avant cette garde, le réverbère était dessiné deux fois (4 230 pixels au milieu de la rue).
+- La scène est parcourue toutes les 20 images pour voir si les maillages de zone ont changé : coût non mesuré à part, compris dans le temps ci-dessus.
+- Cellules le long de la rue et visibilité précalculée : non faites. Atlas, matériau unifié : non faits.
+- Suites proposées (IDs réservés) : **B1826** trier chaque lot fondu d'avant en arrière depuis l'axe de la rue et trouver les 9 pixels ; **B1827** mesurer sur iPhone ce que vaut l'ordre ciel / sol / immeubles (surdessin 2,25 → 1,45 à l'entrée de la rue) avant d'y toucher.
+- Outils et relevés, hors dépôt : `<bloc-notes de session>/t1443/` (`recense.mjs`, `analyse.mjs`, `diff.py`, `planche.py`) et `<bloc-notes de session>/planches/T1443/`.
 ## T1454 : l'intérieur du Quik des Champs-Élysées (2 janv. 2027)
 
 - **Fait** : `vif` (`georgev` v21, 15,4 m) a le dedans de la chaîne `quik`, sans rien en ôter : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, trois tables à gauche, une à droite avec la tablette de vitrine. Recette à la main dans `tools/lieux/georgev/pres.py` ; `au_soleil` et `bandeau` y servent aussi à `macadamsg`, dont le paquet, refait par la nouvelle recette, est identique à l’octet.
@@ -13665,6 +13865,42 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
 
+## T1470 : relief proche des façades de la rue Royale, derrière `?relief` (essai, 2 janv. 2027)
+
+Demande du propriétaire : pousser 40 m de la rue Royale au maximum derrière un drapeau, pour savoir jusqu'où notre rendu peut monter. Ici le relief seul (matière et reflets : autres tâches). Éteint par défaut ; `?relief` à mettre avant le `#`, `?relief=leger` pour la version légère. Décisions et règles : `docs/domaines/lumiere/cuit.md`, « Near relief ».
+
+- **Tronçon** : onze travées entières des deux côtés, y 243,8 à 286,0 (42,2 m), au lieu de 245 à 285 : couper une travée en deux aurait laissé une demi-fenêtre plate.
+- **Ce qui est bâti** : embrasures et croisées, chambranles, corniches sur consoles, balcons à volutes, appuis, persiennes du second, bandeau et grande corniche à denticules, refends creusés, soubassement, archivoltes à agrafe, portes cochères moulurées et impostes, descentes d'eau.
+- **Apparition** : chaque sommet connaît sa place d'aujourd'hui et sa place finale ; il passe de l'une à l'autre entre 30 et 22 m. La travée remplace le mur plat à 31 m et le rend à 33, où les deux dessinent la même chose. Mesuré à 32 m, même page, même instant : 0,7 % des pixels changent de plus de 8/255, dont une part de passants et de voitures.
+- **Ombre propre** : relevé de hauteurs à 4 cm, calculé à l'ouverture, une texture de deux octets par case. Le soleil et l'ambiance ne changent pas.
+
+**Chiffres.** Rendu logiciel, 844 × 390 à densité 2, image figée ; A = drapeau éteint, B = plein, C = léger. Voitures et passants varient un peu d'une prise à l'autre. « Visibles » = triangles ayant au moins un pixel, par un tracé d'identifiants ; « façade » = murs, pierre taillée et relief des deux côtés de la rue entière ; « murs » = la même chose sans la pierre du paquet.
+
+| Mesuré, A / B / C | milieu | 3 m de face, est | 3 m à 45°, est | trottoir |
+|---|---|---|---|---|
+| Appels | 92 / 96 / 100 | 53 / 55 / 55 | 79 / 86 / 87 | 105 / 110 / 110 |
+| Triangles envoyés, image | 132 662 / 166 516 / 156 876 | 54 234 / 82 349 / 63 545 | 91 119 / 117 335 / 102 571 | 168 336 / 203 893 / 174 983 |
+| Façade, envoyés | 9 668 / 46 994 / 22 138 | 10 102 / 38 227 / 19 415 | 9 668 / 33 505 / 17 425 | 9 668 / 52 079 / 24 051 |
+| Façade, visibles | 2 648 / 9 750 / 6 524 | 63 / 1 658 / 1 069 | 1 310 / 5 013 / 3 085 | 2 345 / 5 153 / 4 132 |
+| Murs, visibles | 1 235 / 8 392 / 5 164 | 35 / 1 634 / 1 046 | 536 / 4 290 / 2 350 | 922 / 3 815 / 2 781 |
+
+- **L'objectif de 10 à 30 fois plus de triangles visibles n'est tenu que de près, de face** (26 fois) ; ailleurs 2,2 à 3,8 fois sur la façade entière, 4 à 8 fois sur les murs : ces vues montrent surtout des façades hors du tronçon ou à plus de 30 m.
+- **Temps d'image, B/A (mesuré, 6 paires, finesse 1)** : milieu +15,4 %, trottoir +17,4 %, façade +14,8 %. **C/A** : +6,0 %, +7,6 %, +10,8 %. Le rendu logiciel paie les sommets plus cher qu'une carte graphique : seul le rapport compte, il ne dit rien d'un téléphone.
+- **Programmes (mesuré)** : 151 → 153. Textures : une de plus (2,3 Mo avec ses réductions, calculé).
+- **Page (mesuré)** : 5 553 490 → 5 578 174 octets (+24 684), payés même drapeau éteint.
+- **Mémoire de géométrie (calculé sur les tampons de la scène)** : +9,75 Mo (B), +3,71 Mo (C). 105 758 triangles et 221 500 sommets bâtis ; 36 358 et 82 700 en léger.
+- **Ouverture (mesuré sous Node, pas dans la page)** : 1,7 à 1,9 s de calcul pour les deux côtés, surtout l'ombre ; en tranches, la plus longue de 20 à 45 ms selon la charge de la machine.
+- **Une version deux fois plus légère** : `?relief=leger` a le tiers des triangles et garde l'essentiel à la caméra du jeu ; on y perd les denticules, les volutes et la rondeur des moulures à 3 m.
+
+**Pour la cuisson (`tools/cuit/cuire.py`).** `detacher` puis `batir` (`cuit-relief-facade.ts`) n'importent rien du rendu et donnent toujours la même chose : un petit script Node les joue sur le paquet et écrit, par côté et par tas (`mur`, `taille`), `pos` en [le long de la rue, hauteur, hors du mur], `nor`, `idx` et les bornes par travée ; `geometrie` (`cuit-relief.ts`) montre le passage au repère du jeu. Une case cuite par travée remplacerait l'ombre à 4 cm : mêmes coordonnées (`vRelief`), même texture, rouge = ciel. D'ici là, le mur en relief lit la lumière cuite du mur plat au même endroit (`fenDe`).
+
+**Pièges rencontrés.** Un refend en vraie normale, côté ombre, vire à l'ocre et au bleu (ambiance du sol et du ciel) : normale presque à plat et trait peint gardé. Au bord exact d'une ouverture, l'image porte déjà son noir : lire 4 cm plus loin. Les encadrements du paquet n'ont pas de champ extérieur (on voit au travers de biais) ; le relief part de là et le ferme en sortant. Une ligne de points sombres dans le tableau des arcades existe déjà sans le drapeau.
+
+**Raté à l'œil.** À la caméra du jeu, au milieu de la rue, le gain reste modéré : les joints, les portes et les arcades se lisent, les fenêtres hautes sont hors du cadre ou trop loin. Le mur entre les fenêtres reste lisse : c'est la matière qui manque. Côté ombre, le relief se lit peu. Les vieilles enseignes et les stores, plats, jurent plus qu'avant. Côté soleil, le tableau qui tourne le dos au soleil est d'un bleu marine trop noir.
+
+**Avec `?cuit`** (regardé à 45°, deux côtés) : les deux s'ajoutent, 154 programmes ; côté ombre, le tableau des arcades devient trop sombre, les deux ombres se multipliant là.
+
+**Pas vérifié.** Vrai iPhone, mémoire et chaleur ; temps d'image à densité 2 ; devantures `pres` ouvertes avec le relief ; Noël, neige, photo ; `?matiere` et `?reflets` ensemble (les matériaux du relief sont dérivés en dernier, dans `vetir` : un crochet posé après lui ne les atteint pas) ; vitest entier, `regression`, `npm run check`.
 ## T1482 : l'intérieur « KFD » au 20 boulevard Montmartre (2 janv. 2027)
 
 - **B1854 fait** : `mon20-rapide2` porte l'intérieur du métier `kfd`, posé à la main (clé `kfd20`, `tools/lieux/montmartre/pres.py`) ; façade du même dessin que la devanture simple (porte à droite, auvent rouge, entresol), nom pastiché, affiches inventées.
@@ -13718,6 +13954,26 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
 - **Essai « T995 : l'outil refuse une boutique… »** : rouge au premier passage, et déjà sur la base (T1457 avait tout posé rue Tronchet, `poser` n'y écrivait plus rien) ; réparé par la PR 580, il passe ici après la fusion de `main`.
 - **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
+## T1469 : la rue d'en face dans les vitres et les flaques, rue Royale, derrière `?reflets` (2 janv. 2027)
+
+Essai accepté par le propriétaire, éteint par défaut, rien de vu sur iPhone. Règles et fichiers : `docs/domaines/lumiere/cuit-reflets.md`.
+
+- **Tronçon** : y de 245 à 285, sans décalage. L'image couvre y de 205 à 333, pour que les vitres vues de biais aient quelque chose à montrer.
+- **Ce qui est posé** : vitrines et portes vitrées, fenêtres des étages, 124 rectangles de sol mouillé (chaussée, caniveaux, trottoirs). Carrosseries : non, leur programme sert à toutes les voitures du jeu (piste B1868).
+- **Procédé** : façades est et ouest et sol déroulés à plat dans une image de 2048 × 1024 ; chaque pixel renvoie son rayon et lit le point touché sur le plan d'en face. Préféré à une image d'environnement corrigée par une boîte : la parallaxe est juste à 3 m, et les points de l'image vont tous aux façades.
+- **Coût mesuré** (navigateur d'essai, rendu logiciel) : fichier de 388 200 octets hors de la page ; page 5 553 490 → 5 559 312 octets (+5 822) ; programmes 151 → 153 ; textures +1 ; géométries +1 ; appels de dessin −2 (vitrines en une passe au lieu de deux, flaques +1). **Calculé** : mémoire graphique +11,2 Mo (RVBA et mipmaps). Recalcul de l'image : 272 s, machine partagée.
+- **Temps d'image, allumé / éteint** (médianes de 16 paires, même build, sous le verrou, machine chargée) : vitrine à 3 m **1,087** (au-dessus de la limite de +5 %), flaque à hauteur d'homme 1,044, milieu de la rue 1,035. Premier passage de la vitrine, avant allègement (deux niveaux d'image lus par pixel) : 1,118 à 16 paires, 1,089 à 8 ; le gain est donc de l'ordre du bruit. À 8 paires, sans le reflet des vitrines 1,005 : tout le surcoût est dans leurs pixels. Arrêté là (30 min d'allègement) : aller plus bas demanderait de ne plus lire le ciel ni le flou, ou de limiter le reflet aux vitrines proches.
+- **Ce que l'on voit** : de près, la vitrine n'est plus un rectangle brun ; les flaques de la chaussée se voient dès la caméra de jeu. Les fenêtres des étages changent peu.
+- **Ce qui reste faux** : ni passants, ni voitures, ni joueur dans la vitre (de face à 3 m, l'absence du joueur et des voitures garées se voit ; piste B1869, une silhouette peinte) ; garnitures un peu noyées par le reflet ; flaques du trottoir trop ovales ; façade d'en face plate.
+- **Avec `?cuit&pellicule`** : les trois drapeaux s'ouvrent ensemble, 158 programmes, tous liés.
+- **Pas essayé** : neige, Noël, devantures haute définition, bords du tronçon image par image ; vitest entier et essais de rendu complets non lancés.
+
+## T1493 : copie d'essai de la matière pour l'iPhone du propriétaire (à publier, rien de fusionné)
+
+- Construction `ESSAI_MATIERE=1` : état par `#matiere` ou `#eteint` puis stockage de session (aucune requête ne passe dans l'hôte de la copie), barre dans la page, arrivée sur le tronçon, mesure de deux vues fixes, chiffres et erreurs dans le rapport existant. Détail et risques propres à Safari : `docs/domaines/lumiere/matiere.md`.
+- Sans la variable, page identique à l'octet près (`cmp`). Dossier à publier : 74 fichiers, 25,2 Mo (seul le lieu `royale`).
+- Vérifié dans Chromium en rendu logiciel, sans chaîne de requête, `tex/` et `cuit/` refusés sans cookie : arrivée, bascule, deux mesures dans le rapport, aucune erreur de page. Non vérifié : tout iPhone, Safari, le presse-papiers dans le cadre de l'hôte, la copie une fois publiée.
+- Les chiffres du rendu logiciel (7 contre 9 images par seconde en façade) ne disent rien d'un téléphone.
 
 ## T1490 : la règle des paris aux courses de lévriers (2 janvier)
 

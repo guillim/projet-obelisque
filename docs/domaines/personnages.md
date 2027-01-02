@@ -21,6 +21,7 @@ Original people drawn at several levels of detail: ten built-in bodies (MakeHuma
 | `chute.ts`, `ventre.ts`, `sol.ts`: stagger, falls on each side, lying, getting up, ground hold | `docs/domaines/personnages/chutes.md` |
 | `escalade.ts`, `deux-os.ts`, `glisse.ts`, `trottinette.ts`, `selle.ts`, `assis.ts`, `foule-assis.ts`: climbing, sliding, rides, seats | `docs/domaines/personnages/escalade.md` |
 | `paquet.ts`, `proches.ts`, `paquet-cache.ts`, `meches.ts`, `normales.ts`, `yeux.ts`, `proximite.ts`, `humans-data.ts`, `far-data.ts`, `yeux-data.ts`, `tools/humans/`: pack bodies, loading, masks, hair, faces, eyes, people against the lens | `docs/domaines/personnages/paquet.md` |
+| `corps-ombre.ts`: self-shadow and cloth of near bodies, trial `?corps` | `docs/domaines/lumiere/gens.md` |
 | `sosies.ts`, `motifs.ts`, `embleme.ts`, `accessoires.ts`, `tenues.ts`, `hiver.ts`, `bonnets.ts`: who wears what, patterns, the player's outfit, carried things, garment colours, winter and festival | `docs/domaines/personnages/tenues.md` |
 | `tenue-heros.ts`, `tenue-fichier.ts`, `coiffe-heros.ts`, `tools/humans/tenue/`: the player's cloth outfit and hair strands | `docs/domaines/personnages/heros.md` |
 | `tete-heros.ts`, `tete-fichier.ts`, `tools/humans/tete/`: the sculpted heads (player and pedestrians on a pack body), strands, expressions, adding a face | `docs/domaines/personnages/tete.md` |

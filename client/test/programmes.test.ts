@@ -114,7 +114,8 @@ describe('B388 : tous les nuanceurs du jeu tiennent dans ce que WebGL2 garantit'
     for (const c of seuls) { (sonde as THREE.Mesh).material = c.m as THREE.Material; renderer.compile(sonde, camera, scene); }
 
     // aucun matériau du jeu n'échappe au compte : chaque « new …Material( » de client/src a été exécuté
-    const absents = fichiers(SRC).flatMap(f => readFileSync(f, 'utf8').split('\n').flatMap((l: string, i: number) => {
+    // (`pellicule.ts` : expérience éteinte sans `?pellicule`, T1441 ; ses passes ne naissent jamais ici, `t1441-pellicule.test.ts` les construit)
+    const absents = fichiers(SRC).filter(f => !f.href.endsWith('/src/pellicule.ts')).flatMap(f => readFileSync(f, 'utf8').split('\n').flatMap((l: string, i: number) => {
       const code = l.replace(/^\s*(\/\/|\*|\/\*\*).*/, ''), nom = f.href.slice(SRC.href.length);
       return /new\s+(THREE\.)?\w*Material\s*\(/.test(code) && !CREES.some(c => c.pile.includes(`/src/${nom}:${i + 1}:`)) ? [`${nom}:${i + 1}`] : [];
     }));

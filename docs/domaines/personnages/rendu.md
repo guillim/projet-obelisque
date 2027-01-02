@@ -28,7 +28,7 @@ What every body goes through whatever it does. The pack's own models and loading
 - Dark tops in the shade by day come out about twice too light on a far pedestrian drawn by the crowd (B744).
 - T258's lamp light and T393's night light were judged on stills in software rendering only: no frame time, no phone, no level switch frame by frame. The emblem shader's integer array and bit shifts were compiled by ANGLE on SwiftShader only, never by WebKit.
 - T434: judged on stills only; no frame sequence.
-- No turn or start/stop clips (`marche.md`).
+- Turn and start/stop clips only behind `?mouvement` (`marche.md`).
 
 ## Files
 
