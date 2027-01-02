@@ -3,7 +3,7 @@ from garnir_coiffeur import vitrine
 from garnitures import SOL, rampes, salle
 
 COMMERCES = {'sacs': 'sacs'}
-BOUTIQUES = {'sacocherie': 'bagages', 'm-pinson': 'malles', 'cuir': 'malles'}       # lus sur l'enseigne : bagagerie, malletier, atelier du cuir
+BOUTIQUES = {'sacocherie': 'bagages', 'm-pinson': 'malles', 'cuir': 'malles', 'louisvoyageur': 'malles', 'louisvoyageur-b': 'malles'}       # lus sur l'enseigne : bagagerie, malletier, atelier du cuir
 # par variante : le mur de côté et son soubassement, le fauteuil, la lampe
 TONS = {'sacs': (('c-sable', 'c-sable', 'fauteuil-vert', 'cierges'), ('c-rose', 'c-rose', 'fauteuil-cognac', 'cierges'), ('c-foret', 'c-foret', 'fauteuil-cognac', 'cloche-argile'), ('c-ivoire', 'c-argile', 'fauteuil-vert', 'cloche-argile')),
         'bagages': (('c-brume', 'c-petrole', 'fauteuil-cognac', 'cloche-verte'), ('c-ivoire', 'noyer', 'fauteuil-vert', 'cloche-argile'), ('c-petrole', 'c-petrole', 'fauteuil-cognac', 'cloche-argile'), ('c-moutarde', 'c-ombre', 'fauteuil-vert', 'cloche-verte')),
