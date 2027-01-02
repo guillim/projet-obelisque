@@ -11,7 +11,7 @@
 
 ## Entrance
 
-Portable toilet, free cabin of rank 0 of the row (`shared/passage.ts`), one discreet mark of its own on its door; rules of `nuit.md` (same cabin back, « RETOUR À PARIS », entry on the map, nothing in the start screen, HUD or README). World `assaut`, `direct`.
+Public toilets of the Invalides (T1464, owner; before, rank 0 of the Concorde row), north façade, 14.5 m left of the porch: hosted cabin `ASSAUT` of `TOUTES_CABINES` (`shared/passage.ts`, `rue`), a small gold dome on the door. Rules of `nuit.md`; world `assaut`, `direct`. From the map too: same toilets, in and out. `invalides` stays mounted during the passage (`GEL.ailleurs`, `garderZones`). Closing the page inside resumes at the door (`souvenir.ts`, `abri`).
 
 ## A world apart
 

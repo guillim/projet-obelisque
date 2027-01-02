@@ -60,9 +60,9 @@ describe('passage secret : séquence', () => {
     for (const n of [SECRETE, GIVREE]) for (const a of [true, false]) expect(jouees(n, a)).toEqual(tout);
     // T1323 : celle du pigeon aussi, et elle seule avec la course
     expect(jouees(PIGEON, true)).toEqual(jouees(COURSE, true)); expect(jouees(PIGEON, false)).toEqual(tout);
-    // T1435 : et celle de l'Assaut, au rang 0
+    // T1435, T1464 : et les toilettes des Invalides
     expect(jouees(ASSAUT, true)).toEqual(jouees(COURSE, true)); expect(jouees(ASSAUT, false)).toEqual(tout);
-    expect(TOUTES_CABINES.filter(c => c.direct)).toEqual([TOUTES_CABINES[ASSAUT], TOUTES_CABINES[COURSE], TOUTES_CABINES[PIGEON]]);
+    expect(TOUTES_CABINES.filter(c => c.direct)).toEqual([TOUTES_CABINES[COURSE], TOUTES_CABINES[PIGEON], TOUTES_CABINES[ASSAUT]]);
   });
   it('durée fixe, étapes dans l\'ordre, fin bornée', () => {
     expect(DUREE_PASSAGE).toBeGreaterThan(8); expect(DUREE_PASSAGE).toBeLessThan(13);

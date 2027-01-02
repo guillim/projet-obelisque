@@ -13601,3 +13601,15 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Essais** : `assaut-trafic` (9 049 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés ; éblouissement mal lu ; borne de taille retirée ; borne des armes retirée.
 - **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
 - **Vu en passant** : B1822 ; B1823, corrigé ici.
+
+## T1464 : l'Assaut par les toilettes des Invalides, panneaux allégés (2 janv. 2027)
+
+- **Entrée** : `TOUTES_CABINES[7]`, `hote` `invalides`, `rue` (corps long aux bouts ronds, `RUE`) ; repère de la fiche (-14,5 ; 146,5). Façade gardée à `CABINE_DEMI` : porte, séquence et son sont ceux des autres. Solides au ras du dessin (`solidesCabine` : une boîte, deux cercles), posés par `zones/paquet.ts`.
+- **Rang 0 de la Concorde** : cabine ordinaire, même place, même couleur, même solide. Rangée réunie : 1 704 triangles avant, 1 536 après ; sa porte à part (180 triangles, un appel) n'y est plus. Toilettes : 502 triangles (322 et 180), deux appels, à moins de 120 m. Comptés sans navigateur sur les maillages de `cabines()`, avant et après.
+- **Lieu** : `node test/lieu.mjs invalides` : 59 852 triangles, 33 appels, rien de changé (les toilettes sont dans la page).
+- **Page** : 5 842 975 octets avant, 5 844 215 après (+1 240), deux constructions locales.
+- **Passage** : `GEL.ailleurs` gelait les lieux et remontrait la Concorde pendant le fondu ; exclu pour l'Assaut tant que le passage se voit. Au retour `garderZones(['invalides'])`, relâché à la fin. Fermer la page dans l'Assaut reprend devant la porte : `souvenir.ts` ne note rien à l'abri.
+- **Serveur** : il ne lit que `CABINES`, inchangé dans ses solides ; ni `PROTO`, ni `ZONES_PROTO`, ni redéploiement. Page d'avant : garde son entrée à la Concorde.
+- **Panneaux (propriétaire)** : en solo « Jouer en ligne » restait, `display:flex` l'emportait sur `hidden` ; même défaut au clavier pour la pause et les achats. Ligne du but (`asBut`) retirée en dix langues ; « Niveau des bots » n'est plus écrit, au départ ni en pause (même rang de boutons), il reste en `aria-label`.
+- **Essais** : `t1464-toilettes`, `assaut-style` (cascade de la vraie feuille, panneaux lus sur une fausse page), `t761` (aller et retour). Vérifiés en échec : feuille d'avant ; solides non posés ; gel d'avant.
+- **Pas vérifié** : les toilettes et le panneau dans le jeu affiché. Deux ouvertures sans résultat : en `#test` le marcheur reste sur la place ; départ depuis les Invalides, page pas prête en 120 s en rendu logiciel. Forme et emplacement jugés sur un tracé des vrais maillages, sans matériaux du jeu. Ni temps d'image, ni iPhone, ni vitest entier.

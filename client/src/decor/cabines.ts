@@ -5,18 +5,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt, SLAB_H } from '@shared/world';
-import { ASSAUT, CABINE_DEMI as W, CABINE_H, COURSE, GIVREE, PIGEON, SECRETE, TOUTES_CABINES } from '@shared/passage';
+import { ASSAUT, CABINE_DEMI as W, CABINE_H, COURSE, GIVREE, PIGEON, RUE, SECRETE, TOUTES_CABINES } from '@shared/passage';
 import { box, colored, cyl, rng, vcFlat, type Part } from './outils';
 import type { Decor } from './contexte';
 import { ecrireBloc } from './fusion';
 import { creerFeuille } from './feuille-records';
 
-const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c, 0xd9822b, TOUTES_CABINES[PIGEON].hote!.teinte];   // une teinte par cabine (orange chantier : le Grand Prix ; gris-bleu de pigeon : T1323) ; la cabine du passage : turquoise
+const COQUES = [0x1d3566, 0x2a9bb0, 0x2593a8, 0xe6e8e4, 0x1a2f5c, 0xd9822b, TOUTES_CABINES[PIGEON].hote!.teinte, TOUTES_CABINES[ASSAUT].hote!.teinte];   // une teinte par cabine (orange chantier : le Grand Prix ; gris-bleu de pigeon : T1323 ; gris des toilettes de rue : T1464) ; la cabine du passage : turquoise
 const POUSSIERE = 0xb8a98a;
 const ARC = [0xe8312f, 0xf08a24, 0xf2d230, 0x3fae4a, 0x2f6fd6, 0x7d3fb8];   // bande arc-en-ciel de la cabine du passage
 const GIVRE = [0xffffff, 0xd8f0ff, 0xa9dcff, 0xd8f0ff, 0xffffff];   // cabine du monde de Noël : flocon et lueur glacée
 const ROUCOULE = [0x4fb592, 0x8fd0c0, 0xcfd6e2, 0xb48fc0, 0x8a4a8c];   // T1323 : le vert et le violet du cou d'un pigeon
-const OR_DOME = [0xc8962c, 0xe9b548, 0xfff0c0, 0xe9b548, 0xc8962c];   // T1435 : l'or du dôme des Invalides
+const OR_DOME = [0xc8962c, 0xe9b548, 0xfff0c0, 0xe9b548, 0xc8962c];   // T1435 : l'or du dôme des Invalides (T1464 : sur la porte de leurs toilettes)
 const PORTE_L = 0.86, PORTE_H = 1.98, SEUIL = 0.14;
 
 const melange = (a: number, b: number, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex();
@@ -44,6 +44,42 @@ function creuse(sale: number, teinte: number, socle: number): Part[] {
     [box(2 * W + 0.06, 0.12, MUR, 0, 0.06, s * (W + 0.005)), socle],
     [box(MUR, 0.12, cote + 0.03, W - MUR / 2 + 0.03, 0.06, s * (PORTE_L / 2 + (cote + 0.03) / 2)), socle]);
   return p;
+}
+
+/** Le tour d'un corps de rue (T1464), élargi de `e` : de la façade (+x) au bout +z, au dos, au bout -z et retour ; `ouvert` : sans le passage de la porte. */
+function tour(e: number, ouvert = false): [number, number][] {
+  const { r, cote, recul } = RUE, n = 8, l: [number, number][] = [];
+  for (const s of [0, 1]) for (let k = 0; k <= n; k++) { const a = Math.PI * (s + k / n); l.push([(r + e) * Math.cos(a) - recul, (r + e) * Math.sin(a) + (s ? -cote : cote)]); }
+  const bord = PORTE_L / 2; if (ouvert) { l.unshift([W - MUR, bord], [W, bord]); l.push([W, -bord], [W - MUR, -bord]); } else l.push(l[0]);
+  return l;
+}
+const maille = (pos: number[], nor: number[]) => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+/** Paroi dressée sur un tour, de y0 à y1, vue du dehors (ou du dedans). */
+function paroi(l: [number, number][], y0: number, y1: number, dedans = false): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], s = dedans ? -1 : 1;
+  for (let k = 1; k < l.length; k++) {
+    const [x0, z0] = l[k - 1], [x1, z1] = l[k], d = Math.hypot(x1 - x0, z1 - z0) * s, A = [x0, y0, z0], B = [x1, y0, z1], C = [x1, y1, z1], D = [x0, y1, z0];
+    for (const q of dedans ? [A, C, D, A, B, C] : [A, D, C, A, C, B]) { pos.push(...q); nor.push((z1 - z0) / d, 0, (x0 - x1) / d); }
+  }
+  return maille(pos, nor);
+}
+/** Dessus (ou dessous) plat d'un tour fermé, à la hauteur y. */
+function plateau(l: [number, number][], y: number, dessous = false): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [];
+  for (let k = 1; k < l.length; k++) { const [p, q] = dessous ? [l[k - 1], l[k]] : [l[k], l[k - 1]]; pos.push(-RUE.recul, y, 0, p[0], y, p[1], q[0], y, q[1]); for (let j = 0; j < 3; j++) nor.push(0, dessous ? -1 : 1, 0); }
+  return maille(pos, nor);
+}
+/** T1464 : des toilettes publiques de rue, grises, aux bouts arrondis, sans marque ni mot : creuses, sans leur porte. Le solide suit (`solidesCabine`). */
+function toilettes(teinte: number): THREE.BufferGeometry {
+  const sombre = melange(teinte, 0x000000, 0.45), clair = melange(teinte, 0xffffff, 0.3), linteau = SEUIL + PORTE_H, haut = CABINE_H - 0.04, y = 1.52, z = PORTE_L / 2 + 0.2;
+  const p: Part[] = [
+    [paroi(tour(0.015, true), 0, 0.14), sombre], [paroi(tour(0, true), 0.14, linteau), teinte], [paroi(tour(0.008), linteau, haut), clair],
+    [paroi(tour(0.07), haut, haut + 0.1), sombre], [plateau(tour(0.07), haut, true), sombre], [plateau(tour(0.07), haut + 0.1), melange(teinte, 0xffffff, 0.12)],
+    [paroi(tour(-MUR, true).slice(2, -2), 0, haut - 0.01, true), NOIR], [plateau(tour(-MUR), 0.02), NOIR], [plateau(tour(-MUR), haut - 0.01, true), NOIR],
+    // l'enseigne : une femme et un homme, blancs sur une plaque sombre
+    [box(0.02, 0.2, 0.22, W + 0.01, y, z), 0x2f3a40]];
+  for (const s of [-1, 1]) p.push([box(0.01, 0.035, 0.035, W + 0.022, y + 0.06, z + s * 0.05), 0xf2f4f2], [box(0.01, 0.1, s < 0 ? 0.035 : 0.06, W + 0.022, y - 0.02, z + s * 0.05), 0xf2f4f2]);
+  return colored(p);
 }
 
 /** Corps d'une cabine, porte face à +x (repère local, sol à 0) ; la cabine du passage (`passage`) est creuse et sans sa porte. */
@@ -76,7 +112,7 @@ function porte(teinte: number, arc: boolean, flocon = false, damier = false, pig
     [box(0.04, PORTE_H, PORTE_L, 0, SEUIL + PORTE_H / 2, -PORTE_L / 2), melange(teinte, 0x000000, 0.08)],
     [box(0.03, PORTE_H * 0.32, PORTE_L * 0.9, 0.02, SEUIL + 0.17, -PORTE_L / 2), melange(teinte, POUSSIERE, 0.3)],   // bas de porte poussiéreux
     [box(0.05, 0.14, 0.04, 0.035, SEUIL + 1.0, -PORTE_L + 0.1), 0x2b2d31],               // poignée
-    [box(0.025, 0.05, 0.16, 0.03, SEUIL + 1.18, -PORTE_L + 0.14), 0xb3262a],             // voyant « occupé » (rouge, sans texte)
+    [box(0.025, 0.05, 0.16, 0.03, SEUIL + 1.18, -PORTE_L + 0.14), dome ? 0x3c9a5a : 0xb3262a],   // voyant « occupé » (rouge, sans texte), ou libre (vert) aux toilettes de rue
   ];
   // le bas de la porte du passage descend jusqu'au plancher : fermée, elle ne laisse pas voir l'intérieur
   if (arc) p.push([box(0.04, SEUIL - 0.02, PORTE_L, 0, (SEUIL + 0.02) / 2, -PORTE_L / 2), 0x3a3e44]);
@@ -91,7 +127,7 @@ function porte(teinte: number, arc: boolean, flocon = false, damier = false, pig
     rond(0.062, 0, 0, 0.72, 0x2c333f); rond(0.03, 0.055, 0.05, 1, 0x2c333f); rond(0.011, -0.085, -0.035, 1.5, 0xf4f4f0);
     p.push([box(0.012, 0.03, 0.09).rotateX(0.35).translate(0.027, y + 0.018, z - 0.085), 0x2c333f], [box(0.012, 0.012, 0.03).translate(0.027, y + 0.05, z + 0.088), 0xe0702c], [box(0.012, 0.01, 0.26).translate(0.027, y - 0.056, z), 0x2c333f]);
   } else if (dome) {   // T1435 : un petit dôme doré, sa flèche et son tambour, sans un mot
-    const y = SEUIL + 1.42, z = -0.27, or_ = 0xd9a93a;
+    const y = SEUIL + 1.42, z = -0.27, or_ = OR_DOME[1];
     const bloc = (l: number, h: number, dy: number, c = or_) => p.push([box(0.012, h, l, 0.027, y + dy, z), c]);
     bloc(0.19, 0.016, 0); bloc(0.13, 0.05, 0.033); bloc(0.15, 0.012, 0.064);
     [0.138, 0.128, 0.108, 0.078, 0.04].forEach((l, k) => bloc(l, 0.018, 0.079 + k * 0.018));
@@ -118,7 +154,7 @@ export function cabines(d: Decor): void {
   /** Celles d'un lieu (`hote`) : maillage à part. */
   const logees = new Map<number, THREE.BufferGeometry>();
   TOUTES_CABINES.forEach((c, i) => {
-    const g = coque(COQUES[i], r, i === ASSAUT || i === SECRETE || i === GIVREE || !!c.hote);
+    const g = c.rue ? toilettes(COQUES[i]) : coque(COQUES[i], r, i === SECRETE || i === GIVREE || !!c.hote);
     // T737b : dans un lieu, hors des pièces de la place
     if (c.hote) { logees.set(i, g); return; }
     g.applyMatrix4(new THREE.Matrix4().makeRotationY(c.h)).translate(c.x, groundAt(c.x, c.y), -c.y);
@@ -136,7 +172,7 @@ export function cabines(d: Decor): void {
   gond.position.set(W + 0.02, 0, PORTE_L / 2); cab.add(gond);
   // T390 : dessinée avec le mobilier fixe, où elle réécrit ses sommets quand elle tourne ; l'objet reste, invisible, pour ses axes
   const v = { ecrire() {} };
-  if (corpsG) { const corps = new THREE.Mesh(corpsG, vcFlat); corps.name = damier ? 'gp-cabine' : 'pigeon-cabine'; cab.add(corps); cab.visible = false; }
+  if (corpsG) { const corps = new THREE.Mesh(corpsG, vcFlat); corps.name = damier ? 'gp-cabine' : dome ? 'assaut-cabine' : 'pigeon-cabine'; cab.add(corps); cab.visible = false; }
   else d.fondre('mobilier-fixe', gond, { garde: true, pose: (h, o) => { v.ecrire = () => ecrireBloc(h, o, gond.geometry, gond.matrixWorld); } });
   // T775 : la feuille des records, scotchée au dos (celui de la cabine de Noël est à l'ombre, l'autre au soleil)
   if (damier || givre) cab.add(creerFeuille(i, damier ? 0.036 : -0.027, damier ? 1 : -1, damier ? 0.9 : 2.4));

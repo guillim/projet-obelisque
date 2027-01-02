@@ -28,9 +28,10 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1433 | Assaut : décor (cour, chantier) | review | builder-visual | PROGRESS T1433 |
 | T1434 | Assaut : soldats, armes en main, sang, effets, sons | review | builder-visual | PROGRESS T1434 |
 | T1435 | Assaut : côté client | review | builder-gameplay | Branché, vu en logiciel ; iPhone non essayé |
-| T1436 | Assaut en ligne : serveur et téléphone | review | builder-gameplay | Après T1432, T1435 |
+| T1436 | Assaut en ligne : serveur et téléphone | review | builder-gameplay | |
 | T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | `shared/assaut/`. Équilibre non éprouvé |
 | T1463 | Assaut en ligne : état en binaire | review | builder-gameplay | PROGRESS T1463. 643 o/s en combat (5 782 en JSON). Serveur réel non essayé |
+| T1464 | Assaut : entrée par les toilettes des Invalides, panneaux allégés | review | builder | PROGRESS T1464. Pas vu en jeu ; iPhone non essayé |
 | B1822 | Couper les instantanés de la place envoyés à un téléphone dans l'Assaut | todo | | Banc T1463 : ~0,4 ko/s, place vide |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik faits | doing | builder-interieur | 4 McDonard's, Kinq, KFD, Five Gars |
