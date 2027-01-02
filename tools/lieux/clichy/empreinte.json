@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 19,
+  "version": 20,
   "constructeur": "clichy",
   "releve": {
    "bbox": [
@@ -1349,6 +1349,45 @@
     "ny": -0.895965,
     "demi": 4.116,
     "haut": 3.05
+   },
+   {
+    "cle": "cyplume",
+    "metier": "librairie",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -416.658,
+    "y": 1884.775,
+    "nx": -0.911635,
+    "ny": -0.411,
+    "demi": 2.6,
+    "haut": 2.78
+   },
+   {
+    "cle": "cyperd",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -392.82,
+    "y": 1831.9,
+    "nx": -0.911625,
+    "ny": -0.411023,
+    "demi": 2.6,
+    "haut": 2.78
+   },
+   {
+    "cle": "cywagon",
+    "metier": "librairie",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": -341.582,
+    "y": 1717.884,
+    "nx": -0.911384,
+    "ny": -0.411557,
+    "demi": 2.6,
+    "haut": 2.78
    }
   ],
   "pres_coupe": {
@@ -1364,7 +1403,7 @@
    ]
   }
  },
- "sha256": "71fe0b1019f16e0411dbfaf83f6998001b513ea0f12365e56ec2f36545576443",
+ "sha256": "629f96a159e9367ef490ae14d24ab2d2266d25763e52c06ac6d747135020e926",
  "pres": {
   "clichy-pres-cyburger-v1.txt": "10d0aeb86a1e1aea8d3b93a268cbcc914e011e1fa145f9a30a83da829e385482",
   "clichy-pres-cylibrairie-v1.txt": "a5bdff8dd0610dc739e4b0ba8efe9d62b2790c4c1eda9aa31f20cd9fc3040fdc",
@@ -1384,6 +1423,9 @@
   "clichy-pres-cyrose-v1.txt": "ea886d86cb8ad42c6eeee8f295cad81e773e787c8f047bd16bcc35ea70544248",
   "clichy-pres-banque22-v1.txt": "43f2a7e54e3587a629460bb855a64964cd05b432533ed6d1cf2fead9e2a4a05a",
   "clichy-pres-cyvauplaines-v1.txt": "9f6309655647b7edf9777feec1418a80959f4164a02b7a02c31a5c5bb771b2c1",
-  "clichy-pres-cyvauplaines2-v1.txt": "bd4eb1b6e26b664146aad88d8ea1c3600dfc568a5b6a53de50465826252bad87"
+  "clichy-pres-cyvauplaines2-v1.txt": "bd4eb1b6e26b664146aad88d8ea1c3600dfc568a5b6a53de50465826252bad87",
+  "clichy-pres-cyplume-v1.txt": "9554292ad3a5039eb98a314fcfc0d1d4121436bdc79170e9e62276dfb497222b",
+  "clichy-pres-cyperd-v1.txt": "8eb3f1ebc98e8ff1e302e0a5bb76f7dfccdebeb49fdd1cdb728fca32bb250b41",
+  "clichy-pres-cywagon-v1.txt": "afe475c1bf5f32f44d33f2d79f1d942b846a83ebec7c0731aea119ae3973891a"
  }
 }

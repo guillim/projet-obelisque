@@ -77,36 +77,17 @@ def porte():
     return t.fini()
 
 
-# KFD
-VITRE_L, VITRE_H = 3.9, 2.45
+# KFD : les montants noirs [début, fin] de la partie gauche et de la droite, en mètres depuis le bord ; la porte entre les deux premiers de droite. La HD (`montmartre/pres.py`) les lit ici
+GAUCHE = 0.665                                                                      # part du front sous la banne
+MONTANTS_KFD = [(0.0, 0.1), (1.105, 1.207), (1.698, 1.8), (2.68, 2.782), (3.888, 3.99)]
+SALLE_KFD = (0.1, 5.9, 0.1, 2.31)                                                   # `peint` de la fiche : où la salle se voit, [début, fin, bas, haut]
+DROITE_KFD = [(3.99, 4.13), (4.87, 5.15), (5.89, 6.0)]
 
 
-def affiche(t, x, z, l, h, fond, taches):
-    """Une affiche sans un mot ni produit reconnaissable : un fond et des taches rondes."""
-    t.rect(x, z, x + l, z + h, fond)
-    for u, v, r, c in taches: t.d.ellipse([*t.P(x + u * l - r, z + v * h + r), *t.P(x + u * l + r, z + v * h - r)], fill=c)
-    t.rect(x + 0.06, z + h - 0.16, x + l * 0.7, z + h - 0.09, (248, 236, 214))
-
-
-def vitre():
-    t = Panneau(VITRE_L, VITRE_H, 20, (26, 24, 24))
-    lueur(t, [(1.35, 1.9, 0.22, (92, 56, 20)), (3.6, 1.75, 0.18, (60, 40, 22))])
-    silhouette(t, 1.45, 0.7, 0.9, (10, 10, 12))
-    affiche(t, 0.18, 0.95, 0.82, 1.1, (232, 168, 34), ((0.4, 0.55, 0.24, (196, 52, 30)), (0.65, 0.3, 0.2, (236, 204, 96)), (0.3, 0.25, 0.15, (150, 60, 24))))
-    affiche(t, 1.78, 0.78, 0.72, 1.48, (216, 62, 28), ((0.5, 0.45, 0.26, (240, 154, 40)), (0.35, 0.2, 0.17, (246, 208, 110)), (0.7, 0.62, 0.13, (130, 36, 20))))
-    affiche(t, 2.78, 0.82, 0.8, 1.4, (228, 214, 186), ((0.55, 0.62, 0.22, (222, 148, 36)), (0.35, 0.36, 0.2, (200, 56, 32)), (0.7, 0.2, 0.14, (232, 178, 58))))
-    for x in (0.0, 1.08, 1.66, 2.62, VITRE_L - 0.1): t.rect(x, 0.0, x + 0.1, VITRE_H, NOIR)
-    t.rect(0.0, 0.0, VITRE_L, 0.68, NOIR); t.rect(0.12, 0.68, VITRE_L - 0.12, 0.72, (78, 80, 82))
-    return t.fini()
-
-
-def droite():
-    """La porte sombre et la baie à droite de la banne."""
-    t = Panneau(2.0, 2.5, 14, (18, 19, 21))
-    lueur(t, [(0.45, 1.55, 0.2, (46, 34, 20)), (1.55, 1.85, 0.14, (88, 60, 26))])
-    for x in (0.08, 0.86, 1.1, 1.9): t.rect(x, 0.0, x + 0.06, 2.5, BOIS)
-    t.rect(0.08, 2.1, 1.96, 2.16, BOIS); t.rect(0.72, 0.9, 0.78, 1.3, (160, 162, 160)); silhouette(t, 1.5, 0.3, 1.0, (8, 9, 11))
-    t.d.line([t.P(1.25, 0.6), t.P(1.75, 2.0)], fill=(44, 50, 60), width=round(0.05 * t.k))
+def salle():
+    """La salle devinée, à la finesse de la photo de la HD qui prend sa place dans la feuille (42 texels par mètre) : sombre, le comptoir et ses menus à gauche."""
+    t = Panneau(SALLE_KFD[1] - SALLE_KFD[0], SALLE_KFD[3] - SALLE_KFD[2], 42, (30, 28, 27))
+    lueur(t, [(0.9, 1.6, 0.25, (80, 54, 24)), (2.2, 1.65, 0.3, (92, 62, 28)), (3.4, 1.6, 0.22, (70, 48, 24)), (5.3, 1.5, 0.3, (60, 42, 22))], 0.1)
     return t.fini()
 
 
@@ -136,7 +117,7 @@ def _images():
             'mon020-plaque': lettres(1.5, 0.34, 40, 'CHIPOTLA', ROUGE, 0.2, 0.22, 0.2),
             'mon020-kfd': lettres(1.3, 0.38, 46, 'KFD', ROUGE, 0.32, 0.12, 0.27, 0.18),
             'mon020-kfd-noir': lettres(1.2, 0.36, 46, 'KFD', NOIR, 0.29, 0.12, 0.27, 0.18),
-            'mon020-glace': glace(), 'mon020-porte': porte(), 'mon020-vitre': vitre(), 'mon020-droite': droite(), 'mon020-entresol': entresol()}
+            'mon020-glace': glace(), 'mon020-porte': porte(), 'mon020-bois': uni(BOIS), 'mon020-entresol': entresol(), 'mon020-salle': salle()}
 
 
 def pente(F, nom, a, b, za, zb, da, db):
@@ -178,14 +159,16 @@ def chipotla(F, s0, s1, H):
 
 def kfd(F, s0, s1, H):
     k = (H - 0.02) / REF; L = s1 - s0; X = lambda f: s0 + f * L; Z = lambda z: z * k
-    b = X(0.665)
+    b = X(GAUCHE)
     aplat(F, s0, s1, Z(2.45), H - 0.02, 0.04, 'mon020-noir')
     F.mur(s0 + 0.05, s1 - 0.05, Z(3.3), Z(4.1), 0.055, 'mon020-entresol')
     for s, g in ((s0, -1), (s1, 1)): F.joue(s, -0.03, 0.06, 0.0, H - 0.02, NOIR, g)
-    F.mur(s0, b, 0.0, Z(2.45), 0.05, 'mon020-vitre')
-    F.mur(b, s1, 0.0, Z(2.5), -0.12, 'mon020-droite')
-    for s, g in ((b, 1), (s1, -1)): F.joue(s, -0.12, 0.05, 0.0, Z(2.5), NOIR, g)
-    F.plat(b, s1, -0.12, 0.05, Z(2.5), NOIR, False)
+    # T1482 : la glace devant un fond sombre, où l'outil pose la photo de la salle HD ; les affiches sont dans cette photo
+    aplat(F, s0, s1, 0.0, Z(2.5), -0.12, 'mon020-noir'); x0, x1, z0, z1 = SALLE_KFD; F.mur(s0 + x0, s0 + x1, z0, z1, -0.113, 'mon020-salle'); F.verre(s0 + 0.1, s1 - 0.1, 0.1, Z(2.45), 0.0, False)
+    for u, v in MONTANTS_KFD: aplat(F, s0 + u, s0 + v, 0.0, Z(2.45), 0.06, 'mon020-noir')
+    aplat(F, s0, b, 0.0, Z(0.68), 0.05, 'mon020-noir')
+    for u, v in DROITE_KFD: aplat(F, s0 + u, s0 + v, 0.0, Z(2.45), 0.03, 'mon020-noir')
+    aplat(F, s0 + 4.13, s0 + 5.89, Z(2.1), Z(2.16), 0.025, 'mon020-bois'); aplat(F, s0 + 4.13, s0 + 5.89, 0.0, 0.12, 0.025, 'mon020-noir')
     # la banne rouge, profonde, et son lambrequin au nom
     zl, zb, zt, da = Z(2.4), Z(2.78), Z(3.24), 0.95
     pente(F, 'mon020-rouge', s0 + 0.02, b, zb, zt, da, 0.06)
@@ -197,6 +180,7 @@ def kfd(F, s0, s1, H):
     F.mur(X(0.85) - 0.6, X(0.85) + 0.6, Z(2.62), Z(2.98), 0.06, 'mon020-kfd-noir')
 
 
+HD = ('mon20-rapide2',)                                                             # T1482 : sa HD (`montmartre/pres.py`, clé `kfd20`) suit cette façade, cote pour cote : changer l'une, c'est changer l'autre
 FACADES = {'mon20-rapide1': chipotla, 'mon20-rapide2': kfd}
 # vue d'un lieu voisin : (bas, haut, saillie, teinte) ; haut `None` : l'entablement
 LOIN = {'mon20-rapide1': ((0.0, 2.55, -0.05, (30, 32, 36)), (2.55, 3.2, 0.4, TOILE), (3.2, None, 0.02, NOIR)),

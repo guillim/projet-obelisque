@@ -28,3 +28,6 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 - Immeubles de l'atlas commun ; le plâtre blanc du côté du 17e n'est pas rendu.
 - Au-dessus des 75 % visés pour un premier paquet (octets, textures, appels).
 - Sur `clichy`, trois appels restent : le raccord d'une quatrième voie demandera un allègement.
+
+## T1458 (2 janv. 2027) : six intérieurs de plus (paquet v7)
+Quatre supérettes et deux primeurs : 29 façades en tout, 1 829 424 octets, photos de loin à 12,2 texels/m. Détail : `devantures-hd.md`, « Posées par T1458 ».

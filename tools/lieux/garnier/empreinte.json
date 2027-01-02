@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 13,
+  "version": 14,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -714,7 +714,200 @@
      ]
     }
    ]
+  },
+  "pres": [
+   {
+    "cle": "cacaoyer",
+    "metier": "chocolatier",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 427.01,
+    "y": 893.152,
+    "nx": 0.255201,
+    "ny": 0.966888,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "amandino",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 420.488,
+    "y": 894.873,
+    "nx": 0.255204,
+    "ny": 0.966887,
+    "demi": 2.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "banque2",
+    "metier": "agence",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 405.015,
+    "y": 898.957,
+    "nx": 0.255215,
+    "ny": 0.966884,
+    "demi": 3.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "banque",
+    "metier": "agence",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 383.017,
+    "y": 904.763,
+    "nx": 0.2552,
+    "ny": 0.966888,
+    "demi": 4.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "raconte",
+    "metier": "image",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 298.175,
+    "y": 1007.677,
+    "nx": 0.989928,
+    "ny": 0.141569,
+    "demi": 4.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "tictoc",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 480.869,
+    "y": 927.309,
+    "nx": -0.746579,
+    "ny": -0.665296,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "campagnol",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 485.529,
+    "y": 922.08,
+    "nx": -0.746579,
+    "ny": -0.665296,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "lancelot",
+    "metier": "maroquinerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 494.343,
+    "y": 912.189,
+    "nx": -0.746581,
+    "ny": -0.665294,
+    "demi": 5.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "carolombe",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 468.738,
+    "y": 981.105,
+    "nx": -0.984448,
+    "ny": -0.175679,
+    "demi": 3.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "zarabelle",
+    "metier": "vetements",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 476.291,
+    "y": 938.775,
+    "nx": -0.984448,
+    "ny": -0.175679,
+    "demi": 5.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "pharmacieg",
+    "metier": "pharmacie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 319.631,
+    "y": 855.016,
+    "nx": 0.99006,
+    "ny": 0.140647,
+    "demi": 4.25,
+    "haut": 2.78
+   },
+   {
+    "cle": "lorgnon",
+    "metier": "opticien",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 339.779,
+    "y": 910.133,
+    "nx": -0.665851,
+    "ny": 0.746084,
+    "demi": 4.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "nectarino",
+    "metier": "salonthe",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 299.846,
+    "y": 955.432,
+    "nx": 0.661785,
+    "ny": -0.749694,
+    "demi": 5.0,
+    "haut": 2.78
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [],
+   "tailles": [],
+   "fonds": [
+    "garnier-sol"
+   ]
   }
  },
- "sha256": "162e6695a5b33d7cbe73be4fefeb79a2955e809d04f24966c826473a91017a94"
+ "sha256": "ebd0b43fd5ee86bd8e1b542fa14f5dc11a550f9f6ff51583193751a247d40337",
+ "pres": {
+  "garnier-pres-cacaoyer-v1.txt": "bd7995cfda8a83dada804f461e0e012573e0787cb2a5ba9496c8de4913088345",
+  "garnier-pres-amandino-v1.txt": "cc32f82876555e9158c6b8e73770723e58dc3b857d4baa98a1004ab79a244e77",
+  "garnier-pres-banque2-v1.txt": "07baa334e826b9ff694c9565c6688b533dea2475630e9cfc8c0d6270bfddf523",
+  "garnier-pres-banque-v1.txt": "b426510908428500c0643d3a3cf94054b81e9bf842030ed1f118300b1d6d3574",
+  "garnier-pres-raconte-v1.txt": "a6ee98e9ac06d24de2c3308d477cf4a91d8330b2a7eb263c6e121c2d264f93b6",
+  "garnier-pres-tictoc-v1.txt": "8109d4a2a33ea000e58d8eb61b53ae4a192b1666e2984e5c6c47bc34f759a4cc",
+  "garnier-pres-campagnol-v1.txt": "309841b4d33cf4c9e65ced0920a22900fd934e04851022e638dc9c2fbf2117ed",
+  "garnier-pres-lancelot-v1.txt": "da13e98666687d1e297c8932416fd24b693795162cdac1bea424f0066034ab00",
+  "garnier-pres-carolombe-v1.txt": "42cf4811bc36ad9831655b20f68bd0d819f2b4763ede5240b3cb49ee40f79928",
+  "garnier-pres-zarabelle-v1.txt": "f1edde95a9869407da9445e15efc877120fa22f46c5818bc7bb7ba6d846e94eb",
+  "garnier-pres-pharmacieg-v1.txt": "8863f97e4070a37ceef862a35b201728a323b589a3ee302307c54859e2d08cbd",
+  "garnier-pres-lorgnon-v1.txt": "620a28433419e9dcd53b01814a2c448f109f87ed1a8d7752d702e133435c630c",
+  "garnier-pres-nectarino-v1.txt": "7bd8c00ca27bbb2b5808e4972e7f6b29dfed7a13dd6fc9ba3b3d80d9d5baf916"
+ }
 }
