@@ -2,7 +2,7 @@
   "//": "T655. Rue de Maubeuge, de la porte de `maubeuge2` (s 678) à celle de `maubeuge4`, carrefour Magenta / Dunkerque compris. Dessin dans le repère de la porte (y = le cap de la fin de `maubeuge2`, x vers le sud-est) ; la rue oblique à gauche de 15 degrés vers y 350.",
   "rang": 34,
   "paquet": {
-    "version": 18,
+    "version": 19,
     "constructeur": "magenta",
     "releve": {
       "bbox": [
@@ -2852,6 +2852,97 @@
         "nx": -0.940519,
         "ny": 0.33974,
         "demi": 3.994,
+        "haut": 3.1
+      },
+      {
+        "cle": "interim",
+        "metier": "agence",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": 1222.09,
+        "y": 2383.344,
+        "nx": 0.765729,
+        "ny": -0.643163,
+        "demi": 3.0,
+        "haut": 2.93
+      },
+      {
+        "cle": "sylvestria",
+        "metier": "epicerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": 1237.526,
+        "y": 2401.721,
+        "nx": 0.765728,
+        "ny": -0.643165,
+        "demi": 4.0,
+        "haut": 3.1
+      },
+      {
+        "cle": "croisette",
+        "metier": "epicerie",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": 1352.563,
+        "y": 2527.365,
+        "nx": -0.932173,
+        "ny": 0.362014,
+        "demi": 4.5,
+        "haut": 2.78
+      },
+      {
+        "cle": "interim2",
+        "metier": "agence",
+        "auto": true,
+        "variante": 4,
+        "version": 1,
+        "x": 1299.147,
+        "y": 2450.401,
+        "nx": -0.767499,
+        "ny": 0.641051,
+        "demi": 2.9,
+        "haut": 3.1
+      },
+      {
+        "cle": "myrtille",
+        "metier": "rapide",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": 1114.054,
+        "y": 2229.624,
+        "nx": -0.767137,
+        "ny": 0.641483,
+        "demi": 2.6,
+        "haut": 2.78
+      },
+      {
+        "cle": "faubourgs",
+        "metier": "agence",
+        "auto": true,
+        "variante": 5,
+        "version": 1,
+        "x": 1155.754,
+        "y": 2304.419,
+        "nx": 0.763129,
+        "ny": -0.646246,
+        "demi": 3.0,
+        "haut": 2.93
+      },
+      {
+        "cle": "interim3",
+        "metier": "agence",
+        "auto": true,
+        "variante": 7,
+        "version": 1,
+        "x": 1277.382,
+        "y": 2424.542,
+        "nx": -0.767844,
+        "ny": 0.640637,
+        "demi": 2.9,
         "haut": 3.1
       }
     ],

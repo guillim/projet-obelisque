@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 18,
+  "version": 19,
   "constructeur": "magenta",
   "releve": {
    "bbox": [
@@ -2851,6 +2851,97 @@
     "ny": 0.33974,
     "demi": 3.994,
     "haut": 3.1
+   },
+   {
+    "cle": "interim",
+    "metier": "agence",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": 1222.09,
+    "y": 2383.344,
+    "nx": 0.765729,
+    "ny": -0.643163,
+    "demi": 3.0,
+    "haut": 2.93
+   },
+   {
+    "cle": "sylvestria",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 1237.526,
+    "y": 2401.721,
+    "nx": 0.765728,
+    "ny": -0.643165,
+    "demi": 4.0,
+    "haut": 3.1
+   },
+   {
+    "cle": "croisette",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": 1352.563,
+    "y": 2527.365,
+    "nx": -0.932173,
+    "ny": 0.362014,
+    "demi": 4.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "interim2",
+    "metier": "agence",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": 1299.147,
+    "y": 2450.401,
+    "nx": -0.767499,
+    "ny": 0.641051,
+    "demi": 2.9,
+    "haut": 3.1
+   },
+   {
+    "cle": "myrtille",
+    "metier": "rapide",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": 1114.054,
+    "y": 2229.624,
+    "nx": -0.767137,
+    "ny": 0.641483,
+    "demi": 2.6,
+    "haut": 2.78
+   },
+   {
+    "cle": "faubourgs",
+    "metier": "agence",
+    "auto": true,
+    "variante": 5,
+    "version": 1,
+    "x": 1155.754,
+    "y": 2304.419,
+    "nx": 0.763129,
+    "ny": -0.646246,
+    "demi": 3.0,
+    "haut": 2.93
+   },
+   {
+    "cle": "interim3",
+    "metier": "agence",
+    "auto": true,
+    "variante": 7,
+    "version": 1,
+    "x": 1277.382,
+    "y": 2424.542,
+    "nx": -0.767844,
+    "ny": 0.640637,
+    "demi": 2.9,
+    "haut": 3.1
    }
   ],
   "pres_coupe": {
@@ -2867,7 +2958,7 @@
    "autos": true
   }
  },
- "sha256": "f8372fe810301c599a50b819247b75a7bb59a448f91cf0316a74148d1416cf80",
+ "sha256": "19f0cd1523ad28ec1c371a5fd77825cb6c0973f2a6b5e4e8ad57b616441012e9",
  "pres": {
   "maubeuge3-pres-mistigri-v1.txt": "32b4a757c46dadf18a00c8477269b75057fb2409e1c38b296b3921ce7709c75f",
   "maubeuge3-pres-nacre-v1.txt": "267d7c21cc4ab970cb939c9a3671b5c1be8e27dae8f191af1e0ca086580499e5",
@@ -2899,6 +2990,13 @@
   "maubeuge3-pres-aurore-v1.txt": "9cec5c08922c2571bca625814db6e4322d1f055b327327557a167c8e50ab4c09",
   "maubeuge3-pres-pistache-v1.txt": "0ffb74c5141875e063ab45418d9a0c828676f8586d1f6e1f753d2bb104731fbe",
   "maubeuge3-pres-fairouline-v1.txt": "3947f8a305be90c47a9f2cd8b768ec190969d58481842185e841018b5d2a9a0c",
-  "maubeuge3-pres-dominos-v1.txt": "4dc6d245c708ab2541697a2ceca8ca0b259c19f3f16d2a5a7dfcd2638c266268"
+  "maubeuge3-pres-dominos-v1.txt": "4dc6d245c708ab2541697a2ceca8ca0b259c19f3f16d2a5a7dfcd2638c266268",
+  "maubeuge3-pres-interim-v1.txt": "00588398d2a68c54828d8785c5b7b4209fab20f493d86ef25f370898a7fcd4e1",
+  "maubeuge3-pres-sylvestria-v1.txt": "6030fbb6b1a0d624c7a856ef664f68788c5c9060e6ec276e69655c10d0675965",
+  "maubeuge3-pres-croisette-v1.txt": "87e1323afa8e7af31b7e44e570939aa84f1c39bc4ae03f2173988c90922be22b",
+  "maubeuge3-pres-interim2-v1.txt": "a35106d61ab5fb607bbfe12d5c4a5a9b3b4b082312f69efb6c7292fbb8f55cb1",
+  "maubeuge3-pres-myrtille-v1.txt": "b13a3875898e286638851ae1342f4c016453b64e6025d4fcd69027a010299846",
+  "maubeuge3-pres-faubourgs-v1.txt": "bc55e02c49da6c151a3b83b07eb70527c5ec856ee3d5714ff1c419f4046ecc5e",
+  "maubeuge3-pres-interim3-v1.txt": "5cb05938d7fc1c89345de948739e647de15ba650ed35109c3edafd9fb75832d0"
  }
 }
