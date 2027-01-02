@@ -1204,19 +1204,6 @@
         "haut": 3.1
       },
       {
-        "cle": "galettiere",
-        "metier": "rapide",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 551.753,
-        "y": 1293.384,
-        "nx": 0.73631,
-        "ny": -0.676644,
-        "demi": 2.25,
-        "haut": 3.1
-      },
-      {
         "cle": "interimsante",
         "metier": "agence",
         "auto": true,

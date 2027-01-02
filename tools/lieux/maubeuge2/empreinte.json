@@ -2164,7 +2164,7 @@
     "cle": "m2emploi",
     "metier": "agence",
     "auto": true,
-    "variante": 0,
+    "variante": 1,
     "version": 1,
     "x": 1052.091,
     "y": 2155.643,
@@ -2266,7 +2266,7 @@
    "autos": true
   }
  },
- "sha256": "f5042f400df575247b54b4629eb033c1e415cf504409465d445802710dd37cc3",
+ "sha256": "f192bf297e79658f804aa68d0c95bc9021530b416de0f4f558f08ae699778291",
  "pres": {
   "maubeuge2-pres-m2massage-v1.txt": "d3abaec41f9930ee1549575ee54de43ea6ff3d4a710c6917ab253c2e45f86497",
   "maubeuge2-pres-m2famette-v1.txt": "57f42f23d45e744675a85f869f1b63bd270fb719316da64a5df337d1dab96a76",
@@ -2294,7 +2294,7 @@
   "maubeuge2-pres-pharmacie-v1.txt": "e0284dbce27958ef35bb70714dce66281c005e62e3b186ba647f647a34a8d8c7",
   "maubeuge2-pres-m2croisette-v1.txt": "d7cf8477a3e4b0c3d656003fe53209544c01c6dd5bb43c2b2d154d94fd940162",
   "maubeuge2-pres-m2parisette-v1.txt": "10a454acc63b592518c572312da9dae072ec8e7e76341f725e307842adffa0ce",
-  "maubeuge2-pres-m2emploi-v1.txt": "851d9d589917ff440172c08953b9e99722222ae5b0af6a07961b5ad483128740",
+  "maubeuge2-pres-m2emploi-v1.txt": "e03b7c46aacba124d6a4e4d4f5f4f836dd6a86ce2f409f3248b346a1a7ca25e9",
   "maubeuge2-pres-m2recoltes-v1.txt": "9c914aefafab1b9610956f2f68b5a58ecbd016465800f1de7d4dd4b6a8308936",
   "maubeuge2-pres-m2gantelet-v1.txt": "eb8caf51780d6b9506b36da35c67f03c79af1216e0e834f8ee493e721417f8fe",
   "maubeuge2-pres-m2parapluie-v1.txt": "468ab9d06a92cae894f202b5bff980d9ef8c148db7d7b4422f396d5c0ce21123",

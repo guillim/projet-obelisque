@@ -2905,19 +2905,6 @@
     "haut": 3.1
    },
    {
-    "cle": "myrtille",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 3,
-    "version": 1,
-    "x": 1114.054,
-    "y": 2229.624,
-    "nx": -0.767137,
-    "ny": 0.641483,
-    "demi": 2.6,
-    "haut": 2.78
-   },
-   {
     "cle": "faubourgs",
     "metier": "agence",
     "auto": true,
@@ -2958,7 +2945,7 @@
    "autos": true
   }
  },
- "sha256": "19f0cd1523ad28ec1c371a5fd77825cb6c0973f2a6b5e4e8ad57b616441012e9",
+ "sha256": "9503d0bd8a6178bbea0637d63d2e93e5cf9f7040939b7eb2b4c21e7bc450df68",
  "pres": {
   "maubeuge3-pres-mistigri-v1.txt": "32b4a757c46dadf18a00c8477269b75057fb2409e1c38b296b3921ce7709c75f",
   "maubeuge3-pres-nacre-v1.txt": "267d7c21cc4ab970cb939c9a3671b5c1be8e27dae8f191af1e0ca086580499e5",
@@ -2995,7 +2982,6 @@
   "maubeuge3-pres-sylvestria-v1.txt": "6030fbb6b1a0d624c7a856ef664f68788c5c9060e6ec276e69655c10d0675965",
   "maubeuge3-pres-croisette-v1.txt": "87e1323afa8e7af31b7e44e570939aa84f1c39bc4ae03f2173988c90922be22b",
   "maubeuge3-pres-interim2-v1.txt": "a35106d61ab5fb607bbfe12d5c4a5a9b3b4b082312f69efb6c7292fbb8f55cb1",
-  "maubeuge3-pres-myrtille-v1.txt": "b13a3875898e286638851ae1342f4c016453b64e6025d4fcd69027a010299846",
   "maubeuge3-pres-faubourgs-v1.txt": "bc55e02c49da6c151a3b83b07eb70527c5ec856ee3d5714ff1c419f4046ecc5e",
   "maubeuge3-pres-interim3-v1.txt": "5cb05938d7fc1c89345de948739e647de15ba650ed35109c3edafd9fb75832d0"
  }

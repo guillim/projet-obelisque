@@ -2452,19 +2452,6 @@
     "haut": 2.93
    },
    {
-    "cle": "gamelle",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": 835.583,
-    "y": 1812.577,
-    "nx": -0.881403,
-    "ny": 0.472365,
-    "demi": 2.6,
-    "haut": 3.1
-   },
-   {
     "cle": "panier",
     "metier": "epicerie",
     "auto": true,
@@ -2531,7 +2518,7 @@
    "autos": true
   }
  },
- "sha256": "c22d69ec7015b2c22b381689d2b906d93488c4273b1003ee2536fc17c4207ec3",
+ "sha256": "7b07d45e54e4517c4a18b83c3ad0ee05ae63ef21b00df9bcaf6dc8ac2b729061",
  "pres": {
   "maubeuge1-pres-coude-v1.txt": "d4c4cdb98a265496d5ca3041c627d31c3c1fd604a45646b49b63e616c0b42c0f",
   "maubeuge1-pres-cases-v1.txt": "93e895d2a27e79d830ed87470c8cdb56f4ff0ea8e5968e1ed952c9bdcb78fb3f",
@@ -2569,7 +2556,6 @@
   "maubeuge1-pres-tonnelet-v1.txt": "15377b5f1c17166204a878825a20d85295b6c36b79ec1a1b54b037d8b6f09043",
   "maubeuge1-pres-valise-v1.txt": "c5b6f8144f7c0dc3344d39b6b9bb94e247b8a2a1a80e5c4fee9acbe6516c53be",
   "maubeuge1-pres-radis-v1.txt": "76ece8341349549e19ac19accd3ffce45d5d253caea7e1f880985e79cef9f2da",
-  "maubeuge1-pres-gamelle-v1.txt": "3df7f82a89a30cb176d4fc2492fa84b67e088bdac0634d5af7b97c5e1b02919a",
   "maubeuge1-pres-panier-v1.txt": "6463acd79fb4c9abdc9b2fff9b15d597d7e32fbf1e70bf844fc82681cf9e94f9",
   "maubeuge1-pres-epoque-v1.txt": "b3ca5effdb2478f39c37a97979f4d19725fffceb01ae294d85dd7ac1b49c6719",
   "maubeuge1-pres-porchetilleul-v1.txt": "ce0dc2d2b589617c3695c358d86374d9e2b6e055b389c967f20cb0123f0791ab",

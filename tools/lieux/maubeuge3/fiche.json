@@ -2907,19 +2907,6 @@
         "haut": 3.1
       },
       {
-        "cle": "myrtille",
-        "metier": "rapide",
-        "auto": true,
-        "variante": 3,
-        "version": 1,
-        "x": 1114.054,
-        "y": 2229.624,
-        "nx": -0.767137,
-        "ny": 0.641483,
-        "demi": 2.6,
-        "haut": 2.78
-      },
-      {
         "cle": "faubourgs",
         "metier": "agence",
         "auto": true,

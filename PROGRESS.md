@@ -13414,6 +13414,16 @@ Demande du propriétaire : « Personne n'y joue ».
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
 
+## T1454 : l'intérieur du Quik des Champs-Élysées (2 janv. 2027)
+
+- **Fait** : `vif` (`georgev` v21, 15,4 m) a le dedans de la chaîne `quik`, sans rien en ôter : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, trois tables à gauche, une à droite avec la tablette de vitrine. Recette à la main dans `tools/lieux/georgev/pres.py` ; `au_soleil` et `bandeau` y servent aussi à `macadamsg`, dont le paquet, refait par la nouvelle recette, est identique à l’octet.
+- **Chiffres** : 5 517 triangles sur 6 000 ; 3 appels ; 57 452 octets, métier (191 248) à part ; textures 3,51 Mio sur 4. Lieu : 1 698 076 octets sur 2 097 152, 50 499 triangles, textures 21,657 Mio.
+- **Corrigé sur photo** : le bout de mur après la porte et la retombée étaient en planches beiges, ils sont carrelés ; le bandeau tirait au violet de près ; lettres ramenées au ton de la simple.
+- **Sol corrigé (`t743`, 0,02627 pour 0,02)** : le carreau du métier, à 0,40 de rugosité, passait pour une laque et prenait le soleil sous le plafond. Réglé dans la recette de `vif` seulement : métier et Clichy inchangés. Essayé puis écarté : 0,50 dans le métier, qui assombrit aussi le sol de Clichy (jusqu'à 8 fois dans le rouge).
+- **Défauts** : la photo de loin est un peu plus froide que la pièce ; pas de filet rouge au bas de la retombée au-dessus de la porte ; un montant coupe « RETRAIT » vu de face ; sol gris clair ici, crème à Clichy : les accorder changerait une boutique déjà livrée, à décider.
+- **B1840** : la photo du Quik prend des octets aux 19 boutiques automatiques de `georgev` : leurs photos de loin passent de 19,5 à 13,7 texels/m. Le lieu a 399 076 octets libres sous son plafond, mais les accorder (`octets_en_plus`) est une décision du propriétaire.
+- **B1841** : la vue lointaine de `georgev` dans `elysees` n'est toujours pas recoupée (l'outil le propose, comme en T1396, B1789).
+- **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
 ## T1452 : première passe des intérieurs, `maubeuge1` à `3`, `fayette`, `peletier` (2 janv. 2027)
 
 - **Résultat** : rien à poser, aucun lieu rebâti, aucun paquet changé. Le tri de l'outil trouve 118 façades possibles sur 198, et ce sont les 118 déjà posées (34, 24, 31, 15, 14). Les cinq relevés ressortent identiques.
@@ -13424,9 +13434,9 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 
 ## T1453 : les commerces sans garniture prennent l'intérieur le plus proche (2 janv. 2027)
 
-- **Résultat** : 29 boutiques de plus ont une vraie pièce : `maubeuge1` 7, `maubeuge2` 9, `maubeuge3` 7, `fayette` 3, `peletier` 3. Table `PROCHES` de `garnitures.py`, par commerce ; approximations voulues, accord du propriétaire pour cette passe. Détail et reste à faire : `docs/lieux/devantures-hd.md`, « Métiers proches ».
-- **Rendues à leur vitrine peinte** : 7 agences trop peu meublées pour `t995` (330 triangles par mètre), `m2dentaire` (copie d'une voisine), `cagette` (refusée par la sonde). Fleurs, laverie, animaux, billard, bain, auto, garage, sculpture et écran n'ont aucun intérieur crédible : peints.
-- **Poids** (limite 2 097 152 octets) : `maubeuge1` v19 1 929 544 ; `maubeuge2` v18 1 587 120 ; `maubeuge3` v19 1 790 556 ; `fayette` v25 1 628 560 ; `peletier` v20 1 672 604 ; `opera` v23, voisin recoupé, 1 848 856.
+- **Résultat** : 26 boutiques de plus ont une vraie pièce : `maubeuge1` 6, `maubeuge2` 9, `maubeuge3` 6, `fayette` 2, `peletier` 3. Table `PROCHES` de `garnitures.py`, par commerce ; approximations voulues, accord du propriétaire pour cette passe. Détail et reste à faire : `docs/lieux/devantures-hd.md`, « Métiers proches ».
+- **Rendues à leur vitrine peinte** : 7 agences trop peu meublées pour `t995` (330 triangles par mètre), `m2dentaire` (copie d'une voisine), `cagette` (refusée par la sonde), et après le premier passage de GitHub `gamelle`, `myrtille`, `galettiere` (clarté 0,039 pour 0,02 : la faïence vernie du genre `burger`). `m2emploi` (288 sommets lus pour plus de 300) passe avec sa variante 1. Fleurs, laverie, animaux, billard, bain, auto, garage, sculpture et écran n'ont aucun intérieur crédible : peints.
+- **Poids** (limite 2 097 152 octets) : `maubeuge1` v19 1 930 588 ; `maubeuge2` v18 1 587 080 ; `maubeuge3` v19 1 790 424 ; `fayette` v25 1 626 068 ; `peletier` v20 1 672 604 ; `opera` v23, voisin recoupé, 1 848 856.
 - **Durées** (machine partagée) : pose 33, 30, 45, 50 et 31 s ; bâti 445, 285, 322, 1 161 et 357 s (dont environ 13 min pour la seule `cagette`) ; retraits 120, 178 et 90 s ; photos 2 à 4 min par lieu.
 - **À savoir** : `frisquet` et `dentelure` (`peletier`), déjà posées, passent en v2 (une cloison recule de 17 cm).
 - **Pas vérifié** : `t743`, `t995`, `b1108`, `t758`, `lieu.mjs`, fluidité et iPhone ; seules les bornes de `t995` (triangles, poids, copies) ont été recomptées par un script à part.
@@ -13439,3 +13449,13 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Photos de loin** : `wagram` 9,6 → 12,9 texels/m (`serre`, sans perte ; 7,3 sans lui) ; `monceau` 17,9 → 18,5 ; `villiers` 12,9 → 13,6.
 - **Essais passés ici**, après reconstruction : `t995` en entier, `t1028` en entier ; `t743`, `b1108` et `t758` (sans ses trois essais de poids) sur les lieux changés.
 - **Pas vérifié** : les trois essais de poids de `t758`, la suite complète, `lieu.mjs`, la fluidité et l'iPhone.
+- **Vérifié après la correction** : `t553`, `t502`, `t743`, `t995`, `t1028`, `b1108` en entier (2 229 essais, 4 min 16 s), `t758` sans ses essais de poids (12 min ; un essai sur `amsterdam` a dépassé ses 240 s, machine chargée, et passe seul en 218 s), `docs.mjs`, types.
+- **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, `lieu.mjs`, fluidité et iPhone.
+## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
+
+- **`clichy` v19** : 17 façades de plus (19 en tout), 1 683 356 octets sur 2 097 152, 47 278 triangles ; `batignolles` recoupé, v6, 1 830 404 octets. Liste des refus : `docs/lieux/clichy.md`.
+- **Posées puis retirées, six** : 23 étaient posées au premier envoi, GitHub en a refusé cinq (`t743` deux, `t758`, `t995`, `t1028`), et la sixième se cachait derrière la première de `t1028`, qui s'arrête à la première faute.
+- **`amsterdam` et `batignolles`** : rien à poser. Tout ce que l'outil accepte y est déjà (37 et 23) ; le reste a été retiré (huit, B1630) ou laissé de côté par les essais (neuf).
+- **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
+- **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
+- **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.

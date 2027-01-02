@@ -193,6 +193,7 @@ Précisions du contrat, posées par le moteur :
 | Aubaine, rue Tronchet (T991, T1010) | 4 098 | 153 468, plus le métier (370 892) | 3,97 Mio, dont métier 2,31 | 3 |
 | Sophie-flore, rue Tronchet (T991, T1010) | 5 940 | 194 252, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
 | McDonard's, Champs-Élysées (T1396) | 5 973 | 76 436, plus le métier (176 716) | 3,51 Mio, dont métier 2,43 | 3 |
+| Quik, Champs-Élysées (T1454) | 5 517 | 57 452, plus le métier (191 248) | 3,51 Mio, dont métier 2,43 | 3 |
 | McDonard's, rue de Rivoli, sous les arcades (T1399) | 5 077 | 57 144, plus le métier (176 716) | 3,95 Mio, dont métier 2,43 | 3 |
 | **Posées toutes seules** (T995), rue Tronchet, quatorze | 1 331 à 5 897 | 13 880 à 26 428, plus le métier (370 892 ou 246 932) | celles du métier : 2,31 ou 1,95 Mio | 2 |
 
@@ -949,7 +950,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 - **Réglages** : `couleurs`, `matieres` ; `cuisine` et `salon` (un dessin de `MOTIFS` et ses teintes) ; `menus` (fond, encre, titre, plats de `PLATS`), `borne`, `affiche`, `panneaux` ; `bas` et `comptoir` (matière) ; `chaises`, `tabouret`, `lampe`. Un autre mur se dessine dans `MOTIFS`, un autre plat dans `PLATS`.
 - **Chaîne suivante** : `metier_<nom>.py`, `garnir_<nom>.py` (ses clés dans `BOUTIQUES`, ôtées de `garnir_rapide.py`), une ligne dans `metiers.json`, puis `lieu.py --metier <nom>` et `pres_auto.py <lieu> --poser <clé>`.
 - **`disposer(L, porte)`** range toute façade de 3,5 à 14 m : comptoir du côté le plus large, bornes face à la porte, salon de l'autre côté ; les pièces les moins utiles partent les premières quand les triangles manquent.
-- **`disposer_large(M, L, porte, sans=())`** (T1396), au-delà de 14 m : quatre bornes en face de la porte, un comptoir de 5,7 m à côté avec les quatre menus et la hotte, le salon au bout, un second de l'autre côté de la porte s'il y a la place d'une table. `sans` : les pièces dont l'adresse se passe. Il faut environ 1,5 m de mur de plus que bornes et comptoir ; sinon il le dit. Essayé à 18,7 et 15,4 m, McDonard's et Quik ; seul 18,7 m McDonard's a été vu en jeu.
+- **`disposer_large(M, L, porte, sans=())`** (T1396), au-delà de 14 m : quatre bornes en face de la porte, un comptoir de 5,7 m à côté avec les quatre menus et la hotte, le salon au bout, un second de l'autre côté de la porte s'il y a la place d'une table. `sans` : les pièces dont l'adresse se passe. Il faut environ 1,5 m de mur de plus que bornes et comptoir ; sinon il le dit. Essayé à 18,7 et 15,4 m, McDonard's et Quik ; vus en jeu : 18,7 m (McDonard's) et 15,4 m (Quik, T1454). Son bout sans table prend `tuile`, qui n'est qu'une bande de matière (des planches) : pour une chaîne à carreaux, l'adresse la remplace par `'mural'`.
 - **Pas de pièce tournée de 90 ou 180 degrés** : à l'ombre elle sort orangée. `face_a` la dessine déjà tournée (chaises, `tri-droite`, `tri-gauche`).
 
 | Pièce | Triangles | Taille (m) |
@@ -1008,9 +1009,12 @@ Friterie de burgers : carrelage blanc en relief sur le comptoir, les murs et der
 
 Les autres pièces sont celles de la base. **Mesuré** : paquet du métier 191 248 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 249 et 4 949 triangles sur 6 000.
 
-**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. **Refusés** : `vif` (`georgev`) fait 15,4 m pour 14 au plus ; `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro. Marche à suivre : « Une façade refaite par numéro ». Leurs clés sont déjà dans `garnir_quik.py`.
+**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. `vif` (`georgev`, Champs-Élysées, 15,4 m, T1454), à la main : 5 517 triangles, paquet d'adresse 57 452 octets. **Refusé** : `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro. Marche à suivre : « Une façade refaite par numéro ». Leurs clés sont déjà dans `garnir_quik.py`.
 
-**Défauts** : aucune façade large posée, celle de 10,6 m n'a été que mesurée ; le globe passe devant le cornet peint de face ; un montant coupe le titre du menu ; le sol carrelé sort crème sous les lampes ; photo de loin floue.
+**`vif` (T1454)** : même recette que `macadamsg` (`au_soleil`, `bandeau`, partagés dans `tools/lieux/georgev/pres.py`), rien d'ôté au dedans. Retombée de carreaux (`CH.mural`) : en `tuile`, blanche et unie, elle sortait en planches beiges, et brûlée dans la photo de loin (15,6 % de points trop clairs, 5,6 % après). **Sol** : sous 0,42 de rugosité, `Palette` classe une matière parmi les laques et lui laisse sa vraie normale ; `carreau` du Quik est à 0,40, le seul sol de chaîne dans ce cas : tourné vers le ciel, il prenait le soleil sous son plafond et l'écart de `t743` y montait à 0,026. `vif` lui rend la règle des matières mates, à l'adresse ; son sol est donc gris clair, à l'ombre, quand celui de Clichy, inchangé, reste crème. Une matière de sol neuve : 0,42 au moins.
+Bandeau rouge à l'ombre : en peinture brillante (0,45) il renvoyait le ciel et sortait violet ; à 0,95, il a le rouge de la simple.
+
+**Défauts** : à `vif`, la retombée s'arrête sans filet rouge au-dessus de la porte, et la photo de loin est un peu plus froide que la pièce ; celle de 10,6 m n'a été que mesurée ; le globe passe devant le cornet peint de face ; un montant coupe le titre du menu ; le sol carrelé sort crème sous les lampes ; photo de loin floue.
 
 #### « Burger Kinq » (T1392)
 
@@ -1637,16 +1641,16 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
-| `amsterdam` | 45 / 61 | posée (T1230b) |
-| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 41, 33 et 38 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
-| `batignolles` | 32 / 42 | posée (23 façades) : `clichy`, `villiers` |
+| `amsterdam` | 45 / 61 | posée (T1230b, 37 façades) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
+| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 40, 33 et 37 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
+| `batignolles` | 23 / 42 | posée (23 façades), neuf laissées de côté par les essais (`ecartee`), rien de plus à poser (T1451) : `clichy`, `villiers` |
 | `villiers` | 26 / 31 | posée (T1455 : 28 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
 | `georgev` | 24 / 43 | posée (T1307, 19 façades) : `elysees`, `etoile` |
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
-| `fayette` | 21 / 28 | posée (T1453 : 18 façades), rien de plus à poser : `opera`, `peletier` |
+| `fayette` | 21 / 28 | posée (T1453 : 17 façades), rien de plus à poser : `opera`, `peletier` |
 | `peletier` | 17 / 22 | posée (T1453 : 17 façades), rien de plus à poser : `fayette`, `opera` (paquet changé : `fayette`) |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | posée (T1455 : 15 façades) : `villiers` |
@@ -1656,7 +1660,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
-| `clichy` | 31 / 53 | deux posées (`cy-burger`, T1391 ; `cylibrairie`, T1450) ; relevée depuis que l'outil reconnaît les commerces que `clichy.py` ajoute à sa fiche ; les 29 autres restent à poser |
+| `clichy` | 31 / 53 | posée (T1391, T1450, T1451 : 19 façades) : `batignolles` (paquet changé) ; restent possibles au tri mais non posées : `cybraise`, `cyvernis`, `cylotus`, faux métier (`clichy.md`, T1451) |
 | `esplanade`, `notredame` | aucune façade relevée | |
 | `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
 
@@ -1685,7 +1689,7 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 | `caviar`, `truffe`, `moutarde` | `epicerie`, genre `fine` | pas de produit propre à la maison |
 | `agence`, `emploi`, `voyages` | `agence`, genre `agence` | des bureaux et des affiches neutres ; rien n'y dit la banque ni la poste |
 | `envois` | `agence`, genre `guichets` | |
-| `beignets` | `rapide`, genre `burger` | le panneau du comptoir dit « BURGERS », visible de près chez une crêperie ou un comptoir à açaï |
+| `beignets` | `rapide`, genre `burger` | le panneau du comptoir dit « BURGERS », visible de près chez une crêperie ou un comptoir à açaï ; les trois posées ont été rendues à leur vitrine peinte (clarté, ci-dessous) |
 | `motos` | `sport`, genre `velo` | des vélos, pas de motos |
 | `marin` | `vetements`, genre `maille` | |
 | `huiles` | `beaute`, genre `savon` | |
@@ -1696,13 +1700,15 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 
 | Lieu | Posées en tout | Gardées / possibles | Octets (limite 2 097 152) | Laissées |
 |---|---|---|---|---|
-| `maubeuge1` v19 | 41 | 7 / 10 | 1 929 544 | `cuisine` (coin de rue), `colombage`, `girouette` (garniture trop légère) |
-| `maubeuge2` v18 | 33 | 9 / 13 | 1 587 120 | `m2dentaire` (copie de `m2auguste`), `m2interim`, `m2interim2`, `m2hibou` (trop légère) |
-| `maubeuge3` v19 | 38 | 7 / 9 | 1 790 556 | `orvia`, `technique` (trop légère) |
-| `fayette` v25 | 18 | 3 / 4 | 1 628 560 | `cagette` (primeur : ses cageots se traversent, six essais et leurs reprises) |
+| `maubeuge1` v19 | 40 | 6 / 10 | 1 930 588 | `cuisine` (coin de rue), `colombage`, `girouette` (garniture trop légère), `gamelle` (clarté) |
+| `maubeuge2` v18 | 33 | 9 / 13 | 1 587 080 | `m2dentaire` (copie de `m2auguste`), `m2interim`, `m2interim2`, `m2hibou` (trop légère) |
+| `maubeuge3` v19 | 37 | 6 / 9 | 1 790 424 | `orvia`, `technique` (trop légère), `myrtille` (clarté) |
+| `fayette` v25 | 17 | 2 / 4 | 1 626 068 | `cagette` (primeur : ses cageots se traversent, six essais et leurs reprises), `galettiere` (clarté) |
 | `peletier` v20 | 17 | 3 / 3 | 1 672 604 | aucune ; `fayette` et `maubeuge1` recoupés |
 
 - **« Trop légère »** : `t995` veut plus de 330 triangles par mètre de façade. L'`agence`, selon sa variante, passe dessous sur les façades de 4,40 m et de 6 à 7,60 m : 7 agences sur 24. Une garniture `agence` un peu plus meublée les rendrait.
+- **Clarté** (`t743`, 0,02 permis) : `gamelle` et `myrtille` 0,0391, `galettiere` 0,0386. Le genre `burger` a toujours le bas de ses murs de côté en faïence vernie (`metro`, rugosité 0,2) ; à l'ombre et vue de biais, la lumière du jeu s'y écarte de 4 % du calcul exact. Toutes ses `variante` gardent ces murs : inutile d'en essayer d'autres. Une faïence plus mate les rendrait sans doute, à juger sur photo.
+- **Sommets lus** (`t743`, plus de 300) : `m2emploi` n'en montrait que 288 ; la `variante` 1 passe.
 - **Deux boutiques déjà posées ont bougé** : `frisquet` et `dentelure` (`peletier`) passent en v2. Une vitrine lointaine de `fayette` ne mord plus sur leur salle depuis sa recoupe : l'outil rend à une cloison ses 17 cm et un cadre la suit ; même métier, mêmes objets, 2 triangles de moins. Tout nouveau bâti de `peletier` l'aurait fait.
 - **Temps perdu** : une boutique que la sonde refuse repeint l'atlas de son métier à chaque essai (`recette`, `M.palette()`) ; `cagette` a coûté environ 13 min à elle seule avant d'être laissée de côté.
 
