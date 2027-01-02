@@ -8,7 +8,7 @@ import peau as pe
 from leger import Paquet,tetes,ecrit_tete
 from joueurs import COIFFES
 from visages import trace,dessin
-from coiffure import coiffure
+from coiffure import coiffure,couvre
 from scipy.spatial import cKDTree
 def reperes(F,nom):
     """bas, haut et bord avant de l'oreille, comme ceux mesurés sur les têtes a et b"""
@@ -182,7 +182,9 @@ def main(nom,plein,out,vue=None):
             # autour de l'oreille les cheveux sont plus courts et collent au crâne : aucune mèche ne flotte derrière elle
             pres=sm(1.9,.3,hors_ovale(p,ov)[0]);L=L*(1-.5*pres*sm(1.,2.,L));haut=haut*(1-.85*pres)
         G=K.ressorts(p,n,arbre,P,N) if K and K.B else K.peigne(p,n,L,cKDTree(P[nu]),P[nu],N[nu]) if K else couche(p,n,se,L,haut,cKDTree(P[nu]),P[nu],N[nu],leve=leve,mou=C.get('mou',.34))
-        if ov: G=coupe_oreille(G,p,ov,se(p,n))
+        oc=ov
+        if ov and K and 'oreille' in K.K: G,oc=couvre(G,p,ov,P,K.K['oreille'])
+        if ov: G=coupe_oreille(G,p,oc,se(p,n))
     # cartes de densité et places
     U=Paquet();S=1024;carte={};vis=visage//3
     def texels(m): w=raster(uv,I[:vis] if m==0 else I[vis:],S);T_=I[:vis] if m==0 else I[vis:];v=w[0]>=0;return comble(porte(*w,T_,p),v),comble(porte(*w,T_,n),v)
@@ -193,11 +195,14 @@ def main(nom,plein,out,vue=None):
     dos=np.zeros(len(p),bool);dos[I[vis:]]=True
     so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh,2 if K else 1);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
     if K and K.B: dd=np.where(dos,place(carte['duvetD1'],uv),place(carte['duvetD0'],uv));guides(U,I,'duvet',K.duvet(p,n),dd,3);U.met('duvetD0',carte['duvetD0']/255.,'u1',1/255);U.met('duvetD1',carte['duvetD1']/255.,'u1',1/255)
+    if K and K.R:
+        # même densité que les longs, livrée une seule fois ; seuls leurs guides et leur couleur sont à part
+        dd=dh;guides(U,I,'duvet',K.duvet_couche(p,n),dh,3);U.l.update(duvetD0=U.l['cheveuxD0'],duvetD1=U.l['cheveuxD1']);cuit=cuit.copy();cuit[:,0]=K.ombrage(p,cuit[:,0]) if K.R.get('tons') else cuit[:,0]
     tang=lambda d:nm(d-n*(d*n).sum(-1,keepdims=True)+1e-9);k=len(p)
     if 'barbe' in so:
         men=sm(-5.5,-7.5,p[:,1])*sm(3.5,1.5,np.abs(p[:,0]));l=(C['barbe'][2]*(.75+.55*men*(C['barbe'][0]=='courte')) if not trace(int(nom[1:]),'barbe') else dessin(int(nom[1:]),'barbe',p)[1]*(1-C.get('sous_menton',0)*sm(0,-.5,n[:,1])*np.maximum(sm(.95,.6,place(carte['barbeD0'],uv)),sm(1.5,3.2,np.abs(p[:,0])))))[:,None];b=nm(np.c_[p[:,0]*.05,np.full(k,-1.),np.full(k,.12)]);e=nm(tang(b)*.78+n*C.get('barbe_leve',.55));g=np.stack([nm(n+e)*l*.33,e*l*.70,e*l*.95-n*l*.10],1);guides(U,I,'barbe',g,np.where(dos,0,place(carte['barbeD0'],uv)),(7 if l.max()<.3 else 3) if K else 1);U.met('barbeD0',carte['barbeD0']/255.,'u1',1/255)
     ls,le,mo=C.get('poil_sourcil',(.52,.10,.62));s=np.sign(p[:,0]);t=np.clip((np.abs(p[:,0])-1.4)/3.6,0,1);e=tang(np.c_[s*(.55+t*.9),mo-1.0*t,-.25*t]);l=(ls*(1-.45*t)*(.6+.4*sm(0,.3,t)))[:,None];g=np.stack([nm(n*.5+e)*l*.33,(e+n*le)*l*.68,(e+n*(le-.085))*l+[0,-.02,0]],1);guides(U,I,'sourcils',g,np.where(dos,0,place(carte['sourcilsD0'],uv)),3 if K else 1);U.met('sourcilsD0',carte['sourcilsD0']/255.,'u1',1/255)
-    budget(so,I,p,dict(cheveux=dh,duvet=dd if K and K.B else None,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1),PLAFOND-(1500 if K else 0))
+    budget(so,I,p,dict(cheveux=dh,duvet=dd if K and (K.B or K.R) else None,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1),PLAFOND-(1500 if K else 0))
     c=cils(nom,F['globes'],r,*C.get('cils',(1.,1.)));U.met('cilsR',c[:,:3],'i2',.001);U.met('cilsP',c[:,3:12],'i1',.006);U.met('cilsN',c[:,12:15],'i1',1/127);U.met('cilsG',np.c_[c[:,15]/.01,c[:,16]],'u1',1/255);so['cils']=dict(pas=4,large=1.1,n=len(c))
     U.ecrit(f'{out}/{nom}-poils',brins=so)
     # hauteur de la coupe, pour l'ombre : celle des guides là où il pousse des cheveux

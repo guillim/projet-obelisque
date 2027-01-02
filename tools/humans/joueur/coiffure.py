@@ -27,7 +27,7 @@ class Coiffure:
         l=np.array(K.get('lisiere') or trace(k,'cheveux')[0]['pts'],float);t=np.linspace(0,1,40)[:,None];s.li=np.concatenate([a+(b-a)*t for a,b in zip(l[:-1],l[1:])]);s.ligne=cKDTree(dirige(s.li)*RAYON)
         p=np.concatenate([l,[[l[-1,0],-90],[180,-90],[180,90],[-180,90],[-180,-90],[l[0,0],-90]]]);a=np.zeros((720,1440),np.uint8)
         s.dedans=cv2.fillPoly(a,[np.round(np.c_[p[:,0]+180,90-p[:,1]]*4).astype(np.int32)],1)
-        s.graines=None;s.semis=None;s.B=K.get('boucles');s.val_b=np.array([[g.get('boucle',0),g.get('avance',.5),g.get('ras',.4)] for g in G],float)
+        s.graines=None;s.semis=None;s.B=K.get('boucles');s.R=K.get('racines');s.val_b=np.array([[g.get('boucle',0),g.get('avance',.5),g.get('ras',.4)] for g in G],float)
     def bord(s,p):
         """distance (cm) à la ligne d'implantation, positive dans les cheveux ; golfes larges et accrocs fins"""
         u=nm(np.asarray(p,float)-CENTRE);f=u.reshape(-1,3);az=np.degrees(np.arctan2(f[:,0],f[:,2]));el=np.degrees(np.arcsin(np.clip(f[:,1],-1,1)));d=s.ligne.query(f*RAYON,workers=4)[0]*np.where(s.dedans[np.clip((90-el)*4,0,719).astype(int),np.clip((az+180)*4,0,1439).astype(int)]>0,1,-1)
@@ -41,7 +41,11 @@ class Coiffure:
         d=np.radians(el-np.interp(az,l[:,0],l[:,1]))*RAYON+.28*bruit(q*.9,94+s.g)+.20*bruit(q*3.,95+s.g);return sm(-.1,s.K.get('fondu_nuque',1.3),d)
     def densite(s,p,cuir=False):
         """densité à la racine : elle monte du bord sur fondu cm, et suit la part dens des guides, sauf pour l'ombre peinte sur le cuir"""
-        q=np.asarray(p,float);f=q.reshape(-1,3);o=np.zeros(len(f));d=s.bord(f);i=np.flatnonzero(d>-.1);w=1 if cuir else s.poids(f[i])@s.val[:,2];o[i]=sm(-.05,s.K.get('fondu',.8),d[i])*w;return o.reshape(q.shape[:-1])
+        q=np.asarray(p,float);f=q.reshape(-1,3);o=np.zeros(len(f));d=s.bord(f)
+        if s.R:
+            # racines couchées : le cuir se teinte en pente douce sous la bande, les poils s'y serrent peu à peu, plus vite par places
+            b=s.R.get('bande',.7);i=np.flatnonzero(d>-.35);x=d[i];o[i]=sm(-.3,s.R.get('cuir',1.25),x+.25*b*bruit(f[i]*3.3,98+s.g)) if cuir else sm(-.15,b,x+.3*b*bruit(f[i]*3.3,98+s.g))*(s.poids(f[i])@s.val[:,2]);return o.reshape(q.shape[:-1])
+        i=np.flatnonzero(d>-.1);w=1 if cuir else s.poids(f[i])@s.val[:,2];o[i]=sm(-.05,s.K.get('fondu',.8),d[i])*w;return o.reshape(q.shape[:-1])
     def meches(s,p,L):
         """grosses mèches : centres tirés sur le crâne, de tailles inégales, chacun avec son écart de sens, de longueur et de hauteur"""
         M=s.K['meches'];r=np.random.default_rng(s.g+5);i=np.flatnonzero((L>M['des'])&(s.bord(p)>.15));i=i[r.permutation(len(i))];a,b=M['taille'];t=a+(b-a)*r.random(len(i))**1.6;C=[]
@@ -58,17 +62,25 @@ class Coiffure:
         return m,e
     def sillons(s,p):
         """densité le long des bords de mèche : le cuir sombre s'y voit"""
-        M=s.K['meches'];q=p.reshape(-1,3);o=np.ones(len(q));i=np.flatnonzero(s.bord(q)>.3);w=s.poids(q[i]);l=sm(M['des'],M['des']+1.5,w @ s.val[:,0])*(w @ s.val[:,3]);_,e=s.range_(q[i]);o[i]=1-M['creux']*l*np.exp(-(e/M['sillon'])**2);return o.reshape(p.shape[:-1])
+        M=s.K['meches'];q=p.reshape(-1,3);o=np.ones(len(q));i=np.flatnonzero(s.bord(q)>.3);w=s.poids(q[i]);l=sm(M['des'],M['des']+1.5,w @ s.val[:,0])*(w @ s.val[:,3]);_,e=s.range_(q[i]);l=l*(sm(.5,2.5,s.bord(q[i])) if s.R else 1);o[i]=1-M['creux']*l*np.exp(-(e/M['sillon'])**2);return o.reshape(p.shape[:-1])
     def longueur(s,p):
         """longueur voulue ; les premiers millimètres ne portent que des poils courts"""
-        d=s.bord(p);return (s.poids(p)@s.val[:,0])*(.16+.84*sm(.05,s.K.get('fondu',.8)*1.35,d))
+        d=s.bord(p)
+        if s.R: a=s.R.get('depart',.55);return (s.poids(p)@s.val[:,0])*(a+(1-a)*sm(0,s.R.get('volume',1.6),d))*(.1+.9*sm(-.2,.2,d-s.R.get('recul',.45)-.25*bruit(p*3.1,96+s.g)))
+        return (s.poids(p)@s.val[:,0])*(.16+.84*sm(.05,s.K.get('fondu',.8)*1.35,d))
     def peigne(s,p,n,L,arbre,P,N,nb=14):
         """trois points de courbe par racine : départ selon les guides, montée à leur hauteur, retombée sur le crâne, puis resserrage vers le cœur de la mèche"""
         M=s.K['meches'];j=s.meches(p,L);m,_=s.range_(p);w=s.poids(p);H=w @ s.val[:,1];o=w @ s.ondes;F=sm(M['des'],M['des']+1.5,L)*(w @ s.val[:,3]);a,b=w @ s.part,w @ s.fin;l=L*(1+(s.allonge[m]-1)*F);H=np.minimum(H*(1+(s.monte[m]-1)*F),.55*L);mou=s.K.get('mou',.45);lis=(1-sm(.1,s.K.get('fondu',.8)*1.3,s.bord(p)))*bruit(p*1.7,97+s.g)*s.K.get('duvet',.9)
-        v0=np.clip(H/np.maximum(l,.1)*2.6,.12,.80)*sm(-.1,1.,s.bord(p));d0=tang(a,n);d=nm(d0*np.sqrt(1-v0*v0)[:,None]+n*v0[:,None]);q=p.copy();tr=[q.copy()];pas=(l/nb)[:,None]
+        v0=np.clip(H/np.maximum(l,.1)*2.6,.12,.80)*sm(-.1,1.,s.bord(p));colle=np.zeros(len(p));fin=.30;R=s.R
+        if R:
+            # racine couchée : angle faible au bord, le brin longe la peau sur colle cm avant de prendre sa hauteur ; plus loin il part plus droit
+            z=sm(0,R.get('volume',1.6),s.bord(p));a0,a1=R.get('angle',(18,50));v0=np.minimum(np.sin(np.radians(a0+(a1-a0)*z)),np.maximum(v0,.17));colle=R.get('colle',.5)*(1-z);fin=R.get('retombe',1.)
+        d0=tang(a,n);d=nm(d0*np.sqrt(1-v0*v0)[:,None]+n*v0[:,None]);q=p.copy();tr=[q.copy()];pas=(l/nb)[:,None]
         for i in range(nb):
             t=(i+1)/nb;_,k=arbre.query(q,k=3,workers=4);nq=nm(N[k].sum(1));h=((q-P[k].mean(1))*nq).sum(1);e=tang(a*(1-t)+b*t,nq);y=(s.ecart[m]*(1-.5*t)+s.onde[m]*o*np.sin(2*np.pi*(t*.9+.1)))*F+lis;e=e*np.cos(y)[:,None]+np.cross(nq,e)*np.sin(y)[:,None]
-            but=H*(np.sin(np.pi/2*min(t/.55,1))**.8 if t<.55 else 1-.30*((t-.55)/.45)**1.5)+.05;v=np.clip((but-h)/(pas[:,0]*2.2+1e-6),-.75,.85);e=e*np.sqrt(1-v*v)[:,None]+nq*v[:,None]
+            but=H*(np.sin(np.pi/2*min(t/.55,1))**.8 if t<.55 else 1-.30*((t-.55)/.45)**1.5)+.05
+            if R: u=np.clip((t*l-colle)/np.maximum(l-colle,.1),0,1);but=H*np.where(u<.5,np.sin(np.pi*np.minimum(u,.5))**1.1,1-fin*(np.maximum(u-.5,0)/.5)**1.6)+.05
+            v=np.clip((but-h)/(pas[:,0]*2.2+1e-6),-.75,.85);e=e*np.sqrt(1-v*v)[:,None]+nq*v[:,None]
             # sous l'oreille, les cheveux longs pendent droit sans se recoller au cou
             if 'tombe' in s.K: g=sm(s.K['tombe'],s.K['tombe']-2.5,q[:,1])[:,None];e=nm(e*(1-g)+g*(np.array([0,-1.,0])+b*.35+nq*np.clip(but-h,0,1)[:,None]))
             d=nm(d*(1-mou)+e*mou);q=q+d*pas;tr.append(q.copy())
@@ -76,6 +88,13 @@ class Coiffure:
         X=X+(X[j][m]-X)*(M['serre']*(F*sm(1.,4.,L))[:,None]*t[None]**1.5)[...,None]
         for i in range(1,nb+1): _,k=arbre.query(X[:,i],workers=4);h=((X[:,i]-P[k])*N[k]).sum(1);X[:,i]+=N[k]*np.maximum(.06-h,0)[:,None]
         B=np.stack([(1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3],1);Y=X-B[None,:,:1]*X[:,:1]-B[None,:,3:]*X[:,-1:];c=np.einsum('kt,ntj->nkj',np.linalg.pinv(B[:,1:3]),Y);return adoucit(np.stack([c[:,0]-p,c[:,1]-p,X[:,-1]-p],1),s.K.get('pli',14.))
+    def ombrage(s,p,ao):
+        """tons des mèches : chacune reçoit un peu plus ou un peu moins de ciel (réglage tons, 0 à 0,6), lu par les brins à leur racine"""
+        f=s.R.get('tons',0)*sm(.2,1.2,s.bord(p));m,_=s.range_(p);return ao*(1-f*np.random.default_rng(s.g+9).random(len(s.graines))[m])
+    def duvet_couche(s,p,n):
+        """poils courts et fins de la bande d'implantation et du dessous : couchés dans le sens du coiffage, ils suivent l'arrondi du crâne ; longueur ras des guides (1,1 cm par défaut), moitié moins au bord"""
+        w=s.poids(p);d=s.bord(p);a=np.radians(s.R.get('angle',(18,50))[0]*1.2);y=.5*bruit(p*2.3,99+s.g)*(1.3-sm(0,1.2,d));e=tang(w @ s.part,n);e=e*np.cos(y)[:,None]+np.cross(n,e)*np.sin(y)[:,None];l=np.minimum(w @ np.array([g.get('ras',s.R.get('ras',1.1)) for g in s.K['guides']],float),w @ s.val[:,0]*1.2)*(.5+.5*sm(0,1.,d))
+        t=np.array([1/3,2/3,1.])[None,:,None];L=l[:,None,None];return e[:,None]*np.cos(a)*L*t+n[:,None]*(np.sin(a)*L*t*(1.15-.75*t)-L*L*t*t/(2*RAYON))
     def part_boucles(s,p,P):
         """densité des boucles à la racine : part boucle des guides, coupée net par net (des brins trop rares feraient des étoiles), nulle à moins de retrait cm de la ligne d'implantation et là où la lisière s'éclaircit (la ligne nuque, elle, ne compte pas ici : boucle 0 sur les guides du dégradé). semis=(écart, rayon) en cm groupe les racines par taches : chaque boucle part d'un point, donc son anneau reste creux"""
         B=s.B;q=np.asarray(p,float);f=q.reshape(-1,3);o=np.zeros(len(f));d=s.bord(f);i=np.flatnonzero(d>0);o[i]=sm(B['retrait'],B['retrait']+B.get('fondu',.8),d[i])*sm(*B.get('net',(0,1)),s.poids(f[i]) @ s.val_b[:,0])*sm(.45,.75,s.densite(f[i],cuir=True))
@@ -99,6 +118,15 @@ class Coiffure:
     def duvet(s,p,n):
         """poils courts sous les boucles, dans le dégradé et au bord du front : à peine couchés, longueur ras des guides"""
         w=s.poids(p);d=nm(n+tang(w @ s.part,n)*s.B.get('couche',.5));return d[:,None]*((w @ s.val_b[:,2])*(.4+.6*sm(0,.5,s.bord(p))))[:,None,None]*np.array([.33,.67,1.])[None,:,None]
+def couvre(G,p,ov,P,bas):
+    """mèches qui passent par-dessus le haut de l'oreille : bas cm de pavillon couverts ; le guide y est écarté du crâne pour rester au-dessus de l'oreille, jamais au travers"""
+    from coupes import hors_ovale
+    c,l=(a.copy() for a in ov);c[:,0]-=bas/2;l[:,0]-=bas/2;E=P[hors_ovale(P,ov)[0]<.05];t=np.linspace(.15,1,24)[None,:,None];B=3*(1-t)**2*t*G[:,:1]+3*(1-t)*t*t*G[:,1:2]+t**3*G[:,2:];X=p[:,None]+B;k=np.zeros(len(p))
+    dans=(hors_ovale(X,ov)[0]<.1)&(np.abs(X[...,0])>4.5)&(hors_ovale(p,ov)[0]>.1)[:,None];i,j=np.nonzero(dans)
+    if len(i):
+        for q in(1,-1):
+            a=q*X[i,j,0]>0;A=E[q*E[:,0]>0];_,v=cKDTree(A[:,1:]).query(X[i[a],j[a],1:],k=8,workers=4);manque=np.abs(A[v,0]).max(1)+.15-np.abs(X[i[a],j[a],0]);u=t[0,j[a],0];np.maximum.at(k,i[a],np.clip(manque/(3*(1-u)*u*u+u**3+.05),0,2.2))
+    G=G.copy();G[:,1:,0]+=(np.sign(p[:,0])*k)[:,None];return G,(c,l)
 _faites={}
 def coiffure(nom):
     """la coiffure dessinée du joueur, ou rien"""

@@ -13624,3 +13624,23 @@ Reste, sans numéro :
 - rang 3 : peau moins foncée et moins contrastée que la photo, de face peu reconnaissable.
 
 Non fait : le test complet (GitHub), aucune étape de rendu de la suite, aucun essai dans le jeu ni sur iPhone.
+
+## T1491 : l'implantation du front, rangs 16, 18 et 21 (2 janvier 2027)
+
+Branche `t1491-implantation`, hors du jeu. Mode d'emploi, départs et pièges : `tools/humans/joueur/LISEZMOI.md`, « L'implantation du front ».
+
+- **Cause** : à la ligne du front il ne poussait que des `cheveux2`, un triangle droit, d'une seule épaisseur et dressé, car les brins longs y tombaient sous leur longueur `min` ; des traits peints debout les doublaient dans le calque ; les pointes gardaient 70 % de leur hauteur.
+- **Outil** : clé `racines` de `coiffures.json` (`coiffure.py`, `coupes.py`, `calque.py`) : duvet couché, densité et teinte du cuir en pente, brin long collé puis levé, pointe recouchée, clarté par mèche. Clé `oreille` : mèches écartées devant le pavillon. Ni page, ni shader, ni format livré touchés.
+
+| Rang | Ko gzip : avant → après | Triangles de poils | Brins longs |
+|---|---|---|---|
+| 16 | 582,9 → 595,7 | 155 801 → 156 246 | 8 605 → 5 313 |
+| 18 | 561,7 → 573,4 | 157 621 → 155 382 | 9 899 → 7 204 |
+| 21 | 531,7 → 532,6 | 156 298 → 157 653 | 9 938 → 8 293 |
+
+Page d'essai : 12, 12 et 11 appels, 5 programmes, comme avant.
+
+- **Contrôle** : rangs 1, 8 et 10 refaits avec le nouveau code : calque, poils et tête (19 fichiers) identiques à l'octet aux têtes livrées par T1465 et T1467.
+- **Reste, B1892** : volume et largeur de la chevelure encore sous les photos aux trois rangs, petite crête au milieu du front au rang 16, blond encore trop uni et pointes hérissées à la tempe droite au rang 18, pointes détachées sur la silhouette.
+- **Reste, B1893** : haut de l'oreille à peine couvert au rang 16 malgré `oreille` ; rang 16 à 4 Ko du plafond ; le départ « court en arrière » n'a été essayé sur aucune tête.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, iPhone.

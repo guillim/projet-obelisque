@@ -58,7 +58,9 @@ def calque(nom,out):
             if n<1: return
             x,y=semis(r,int(n),dens*aire,I);ix,iy=x.astype(int),y.astype(int);e=ech[iy,ix];a=sens(x/S*100,y/S*100)+r.normal(0,.35,len(x));traits(poil,x,y,np.cos(a),np.sin(a),(lg*r.uniform(.5,1.3,len(x))*e).astype(np.float32),np.clip(lar*r.uniform(.7,1.25,len(x))*e,.28,4).astype(np.float32),(al*r.uniform(.55,1,len(x))).astype(np.float32))
         def racines(Z,*a): D=Z*(.45+.55*sm(0,.42,fo));rac(D,(aire*D).sum()*(250 if cr else 190)*H.get('racines',1),.045 if cr else .13,.0042,.9,(lambda a,b:r.uniform(0,6.28,len(a))) if cr else (lambda a,b:np.full(len(a),np.pi/2)),*a)
-        if coiffure(nom): racines(Hp,r,np.zeros((S,S),np.float32));racines(H0,np.random.default_rng(k+970+m))
+        if coiffure(nom): racines(Hp,r,np.zeros((S,S),np.float32))
+        # racines couchées : la teinte du cuir et le duvet font la bande, des traits peints debout y dessineraient un peigne
+        if coiffure(nom): racines(H0*(sm(.6,1.,H0)*.5 if coiffure(nom).R else 1),np.random.default_rng(k+970+m))
         else: racines(H0)
         if C['barbe']: rac(B0,(aire*B0).sum()*(190 if C['barbe'][0]=='courte' else 165)*H.get('racines',1),.05,.0043,.9,lambda a,b:np.pi/2+(a-50)*.012)
         if m==0: G*=1-np.clip(fl(so,7*q),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*np.array(H.get('ombre_sourcil',(1.,1.,1.)),np.float32)*(.60 if peau[0]<.16 else .34 if TEINTE.get(k)=='blond' else .60)*ds**.5;rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda a,b:np.where(a<50,np.pi,0)+np.where(a<50,1,-1)*.35)
