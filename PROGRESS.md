@@ -13530,3 +13530,15 @@ B1856 et B1857. Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, «
 - **Contrôles** : rangs 2, 9, 16 et 21 identiques à l'octet avec l'ancien et le nouveau code ; deux cuissons des rangs 10 et 15 identiques.
 - **Ne va pas encore, de très près** : traits un peu épais au milieu du front, brins coudés sur la silhouette (trois points par guide), coin nu derrière l'oreille du 10 ; au 15, petite touffe au sommet de face, cuir visible à la tempe, pointes trop droites alors que les photos montrent des ondulations.
 - **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.
+
+## T1465 : les défauts restants des cheveux, rangs 10 et 15 (2 janvier 2027)
+
+Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Coiffer une tête ». Format livré, `pousse`, shaders et jeu inchangés ; clés nouvelles de `coiffures.json` : `pli`, `nuque`, `fondu_nuque`, et par guide `portee`, `force`, `onde`.
+
+- **Cause des plis** : guides arrondis trop gros (0,14 cm au 10, 0,38 au 15), guides qui tournent court, mèches tirées trop fort. Brins dont un coude dépasse 35° : rang 10, 10,9 % → 0,2 % ; rang 15, 3,6 % → 0,9 %. La mesure (script hors dépôt) ne compte pas `frise`.
+- **Rang 10** : encoche du front retirée, plis de la silhouette presque partis, traits plus fins (largeur 2,85 → 1,95), coin derrière l'oreille couvert par un dégradé court.
+- **Rang 15** : ligne du front abaissée (41 → 33 degrés au milieu), tempe et patte fermées, cuir teinté sous les racines, pointes qui s'écartent du cou.
+- **Coût** : 157 112 et 157 574 triangles (plafond 160 000) ; 583,2 et 560,9 Ko en gzip (597,7 et 576,2 avant ; plafond 600).
+- **Contrôles** : rangs 2, 9, 16 et 21 identiques à l'octet, ancien et nouveau code ; deux cuissons des rangs 10 et 15 identiques.
+- **Ne va pas encore** : B1860, les pointes du 15 s'évasent mais ondulent à peine (trois réglages de `frise` et `onde` essayés : au-delà, zigzags) ; B1861, petite touffe de brins au sommet du 15 vu de face, et quelques petits arcs anguleux de très près sur les deux têtes. Au 10, la mèche du front se voit peu.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.
