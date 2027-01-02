@@ -15,13 +15,13 @@ import process from 'node:process';
  *  l'essai. Le plongeon n'en a pas : ses mains suivent le ballon. */
 const dessine = (c: Contact) => c.nom === 'tête' || c.nom === 'capte' ? 8 * PAS : c.nom === 'contrôle' ? 7 * PAS : (c.nom === 'touche' ? CONTACT_TOUCHE : CONTACT) * c.D;
 const rang = (v: number[], k: number) => [...v].sort((a, b) => a - b)[Math.floor(k * (v.length - 1))];
-/** Vide toléré au 9e contact sur 10, m (mesuré : passe, frappe, dégagement 0,00, volée et contrôle 0,15, touche 0,13, tête 0,17, prise 0,24,
+/** Vide toléré au 9e contact sur 10, m (mesuré : passe, frappe, dégagement 0,00, volée et contrôle 0,15, touche 0,13, tête 0,17, prise 0,18,
  *  plongeon 0,36 : ballons surgis trop tard pour l'élan, ou que les bras du gardien n'atteignent pas). */
 const VIDE_9: Record<string, number> = { passe: 0.05, frappe: 0.05, 'dégagement': 0.05, 'volée du gardien': 0.2, touche: 0.15, 'contrôle': 0.2, 'tête': 0.36, capte: 0.36, plongeon: 0.4 };
 
 let b: Banc, liste: Contact[];
 // T1490 : les graines 1 à N, consécutives, jamais choisies. Avec N = 24 (moins d'une minute), environ 33 captes et 76 plongeons. Dispersion du 9e vide
-// sur 10 entre lots de 24 graines (1-24, 25-48, 49-72) : prise 0,24 / 0,27 / 0,34 m, plongeon 0,36 / 0,41 / 0,35 m
+// sur 10 entre lots de 24 graines (1-24, 25-48, 49-72) : prise (avant la pose plus basse) 0,24 / 0,27 / 0,34 m, plongeon 0,36 / 0,41 / 0,35 m
 const N = 24;
 beforeAll(async () => { b = await banc(23); await chargerPaquet(b); liste = contacts(b, Array.from({ length: N }, (_, i) => i + 1), !!process.env.SANS); }, 300000);
 

@@ -102,7 +102,7 @@ Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, a
 
 ## Limites
 
-- Un ballon surgi à moins de 8 pas (contre, frappe de près) ne laisse pas d'élan : la main n'y est pas toujours. Le plongeon n'a pas d'instant de contact dessiné : ses mains attendent le ballon sur sa trajectoire. Vide au 9e sur 10 (graines 1 à 24) : tête 17 cm, prise 24, plongeon 36.
+- Un ballon surgi à moins de 8 pas (contre, frappe de près) ne laisse pas d'élan : la main n'y est pas toujours. Le plongeon n'a pas d'instant de contact dessiné : ses mains attendent le ballon sur sa trajectoire. Vide au 9e sur 10 (graines 1 à 24) : tête 17 cm, prise 18, plongeon 36.
 
 - Les autres joueurs en ligne avancent pendant le match.
 - En ligne, ma voiture, déplacée par un autre pendant le match, revient à ma place d'avant.
