@@ -912,6 +912,7 @@
       ],
       "terrasses": 0,
       "pas_sol": 4,
+      "relief_a_part": true,
       "partage": {
         "enfant": "opera",
         "y": 223.9,
@@ -1104,19 +1105,6 @@
     },
     "pres": [
       {
-        "cle": "zarabelle",
-        "metier": "vetements",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 186.358,
-        "y": 1085.283,
-        "nx": 0.246833,
-        "ny": -0.969058,
-        "demi": 4.34,
-        "haut": 2.78
-      },
-      {
         "cle": "moulin",
         "metier": "boulangerie",
         "auto": true,
@@ -1223,7 +1211,6 @@
     ],
     "pres_coupe": {
       "entiers": [
-        "haussmann-volumes",
         "haussmann-verre"
       ],
       "tailles": [],

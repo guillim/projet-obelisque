@@ -910,6 +910,7 @@
    ],
    "terrasses": 0,
    "pas_sol": 4,
+   "relief_a_part": true,
    "partage": {
     "enfant": "opera",
     "y": 223.9,
@@ -1102,19 +1103,6 @@
   },
   "pres": [
    {
-    "cle": "zarabelle",
-    "metier": "vetements",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": 186.358,
-    "y": 1085.283,
-    "nx": 0.246833,
-    "ny": -0.969058,
-    "demi": 4.34,
-    "haut": 2.78
-   },
-   {
     "cle": "moulin",
     "metier": "boulangerie",
     "auto": true,
@@ -1221,7 +1209,6 @@
   ],
   "pres_coupe": {
    "entiers": [
-    "haussmann-volumes",
     "haussmann-verre"
    ],
    "tailles": [],
@@ -1230,16 +1217,15 @@
    ]
   }
  },
- "sha256": "b7ca70361e121d03bf6354a247dff73265585faa0d063259105719398caf75a9",
+ "sha256": "9b8ff53a6143f74a0dd73d3cab2ee62dc397e650c86be316b9f01b281d2cd46d",
  "pres": {
-  "haussmann-pres-zarabelle-v1.txt": "453be620ac9d97c717fcf08bd1269a46f9b23372e531f680233d083dd0051edf",
-  "haussmann-pres-moulin-v1.txt": "87aede174561fd50181e03a136213f7577cf91fd322c268fe224a66e25be1c1c",
-  "haussmann-pres-othertales-v1.txt": "a0147fcac5fbd58be0a3876387d5f258ad993f81495d6b65652b1a54bcfddc45",
-  "haussmann-pres-paulino-v1.txt": "5eb8ca75869e56e1565347707b754128b245755a9a3c63bd54b9b322b859ba46",
-  "haussmann-pres-bosquet-v1.txt": "213bf20fb677de908cdced7521357798754869d4888dad7aa73a416249d20935",
-  "haussmann-pres-temperance-v1.txt": "07a0a06c113bb1bda376f376de71720d8f724bad6f11914c5ed60e20b8ace43a",
-  "haussmann-pres-banqueb-v1.txt": "8c95547423cc4ec8217290c74bf235ac99acc9da7889bfac0e2673deed082e68",
-  "haussmann-pres-jadis-v1.txt": "ba80009ee662c832098a18eda63ffd29ca799e9de84647bacc2eeb2898def8ad",
-  "haussmann-pres-jadis2-v1.txt": "870c4deffd1de8d098a1442ac3c1b0c3533a7b2d276f583b46307765aca17fe2"
+  "haussmann-pres-moulin-v1.txt": "80e8721c9bfe2b922fcfaf1b66216a1fca6d876753eaa7c795daca58377ad48d",
+  "haussmann-pres-othertales-v1.txt": "096a30aa88a36907fb9654a59b132dfd6ed5a85eb40ff8da181333711e91c196",
+  "haussmann-pres-paulino-v1.txt": "9c29d2acdb589a489f4cff513217493855aade43265f863eb60693c3f0e8479f",
+  "haussmann-pres-bosquet-v1.txt": "d08f4ed59b8d4e214da5cf5850eaa7f2b1aa9b1dae099853b26dfbb60c213628",
+  "haussmann-pres-temperance-v1.txt": "54a9b86b07a9c7b22e677634e64903366f3890b66a37375c81b2f07f7acef9b1",
+  "haussmann-pres-banqueb-v1.txt": "778efb1de4ebaa9f25582f36f781b4d16d3ae65ee51ae44db2011dfca02b0474",
+  "haussmann-pres-jadis-v1.txt": "83fbe8bf58ad280ac45517500a37ea698426a2a3988452f9a3648f1c61f06a06",
+  "haussmann-pres-jadis2-v1.txt": "4f24cec94d08737a6dfccffa4086ee24a07b39d08c07f3dc5080310e700bf96e"
  }
 }

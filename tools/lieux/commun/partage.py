@@ -91,7 +91,7 @@ def construire(nom, fiche):
         for k in (0, 1):
             if d[k].tri(): parts[k].append(dict(e, m=d[k]))
     moi, lui = parts[ici], parts[1 - ici]; pre = 'loin-' + p['enfant'] if ici == 0 else 'repli'
-    moi = fusionner(moi, entier, nom); far = lointain(B, moi, lui, pre, Y, 1 - 2 * ici, A, textures, mats)
+    moi = fusionner(moi, entier, nom, bool(fiche['paquet']['style'].get('relief_a_part'))); far = lointain(B, moi, lui, pre, Y, 1 - 2 * ici, A, textures, mats)
     pans = F.fiches()[p['enfant']]['paquet']['style'].get('aire_pans') if ici else None      # T710 : l'aire de l'enfant écrite boîte à boîte, avec les pans coupés des raccords de largeur : le parent garde la sienne
     aire = [q for q in ([a, *((b, min(e, Y)) if ici == 0 else (max(b, Y - RECOUVRE), e)), c, *t] for a, b, c, e, *t in pans or B.aire) if q[2] - q[1] > 1.0]
     aire = [rl.boite([(a + c) / 2, (b + e) / 2, (c - a) / 2, (e - b) / 2, *t]) for a, b, e, c, *t in aire]
@@ -123,14 +123,15 @@ def construire(nom, fiche):
     return {'aire': aire, 'solides': solides, 'trottoirs': trottoirs}, vie, tout + [e for e in mailles if e.get('modele') and not e['nom'].startswith('du-voisin-')], textures, mats, {**comptes, 'solides': len(solides), 'arbres': int((d > 0).sum())}, copies
 
 
-def fusionner(lots, entier, nom):
+def fusionner(lots, entier, nom, relief=False):
     """Les maillages de ce bout. Les feuilles vues au loin sont versées avec celles d'ici, pour de bon : le lieu voisin ouvert dessine les mêmes triangles à la même
-    place, avec la même image, et rien ne change ; un appel de moins à chaque porte. Un seul lot par matière bâtie (le bout est court : les blocs de T282 ne servent plus), un nom à lui."""
+    place, avec la même image, et rien ne change ; un appel de moins à chaque porte. Un seul lot par matière bâtie (le bout est court : les blocs de T282 ne servent plus), un nom à lui.
+    `relief` (`style.relief_a_part`, T1483) : le relief des devantures garde son maillage, `<nom>-boutiques-relief` : versé dans les volumes, la pose automatique ne le reconnaissait pas et fermait des bouts déjà fermés. Un appel de plus."""
     r, par = [], {}
     for e in lots:
         if e['nom'] == 'loin-augustin-feuilles': joindre(par['z-feuilles']['m'], e['m']); continue
         if not e['nom'].startswith(entier + '-'): r.append(e); continue
-        if e['mat'].startswith(AU_SOL): r.append(dict(e, nom=nom + e['nom'][len(entier):])); continue
+        if e['mat'].startswith(AU_SOL) or relief and e['nom'].endswith('-boutiques-relief'): r.append(dict(e, nom=nom + e['nom'][len(entier):])); continue
         k = PIERRE.get(e['mat'], e['mat'])
         if k in par: joindre(par[k]['m'], e['m'])
         else: par[k] = dict(e, mat=k, nom=nom + ('-volumes' if k == 'vcFlat' else e['nom'][len(entier):].rstrip('123'))); r.append(par[k])
