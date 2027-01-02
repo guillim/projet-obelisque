@@ -1659,19 +1659,6 @@
     "haut": 2.78
    },
    {
-    "cle": "bimbam",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": 97.963,
-    "y": 848.085,
-    "nx": -0.977816,
-    "ny": -0.209468,
-    "demi": 1.775,
-    "haut": 2.78
-   },
-   {
     "cle": "souche",
     "metier": "restaurant",
     "auto": true,
@@ -1815,19 +1802,6 @@
     "haut": 2.78
    },
    {
-    "cle": "vents",
-    "metier": "agence",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": 129.221,
-    "y": 702.171,
-    "nx": -0.977817,
-    "ny": -0.209463,
-    "demi": 1.5,
-    "haut": 2.78
-   },
-   {
     "cle": "equerre",
     "metier": "hotel",
     "auto": true,
@@ -1958,19 +1932,6 @@
     "haut": 2.78
    },
    {
-    "cle": "clairiere",
-    "metier": "lingerie",
-    "auto": true,
-    "variante": 0,
-    "version": 1,
-    "x": 23.295,
-    "y": 846.694,
-    "nx": 0.960462,
-    "ny": 0.278412,
-    "demi": 1.225,
-    "haut": 2.78
-   },
-   {
     "cle": "pasta",
     "metier": "restaurant",
     "auto": true,
@@ -2049,19 +2010,6 @@
     "haut": 2.78
    },
    {
-    "cle": "billot",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 2,
-    "version": 1,
-    "x": 109.551,
-    "y": 747.273,
-    "nx": 0.977288,
-    "ny": 0.211917,
-    "demi": 2.5,
-    "haut": 2.78
-   },
-   {
     "cle": "tambouille",
     "metier": "table",
     "auto": true,
@@ -2072,19 +2020,6 @@
     "nx": 0.977288,
     "ny": 0.211917,
     "demi": 2.5,
-    "haut": 2.78
-   },
-   {
-    "cle": "pagode",
-    "metier": "asiatique",
-    "auto": true,
-    "variante": 7,
-    "version": 1,
-    "x": 102.452,
-    "y": 780.013,
-    "nx": 0.977287,
-    "ny": 0.211922,
-    "demi": 2.0,
     "haut": 2.78
    },
    {
@@ -2137,19 +2072,6 @@
     "nx": 0.977284,
     "ny": 0.211932,
     "demi": 2.925,
-    "haut": 2.78
-   },
-   {
-    "cle": "consigne",
-    "metier": "agence",
-    "auto": true,
-    "variante": 1,
-    "version": 1,
-    "x": 83.824,
-    "y": 865.915,
-    "nx": 0.977283,
-    "ny": 0.211938,
-    "demi": 1.6,
     "haut": 2.78
    },
    {
@@ -2322,45 +2244,6 @@
     "haut": 2.78
    },
    {
-    "cle": "paindodu",
-    "metier": "rapide",
-    "auto": true,
-    "variante": 3,
-    "version": 1,
-    "x": 62.09,
-    "y": 755.194,
-    "nx": -0.959878,
-    "ny": -0.280418,
-    "demi": 1.925,
-    "haut": 2.78
-   },
-   {
-    "cle": "marbre",
-    "metier": "salonthe",
-    "auto": true,
-    "variante": 3,
-    "version": 1,
-    "x": 67.115,
-    "y": 737.993,
-    "nx": -0.959879,
-    "ny": -0.280414,
-    "demi": 4.0,
-    "haut": 2.78
-   },
-   {
-    "cle": "cuir",
-    "metier": "maroquinerie",
-    "auto": true,
-    "variante": 1,
-    "version": 1,
-    "x": 72.723,
-    "y": 718.796,
-    "nx": -0.959885,
-    "ny": -0.280395,
-    "demi": 2.0,
-    "haut": 2.78
-   },
-   {
     "cle": "aubrac",
     "metier": "vetements",
     "auto": true,
@@ -2452,19 +2335,6 @@
     "haut": 2.78
    },
    {
-    "cle": "braises",
-    "metier": "asiatique",
-    "auto": true,
-    "variante": 9,
-    "version": 1,
-    "x": 115.5,
-    "y": 672.738,
-    "nx": 0.006043,
-    "ny": -0.999982,
-    "demi": 3.5,
-    "haut": 2.78
-   },
-   {
     "cle": "oyshanav",
     "metier": "lingerie",
     "auto": true,
@@ -2503,7 +2373,7 @@
    ]
   }
  },
- "sha256": "846d218f3dcc23267b9c118cb73490efbff7e99d716c3b873cc6d0a23a80de96",
+ "sha256": "9ed8678a8e1b81015cae5fc7164282d90c76b428ad40ae3bb67efe6d074da7fa",
  "annexes": {
   "vignon-tronchet-v1.txt": "f2ddbc06e45f008c22663d7ad5c39094b9955ffdd12f619c590c41c72f089019",
   "vignon-tronchet-vignon-v2.txt": "0af4fc9a78be92da4178442807e4effd5b8587ef3aa4483c32a8329ecf514f9c",
@@ -2517,7 +2387,6 @@
   "vignon-pres-medina-v1.txt": "311b35380f6f8652d1b3e64117fb982aec22f00e746e20112df0a948eecde03c",
   "vignon-pres-siege-v1.txt": "a824e91e5290101c4d9e495dc5d4e353e545465252a13dccd0c4c4ae0c946a0b",
   "vignon-pres-parure-v1.txt": "23782d604f2af44f89307bd97df0a8e0a674089fe4546d10344f802d6307bd99",
-  "vignon-pres-bimbam-v1.txt": "fd9a10b81c0c8a1afb1eb2757999cd737538a9b9797884c96d315bdef4bd2180",
   "vignon-pres-souche-v1.txt": "8b7edcc3257d450c6e10d8df4726b72cc461eedbc381745458a8d078dfbe5655",
   "vignon-pres-bolfumant-v1.txt": "921c0e1e1d9c27bf36a04e1fa16d413633a4ca0eef442447808461da14e31b5e",
   "vignon-pres-grains-v1.txt": "62685e55c4e0b54abd053deeb9a55fe734a506c618d3a22eef8a54d656979764",
@@ -2529,7 +2398,6 @@
   "vignon-pres-garance-v1.txt": "d83c4187c9a315db750b55fced487e436fe6c9ed3ee3ad6b8f6c674a14cc5f9b",
   "vignon-pres-creche-v1.txt": "cc9b524dddf81169eba98e347584cfdacddfedb42b45c77b99886bddb9fa04eb",
   "vignon-pres-charlot-v1.txt": "f6c6c7ac2fce1a3eaa8b61ba94b3931793d3f042eb626e0ec8f2b7fb88088b21",
-  "vignon-pres-vents-v1.txt": "f0e79cff6b3c11d488a4590c372b4677cc9aad256344cf10b03bddcd54cf136f",
   "vignon-pres-equerre-v1.txt": "04dc63d82c285b0a287aec188181baf12f5be0b2a04030ce32c6eaaa69f367e4",
   "vignon-pres-lafontaine-v1.txt": "e131e3bca6c3073637160812c6611da5a7ef1bc7397d2653038a8b0edca4766d",
   "vignon-pres-parabotte-v1.txt": "193373a790f0780f4b9adcc82e96f35de23cf820c9dd7b247a454a051ecb5e9a",
@@ -2540,21 +2408,17 @@
   "vignon-pres-diamant-v1.txt": "b92433e57ccf263af4ed9c66ae35dfd1b20f5a97a8141a84f8ba605207532995",
   "vignon-pres-bolivelle-v1.txt": "b987e3e6acfdd5e44e74b2d4a82b5ea2b04b0ac9b8b9e80eb3835ca9dff88458",
   "vignon-pres-gants-v1.txt": "35f3a5878ddb29fbf3749b32138a9a58579fc82adb78b3197fad6164ae385055",
-  "vignon-pres-clairiere-v1.txt": "a2eb1af8fd7a9a951ff2ee803539a62ec5b0072ca46809ed4de61a43665b7ee4",
   "vignon-pres-pasta-v1.txt": "5648c04b19e143159605c3efb2262c4f6d8712005c5071e2d56c0a931d290c64",
   "vignon-pres-faubourgs-v1.txt": "97f3c0374147011dd3001ac2ff61c0d1f5ab125700f2113f020b5d8dac2231f6",
   "vignon-pres-grignoter-v1.txt": "a2fb12ee4a7a7ba482a02c5f78af3aa23f934fce29016d8ef0b0f23dc97ee5ba",
   "vignon-pres-nodier-v1.txt": "2fb8c197c293d65efba4aa64e9a3295a1b995e2ff76aff74ca7168a219cc6d50",
   "vignon-pres-remords-v1.txt": "49e912fa6dea58e37254cba32c98d12b1924a3923962e94709eceaa2fab5de67",
   "vignon-pres-gauloise-v1.txt": "bc215da9f6487286bd9594e46b60c0a215b96933fac28766e676c576c5be06c9",
-  "vignon-pres-billot-v1.txt": "92ebd298af1fb6a0356f671b35f02070761500a5f60f882fc7d4ea6f51a0a77f",
   "vignon-pres-tambouille-v1.txt": "3ada685978196f45f2f75a251880a42401c4d41122ec030a05701bde79f428f4",
-  "vignon-pres-pagode-v1.txt": "d6af8dc003cca8514bffef21809fa369b51238833301bbbbda89a401a69894e5",
   "vignon-pres-melee-v1.txt": "b08f0e3df83b3f2453843ca9c2d0e419c80dd643fa4ec48e95cba8f49d6e4e5d",
   "vignon-pres-sylvestre-v1.txt": "05999faa1d0da44296e793ab00b9856b49c0a6ca91cf1e7396611a2e5e856d34",
   "vignon-pres-metairie-v1.txt": "9a19b67629bbefca76daf9dec137cccf1890607fc2b9566ade4728c9745c171f",
   "vignon-pres-carmine-v1.txt": "9e9faabd63877c9667b3e4a251c6123bc018fb4c46d734a91f64fe79fc0801e1",
-  "vignon-pres-consigne-v1.txt": "8f76484c0dbf8c7bbef82a1ed05eab5808e4035aff1b87f57fca166ab031135e",
   "vignon-pres-pouilles-v1.txt": "744e60ff663fb772ee43790c159d698d29255f517f57a9f1d51f70794abfc790",
   "vignon-pres-francpanier-v1.txt": "5c14bba2c15efe530170e65c14dfe9563aa37d96929dc34d83f4ed5d600cedc5",
   "vignon-pres-jambon-v1.txt": "7ef731559d54a02bcd115636c93468452dda0a04ab3f8bfe24ce951891a5cdbe",
@@ -2568,9 +2432,6 @@
   "vignon-pres-ubaye-v1.txt": "70255b2a5677f377a919a721e9712ae72e3fdfa7a31f363cc166f2fd299cd7e8",
   "vignon-pres-galeriedoree-v1.txt": "9d3a2c51f8cc188dae2caa87147b5e6b601e4c2baa74287a46d8f02e8e9d98cd",
   "vignon-pres-lisandre-v1.txt": "cb46b09140d282da3b3ad9dcba1cdfdb83eeb7bdfb08e5a78ff8cc79f7e3379a",
-  "vignon-pres-paindodu-v1.txt": "13f275107d23ed6b27f62eb3e49f1eff1d986f75e8756d55d3d3896f11bdb3d4",
-  "vignon-pres-marbre-v1.txt": "3b97fcef6af675fc76403e3b933b5730fa53bcf6528275ee704f85cde4b80a7d",
-  "vignon-pres-cuir-v1.txt": "2c1f52b18be54b8da24122bd863840f7829708c8fa83f9e489c1280657034fb8",
   "vignon-pres-aubrac-v1.txt": "188b0ff3914c78fda05f1079b5a1b4ac10c557f34ab8bb730b686e5125eb5ecb",
   "vignon-pres-souhaits-v1.txt": "f5d232eb6f5ed3e5b979b28fc63c0c9d8cdc71de392a1af9bdcc94daf17935ab",
   "vignon-pres-institut-v1.txt": "c674eed76f666728e77816298ac0278714398074b65425c0311222b2c8ce7758",
@@ -2578,7 +2439,6 @@
   "vignon-pres-thery-v1.txt": "96156f8c169e5311191d535d4a9cd42e33a64c346f803a80139360c8d236cd8a",
   "vignon-pres-pharmaciev-v1.txt": "4fef56ee2151c1035a4e4b7a00723fe1d23ee1ceab8ff780eb9ef714983015d7",
   "vignon-pres-seze-v1.txt": "02cc120a8b141aa2f5c8c1dfe9509e791a8e8fddb27879ce96903f8b24274b49",
-  "vignon-pres-braises-v1.txt": "4e2db9c24954dab46f387e7c9242dc16e68457939425d07cf63851b89119d805",
   "vignon-pres-oyshanav-v1.txt": "53252212a5e563ffa53b7bc0f16435c89dc5e69c9b7829ff0c3b716bc6bc19c3",
   "vignon-pres-chemins-v1.txt": "32600a18a9c094b51f02ef979cb0b681f8fce70681a8360c69009a05494eb6f6"
  }

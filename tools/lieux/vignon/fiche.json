@@ -1641,19 +1641,6 @@
         "haut": 2.78
       },
       {
-        "cle": "bimbam",
-        "metier": "rapide",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 97.963,
-        "y": 848.085,
-        "nx": -0.977816,
-        "ny": -0.209468,
-        "demi": 1.775,
-        "haut": 2.78
-      },
-      {
         "cle": "souche",
         "metier": "restaurant",
         "auto": true,
@@ -1797,19 +1784,6 @@
         "haut": 2.78
       },
       {
-        "cle": "vents",
-        "metier": "agence",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 129.221,
-        "y": 702.171,
-        "nx": -0.977817,
-        "ny": -0.209463,
-        "demi": 1.5,
-        "haut": 2.78
-      },
-      {
         "cle": "equerre",
         "metier": "hotel",
         "auto": true,
@@ -1940,19 +1914,6 @@
         "haut": 2.78
       },
       {
-        "cle": "clairiere",
-        "metier": "lingerie",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 23.295,
-        "y": 846.694,
-        "nx": 0.960462,
-        "ny": 0.278412,
-        "demi": 1.225,
-        "haut": 2.78
-      },
-      {
         "cle": "pasta",
         "metier": "restaurant",
         "auto": true,
@@ -2031,19 +1992,6 @@
         "haut": 2.78
       },
       {
-        "cle": "billot",
-        "metier": "rapide",
-        "auto": true,
-        "variante": 2,
-        "version": 1,
-        "x": 109.551,
-        "y": 747.273,
-        "nx": 0.977288,
-        "ny": 0.211917,
-        "demi": 2.5,
-        "haut": 2.78
-      },
-      {
         "cle": "tambouille",
         "metier": "table",
         "auto": true,
@@ -2054,19 +2002,6 @@
         "nx": 0.977288,
         "ny": 0.211917,
         "demi": 2.5,
-        "haut": 2.78
-      },
-      {
-        "cle": "pagode",
-        "metier": "asiatique",
-        "auto": true,
-        "variante": 7,
-        "version": 1,
-        "x": 102.452,
-        "y": 780.013,
-        "nx": 0.977287,
-        "ny": 0.211922,
-        "demi": 2.0,
         "haut": 2.78
       },
       {
@@ -2119,19 +2054,6 @@
         "nx": 0.977284,
         "ny": 0.211932,
         "demi": 2.925,
-        "haut": 2.78
-      },
-      {
-        "cle": "consigne",
-        "metier": "agence",
-        "auto": true,
-        "variante": 1,
-        "version": 1,
-        "x": 83.824,
-        "y": 865.915,
-        "nx": 0.977283,
-        "ny": 0.211938,
-        "demi": 1.6,
         "haut": 2.78
       },
       {
@@ -2304,45 +2226,6 @@
         "haut": 2.78
       },
       {
-        "cle": "paindodu",
-        "metier": "rapide",
-        "auto": true,
-        "variante": 3,
-        "version": 1,
-        "x": 62.09,
-        "y": 755.194,
-        "nx": -0.959878,
-        "ny": -0.280418,
-        "demi": 1.925,
-        "haut": 2.78
-      },
-      {
-        "cle": "marbre",
-        "metier": "salonthe",
-        "auto": true,
-        "variante": 3,
-        "version": 1,
-        "x": 67.115,
-        "y": 737.993,
-        "nx": -0.959879,
-        "ny": -0.280414,
-        "demi": 4.0,
-        "haut": 2.78
-      },
-      {
-        "cle": "cuir",
-        "metier": "maroquinerie",
-        "auto": true,
-        "variante": 1,
-        "version": 1,
-        "x": 72.723,
-        "y": 718.796,
-        "nx": -0.959885,
-        "ny": -0.280395,
-        "demi": 2.0,
-        "haut": 2.78
-      },
-      {
         "cle": "aubrac",
         "metier": "vetements",
         "auto": true,
@@ -2431,19 +2314,6 @@
         "nx": 0.006045,
         "ny": -0.999982,
         "demi": 5.5,
-        "haut": 2.78
-      },
-      {
-        "cle": "braises",
-        "metier": "asiatique",
-        "auto": true,
-        "variante": 9,
-        "version": 1,
-        "x": 115.5,
-        "y": 672.738,
-        "nx": 0.006043,
-        "ny": -0.999982,
-        "demi": 3.5,
         "haut": 2.78
       },
       {
