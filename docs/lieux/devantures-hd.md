@@ -192,7 +192,7 @@ Précisions du contrat, posées par le moteur :
 | Aubaine, rue Tronchet (T991, T1010) | 4 098 | 153 468, plus le métier (370 892) | 3,97 Mio, dont métier 2,31 | 3 |
 | Sophie-flore, rue Tronchet (T991, T1010) | 5 940 | 194 252, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
 | McDonard's, Champs-Élysées (T1396) | 5 973 | 76 436, plus le métier (176 716) | 3,51 Mio, dont métier 2,43 | 3 |
-| Quik, Champs-Élysées (T1454) | 5 517 | 57 480, plus le métier (191 248) | 3,51 Mio, dont métier 2,43 | 3 |
+| Quik, Champs-Élysées (T1454) | 5 517 | 57 452, plus le métier (191 248) | 3,51 Mio, dont métier 2,43 | 3 |
 | McDonard's, rue de Rivoli, sous les arcades (T1399) | 5 077 | 57 144, plus le métier (176 716) | 3,95 Mio, dont métier 2,43 | 3 |
 | **Posées toutes seules** (T995), rue Tronchet, quatorze | 1 331 à 5 897 | 13 880 à 26 428, plus le métier (370 892 ou 246 932) | celles du métier : 2,31 ou 1,95 Mio | 2 |
 
@@ -1008,9 +1008,9 @@ Friterie de burgers : carrelage blanc en relief sur le comptoir, les murs et der
 
 Les autres pièces sont celles de la base. **Mesuré** : paquet du métier 191 248 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 249 et 4 949 triangles sur 6 000.
 
-**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. `vif` (`georgev`, Champs-Élysées, 15,4 m, T1454), à la main : 5 517 triangles, paquet d'adresse 57 480 octets. **Refusé** : `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro. Marche à suivre : « Une façade refaite par numéro ». Leurs clés sont déjà dans `garnir_quik.py`.
+**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. `vif` (`georgev`, Champs-Élysées, 15,4 m, T1454), à la main : 5 517 triangles, paquet d'adresse 57 452 octets. **Refusé** : `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro. Marche à suivre : « Une façade refaite par numéro ». Leurs clés sont déjà dans `garnir_quik.py`.
 
-**`vif` (T1454)** : même recette que `macadamsg` (`au_soleil`, `bandeau`, partagés dans `tools/lieux/georgev/pres.py`), rien d'ôté au dedans. Retombée de carreaux (`CH.mural`) : en `tuile`, blanche et unie, elle sortait en planches beiges, et brûlée dans la photo de loin (15,6 % de points trop clairs, 5,6 % après).
+**`vif` (T1454)** : même recette que `macadamsg` (`au_soleil`, `bandeau`, partagés dans `tools/lieux/georgev/pres.py`), rien d'ôté au dedans. Retombée de carreaux (`CH.mural`) : en `tuile`, blanche et unie, elle sortait en planches beiges, et brûlée dans la photo de loin (15,6 % de points trop clairs, 5,6 % après). **Sol** : sous 0,42 de rugosité, `Palette` classe une matière parmi les laques et lui laisse sa vraie normale ; `carreau` du Quik est à 0,40, le seul sol de chaîne dans ce cas : tourné vers le ciel, il prenait le soleil sous son plafond et l'écart de `t743` y montait à 0,026. `vif` lui rend la règle des matières mates, à l'adresse ; son sol est donc gris clair, à l'ombre, quand celui de Clichy, inchangé, reste crème. Une matière de sol neuve : 0,42 au moins.
 Bandeau rouge à l'ombre : en peinture brillante (0,45) il renvoyait le ciel et sortait violet ; à 0,95, il a le rouge de la simple.
 
 **Défauts** : à `vif`, la retombée s'arrête sans filet rouge au-dessus de la porte, et la photo de loin est un peu plus froide que la pièce ; celle de 10,6 m n'a été que mesurée ; le globe passe devant le cornet peint de face ; un montant coupe le titre du menu ; le sol carrelé sort crème sous les lampes ; photo de loin floue.

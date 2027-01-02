@@ -75,6 +75,7 @@ def vif(a, b):
     A = Atelier('vif', a, b, {'bandeau': ((205, 4, 8), 'peint', 0.06, 0.95, 0.0, 0), 'rouge': ((145, 21, 25), 'peint', 0.08, 0.45, 0.0, 1), 'cadre': ((171, 168, 160), 'peint', 0.1, 0.45, 0.0, 2), 'use': ((118, 18, 22), 'peint', 0.3, 0.7, 0.0, 3), 'laiton': ((154, 118, 66), 'brosse', 0.12, 0.45, 0.5, 4), 'seuil': ((118, 113, 107), 'pierre', 0.16, 0.9, 0.0, 8)},
         {'c-lettre': (226, 208, 190), 'c-tranche': (168, 152, 138)}, DEDANS_V['lampes'], QK.AMBIANCE, QK.CHAUD, metier=QK.palette(), taille=(592, 232), y0=0, libres=((512, 0, 592, 232),))
     E.horaires(A, (246, 243, 234), (38, 36, 38)); E.voiles(A, ciel=(100, 92, 88), fenetre=(168, 160, 148)); QK.salle(A, **DEDANS_V['salle']); QK.poser(A, DEDANS_V['pieces'])
+    Q = A.palettes[-1]; Q.mat['carreau'] = (*Q.mat['carreau'][:4], False)      # le sol suit la règle des matières mates : sous 0,42 de rugosité il passait pour une laque, gardait sa normale vers le ciel et prenait le soleil sous son plafond (`t743`)
     with A.dedans():                                                                # la retombée, des carreaux de la chaîne, un filet rouge en bas
         A.part = 'retombee'; bas = HAUT - 0.03; carreaux = lambda x0, x1, d: CH.mural(A, lambda s, z: (s, d, z - SOL - 0.15 + bas), x0 - 0.05, x1 + 0.05, SOL + 0.15, SOL + 0.15 + V + 0.01 - bas, (0, 1, 0))
         for x0, x1 in BAIES_V: carreaux(x0, x1, -0.075); A.pan(x0 - 0.05, x1 + 0.05, bas, HAUT + 0.02, -0.071, 'c-rouge', k=1.1)
