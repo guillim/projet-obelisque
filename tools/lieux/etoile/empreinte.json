@@ -2,6 +2,9 @@
  "paquet": {
   "version": 21,
   "constructeur": "etoile",
+  "fondre": [
+   "repli-sol"
+  ],
   "releve": {
    "bbox": [
     2.2919,
@@ -932,7 +935,7 @@
    }
   ]
  },
- "sha256": "3e33adf6ace8e691bbc17fbd8a01de8e8c2d2af66f88ab9d78e9487dda9bafcf",
+ "sha256": "03761a883d128987d1f1de325315a53da0264927208cc572661d09ae6e17046a",
  "annexes": {
   "etoile-wagram-v1.txt": "b6e3af092443d3676b71e5a788cbe2e1457c7ee7359aa42b66424fd10da77c4c"
  }

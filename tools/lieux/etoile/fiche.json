@@ -4,6 +4,7 @@
   "paquet": {
     "version": 21,
     "constructeur": "etoile",
+    "fondre": ["repli-sol"],
     "releve": {
       "bbox": [
         2.2919,

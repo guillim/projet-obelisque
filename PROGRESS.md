@@ -13455,10 +13455,12 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 
 - **Résultat** : 24 boutiques de plus ont une vraie pièce : `wagram` 19, `monceau` 1, `villiers` 4. Le restaurant `wadonard` et son voisin `waburger` gardent leur intérieur, à l'octet près. Tableau et raisons : `docs/lieux/devantures-hd.md`, « Métiers proches ».
 - **Rendues à leur vitrine peinte** : 12 à `wagram` (4 pour le retour du mur, 3 pour du mobilier de rue peint devant la pièce, 2 pour une étoile de soleil, 2 pour la clarté, `wapharmacie` trop étroite), 1 à `monceau` (`mocasa`). Trois autres ne sont pas posées, leur métier serait faux : `wadarti`, `waglace`, `wathai`.
-- **Poids** (limite 2 097 152 octets) : `wagram` v4 1 356 308 (1 364 260 avant) ; `monceau` v6 1 737 040 (1 735 604) ; `villiers` v6 1 801 752 (1 800 524). Voisins recoupés : `etoile` v21 2 008 276, `ternes` v2 1 655 528. `batignolles` n'a pas changé.
+- **Poids** (limite 2 097 152 octets) : `wagram` v4 1 356 308 (1 364 260 avant) ; `monceau` v6 1 737 040 (1 735 604) ; `villiers` v6 1 801 752 (1 800 524). Voisins recoupés : `etoile` v21 2 007 008, `ternes` v2 1 655 528. `batignolles` n'a pas changé.
 - **Photos de loin** : `wagram` 9,6 → 12,9 texels/m (`serre`, sans perte ; 7,3 sans lui) ; `monceau` 17,9 → 18,5 ; `villiers` 12,9 → 13,6.
-- **Essais passés ici**, après reconstruction : `t995` en entier, `t1028` en entier ; `t743`, `b1108` et `t758` (sans ses trois essais de poids) sur les lieux changés.
-- **Pas vérifié** : les trois essais de poids de `t758`, la suite complète, `lieu.mjs`, la fluidité et l'iPhone.
+- **`etoile` repassé sous ses bornes** (trouvé par GitHub sur la PR 577) : neuf boutiques de `wagram` percent son mur pour 105 triangles, d'où 67 856 pour 67 752 au plus, et 276 octets de trop. Le sol de son retour, haché pour rien, est refondu sans perte (`fondre.py`, clé `paquet.fondre`) : 67 686 triangles, 2 007 008 octets, aucune boutique ôtée, aucune borne changée. Vérifié en 40 000 points : 1,2 mm d'écart au plus.
+- **`t1372b`, empreinte de `wagram` recopiée** : le mur est taillé pour `waregards` (5 triangles deviennent 17). Comparées une à une entre v3 et v4, les 2 813 croisées ont la même place, la même graine et le même décor.
+- **Essais passés ici**, après reconstruction : `t995` en entier, `t1028` en entier ; `t743`, `b1108` et `t758` (sans ses trois essais de poids) sur les lieux changés ; `lieu-3`, `t1283`, `t620`, `t1372b` ; `lieu.mjs` sur les cinq lieux.
+- **Pas vérifié** : les trois essais de poids de `t758`, la suite complète, la fluidité et l'iPhone.
 - **Vérifié après la correction** : `t553`, `t502`, `t743`, `t995`, `t1028`, `b1108` en entier (2 229 essais, 4 min 16 s), `t758` sans ses essais de poids (12 min ; un essai sur `amsterdam` a dépassé ses 240 s, machine chargée, et passe seul en 218 s), `docs.mjs`, types.
 - **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, `lieu.mjs`, fluidité et iPhone.
 ## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
