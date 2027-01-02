@@ -10,6 +10,11 @@ lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4).astype(np.float32
 srgb=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055)
 ouvre=lambda f:np.asarray(Image.open(f).convert('RGB'),np.float32)/255
 def reduit(a,k): h,l=a.shape[:2];return a if k==1 else a.reshape(h//k,k,l//k,k,-1).mean((1,3))
+def lit(chemin,bloc,coul,niveau):
+    """un niveau d'une carte KTX2 déjà faite -> (h, l, 3) entre 0 et 1, première ligne en haut"""
+    import struct,astc_encoder as astc,pack
+    b=open(chemin,'rb').read();L,H=(x>>niveau for x in struct.unpack_from('<II',b,20));o,n=struct.unpack_from('<QQ',b,80+24*niveau)
+    im=astc.ASTCImage(astc.ASTCType.U8,L,H,1);astc.ASTCContext(astc.ASTCConfig(astc.ASTCProfile.LDR_SRGB if coul else astc.ASTCProfile.LDR,bloc,bloc,1,60.)).decompress(b[o:o+n],im,pack.SW);return np.frombuffer(im.data,np.uint8).reshape(H,L,4)[::-1,:,:3]/255.
 def ktx(chemin,a,coul,bloc):
     """a (h, l, 3), linéaire -> KTX2 ASTC avec ses niveaux, jusqu'à 4 px ; première ligne en bas, comme la lit WebGL"""
     import astc_encoder as astc,pack
