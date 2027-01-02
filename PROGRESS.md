@@ -13424,6 +13424,16 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **B1840** : la photo du Quik prend des octets aux 19 boutiques automatiques de `georgev` : leurs photos de loin passent de 19,5 à 13,7 texels/m. Le lieu a 399 076 octets libres sous son plafond, mais les accorder (`octets_en_plus`) est une décision du propriétaire.
 - **B1841** : la vue lointaine de `georgev` dans `elysees` n'est toujours pas recoupée (l'outil le propose, comme en T1396, B1789).
 - **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
+## T1456 : l'intérieur du Quik du 27 boulevard des Italiens (2 janv. 2027)
+
+- **Fait** : `quik27` (devanture `ita27-rapide`, `capucines` v17, 12,6 m) a le dedans de la chaîne `quik` : comptoir et menus à gauche, bornes, salon à droite de la porte. Dehors redessiné d'après `numeros/italiens_027.py` : verrière, bandeau, lettres, drapeau, affiche, néons. Recette dans `tools/lieux/capucines/pres.py`. Métier, Clichy, `georgev` et paquet du McDonald's voisin inchangés.
+- **Chiffres** : 5 871 triangles sur 6 000 ; 3 appels ; 75 584 octets, métier (191 248) à part ; textures 3,99 Mio sur 4. Lieu : 1 913 352 octets sur 2 097 152 (1 895 932 avant), 57 468 triangles (57 514 avant). Photos de loin : 42,0 texels/m, comme avant.
+- **Ôté pour tenir** : le plateau de burgers du comptoir (420 triangles) ; sans cela, 6 547 triangles.
+- **Outil (`simple_pres.py`)** : `peint` accepte une liste, `expose` règle la lumière d'une photo. Les autres lieux ne les portent pas ; rien n'y est refait.
+- **Corrigé sur photo** : lettres rayées et néon gris (palette trop haute), jours au pied des montants, « g » coupé, bronze brun de près et violet de loin, photo de loin deux fois trop claire et jaune, carrés sombres de l'affiche et des néons.
+- **Défauts** : le néon du cornet cache un peu les bornes vu de face ; de loin, l'imposte reste un verre noir, éclairée de près.
+- **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
+
 ## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
 
 - **`clichy` v19** : 17 façades de plus (19 en tout), 1 683 356 octets sur 2 097 152, 47 278 triangles ; `batignolles` recoupé, v6, 1 830 404 octets. Liste des refus : `docs/lieux/clichy.md`.
