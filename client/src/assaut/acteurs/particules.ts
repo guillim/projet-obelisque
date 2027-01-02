@@ -22,7 +22,9 @@ void main() {
 	vec2 c = vec2( mod( aForme.z, ${COTE}.0 ), floor( aForme.z / ${COTE}.0 ) ); vUv2 = ( c + position.xy * 0.48 + 0.5 ) / ${COTE}.0; vC = vec4( aCouleur.rgb, aCouleur.a * ( 1.0 - u * u ) * ( aLoi.z > 0.5 ? 1.0 : min( 1.0, t / ( 0.02 + 0.07 * aVitesse.w * aVitesse.w ) ) ) ); vL = vec2( aLoi.z, u ); gl_Position = projectionMatrix * v;
 }`, fragmentShader: /* glsl */`${GLSL_IMAGE}
 uniform sampler2D uAtlas; varying vec2 vUv2; varying vec4 vC; varying vec2 vL;
-void main() { vec4 t = texture2D( uAtlas, vUv2 ); float a = clamp( t.r * 1.15 - vL.y * 0.25 * ( 1.0 - t.r ), 0.0, 1.0 ) * vC.a; if ( a < 0.004 ) discard; gl_FragColor = vec4( vC.rgb * mix( 0.72 + 0.56 * clamp( t.g, 0.1, 0.95 ), 0.55 + 1.4 * t.b, vL.x ), 1.0 );
+void main() { vec4 t = texture2D( uAtlas, vUv2 ); float a = clamp( t.r * 1.15 - vL.y * 0.25 * ( 1.0 - t.r ), 0.0, 1.0 ) * vC.a; if ( a < 0.004 ) discard; float k = ( 0.55 + 1.4 * t.b ) * ( 1.0 - 0.35 * vL.y );
+	// le feu rougit en refroidissant (le vert puis le bleu tombent plus vite), sans quoi la courbe de film le rend jaune citron
+	gl_FragColor = vec4( vC.rgb * ( vL.x > 0.01 ? vec3( k, k * k, k * k * k ) : vec3( 0.5 + 0.9 * clamp( t.g, 0.1, 0.95 ) ) ), 1.0 );
 	${SORTIE_IMAGE}
 	gl_FragColor = vec4( gl_FragColor.rgb * a, a * ( 1.0 - vL.x ) );
 }` });

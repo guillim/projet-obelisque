@@ -26,7 +26,9 @@ void main() {
 	float axe = floor( aNorm.x * 0.5 ), sg = mod( aNorm.x, 2.0 ) < 0.5 ? 1.0 : -1.0; vec3 T = axe < 0.5 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 ), B = axe < 1.5 && axe > 0.5 ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 ), n = ( axe < 0.5 ? vec3( 1.0, 0.0, 0.0 ) : axe < 1.5 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 0.0, 0.0, 1.0 ) ) * sg;
 	float s = aPos.w; if ( aNorm.w < 0.0 ) { float u = clamp( ( uT + aNorm.w ) / 9.0, 0.0, 1.0 ); s *= sqrt( u ) * ( 1.25 - 0.25 * u ); }
 	float c = cos( aNorm.y ), q = sin( aNorm.y ); vec2 p = mat2( c, q, - q, c ) * position.xy * s; vP = p; vBord = aBord; vC = aTeinte; vCase = aNorm.z;
-	vUv2 = ( vec2( mod( aNorm.z, ${COTE}.0 ), floor( aNorm.z / ${COTE}.0 ) ) + position.xy * 0.48 + 0.5 ) / ${COTE}.0; gl_Position = projectionMatrix * viewMatrix * vec4( aPos.xyz + T * p.x + B * p.y + n * 0.004, 1.0 );
+	vUv2 = ( vec2( mod( aNorm.z, ${COTE}.0 ), floor( aNorm.z / ${COTE}.0 ) ) + position.xy * 0.48 + 0.5 ) / ${COTE}.0; 
+	// le décor dessine ses planches un peu en avant de la boîte de collision : la profondeur, et elle seule, avance de 5 cm vers l'œil
+	vec4 v = viewMatrix * vec4( aPos.xyz + T * p.x + B * p.y + n * 0.004, 1.0 ), pres = projectionMatrix * vec4( v.xyz * ( 1.0 - min( 0.05 / length( v.xyz ), 0.5 ) ), 1.0 ); gl_Position = projectionMatrix * v; gl_Position.z = pres.z / pres.w * gl_Position.w;
 }`, fragmentShader: /* glsl */`${GLSL_IMAGE}
 uniform sampler2D uAtlas; varying vec2 vUv2; varying vec2 vP; varying vec4 vC; varying vec4 vBord; varying float vCase;
 void main() {
@@ -35,7 +37,7 @@ void main() {
 	vec3 c = vC.rgb * mix( 0.62 + 0.55 * t.g, mix( 0.16, 1.45, t.b ) * ( 0.6 + 0.8 * t.g ), trou ); c += ( 1.0 - trou ) * 0.05 * smoothstep( 0.7, 0.35, t.g ) * vC.a; gl_FragColor = vec4( c, a );
 	${SORTIE_IMAGE}
 }` });
-  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 0; mesh.visible = false; g.instanceCount = 0; let k = 0, nb = 0, sale0 = N, sale1 = 0; const o = { x: 0, y: 0, z: 0 }, l = new THREE.Color(), S = LUMIERE.uCouleurSoleil.value, C = LUMIERE.uCiel.value, R = LUMIERE.uRenvoi.value;
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 2.5; mesh.visible = false; g.instanceCount = 0; let k = 0, nb = 0, sale0 = N, sale1 = 0; const o = { x: 0, y: 0, z: 0 }, l = new THREE.Color(), S = LUMIERE.uCouleurSoleil.value, C = LUMIERE.uCiel.value, R = LUMIERE.uRenvoi.value;
   const m: Marques = {
     mesh, l,
     eclairer(x, y, z, nx, ny, nz) { const nl = nx * SOLEIL.x + ny * SOLEIL.y + nz * SOLEIL.z; o.x = x + nx * 0.05; o.y = y + ny * 0.05; o.z = z + nz * 0.05; const f = nl > 0.02 && rayon(monde, o, SOLEIL, 70, undefined, false) < 0 ? nl : 0, h = nz * 0.5 + 0.5; l.r = S.r * f + 0.62 * (R.r + (C.r - R.r) * h); l.g = S.g * f + 0.62 * (R.g + (C.g - R.g) * h); l.b = S.b * f + 0.62 * (R.b + (C.b - R.b) * h); return l; },

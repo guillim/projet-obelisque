@@ -19,7 +19,7 @@ void main() {
 	vUv2 = ( vec2( mod( k, ${COTE}.0 ), floor( k / ${COTE}.0 ) ) + aCoin.xy * 0.96 + 0.02 ) / ${COTE}.0; gl_Position = uProj * v; gl_Position.z = gl_Position.z * 0.04 - gl_Position.w * 0.955;
 }`, fragmentShader: /* glsl */`${GLSL_IMAGE}
 uniform sampler2D uAtlas; uniform float uVie; varying vec2 vUv2;
-void main() { vec4 t = texture2D( uAtlas, vUv2 ); gl_FragColor = vec4( mix( vec3( 1.0, 0.4, 0.1 ), vec3( 1.0, 0.86, 0.6 ), t.b ) * ( 1.1 + 4.5 * t.b ) * t.r * uVie, 1.0 );
+void main() { vec4 t = texture2D( uAtlas, vUv2 ); gl_FragColor = vec4( mix( vec3( 1.0, 0.24, 0.04 ), vec3( 1.0, 0.86, 0.6 ), t.b ) * ( 1.1 + 4.5 * t.b ) * t.r * uVie, 1.0 );
 	${SORTIE_IMAGE}
 }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = -19; mesh.matrixAutoUpdate = false; mesh.visible = false; let taille = 1, n = 0; const pos = new THREE.Vector3();
