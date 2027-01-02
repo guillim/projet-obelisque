@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 2 janv. : archivage de rangées déjà sur `main` : T1280 (PR 480), T1254 et T1321.
 - 1er janv. : T1410 (PR 553), page PSEUDO à l'accueil : changer de pseudo, code à copier, « J'ai un code » ; T1420 (PR 555), un pseudo réservé tient sur cinq téléphones, le bon code ajoute au lieu de déplacer ; B1820 (PR 556), cinq défauts de la relecture de la page. Serveur redéployé le 1er janvier pour T1420, après `multi` vert (91 contrôles). Limites laissées : `docs/domaines/reseau/classement.md`, `docs/domaines/jeu/interface.md`. Non fait : deuxième téléphone ajouté sur la base Neon, un vrai téléphone.
 - 1er janv. : T1395 (PR 541), la vie par fenêtre sur 21 lieux de plus, sans triangle, appel, texture ni programme ; place de Clichy : +0,0 et +1,5 % de temps d'image sur ordinateur. Restent 16 lieux (B1764) et les 6 fermés (B1796). Non vu : un vrai téléphone, la nuit.
 - 1er janv. : T1361 (PR 525), essai T1250 du sol des trottoirs retiré ; T1293 (PR 512), à l'Arc on reste où l'on atterrit et on ramasse sa toile. Non vu : un vrai téléphone.
@@ -791,6 +792,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T1280 | Caméra plus près à l'arrêt : 1,2 m | done | builder-visual | Reste : images, avis iPhone |
+| T1254 | Butte : la neige et les skis cachés | done | builder-visual | `docs/domaines/jeu/neige-butte.md`. Reste : i/s et iPhone non mesurés |
+| T1321 | Phrases du chargement tranchées : elles ne bougent plus | done | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1122 | `CLAUDE.md` court (propriétaire, 30 déc. : « en dessous de 3 ko ») | done | builder | `CLAUDE.md` 29 996 → 2 509 octets : interdits, règles les plus oubliées, table « avant de… lis… » qui porte §1 à §9. Le reste dans `docs/regles/` (5 fichiers, 28 477 octets, lus au besoin). `docs.mjs` : plafonds, fichiers nommés, numéros § ; 8 essais rouges. Agents builder et relecteur lisent `strictes.md` et `verifications.md`. Supprimé : état du 23 déc. détaillé, récits d'incidents (`PROGRESS.md`). Non lancés : vitest entier, rendu |
 | T1123 | Docs de domaine lisibles : `decor.md` d'abord (propriétaire, 30 déc.) | done | builder | `decor.md` 310 913 → 10 249 octets, lu en entier ; 11 sujets dans `docs/domaines/decor/` (3 817 à 15 788 octets) ; l'ancien texte tel quel dans `decor/histoire/` (cherché, jamais lu). `docs.mjs` : plafond 16 000, sujets nommés et existants, « Files » lus dans les sujets ; 5 essais vus rouges. Recette : `docs/domaines/METHODE.md`, outil `tools/docs/domaine.py`. 241 numéros et 321 noms de fichiers retrouvés, 0 manquant. Non lancés : vitest entier, rendu. Reste : autres domaines (B1552) |
 | T1124 | Docs de domaine lisibles : `personnages.md` (propriétaire, 30 déc.) | done | builder | `personnages.md` 269 863 → 10 011 octets ; 12 sujets dans `docs/domaines/personnages/` (7 211 à 15 811), ancien texte dans `histoire/`. Couverture : 161 numéros, 290 fichiers, 0 manquant. Suite : histoire de `paquet` et `tenues` relue en entier, règles remises, 3 erreurs corrigées (PROGRESS). Restent : ligne « Files » périmée de `rendu.md` (`FAR_PAQUET` 18 m, vaut 13,5) ; 2 renvois dans `comportements.md`. Non lancés : vitest entier, rendu |

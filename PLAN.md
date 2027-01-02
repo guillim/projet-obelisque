@@ -32,8 +32,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1436 | Assaut en ligne : serveur et téléphone | review | builder-gameplay | Après T1432, T1435 |
 | B1821 | Docs PSEUDO après T1410, T1420, B1820 | review | | Docs seuls. `classement.md`, `interface.md` |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
-| T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
-| T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik faits | doing | builder-interieur | 4 McDonard's, Kinq, KFD, Five Gars |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
@@ -50,7 +48,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
 | T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : B1663, B1664 ; i/s et iPhone non mesurés. `docs/details-butte.md`, `PROGRESS.md` |
-| T1254 | Butte : la neige et les skis cachés | review | builder-visual | `docs/domaines/jeu/neige-butte.md`. Reste : i/s et iPhone non mesurés |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, iPhone |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | `docs/domaines/jeu/bosses.md`. Reste : i/s, sons, iPhone, joueur distant, partie jouée par une personne |
 | T1383, T1388, T1389 | Arc : sculptures, départ sous une arche, bout des Champs | review | | PR 554 |
