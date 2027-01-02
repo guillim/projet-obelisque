@@ -13400,3 +13400,12 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Poids, inchangé** (limite 2 097 152 octets) : `maubeuge1` v18 1 928 324 ; `maubeuge2` v17 1 588 592 ; `maubeuge3` v18 1 789 372 ; `fayette` v24 1 627 876 ; `peletier` v19 1 672 156.
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
+
+## T1453 : les commerces sans garniture prennent l'intérieur le plus proche (2 janv. 2027)
+
+- **Résultat** : 29 boutiques de plus ont une vraie pièce : `maubeuge1` 7, `maubeuge2` 9, `maubeuge3` 7, `fayette` 3, `peletier` 3. Table `PROCHES` de `garnitures.py`, par commerce ; approximations voulues, accord du propriétaire pour cette passe. Détail et reste à faire : `docs/lieux/devantures-hd.md`, « Métiers proches ».
+- **Rendues à leur vitrine peinte** : 7 agences trop peu meublées pour `t995` (330 triangles par mètre), `m2dentaire` (copie d'une voisine), `cagette` (refusée par la sonde). Fleurs, laverie, animaux, billard, bain, auto, garage, sculpture et écran n'ont aucun intérieur crédible : peints.
+- **Poids** (limite 2 097 152 octets) : `maubeuge1` v19 1 929 544 ; `maubeuge2` v18 1 587 120 ; `maubeuge3` v19 1 790 556 ; `fayette` v25 1 628 560 ; `peletier` v20 1 672 604 ; `opera` v23, voisin recoupé, 1 848 856.
+- **Durées** (machine partagée) : pose 33, 30, 45, 50 et 31 s ; bâti 445, 285, 322, 1 161 et 357 s (dont environ 13 min pour la seule `cagette`) ; retraits 120, 178 et 90 s ; photos 2 à 4 min par lieu.
+- **À savoir** : `frisquet` et `dentelure` (`peletier`), déjà posées, passent en v2 (une cloison recule de 17 cm).
+- **Pas vérifié** : `t743`, `t995`, `b1108`, `t758`, `lieu.mjs`, fluidité et iPhone ; seules les bornes de `t995` (triangles, poids, copies) ont été recomptées par un script à part.

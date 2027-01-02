@@ -96,7 +96,8 @@ python3 tools/lieux/commun/pres_auto.py <lieu> --retirer <clé> …       # au b
 - `lieu.py --metier <clé>` refait la pièce partagée : inutile pour poser.
 
 **Ce que l'outil refuse, et quoi faire**
-- *Aucune garniture pour « … »* : le métier n'existe pas encore. Ne pas forcer un métier voisin.
+- *Aucune garniture pour « … »* : le métier n'existe pas encore, et aucun intérieur dessiné n'en est assez proche (fleurs, laverie, animaux, billard, bain, auto, garage, sculpture, écran) : la vitrine peinte reste.
+- **Métier proche, choisi par l'outil (T1453, accord du propriétaire du 2 janv. pour cette passe)** : un commerce sans garniture à lui prend l'intérieur dessiné le plus proche, par la table `PROCHES` de `garnitures.py` (détail : « Rues à poser »). C'est une approximation voulue. Un fichier de garniture qui réclame le commerce passe toujours avant ; ne pas rattacher boutique par boutique.
 - *Cantine asiatique* : les commerces étiquetés `comptoir-japonais` ont déjà la pièce `asiatique`, rien à faire. Seuls ceux que l'outil refuse sous le nom « cantine asiatique » attendent la tâche T1061 : ne pas les rattacher en passant.
 - *Pharmacie* : elles sont rangées sous d'autres commerces. **Inscrire sa clé** dans `BOUTIQUES` de `garnir_pharmacie.py` (`moderne` ou `ancien`) **avant** de poser, sinon elle devient une parfumerie. Relire la liste de la commande 2 : toute enseigne de pharmacie doit y dire `pharmacie`.
 - *Boutique d'angle* : plus rien à vérifier au plan. L'outil mesure la profondeur libre avant l'autre rue et refuse s'il manque de la place (il en faut 3 m).
@@ -1614,7 +1615,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b) |
-| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1301, 34 façades ; T1308, 24 ; T1306, 31), rien de plus à poser (T1452) ; l'une l'autre, de proche en proche |
+| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 41, 33 et 38 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
 | `batignolles` | 32 / 42 | posée (23 façades) : `clichy`, `villiers` |
 | `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
@@ -1622,8 +1623,8 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
-| `fayette` | 21 / 28 | posée (T1314, 15 façades), rien de plus à poser (T1452) : `opera`, `peletier` |
-| `peletier` | 17 / 22 | posée (T1331, 14 façades), rien de plus à poser (T1452) : `fayette`, `opera` (paquet changé : `fayette`) |
+| `fayette` | 21 / 28 | posée (T1453 : 18 façades), rien de plus à poser : `opera`, `peletier` |
+| `peletier` | 17 / 22 | posée (T1453 : 17 façades), rien de plus à poser : `fayette`, `opera` (paquet changé : `fayette`) |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
 | `madeleine` | 14 / 40 | posée (T1313, 12 façades) : `malesherbes`, `royale` |
@@ -1646,10 +1647,62 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `peletier` (8) | 3 | 3 | 1 | 1 | 0 |
 
 - **Sans garniture (49)** : agence 12, emploi 11, épicerie 7, beignets 4, laverie 4, primeur 3, fleurs 3, et une chacune pour voyages, animaux, billard, motos, écran.
-- **Les 7 épiceries ont pourtant un métier** : `garnir_epicerie.py` ne les prend que par leur clé (`BOUTIQUES`), et la leur n'y est pas. Le commerce `primeur` (3) n'est réclamé par aucun fichier, alors que ce métier a un genre `primeur` (commerce `bio`). Le commerce `agence` non plus : `garnir_agence.py` prend les banques, et la poste par sa clé.
+- **Depuis T1453**, la plupart de ces commerces ont un métier : voir plus bas.
 - **Écartées (21)** : clarté 11 (`t743`), garniture 5, étoile de soleil 3, autre essai 2.
 
-Garnitures qui manquent le plus, toutes rues : cantine asiatique 22, épicerie 13, agence 12, emploi 11, voyages 8, laverie 6, primeur et écran 5.
+### Métiers proches (T1453, 2 janv. 2027)
+
+Accord du propriétaire pour cette passe : livrer les boutiques restantes « quitte à faire des approximations ». La règle « ne pas forcer un métier voisin » est donc levée pour les commerces de `PROCHES` (`garnitures.py`), et pour eux seuls. La table est lue en dernier : le commerce ou la clé qu'un fichier de garniture réclame passe avant, une boutique déjà posée garde son métier et ses octets, et `SAUF` (cantine asiatique, grand magasin, banque relevée sous une image) refuse toujours.
+
+| Commerce | Intérieur pris | Ce qui est approché |
+|---|---|---|
+| `epicerie` | `epicerie`, genre `superette` | rien |
+| `primeur` | `epicerie`, genre `primeur` | rien |
+| `caviar`, `truffe`, `moutarde` | `epicerie`, genre `fine` | pas de produit propre à la maison |
+| `agence`, `emploi`, `voyages` | `agence`, genre `agence` | des bureaux et des affiches neutres ; rien n'y dit la banque ni la poste |
+| `envois` | `agence`, genre `guichets` | |
+| `beignets` | `rapide`, genre `burger` | le panneau du comptoir dit « BURGERS », visible de près chez une crêperie ou un comptoir à açaï |
+| `motos` | `sport`, genre `velo` | des vélos, pas de motos |
+| `marin` | `vetements`, genre `maille` | |
+| `huiles` | `beaute`, genre `savon` | |
+
+**Gardent leur vitrine peinte**, faute d'intérieur crédible : fleurs, laverie, animaux, billard, bain, auto, garage, sculpture, écran. Une laverie en boutique de vêtements serait fausse.
+
+**Posées par T1453** (possibles nouvelles / gardées) :
+
+| Lieu | Posées en tout | Gardées / possibles | Octets (limite 2 097 152) | Laissées |
+|---|---|---|---|---|
+| `maubeuge1` v19 | 41 | 7 / 10 | 1 929 544 | `cuisine` (coin de rue), `colombage`, `girouette` (garniture trop légère) |
+| `maubeuge2` v18 | 33 | 9 / 13 | 1 587 120 | `m2dentaire` (copie de `m2auguste`), `m2interim`, `m2interim2`, `m2hibou` (trop légère) |
+| `maubeuge3` v19 | 38 | 7 / 9 | 1 790 556 | `orvia`, `technique` (trop légère) |
+| `fayette` v25 | 18 | 3 / 4 | 1 628 560 | `cagette` (primeur : ses cageots se traversent, six essais et leurs reprises) |
+| `peletier` v20 | 17 | 3 / 3 | 1 672 604 | aucune ; `fayette` et `maubeuge1` recoupés |
+
+- **« Trop légère »** : `t995` veut plus de 330 triangles par mètre de façade. L'`agence`, selon sa variante, passe dessous sur les façades de 4,40 m et de 6 à 7,60 m : 7 agences sur 24. Une garniture `agence` un peu plus meublée les rendrait.
+- **Deux boutiques déjà posées ont bougé** : `frisquet` et `dentelure` (`peletier`) passent en v2. Une vitrine lointaine de `fayette` ne mord plus sur leur salle depuis sa recoupe : l'outil rend à une cloison ses 17 cm et un cadre la suit ; même métier, mêmes objets, 2 triangles de moins. Tout nouveau bâti de `peletier` l'aurait fait.
+- **Temps perdu** : une boutique que la sonde refuse repeint l'atlas de son métier à chaque essai (`recette`, `M.palette()`) ; `cagette` a coûté environ 13 min à elle seule avant d'être laissée de côté.
+
+**Ce qui reste, lieux pas encore repassés** (tri du 2 janv., avant `PROCHES`) :
+
+| Lieu | Façades | Posées (outil + main) | Possibles non posées | Sans garniture | Écartées | Autres refus | Nouvelles avec `PROCHES` |
+|---|---|---|---|---|---|---|---|
+| `tronchet` | 76 | 14 + 18 | 10 | 3 | 0 | 31 | 1 |
+| `mathurins` | 34 | 16 | 1 | 8 | 0 | 9 | 2 |
+| `madeleine` | 40 | 12 | 0 | 7 | 2 | 19 | 4 |
+| `royale` | 13 | 9 | 0 | 1 | 1 | 2 | 0 |
+| `pepiniere` | 72 | 28 | 0 | 6 | 21 | 17 | 2 |
+| `malesherbes` | 67 | 36 + 1 | 0 | 6 | 18 | 6 | 3 |
+| `elysees` | 43 | 16 | 0 | 3 | 15 | 9 | 0 |
+| `georgev` | 43 | 19 + 1 | 0 | 2 | 6 | 15 | 2 |
+| `rondpoint` | 20 | 5 | 0 | 1 | 14 | 0 | 0 |
+| `monceau` | 19 | 14 | 0 | 4 | 1 | 0 | 2 |
+| `villiers` | 31 | 24 | 0 | 5 | 2 | 0 | 4 |
+| `wagram` | 40 | 2 | 33 | 2 | 0 | 3 | 1 |
+
+- **À régler avant de poser `wagram`** : `wapharmacie` y est triée `beaute` ; inscrire sa clé dans `garnir_pharmacie.py`. `wasport` vend de tout : genre `multi` plutôt que `velo`.
+- `viqueijaria`, `virusse` (`villiers`) et `mocasa` (`monceau`) sont des épiceries fines : genre `fine` plutôt que `superette`, par leur clé.
+
+Garnitures qui manquent encore le plus : cantine asiatique (T1061), laverie, fleurs, animaux.
 
 ### Une nouvelle rue : temps
 
