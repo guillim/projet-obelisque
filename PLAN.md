@@ -338,4 +338,4 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1810 | (T1403) Plan montrant les pieds : brins |
 | B1811 | (T1403) Ballon sous le toit |
 | B1844 | (T1455) Corps du match : col creux dans la nuque, on voit l'herbe à travers |
-| B1836, B1849, B1852, B1853 | Têtes détaillées : paupière mobile, mèches, arcade, front (`PROGRESS.md`, T1452, T1457, T1459) |
+| B1836, B1849, B1852, B1853, B1860, B1861 | Têtes détaillées : paupière mobile, mèches, arcade, front (`PROGRESS.md`, T1452, T1457, T1459, T1465) |
