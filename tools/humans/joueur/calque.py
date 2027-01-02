@@ -56,11 +56,11 @@ def reglages():
         maillot=dict(tissu=[.008,.013,.044],col=[.30,.012,.020]) if k<11 else dict(tissu=[.29,.010,.016],col=[.60,.60,.60])
         if k==0: maillot=dict(tissu=[.02,.11,.07],col=[.01,.04,.03])
         if k==11: maillot=dict(tissu=[.02,.06,.16],col=[.01,.02,.05])
-        if k in VALIDEES: o['j%02d'%k]=dict(nom=VALIDEES[k],**maillot,**(dict(maillot='a-maillot') if VALIDEES[k]=='a' else {}));continue
+        if k in VALIDEES: o['j%02d'%k]=dict(nom=VALIDEES[k],**maillot);continue
         H,C=PEAUX[k],COIFFES[k];cr=C['genre'] in('ras','crepu','boucle');t,p=(np.array(x) for x in CHEVEUX[TEINTE.get(k,'noir')]);f=gain(k)[0][0]<.16;l=lambda a:[round(float(x),5) for x in a]
         gros={'ras':2.2,'crepu':2.7,'boucle':2.3,'court':2.1,'long':2.3}[C['genre']]
         o['j%02d'%k]=dict(nom='j%02d'%k,teinte=base(k),relief='a' if base(k)=='a' else 'b',oeil=H['oeil'][0],iris=H['oeil'][1],pupille=.38 if f else .35,diffus=.75 if f else .9,huile=H['huile'],force=H['force'],gain=l(gain(k)[1]*MARGE),
-            poils=dict(cheveux=dict(teinte=l(t),pointe=l(p),brille={'ras':.35,'court':1.,'long':1.}.get(C['genre'],.8),epais=.9 if cr else .5,racine=.45,gros=gros),barbe=dict(teinte=l(t*1.6 if cr else np.minimum(t*1.5,np.array(BARBE)*1.3)),pointe=l(p*1.7 if cr else np.minimum(p*1.3,np.array(BARBE)*2.4)),brille=.75,epais=.65,racine=.7,gros=1.45),sourcils=dict(teinte=l(t*(1. if f else 1.6)),pointe=l(p*(1. if f else 1.4)),brille=.5,epais=.32,racine=.7,gros=1.15),cils=dict(teinte=l(np.minimum(t,.018)),pointe=l(np.minimum(p,.03)),brille=.45,epais=.2,racine=.8,gros=1)),**maillot)
+            poils=dict(cheveux=dict(**(dict(ras=.9) if C['genre']=='ras' else {}),teinte=l(t),pointe=l(p),brille={'ras':.35,'court':1.,'long':1.}.get(C['genre'],.8),epais=.9 if cr else .5,racine=.45,gros=gros),barbe=dict(teinte=l(t*1.6 if cr else np.minimum(t*1.5,np.array(BARBE)*1.3)),pointe=l(p*1.7 if cr else np.minimum(p*1.3,np.array(BARBE)*2.4)),brille=.75,epais=.65,racine=.7,gros=1.45),sourcils=dict(teinte=l(t*(1. if f else 1.6)),pointe=l(p*(1. if f else 1.4)),brille=.5,epais=.32,racine=.7,gros=1.15),cils=dict(teinte=l(np.minimum(t,.018)),pointe=l(np.minimum(p,.03)),brille=.45,epais=.2,racine=.8,gros=1)),**maillot)
     return o
 if __name__=='__main__':
     a=sys.argv[1:]

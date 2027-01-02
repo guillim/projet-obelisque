@@ -36,6 +36,10 @@ def tetes(nom,plein):
     n=F['N'][i];e1,e2=P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]];a1,a2=V[TV[:,1]]-V[TV[:,0]],V[TV[:,2]]-V[TV[:,0]];tg=(e1*a2[:,[1]]-e2*a1[:,[1]])*np.sign(a1[:,0]*a2[:,1]-a2[:,0]*a1[:,1])[:,None];TG=np.zeros((len(u),3));iv=np.argsort(o);[np.add.at(TG,inv[iv][:,k],tg) for k in range(3)];TG=nm(TG-n*(TG*n).sum(1,keepdims=True))
     p=P[i].copy();a,b=(7.5,7.) if nom=='a' else (8.3,7.6);e=np.hypot(p[:,0]/a,(p[:,2]+2)/b);p-=n*(np.clip((e-.94)*9,0,2)*(p[:,1]<-9.5))[:,None]
     print('peau',len(inv),'triangles',len(p),'sommets');return F,j,d,p,n,TG,uv,relu('libre')[i],relu('cuit')[i],inv,int((M==0).sum()*3),i
+def base_du_cou(p,cuit,plein):
+    """la tête a sous le col commun : au-dessus de la ligne du col rien ne bouge ; dessous, sa peau s'évase en un centimètre et demi jusqu'au cou de b, pour lequel le maillot est taillé, et reste dans l'ombre du col"""
+    pb=tetes('b',plein)[3];_,m=lit(f'{plein}/b-maillot');h=m['pos'][-5200:].reshape(520,10,3)[:,8];az=lambda q:np.arctan2(q[:,0],q[:,2]+3);o=np.argsort(az(h));y=np.interp(az(p),az(h)[o],h[o,1],period=2*np.pi)
+    w=np.clip((y-.35-p[:,1])/1.5,0,1)[:,None];w=w*w*(3-2*w);q=p*(1-w)+pb*w;return q,cuit*np.where([1,0,0],1-.75*w**.5,1)
 def grille():
     """devant des globes : points gardés de la grille fine de cuit.py, leurs triangles, et le décalage d'un œil à l'autre"""
     nn,mm=56,96;an=np.r_[np.arange(0,14,2),np.arange(14,24),np.arange(24,57,4)];co=np.arange(0,mm,2);g=(an[:,None]*mm+co).ravel();K=len(co);y,x=np.meshgrid(np.arange(len(an)-1),np.arange(K),indexing='ij');a0=(y*K+x).ravel();b0=(y*K+(x+1)%K).ravel();f=np.concatenate([np.stack([a0,a0+K,b0+K],1),np.stack([a0,b0+K,b0],1)]);return g,f,(nn+1)*mm
@@ -66,6 +70,7 @@ def serre(po,q,p,n,uv,I,visage):
     aire=.5*np.linalg.norm(np.cross(p[I[:,1]]-p[I[:,0]],p[I[:,2]]-p[I[:,0]]),axis=1);return dict(pas=1,large=1.5,par=round(float(SERRE/(aire*dens[I].mean(1)).sum()),1),epais=(.0036,.0052),lg=(.62,.95),jit=.45,lift=0,frise=(0,0),meche=(0,0,0))
 def main(nom,plein,out):
     os.makedirs(out,exist_ok=True);r=np.random.default_rng(7);F,j,d,p,n,tg,uv,libre,cuit,I,visage,org=tetes(nom,plein)
+    if nom=='a': p,cuit=base_du_cou(p,cuit,plein)
     # ---- poils : racine sur la maille (triangle, poids), points de la courbe dans le repère du triangle
     jp,dp=lit(f'{plein}/{nom}-poils');A,B,C=(p[I[:,k]] for k in range(3));cen=cKDTree((A+B+C)/3);BN=np.cross(n,tg);haut=np.zeros(len(F['P']));nb=np.zeros(len(F['P']));po=Paquet();brins={};total=0
     for k,a in dp.items():
@@ -89,7 +94,8 @@ def main(nom,plein,out):
     h=np.where(nb>3,haut/np.maximum(nb,1),0);Tb=I;ar=org[np.concatenate([Tb[:,[0,1]],Tb[:,[1,2]],Tb[:,[2,0]]])];c=np.bincount(ar.ravel(),minlength=len(h))
     for _ in range(3): z=np.bincount(ar[:,0],h[ar[:,1]],len(h))+np.bincount(ar[:,1],h[ar[:,0]],len(h));h=.5*h+.5*z/np.maximum(c,1)
     commun(out,d,uv,I,visage,org);ecrit_tete(f'{out}/{nom}-tete',j,d,p,n,libre,cuit,I,org,h)
-    # ---- maillot : moins de triangles, mêmes sommets, donc mêmes plis ; celui de b va à tous les joueurs de forme.py, a garde le sien (cou plus fin)
+    # ---- maillot : moins de triangles, mêmes sommets, donc mêmes plis ; celui de b va à tous les joueurs
+    if nom!='b': return
     jm,m=lit(f'{plein}/{nom}-maillot')
     # le col garde ses rangs (un point sur quatre) et sa couture, pour que les côtes ne sautent pas ; le onzième rang est une doublure jusqu'au cou, pour qu'aucun jour ne se voie derrière
     L=len(m['pos'])-5200;c={k_:v[L:].reshape(520,10,-1)[np.r_[0:520:4,0]] for k_,v in m.items() if k_!='ind'};c['uv']=c['uv'].copy();pas_=m['uv'][L+10,0]-m['uv'][L,0];c['uv'][-1,:,0]+=520*pas_
@@ -98,5 +104,5 @@ def main(nom,plein,out):
     if (fn*c['nor'].reshape(-1,3)[fc[:,0]]).sum()<0: fc=fc[:,::-1]
     I_=m['ind'].reshape(-1,3);I_=I_[I_.max(1)<L];at=np.concatenate([m['nor'][:L]*.9,np.clip(m['cuit'][:L,2:],0,.5),m['cuit'][:L,:1]*.5],1).astype('f4');ou=f'{out}/{nom}-brut.bin';open(ou,'wb').write(np.array([L,I_.size,at.shape[1],(MAILLOT-len(fc))*3],'u4').tobytes()+m['pos'][:L].tobytes()+at.tobytes()+I_.astype('u4').tobytes())
     print(subprocess.run(['node',os.path.join(os.path.dirname(os.path.abspath(__file__)),'simplifie.mjs'),ou],capture_output=True,text=True,check=True).stdout.strip());i=np.fromfile(ou+'.ind','u4');os.remove(ou);os.remove(ou+'.ind');s,i=np.unique(i,return_inverse=True);i=np.r_[i.reshape(-1,3),fc+len(s)];m={k_:np.r_[m[k_][s],c[k_].reshape(-1,c[k_].shape[-1])] for k_ in c}
-    k=Paquet();k.met('pos',m['pos'],'i2',.004);k.met('nor',m['nor'],'i1',1/127);k.met('tan',m['tan'],'i1',1/127);k.met('uv',m['uv'],'i2',.005);k.met('libre',m['libre'],'i1',1/127);k.met('cuit',np.clip(m['cuit'],0,[1,1,3])/[1,1,3],'u1',1/255);k.met('ind',i,'u2');k.ecrit(out+('/maillot' if nom=='b' else f'/{nom}-maillot'));print('maillot',len(i),'triangles',len(m['pos']),'sommets')
+    k=Paquet();k.met('pos',m['pos'],'i2',.004);k.met('nor',m['nor'],'i1',1/127);k.met('tan',m['tan'],'i1',1/127);k.met('uv',m['uv'],'i2',.005);k.met('libre',m['libre'],'i1',1/127);k.met('cuit',np.clip(m['cuit'],0,[1,1,3])/[1,1,3],'u1',1/255);k.met('ind',i,'u2');k.ecrit(out+'/maillot');print('maillot',len(i),'triangles',len(m['pos']),'sommets')
 if __name__=='__main__': main(*sys.argv[1:4])
