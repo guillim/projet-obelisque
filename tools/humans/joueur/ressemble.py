@@ -189,7 +189,9 @@ def ajuste(VV,tours,lam=.3,x=None,lisse=0,globe=0,taille=0,bosse=1,fond=1,plus=N
         A=np.diag(np.r_[ret,np.zeros(N-nI)])+np.eye(N)*1e-3;b=np.r_[-ret*x,np.zeros(N-nI)];A[:nI,:nI]+=K;b[:nI]-=np.dot(K,x);A[:nI,:nI]+=h@h.T;b[:nI]+=h@(ecart_-h.T@x)
         for k,V in enumerate(VV):
             tout=B+np.tensordot(np.r_[x,V['w']],BAS,1);V['N']=normales(tout,TV);nv=V['N']@rot(V['p'][:3]).T;V['rive']=nv[u];V['n']=(nv[idx]*wt[...,None]).sum(1)[:,2];r,J=lignes(V,x,tout);(r,J)=(r,J) if plus is None else [np.concatenate(a) for a in zip((r,J),plus(V,x,tout,it))];o=nI+k*nV;c=np.r_[np.arange(nI),np.arange(o,o+nV)];A[np.ix_(c,c)]+=J.T@J;b[c]+=J.T@r
-            j=np.arange(o+7,o+nV);A[j,j]+=lam/V['sE']**2;b[j]-=lam*(V['w']-V['pri'])/V['sE']**2;A[o+5,o+5]+=1/.35**2;b[o+5]-=(V['p'][5]-np.log(V['dist']))/.35**2
+            j=np.arange(o+7,o+nV);A[j,j]+=lam/V['sE']**2;b[j]-=lam*(V['w']-V['pri'])/V['sE']**2;u_=V.get('tenue',.35);A[o+5,o+5]+=1/u_**2;b[o+5]-=(V['p'][5]-np.log(V['dist']))/u_**2
+            # vue levée ou baissée : l'inclinaison lue à l'œil, sans quoi le visage se tasse
+            if 'penche' in V: A[o,o]+=1/.02**2;b[o]-=(V['p'][0]-V['penche'])/.02**2
         d=np.linalg.solve(A,b);pas=1. if it>3 else .6;x=x+pas*d[:nI];m=.5 if it<9 else 2
         for k,V in enumerate(VV): o=nI+k*nV;V['p']=V['p']+pas*np.clip(d[o:o+6],-m,m);V['f']*=np.exp(pas*np.clip(d[o+5]+d[o+6],-.5,.5));V['w']=np.clip(V['w']+pas*d[o+7:o+nV],-.35,1.)
     return x
@@ -209,7 +211,7 @@ def traits(VV,x):
     return o
 def visage(rang,S):
     VV=charge(S);mu=dict(dict(lam=.3),**S.get('retenue',{}));x=ajuste(VV,12 if 'retenue' in S else 8,**mu);print('écart',relit(VV,x,'tour'),traits(VV,x),flush=True)
-    for i in range(4):
+    for i in range(S.get('relectures',4)):
         # le détecteur a ses propres biais : sa lecture de l'argile les donne, la cible en est corrigée
         for V in VV: b=V['ren']-proj(B0+np.tensordot(np.r_[x,V['w']],BK,1),V['p'],V['f'],V['c'])[:,:2];V['biais']=b if i==0 else .5*(V['biais']+b);V['cib']=V['q']-V['biais']
         x=ajuste(VV,8,x=x,**mu);print('écart',relit(VV,x,'tour'),traits(VV,x),flush=True)

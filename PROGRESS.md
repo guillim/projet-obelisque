@@ -13624,3 +13624,22 @@ Reste, sans numéro :
 - rang 3 : peau moins foncée et moins contrastée que la photo, de face peu reconnaissable.
 
 Non fait : le test complet (GitHub), aucune étape de rendu de la suite, aucun essai dans le jeu ni sur iPhone.
+
+## T1492 : cheveux ras et peaux foncées, rangs 4, 13, 14 et 19, et la peau du rang 3 (2 janvier 2027)
+
+Branche `t1492-courts`, hors du jeu. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt. Recettes : LISEZMOI, « Cheveux ras et peaux foncées ».
+
+| Rang | Ko gzip | Ressemblance, à l'œil, sur le rendu à 1,45 m |
+|---|---|---|
+| 19 | 580,5 | reconnaissable ; pointes dans les cheveux au lieu de boucles |
+| 14 | 593,4 | reconnaissable ; l'ancienne tête `a` n'est plus celle du rang 14 |
+| 13 | 580,1 | reconnaissable |
+| 4 | 581,7 | air de famille seulement : trop jeune, bouche un peu de travers |
+| 3 | 581,8 | forme et cheveux inchangés ; peau plus foncée et plus chaude |
+
+- **Outil** : trois clés facultatives d'une vue ou du sujet dans `ressemble.py` (`relectures`, `tenue`, `penche`), sans effet quand elles manquent.
+- **Inchangés** : dans `joueurs.py` et `visages.json`, seuls les rangs 3, 4, 13, 14 et 19 diffèrent ; `coiffures.json` n'est pas touché. Les autres têtes n'ont pas été recuites.
+- **B1894** : rang 4, menton et bouche à reprendre avec un portrait de face, tête droite, bouche fermée : les trois photos ont le menton levé ou la bouche ouverte.
+- **B1895** : rang 19, et un peu le 14 : vraies boucles serrées sur le dessus à la place des brins ondulés.
+
+Non fait : le test complet (GitHub), aucune étape de rendu de la suite, triangles des poils non comptés à part (bornés par `budget`), aucun essai dans le jeu ni sur iPhone.
