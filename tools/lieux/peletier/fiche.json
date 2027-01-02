@@ -2,7 +2,7 @@
   "//": "T652. Rue La Fayette (suite, de la porte à s 311) puis rue Le Peletier jusqu'à la porte de `maubeuge1` (s 606). Dessin dans le repère de la rue La Fayette (y = la rue, x vers le sud-est) ; Le Peletier part à gauche, à 52 degrés, vers y = 198.",
   "rang": 31,
   "paquet": {
-    "version": 19,
+    "version": 20,
     "constructeur": "croisee",
     "releve": {
       "bbox": [
@@ -988,7 +988,7 @@
         "metier": "coiffeur",
         "auto": true,
         "variante": 0,
-        "version": 1,
+        "version": 2,
         "x": 650.464,
         "y": 1371.294,
         "nx": -0.738883,
@@ -1001,7 +1001,7 @@
         "metier": "image",
         "auto": true,
         "variante": 0,
-        "version": 1,
+        "version": 2,
         "x": 636.044,
         "y": 1355.482,
         "nx": -0.738885,
@@ -1086,6 +1086,45 @@
         "ny": -0.986335,
         "demi": 3.25,
         "haut": 2.78
+      },
+      {
+        "cle": "tarif",
+        "metier": "epicerie",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": 753.776,
+        "y": 1571.306,
+        "nx": -0.984906,
+        "ny": -0.173089,
+        "demi": 5.0,
+        "haut": 2.78
+      },
+      {
+        "cle": "salamandreassurances",
+        "metier": "agence",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": 631.381,
+        "y": 1350.369,
+        "nx": -0.738881,
+        "ny": 0.673836,
+        "demi": 3.52,
+        "haut": 3.1
+      },
+      {
+        "cle": "mutuelle",
+        "metier": "agence",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": 624.684,
+        "y": 1383.46,
+        "nx": 0.39581,
+        "ny": -0.918333,
+        "demi": 3.5,
+        "haut": 3.1
       }
     ],
     "pres_coupe": {"entiers": ["peletier-boutiques-ombre", "peletier-boutiques-soleil", "peletier-boutiques-verre", "peletier-boutiques-relief"], "tailles": [], "fonds": ["peletier-sol"], "autos": true}
