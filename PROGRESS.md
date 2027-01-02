@@ -13592,6 +13592,15 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
 
+## T1463 : Assaut en ligne, état en trames binaires (2 janv. 2027)
+
+- **Cause** : le relais de Render retire `permessage-deflate` (T162) ; T1436 avait chiffré l'Assaut compressé (`RAPPORT = 0.25`). En vrai, le JSON part tel quel.
+- **Fait** : `shared/assaut/trame.ts` (trame `0x41`), demandée par `entre.b`. Corps commun à la salle, écrit une fois : écarts sur le précédent, positions prévues par la vitesse, événements relatifs à leur soldat. Arrivant : trame entière. Sans `b` (page d'avant) ou sans serveur à jour : JSON comme avant. Ni `PROTO` ni `ASSAUT_PROTO` touchés. Trame fausse : la partie est perdue, la suivante demande le JSON. Le compte du mode est celui des octets envoyés.
+- **Mesure** (`assaut-trafic`, « salle pleine sur dix minutes » : huit téléphones, bots « normal », 600 s, charge et en-têtes, sans compression) : en combat 643 o/s par téléphone (19 Mo/h la salle) contre 5 782 en JSON (167 Mo/h) ; toutes phases 501 contre 5 356. La graine des bots vient de l'heure d'entrée : sans `navigation()` prêt avant, la chauffe d'un processus froid la décale, et le même essai seul donnait 670 et 511 (chiffres de la relecture ; un banc jeté, aux entrées groupées, 603 et 469). Processeur d'un banc dans le processus (avant les corrections de relecture) : 2,09 s puis 2,32 à 2,45 s pour 600 s de jeu. Les 15 envois par seconde sont gardés.
+- **Relecture** : armes au sol bornées à `ARMES_SOL_MAX` (64, B1823) dans `poser`, constante commune à `lireEtat` et à la trame ; essais de `moi` (ébloui) et de la trame trop grosse refaits pour pouvoir échouer.
+- **Essais** : `assaut-trafic` (9 049 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés ; éblouissement mal lu ; borne de taille retirée ; borne des armes retirée.
+- **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
+- **Vu en passant** : B1822 ; B1823, corrigé ici.
 ## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
 
 - **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.

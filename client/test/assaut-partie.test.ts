@@ -1,9 +1,11 @@
 // T1432 : règles de l'Assaut des Invalides (argent, dégâts, phases, charge, mi-temps), reprise d'un état et niveaux des bots.
 import { describe, expect, it } from 'vitest';
-import { ARGENT, DUREES } from '../../shared/assaut/armes';
+import { ARGENT, ARMES_SOL_MAX, DUREES } from '../../shared/assaut/armes';
 import { DEPARTS, POSES } from '../../shared/assaut/carte';
 import { creerMonde } from '../../shared/assaut/collision';
+import { ecrireEtat, lireEtat } from '../../shared/assaut/enligne';
 import { Partie } from '../../shared/assaut/partie';
+import { type Corps, ecrivainAssaut, lecteurAssaut, trameAssaut } from '../../shared/assaut/trame';
 import { atan2 } from '../../shared/maths';
 import { type Boite, type Commande, type Evenement, type OptionsPartie, type Soldat, commandeVide } from '../../shared/assaut/types';
 
@@ -62,6 +64,39 @@ describe('argent et achats', () => {
     expect(p.etat.soldats[a].argent).toBe(800 + 1400);
     passer(p, DUREES.finManche + DUREES.achat + DUREES.manche + 0.2);
     expect(p.etat.soldats[a].argent).toBe(800 + 1400 + 1900);
+  });
+});
+
+describe('armes au sol', () => {
+  it('acheter et jeter en boucle : jamais plus de ARMES_SOL_MAX, la plus ancienne part, la charge reste, lisible en JSON comme en binaire', () => {
+    const p = nouvelle(), s = deCamp(p, 'attaque')[0];
+    const charge = structuredClone(p.etat.charge);
+    const vues = new Set<number>();
+    let pic = 0;
+    for (let k = 0; k < 400; k++) {
+      s.argent = ARGENT.max;
+      passer(p, 1 / 60, { [s.id]: { achat: k % 4 < 2 ? 'assaut' : 'pompe', lacher: k % 2 === 1 } });
+      for (const a of p.etat.armesSol) vues.add(a.num);
+      pic = Math.max(pic, p.etat.armesSol.length);
+    }
+    expect(p.etat.phase).toBe('achat');
+    expect(vues.size).toBeGreaterThan(ARMES_SOL_MAX);
+    expect(pic).toBe(ARMES_SOL_MAX);
+    // restent les dernières posées, dans l'ordre
+    expect(p.etat.armesSol.map(a => a.num)).toEqual([...vues].sort((a, b) => a - b).slice(-ARMES_SOL_MAX));
+    expect(p.etat.charge).toEqual(charge);
+
+    const o = ecrireEtat(p.etat), c = { n: p.etat.pas, m: o.m, p: o.p, c: o.c, f: o.f.map((l, i) => [i, ...l]), g: o.g, u: o.u, a: o.a } as unknown as Corps;
+    const ecrit = ecrivainAssaut();
+    ecrit.suite(c);
+    const binaire = lecteurAssaut()(trameAssaut(true, 0, false, 0, ecrit.entier()));
+    expect(binaire?.a).toEqual(o.a);
+    for (const msg of [JSON.parse(JSON.stringify(c)), binaire]) {
+      const etat = structuredClone(p.etat);
+      etat.armesSol.length = 0;
+      expect(lireEtat(msg, etat)).toBe(true);
+      expect(etat.armesSol.map(a => a.num)).toEqual(p.etat.armesSol.map(a => a.num));
+    }
   });
 });
 
