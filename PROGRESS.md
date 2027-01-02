@@ -13535,6 +13535,15 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1480 : passe express des intérieurs, tour de l'Opéra Garnier (2 janv. 2027)
+
+- **Résultat** : 16 boutiques sur 23 ont une vraie pièce dans `garnier` : `cacaoyer`, `amandino`, `banque`, `banque2`, `raconte`, `tictoc`, `campagnol`, `lancelot`, `carolombe`, `intimella`, `zarabelle`, `pharmacieg`, `reinette`, `malounian`, `lorgnon`, `nectarino`.
+- **Laissées de côté, sept** : `troiscoups` et `rideau`, dont l'enseigne est le vrai nom du commerce (B1880) ; `lindemont`, `entente`, `entente2`, `sephirineg`, `fragolin`, où l'outil n'éteint pas une étoile de soleil (B1881). Aucune autre garniture essayée, à la demande de la passe.
+- **Poids** (limite 2 097 152 octets) : `garnier` v13 1 772 184 puis v14 1 775 204 ; `capucines` v18 1 915 112 ; `fayette` v26 1 627 712 ; `opera` v24 1 848 912. Aucune photo de loin dans `garnier`.
+- **Durées** : carte et tri 1 min ; pose 41 s ; bâti 7 min 45 s ; `t995` 4 min 53 s ; retrait 53 s.
+- **Vérifié** : `t995` (1 005 essais), avec les cinq boutiques à étoile encore posées, donc avant leur retrait et avant la fusion de `main` ; `docs.mjs`.
+- **Pas vérifié** : `t743`, `t758`, `lieu.mjs`, `check`, vitest entier (laissés à GitHub) ; fluidité, iPhone.
+
 ## T1458 : fin de la première passe des intérieurs, seconde passe à Clichy, Batignolles, Amsterdam (2 janv. 2027)
 
 - **Résultat** : 10 boutiques de plus ont une vraie pièce : `batignolles` 6, `clichy` 3, `amsterdam` 1. Rien à garder dans `georgev`, rien à poser dans `elysees` et `rondpoint`. Tableau, refus et netteté : `docs/lieux/devantures-hd.md`, « Posées par T1458 ».

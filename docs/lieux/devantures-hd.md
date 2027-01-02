@@ -1660,7 +1660,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `georgev` | 24 / 43 | posée (T1307, 19 façades), rien de plus à poser (T1458) : `elysees`, `etoile`, `rondpoint` (un bâti les recoupe) |
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | posée (T1457, 24 par l'outil, 18 à la main) ; `havre`, `vignon` |
-| `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
+| `garnier` | 23 / 23 | posée (T1480, 16 façades), sept laissées de côté (`ecartee`), rien de plus à poser : `capucines`, `fayette`, `opera` (paquets changés) |
 | `fayette` | 21 / 28 | posée (T1453 : 17 façades), rien de plus à poser : `opera`, `peletier` |
 | `peletier` | 17 / 22 | posée (T1453 : 17 façades), rien de plus à poser : `fayette`, `opera` (paquet changé : `fayette`) |
 | `mathurins` | 17 / 34 | 16 posées ; la dix-septième, `mtencrier`, est hors d'atteinte (T1457) |
@@ -1835,3 +1835,5 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1850 : (T1458) the `malles` interior is too light for `t995` on a wide front: `louisvoyageurb` (`georgev`, 14 m) gets 3,643 triangles at best, 4,364 as `sacs`, over 4,620 wanted
 - B1851 : (T1458) the sort of `clichy` offers `cytabac` and `pharmacie`, whose fronts stand 1.5 m and 1.7 m behind those of `cytabac2` and `pharmacie2`: a room nobody would see; `--poser` without keys would place them
 - B1852 : (T1458) wide `superette` and `primeur` windows leave display tables bare: `bgauchon`, `bgcarrouf`, `bgnaturalio` (`batignolles`, 10 to 11 m)
+- B1880: (T1480) two `garnier` signs carry the real name of the business, no pastiche: `troiscoups` (rue Auber, brasserie) and `rideau` (rue Auber, bistrot), marked « réel » in `docs/details-garnier.md`. Not fitted; rename them in `boutiques_garnier.py` first
+- B1881: (T1480) the big café of the place de l'Opéra (`entente`, `entente2`) keeps its painted window: with `variante` 2 of `restaurant`, its `epices` keep a sun star. No other `variante` tried
