@@ -2,7 +2,7 @@
   "//": "Avenue de Wagram, de la place des Ternes à la place de l'Étoile (docs/details-wagram.md). Dernier morceau de la liaison Clichy – Étoile. `repere` : l'axe de l'avenue est l'axe y vers l'Arc (cap 270°), la porte l'origine, x > 0 à l'ouest (17e). Enfant de `ternes`, voisin d'`etoile` par une annexe.",
   "rang": 71,
   "paquet": {
-    "version": 2,
+    "version": 5,
     "constructeur": "wagram",
     "releve": {
       "bbox": [
@@ -305,7 +305,7 @@
           150,
           0.06,
           3.0,
-          3.0
+          6.0
         ],
         [
           4.6,
@@ -313,7 +313,7 @@
           150,
           0.06,
           3.0,
-          3.0
+          6.0
         ],
         [
           -4.6,
@@ -321,7 +321,7 @@
           300,
           0.06,
           3.0,
-          3.0
+          6.0
         ],
         [
           4.6,
@@ -329,23 +329,23 @@
           300,
           0.06,
           3.0,
-          3.0
+          6.0
         ],
         [
           0.0,
           6,
           150,
           0.05,
-          99,
-          0.1
+          0,
+          0
         ],
         [
           0.0,
           170,
           300,
           0.05,
-          99,
-          0.1
+          0,
+          0
         ]
       ],
       "terre_plein": {
@@ -1291,7 +1291,7 @@
     "annexes": [
       {
         "voisin": "etoile",
-        "version": 1,
+        "version": 2,
         "portee": 400,
         "oter": [
           [
@@ -1379,6 +1379,266 @@
         "ny": 0.0,
         "demi": 4.5,
         "haut": 2.93
+      },
+      {
+        "cle": "waburger",
+        "metier": "kinq",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2143.48,
+        "y": 171.3,
+        "nx": 0.999981,
+        "ny": 0.006172,
+        "demi": 2.9,
+        "haut": 2.93
+      },
+      {
+        "cle": "wamonde",
+        "metier": "maison",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2144.259,
+        "y": 325.625,
+        "nx": 0.999996,
+        "ny": 0.002847,
+        "demi": 6.375,
+        "haut": 3.1
+      },
+      {
+        "cle": "wahotel",
+        "metier": "hotel",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2144.421,
+        "y": 382.5,
+        "nx": 0.999996,
+        "ny": 0.002844,
+        "demi": 4.5,
+        "haut": 3.1
+      },
+      {
+        "cle": "wascarpa",
+        "metier": "chaussures",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -2144.503,
+        "y": 411.25,
+        "nx": 0.999996,
+        "ny": 0.002836,
+        "demi": 2.75,
+        "haut": 2.78
+      },
+      {
+        "cle": "wachaussures",
+        "metier": "chaussures",
+        "auto": true,
+        "variante": 4,
+        "version": 1,
+        "x": -2144.527,
+        "y": 419.8,
+        "nx": 0.999996,
+        "ny": 0.002839,
+        "demi": 2.8,
+        "haut": 2.78
+      },
+      {
+        "cle": "waplace",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -2144.599,
+        "y": 445.0,
+        "nx": 0.999996,
+        "ny": 0.00285,
+        "demi": 6.0,
+        "haut": 2.93
+      },
+      {
+        "cle": "waacuitis",
+        "metier": "opticien",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": -2144.653,
+        "y": 464.1,
+        "nx": 0.999996,
+        "ny": 0.002846,
+        "demi": 3.9,
+        "haut": 3.1
+      },
+      {
+        "cle": "waregards",
+        "metier": "opticien",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -2108.138,
+        "y": 281.5,
+        "nx": -0.999994,
+        "ny": -0.003462,
+        "demi": 4.0,
+        "haut": 3.1
+      },
+      {
+        "cle": "wacesar",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 2,
+        "version": 1,
+        "x": -2108.058,
+        "y": 258.35,
+        "nx": -0.999994,
+        "ny": -0.003455,
+        "demi": 3.85,
+        "haut": 3.1
+      },
+      {
+        "cle": "wacoif",
+        "metier": "coiffeur",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2108.035,
+        "y": 251.7,
+        "nx": -0.999994,
+        "ny": -0.00346,
+        "demi": 2.5,
+        "haut": 3.1
+      },
+      {
+        "cle": "wacivette",
+        "metier": "bazar",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2107.97,
+        "y": 233.0,
+        "nx": -0.999994,
+        "ny": -0.00345,
+        "demi": 2.0,
+        "haut": 3.1
+      },
+      {
+        "cle": "wavin",
+        "metier": "cave",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2107.949,
+        "y": 227.0,
+        "nx": -0.999994,
+        "ny": -0.00346,
+        "demi": 2.5,
+        "haut": 3.1
+      },
+      {
+        "cle": "waleila",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": -2107.926,
+        "y": 220.275,
+        "nx": -0.999994,
+        "ny": -0.003449,
+        "demi": 1.725,
+        "haut": 3.1
+      },
+      {
+        "cle": "watel",
+        "metier": "telephones",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2108.688,
+        "y": 445.75,
+        "nx": -0.999992,
+        "ny": -0.003909,
+        "demi": 2.75,
+        "haut": 3.1
+      },
+      {
+        "cle": "wajld",
+        "metier": "coiffeur",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -2108.612,
+        "y": 426.4,
+        "nx": -0.999992,
+        "ny": -0.003926,
+        "demi": 3.4,
+        "haut": 2.93
+      },
+      {
+        "cle": "wavalise",
+        "metier": "maroquinerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2108.544,
+        "y": 409.0,
+        "nx": -0.999992,
+        "ny": -0.003917,
+        "demi": 3.0,
+        "haut": 2.93
+      },
+      {
+        "cle": "waliterie",
+        "metier": "maison",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -2108.515,
+        "y": 401.75,
+        "nx": -0.999992,
+        "ny": -0.003927,
+        "demi": 2.75,
+        "haut": 2.93
+      },
+      {
+        "cle": "waparadis",
+        "metier": "restaurant",
+        "auto": true,
+        "variante": 4,
+        "version": 1,
+        "x": -2108.399,
+        "y": 372.0,
+        "nx": -0.999992,
+        "ny": -0.003922,
+        "demi": 4.5,
+        "haut": 3.1
+      },
+      {
+        "cle": "wastarbocks",
+        "metier": "cafe",
+        "auto": true,
+        "variante": 1,
+        "version": 1,
+        "x": -2144.0,
+        "y": 280.5,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 3.0,
+        "haut": 2.78
+      },
+      {
+        "cle": "waheure",
+        "metier": "bijoux",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -2143.7,
+        "y": 223.5,
+        "nx": 1.0,
+        "ny": 0.0,
+        "demi": 2.5,
+        "haut": 3.1
       }
     ],
     "pres_coupe": {
@@ -1391,7 +1651,8 @@
       "fonds": [
         "wagram-sol"
       ],
-      "autos": true
+      "autos": true,
+      "serre": true
     }
   },
   "catalogue": {

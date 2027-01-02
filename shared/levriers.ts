@@ -36,16 +36,21 @@ export const GUICHET = { x: -16.95, y: 391, hx: 1.05, hy: 1.7, z: 2.9 } as const
 export const auGuichet = (X: number, Y: number): boolean => { const p = versPiste(X, Y, tmp); return p.x > GUICHET.x && p.x < GUICHET.x + 4.4 && Math.abs(p.y - GUICHET.y) < 2.6; };
 const tmp = { x: 0, y: 0 };
 export const LICE_DEDANS = -0.4, LICE_DEHORS = ANNEAU.l + 0.35;
+/** Les tribunes, sur les deux lignes droites, derrière la lice du dehors : de `s0` à `s1` (m), et leurs rangs. */
+export const TRIBUNES = [{ s0: 82, s1: 140, rangs: 6 }, { s0: -57, s1: -30, rangs: 4 }, { s0: 4, s1: 22, rangs: 4 }] as const;
+/** Profondeur d'une tribune (m), à partir de la lice. */
+export const profondeur = (rangs: number): number => 1.35 + 0.8 * rangs;
 interface Boite { kind: 'box'; x: number; y: number; hw: number; hh: number; tag: string; z: number; ca: number; sa: number }
 /** Ce qu'on ne traverse pas : les deux lices (par tronçons), le guichet, les poteaux du tableau et de l'arche. */
 export function solidesLevriers(): Boite[] {
   const o: Boite[] = [], p = { x: 0, y: 0, h: 0 }, q = { x: 0, y: 0, h: 0 }, D = 2 * ANNEAU.a, coins: number[] = [], d0 = ANNEAU.y - ANNEAU.a - ARRIVEE_Y;
   // la ligne droite d'un seul tenant, le virage en neuf cordes
   for (const b of [0, D + VIRAGE]) { coins.push(d0 + b); for (let i = 0; i <= 9; i++) if (i < 9) coins.push(d0 + b + D + VIRAGE * i / 9); }
-  const barre = (x0: number, y0: number, x1: number, y1: number, hh: number, z: number): void => { const a = versJeu(x0, y0, { x: 0, y: 0 }), b = versJeu(x1, y1, { x: 0, y: 0 }), dx = b.x - a.x, dy = b.y - a.y, l = Math.sqrt(dx * dx + dy * dy); o.push({ kind: 'box', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, hw: l / 2, hh, tag: 'levriers', z, ca: dx / l, sa: dy / l }); };
-  coins.forEach((s, i) => { const e = i < coins.length - 1 ? coins[i + 1] : d0 + TOUR; for (const [lat, z] of [[LICE_DEDANS, 0.75], [LICE_DEHORS, 1.15]]) { surAnneau(s, lat, p); surAnneau(e - 1e-6, lat, q); barre(p.x, p.y, q.x, q.y, 0.08, z); } });
+  const barre = (x0: number, y0: number, x1: number, y1: number, hh: number, z: number, tag = 'levriers'): void => { const a = versJeu(x0, y0, { x: 0, y: 0 }), b = versJeu(x1, y1, { x: 0, y: 0 }), dx = b.x - a.x, dy = b.y - a.y, l = Math.sqrt(dx * dx + dy * dy); o.push({ kind: 'box', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, hw: l / 2, hh, tag, z, ca: dx / l, sa: dy / l }); };
+  coins.forEach((s, i) => { const e = i < coins.length - 1 ? coins[i + 1] : d0 + TOUR; for (const [lat, z] of [[LICE_DEDANS, 0.58], [LICE_DEHORS, 1.04]]) { surAnneau(s, lat, p); surAnneau(e - 1e-6, lat, q); barre(p.x, p.y, q.x, q.y, 0.08, z, 'zone-lice'); } });   // s'enjambe (T1403) ; hauteurs des lisses dessinées
   barre(GUICHET.x, GUICHET.y - GUICHET.hy, GUICHET.x, GUICHET.y + GUICHET.hy, GUICHET.hx, GUICHET.z);
   for (const c of [-1, 1]) barre(TABLEAU.x, TABLEAU.y + c * (TABLEAU.l / 2 - 0.4) - 0.15, TABLEAU.x, TABLEAU.y + c * (TABLEAU.l / 2 - 0.4) + 0.15, 0.15, 6);
+  for (const t of TRIBUNES) { const d = profondeur(t.rangs), m = LICE_DEHORS + 0.4 + (d - 0.4) / 2; surAnneau(t.s0 - 1.3, m, p); surAnneau(t.s1 + 1.3, m, q); barre(p.x, p.y, q.x, q.y, (d - 0.4) / 2, 0.95 + 0.5 * t.rangs); }
   return o;
 }
 

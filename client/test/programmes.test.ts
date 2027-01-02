@@ -22,6 +22,18 @@ vi.mock('three', async original => {
   return sorties;
 });
 
+// L'Assaut (T1435) : sa scène à part, ses soldats et son décor, comme jeu/assaut/mode.ts les charge. Le paquet du décor est lu sur
+// le disque ; ses images, qu'aucun nuanceur ne lit ici, sont des toiles vides.
+async function construireAssaut(renderer: THREE.WebGLRenderer): Promise<void> {
+  const { PAQUET } = await import('../src/assaut/decor/lecture'), texte = readFileSync(new URL('../public/' + PAQUET, import.meta.url), 'utf8') as string;
+  vi.stubGlobal('fetch', async () => ({ ok: true, status: 200, text: async () => texte }));
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 512, height: 512, close() {} }));
+  const decor = await (await import('../src/assaut/decor')).creerDecor(renderer), acteurs = await (await import('../src/assaut/acteurs')).creerActeurs(renderer);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  decor.installer(scene); camera.add(acteurs.enMain); scene.add(camera, acteurs.groupe); renderer.compile(scene, camera);
+  vi.unstubAllGlobals();
+}
+
 // tous les fichiers de client/src
 function fichiers(d: URL): URL[] {
   return (readdirSync(d, { withFileTypes: true }) as { name: string; isDirectory(): boolean }[]).flatMap(e => e.isDirectory() ? fichiers(new URL(e.name + '/', d)) : /\.ts$/.test(e.name) ? [new URL(e.name, d)] : []);
@@ -60,6 +72,8 @@ async function toutConstruire(): Promise<void> {
   { const { monterCynodrome } = await import('../src/decor/levriers'), pas = monterCynodrome(); let r = pas.next(); while (!r.done) r = pas.next(); scene.add(...r.value.mailles); }
   // les policiers de la Butte, faits au premier départ à skis
   (await import('../src/jeu/police-habits')).preparerHabits();
+  // les chevrons du guide du Grand Prix (T1440), faits quand on accepte l'offre
+  (await import('../src/jeu/guide')).chevrons();
   compiler();
   // la nuit, puis le monde de Noël avec ses variantes enneigées, puis retour à Paris
   const nuit = await import('../src/decor/nuit'), noel = await import('../src/decor/noel'), { accorder } = await import('../src/neige');
@@ -88,6 +102,7 @@ describe('B388 : tous les nuanceurs du jeu tiennent dans ce que WebGL2 garantit'
   it('jeu chargé, nuit, Noël, corps du paquet et variantes photo', async () => {
     await toutConstruire();
     const { renderer, scene, camera } = await import('../src/jeu/monde');
+    await construireAssaut(renderer);
     variantesPhoto({ scene, renderer, camera }, (await import('../src/neige')).accorder);
     // les ombres portées ont leur propre programme
     const vide = new THREE.Scene(), profondeur = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });

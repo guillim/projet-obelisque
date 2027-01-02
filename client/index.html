@@ -496,7 +496,7 @@ coe 26 50:#d8433aM13 25C-4 13 3-2 13 5c10-7 17 8 0 20z~2a2233 .7 M13 25v24`.spli
   };
 
   // Phrases, par étape. Elles racontent, sans dire l'état exact du travail ; la barre et le temps, eux, disent vrai. Les astuces sont
-  // vérifiées dans le code (FRIEND_T, escalade.ts, drift.ts, BAL_TOP, COINS, looping.ts, siege.ts) ; jamais un mot du passage secret.
+  // vérifiées dans le code (FRIEND_T, escalade.ts, drift.ts, BAL_TOP, looping.ts, siege.ts) ; jamais un mot du passage secret.
   var P = [], A = [], L = [], N = 12, debuts = [0], vu = 0, dits = c.querySelector('.dits');
   (window.tx ? tx.phrases : `page:déplie le plan de la place|réveille les pavés|cherche où se garer|demande son chemin|fait chauffer le soleil|accorde les klaxons|cherche le mode d'emploi
 sol:pose les pavés un par un|cherche la plage sous les pavés|efface les traces de pneus|balaie avant ton arrivée
@@ -612,14 +612,15 @@ astuce:après un câlin, un passant te suit deux minutes|près d'une voiture, to
 #hud{position:fixed;inset:0;pointer-events:none}
 /* T93 : un seul verre sombre pour toute l'interface (--verre, bord --fil), sans backdrop-filter (flouter un canevas WebGL qui bouge coûte cher sur iPhone) */
 .pill{position:absolute;background:var(--verre);border:1px solid var(--fil);color:#fff;border-radius:14px;padding:5px 13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-#lap{left:calc(8px + var(--sl));top:calc(90px + var(--st));font-size:13px;padding:3px 9px;white-space:nowrap}
+#lap{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:3px 9px;white-space:nowrap}
 /* T93 : le chrono des tours ne se voit qu'en voiture */
 body.foot #lap{display:none}
 #lap b{font-size:13px;font-weight:700;letter-spacing:0}
 #lap small{font-size:13px;opacity:.8;font-weight:500;margin-left:6px}
+/* T60 : cinq touchers ici ouvrent le rapport (jeu/rapport.ts) ; rien n'y est dessiné */
+#rapportZone{position:absolute;left:calc(8px + var(--sl));top:calc(58px + var(--st));width:64px;height:28px;pointer-events:none}
 #speed{bottom:calc(4px + var(--sb) * .6);left:50%;transform:translateX(-50%);font-size:20px}
 #speed small{font-size:12px;opacity:.75;margin-left:3px}
-#coins{left:calc(8px + var(--sl));top:calc(58px + var(--st));font-size:13px;padding:3px 9px}
 #tag{top:calc(80px + var(--st));right:calc(10px + var(--sr));font-size:13px;padding:4px 12px;display:none;white-space:nowrap}
 #tag.on{display:block}
 #tag.me{background:var(--gold);color:var(--ink);text-shadow:none}
@@ -701,7 +702,7 @@ body.gp #gp{display:block}body.passage #gp{display:none}body.gp #enter,body.gp #
 <div id="hud">
   <div id="lap" class="pill"><b id="lapTime">--:--.--</b><small id="lapBest" data-t="franchisLigne">Franchis la ligne</small></div>
   <div id="speed" class="pill"><span id="kmh">0</span><small>km/h</small></div>
-  <div id="coins" class="pill">★ 0/14</div>
+  <div id="rapportZone"></div>
   <div id="tag" class="pill"></div>
 </div>
 <button id="emote" data-i="emote" data-ta="emoticonesAria" aria-label="Émoticônes"></button>
@@ -775,22 +776,38 @@ body.foot.fly #punch,body.foot.fly #take,body.foot.fly #hug,body.foot.fly #kick,
 #fade{position:fixed;inset:0;background:#2a2233;opacity:0;pointer-events:none;transition:opacity .13s;z-index:4}
 #fade.on{opacity:1}
 /* T64a : écran noir et titre du passage secret ; boutons de gestes cachés pendant la séquence */
-#passage{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;font-family:inherit}
+#passage{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:0 calc(12px + var(--sr)) 0 calc(12px + var(--sl));color:#fff;text-align:center;font-family:inherit}
 #passage.on{opacity:1}
-#passage b{font-size:clamp(26px,6.5vw,54px);letter-spacing:.16em;font-weight:800;opacity:0;transform:scale(.96);transition:opacity .9s .5s,transform 2.6s .5s;background:linear-gradient(90deg,#ff4d4d,#ffb23d,#ffe94d,#5ee36a,#4da3ff,#b46bff);-webkit-background-clip:text;background-clip:text;color:transparent}
-#passage.givre b{background:linear-gradient(180deg,#fff 15%,#cfeaff 55%,#7cc4ff);-webkit-background-clip:text;background-clip:text}
+#passage b{font-size:clamp(26px,6.5vw,54px);letter-spacing:.16em;font-weight:800;opacity:0;transform:scale(.96);transition:opacity .9s .5s,transform 2.6s .5s}
 #passage span{font-size:clamp(12px,2.6vw,18px);letter-spacing:.42em;opacity:0;transition:opacity .9s 1.3s}
+/* T1465 : chaque jeu a sa couleur et sa fonte, celles du système seulement (iOS d'abord, puis Android et ordinateur). La règle commune est neutre ;
+   l'arc-en-ciel est réservé à la Playa (jeu-couleurs.test.ts). Un nouveau jeu ajoute sa classe (CARTES de jeu/passage.ts) et ses règles ici. */
+#passage.playa{font-family:ui-rounded,"Arial Rounded MT Bold","Hiragino Maru Gothic ProN",system-ui,sans-serif}
+#passage.playa b{background:linear-gradient(90deg,#ff4d4d,#ffb23d,#ffe94d,#5ee36a,#4da3ff,#b46bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#passage.playa span{color:#ffe3b8;letter-spacing:.34em}
+#passage.givre{font-family:Didot,"Bodoni 72","Bodoni MT","Noto Serif",serif}
+#passage.givre b{letter-spacing:.1em;background:linear-gradient(180deg,#fff 15%,#cfeaff 55%,#7cc4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#passage.givre span{color:#bfe2ff}
+#passage.pigeon{font-family:"Marker Felt","Chalkboard SE","Comic Sans MS",casual,cursive}
+#passage.pigeon b{color:#6fdcae;letter-spacing:.08em}
+#passage.pigeon span{color:#d6f3e6;letter-spacing:.2em}
+/* l'Assaut : capitales étroites de pochoir, le trait clair coupé d'un pont */
+#passage.assaut{font-family:"DIN Condensed",Impact,monospace}
+#passage.assaut b{font-size:clamp(40px,11vw,92px);letter-spacing:.2em;background:linear-gradient(#c9b26b 42%,transparent 0 45.5%,#c9b26b 0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#passage.assaut span{font-size:clamp(14px,3vw,22px);color:#a3ab7c;letter-spacing:.26em}
 /* T734 : la carte du Grand Prix, drapeau à damier en haut et en bas, cinq feux de départ qui s'allument un à un */
 #passage.gp{background:conic-gradient(#f4f4f0 25%,#15161a 0 50%,#f4f4f0 0 75%,#15161a 0) top left/44px 44px repeat-x,conic-gradient(#f4f4f0 25%,#15161a 0 50%,#f4f4f0 0 75%,#15161a 0) bottom left/44px 44px repeat-x,#000}
 #passage.gp::before{content:'';width:220px;height:44px;margin-bottom:6px;background:radial-gradient(circle,#ff1f1f 0 13px,#5a0d0d 14px 16px,transparent 17px) 0 0/44px 44px repeat-x;clip-path:inset(0 100% 0 0)}
 #passage.gp.on::before{animation:gpfeux 1.5s steps(5,end) .5s forwards}
 @keyframes gpfeux{to{clip-path:inset(0 0 0 0)}}
-#passage.gp b{background:none;color:#fff;font-style:italic;text-shadow:0 3px 0 #d5121c}
+#passage.gp{font-family:"Avenir Next Condensed","Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif;font-style:italic}
+#passage.gp b{color:#ff3b30;letter-spacing:.1em;text-shadow:0 3px 0 #7d0b10}
+#passage.gp span{letter-spacing:.16em}
 /* T761 : le retour à Paris, le soir sur la Concorde ; le dessin n'existe que sur cette carte */
 #passage svg{display:none;position:absolute;left:0;bottom:0;width:100%;height:52%}
 #passage.retour{background:linear-gradient(#141a34,#2f2a4c 38%,#7a4a5c 68%,#e29a62 92%,#2a2233 92%);box-sizing:border-box;padding:0 calc(16px + var(--sr)) 30vh calc(16px + var(--sl))}
 #passage.retour svg{display:block}
-#passage.retour b{background:none;color:var(--stone);font-size:clamp(24px,5.6vw,46px)}
+#passage.retour b{color:var(--stone);font-size:clamp(24px,5.6vw,46px)}
 #passage.retour span{color:var(--gold)}
 #passage.on b{opacity:1;transform:scale(1)}#passage.on span{opacity:.85}
 body.passage .pedal,body.passage #emote{display:none!important}
@@ -798,6 +815,22 @@ body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size
 /* T64e : ligne discrète de la mosaïque */
 #murmure{position:fixed;left:50%;bottom:calc(122px + var(--sb));transform:translateX(-50%);max-width:min(78vw,520px);text-align:center;font-size:13px;font-style:italic;letter-spacing:.02em;color:rgba(255,255,255,.9);text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .8s;pointer-events:none;z-index:4}
 #murmure.on{opacity:1}
+/* T1440 : premiers pas d'un joueur neuf (jeu/debut.ts). La ligne ne prend aucun doigt, seule la croix « Passer » en prend ; le bouton concerné
+   est cerclé d'or, sans animation. */
+#debut{position:fixed;left:50%;top:calc(56px + var(--st));transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:4px;width:max-content;max-width:min(66vw,470px);box-sizing:border-box;padding:2px 4px 2px 14px;border-radius:18px;background:var(--verre);border:1px solid var(--fil);color:#fff;font-size:13px;font-weight:700;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+#debut.on{display:flex;animation:carte .18s}
+#debut.secrets{top:auto;bottom:calc(44px + var(--sb));background:var(--ink)}
+/* la plaque du looping (jeu/looping.ts) prend le haut : la ligne passe dessous */
+body:has(#boucle.on) #debut:not(.secrets){top:calc(100px + var(--st))}
+#debut span{padding:5px 0}
+#debutOui{display:none;flex:none;min-height:40px;padding:0 14px;border:0;border-radius:14px;background:var(--gold);color:#221603;font:inherit;text-shadow:none;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+#debut.offre #debutOui{display:block}
+#debutCap{flex:none;width:20px;text-align:center;color:#ffa62b;font-style:normal;font-size:18px;line-height:1}
+#debut.offre #debutPasser{min-height:40px;color:#fff}
+#debutPasser{flex:none;display:flex;align-items:center;gap:3px;min-height:36px;padding:0 8px;border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:11px;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+#debutPasser svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+#enter.guide::before,#plan.guide::before{border:3px solid var(--gold);box-shadow:0 0 0 5px rgba(233,181,72,.4)}
+#joyhint.guide{border:3px solid var(--gold);box-shadow:0 0 0 5px rgba(233,181,72,.35)}
 </style>
 <div id="lookzone"></div>
 <div id="joyzone"></div>
@@ -823,6 +856,7 @@ body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size
 <div id="gp"><div id="gpHaut"><span id="gpTour"></span><span id="gpPlace"></span><span id="gpTemps"></span></div><span id="gpAspi" role="status" hidden></span><div id="gpRampe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="gpRecord" aria-live="polite"></div><canvas id="gpCarte" aria-hidden="true"></canvas><div id="gpFeux"></div><div id="gpNote"></div><button id="gpQuitter" data-t="quitter">QUITTER</button></div>
 <div id="passage" aria-hidden="true"><b></b><span></span><svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#ffd58a" opacity=".55" d="M150 104a50 50 0 0 1 100 0z"/><path fill="#3b2b45" d="M0 66h116v4h-116zM2 70h112v4h-112zM6 74h4v22h-4zM17 74h4v22h-4zM28 74h4v22h-4zM39 74h4v22h-4zM50 74h4v22h-4zM61 74h4v22h-4zM72 74h4v22h-4zM83 74h4v22h-4zM94 74h4v22h-4zM105 74h4v22h-4zM0 96h116v14h-116zM284 66h116v4h-116zM286 70h112v4h-112zM290 74h4v22h-4zM301 74h4v22h-4zM312 74h4v22h-4zM323 74h4v22h-4zM334 74h4v22h-4zM345 74h4v22h-4zM356 74h4v22h-4zM367 74h4v22h-4zM378 74h4v22h-4zM389 74h4v22h-4zM284 96h116v14h-116z"/><path fill="none" stroke="#f4e7cc" stroke-width="1.4" stroke-linecap="round" opacity=".8" d="M146 76V66M138 77q-8-4-11 8M154 77q8-4 11 8M132 87q-7 1-8 10M160 87q7 1 8 10M254 76V66M246 77q-8-4-11 8M262 77q8-4 11 8M240 87q-7 1-8 10M268 87q7 1 8 10"/><path fill="#2a2233" d="M124 98h44l-4 6h-36zM143 80h6v18h-6zM132 86h28q-4 6-14 6t-14-6zM138 76h16q-3 5-8 5t-8-5zM232 98h44l-4 6h-36zM251 80h6v18h-6zM240 86h28q-4 6-14 6t-14-6zM246 76h16q-3 5-8 5t-8-5zM192 34h16l3 62h-22zM185 96h30v6h-30zM180 102h40v8h-40zM0 104h400v6h-400z"/><path fill="#e9b548" d="M192 34l8-13 8 13z"/></svg></div>
 <div id="murmure" aria-live="polite"></div>
+<div id="debut" aria-live="polite"><span></span><button id="debutOui"></button><button id="debutPasser" data-i="croix"><b data-t="passer">Passer</b></button></div>
 
 <style>
 /* Relevés de test (cadence, réseau, tableau des tours) : cachés, visibles avec ?debug dans l'adresse (T54) */

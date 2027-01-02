@@ -2,7 +2,7 @@
 from garnitures import SOL, file, rampes, salle
 
 COMMERCES = {'bazar': 'bazar', 'tabac': 'tabac'}
-BOUTIQUES = {'cy-tabac': 'tabac', 'mon17-tabac': 'tabac', 'tabac': 'tabac'}
+BOUTIQUES = {'cy-tabac': 'tabac', 'mon17-tabac': 'tabac', 'tabac': 'tabac', 'wa-civette': 'tabac'}
 SAUF = {'am-joujou': 'jouets', 'am-marche': 'supérette', 'cy-croisillon': 'supérette', 'cy-perd': 'supérette', 'cy-plume': 'papeterie', 'cy-wagon': 'maquettes', 'mt-encrier': 'papeterie', 'monoprune': 'grand magasin'}
 
 # Une vitrine : (largeur, [(pièce, ds, d, dz, angle)]), sur une estrade profonde de 0,9 m.

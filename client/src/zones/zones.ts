@@ -34,6 +34,7 @@ import { hdBase } from '../hd';
 import { rives } from './rives';
 import { monterMobilier, reserveNeuve, servir, type Mobilier, type Reserve } from './mobilier';
 import { relever } from './travees';
+import { pencher } from '../decor/pente';
 import { grainesDeVie } from '../decor/vie-fenetres';
 import { derrierePlein, MONUMENTS, plageDuTour, parSecteurs, TOUR_MIN, type Monument, type Tour } from './tour';
 import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
@@ -343,7 +344,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
     if (!m.modele && !mats.has(m.mat)) mats.set(m.mat, materiau(h.scene, m.mat));
     const mat = mats.get(m.mat); if (!mat && !m.modele) throw new Error(`matériau inconnu : ${m.mat}`);
     if (m.modele && m.nom === 'platane' && m.att.position.a.length === 3 * SOMMETS_PLATANE) { const { index, ...att } = platanePres(m.att.position.a); platane = (index.length - m.idx.length) / 3; m.idx = index; for (const k in att) m.att[k] = { a: att[k as keyof typeof att], t: 3 }; }
-    const g = geometrieDe(m), traiter = traiteur(a, m, p.mats);
+    pencher(m); const g = geometrieDe(m), traiter = traiteur(a, m, p.mats);
     if (m.mat === 'z-seine' || m.mat === 't38-seine') rives(g, m.mat === 'z-seine');
     // T783 : l'appareil de la pierre des quais se lit dans `aLocal` (T390), que le paquet n'a pas : ses positions, le même tampon
     if ((mat as THREE.Material | null | undefined)?.userData.local) g.setAttribute('aLocal', g.attributes.position);
@@ -639,7 +640,7 @@ function* chantierPres(p: Devanture): Generator<true | void, void, void> {
     const plan = q.mats.find(d => d.nom === m.mat), masque = plan?.base === 't38-vitres' && !plan.uni?.uVoileFige && masques.get(plan.tex.roughnessMap);
     if (masque && CIEL_BAS.px.length && m.att.aFen) { const voile = yield* figerDedans(m, masque, p.cat, CIEL_BAS, jour(), METAL); if (voile) plan.uni = { ...plan.uni, uVoileFige: voile }; }
     const mat = (yield* dedansPlat(p, m)) ?? mats.get(m.mat) ?? materiau(h.scene, m.mat); if (!mat) throw new Error(`matériau inconnu : ${m.mat}`);
-    const g = geometrieDe(m); g.setIndex(new THREE.BufferAttribute(traiteur(a, m, [...q.mats, ...a.paquet!.mats])(m.idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox();
+    pencher(m); const g = geometrieDe(m); g.setIndex(new THREE.BufferAttribute(traiteur(a, m, [...q.mats, ...a.paquet!.mats])(m.idx), 1)); g.computeBoundingSphere(); g.computeBoundingBox();
     const o = mailleDe(m, `zone-${a.cat.nom}-pres-${p.cat.cle}-${m.nom}`, g, mat); o.userData.eteint = o.userData.tue = true; inscrire(o); p.mailles.push(o);
   }
   yield* chauffer(p.mailles, hote!.scene, () => images);
@@ -681,6 +682,8 @@ const close = (i: number) => (manque(PORTES[i].a, i) && ici !== PORTES[i].b) || 
 /** La barrière de chaque porte entre deux zones, de 0 (dressée) à 1 (enfoncée), et ses deux dessins (paquets de `a` et de `b`). */
 const BARRIERES: { lien: number; a: THREE.Mesh | null; b: THREE.Mesh | null }[] = PORTES.map(() => ({ lien: 0, a: null, b: null }));
 const barriere = (k: number, n: string) => zones[k].mailles.find(o => o.name === `zone-${ZONES[k].nom}-${n}`) ?? null;
+/** T1401 : depuis combien de temps (s) la porte la plus patiente attend, voulue mais retenue ; 0 sinon. */
+export function porteAttendue(t: number): number { let s = 0; for (const a of zones) if (a.retenue >= 0 && t - a.retenue > s) s = t - a.retenue; return s; }
 /** La zone charge, ou est voulue mais retenue (SIGNE_S s au plus) : ses portes font signe. */
 const faitSigne = (a: Active, t: number) => a.cycle.etat === 'charge' || a.cycle.etat === 'chantier' || (a.cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S);
 /** Les barrières entre deux zones : un seul dessin des deux, du côté où est mon joueur, enfoncé de la part `lien`. */
@@ -885,7 +888,7 @@ export function oublierEchecs(rangs: readonly number[]): void {
 }
 /** `mobiles` : les zones ouvertes où quelque chose de mobile (hors mon joueur) se trouve au-delà du bord de la place, une case par
  *  rang dans `ZONES`, 1 si oui (jeu/zones-mobiles.ts ; tableau vide : rien nulle part). */
-export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: ArrayLike<number>, niveau = Infinity, roule = false, pied = false): void {
+export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: ArrayLike<number>, niveau = Infinity, roule = false, pied = false, peine = false): void {
   if (!hote) return;
   const dt = Math.min(0.1, Math.max(0, t - E.t));
   joueurX = x; joueurY = y; if (CHAINE) {
@@ -894,7 +897,7 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     if (ici !== avant) venue = porteEntre(ici, avant) >= ZONES.length ? avant : -1;
     if (vise >= 0) ici = vise;
   }
-  presPermis = peutCharger && !doitFermer; presPeine = !peutCharger && !doitFermer; presDt += dt; aPied = pied; E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.roule = roule; E.doitFermer = doitFermer;
+  presPermis = peutCharger && !doitFermer && !peine; presPeine = (!peutCharger || peine) && !doitFermer; presDt += dt; aPied = pied; E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.roule = roule; E.doitFermer = doitFermer;
   if (CHAINE) { if (vise < 0) choisirCarrefour(); else carrefour = -1; }
   repartir(niveau, peutCharger, mobiles);
   // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger. T280 : sauf une zone
@@ -1199,6 +1202,8 @@ export function gareesOuvertes(): Garee[] | undefined {
 /** État lisible de chaque zone (rapport iPhone, crochets de test). */
 /** T1201 : les devantures de chaque zone, rangées une fois : `etatZones` ne relit pas toute la liste pour chaque zone. */
 let rangees: Devanture[][] | null = null;
+/** L'état d'un seul lieu, sans rien allouer (pour qui le demande en jeu). */
+export const etatZone = (k: number) => zones[k]?.cycle.etat;
 export const etatZones = () => zones.map((a, i) => ({ nom: a.cat.nom, etat: a.cycle.etat, echecs: a.cycle.echecs, raison: a.raison, mesures: a.mes, mailles: a.mailles.length, vue: a.montree, recu: a.recu, enMain: a.enMain, debut: a.t0, annexes: a.annexes.map(x => ({ cle: x.cle, etat: x.etat, vue: x.vue, coupee: x.coupee })),
   pres: (rangees ??= zones.map(z => DEVANTURES.filter(p => p.a === z)))[i].map(p => ({ cle: p.cat.cle, etat: p.etat, montree: p.montree, d: p.d, raison: p.raison, attente: p.attente, appels: p.mailles.length, textures: p.textures.length, octets: p.octets, metier: p.metier && { nom: p.metier.nom, pret: p.metier.pret, attente: p.metier.attente, gens: p.metier.gens.size, octets: p.metier.octets, plans: p.metier.plans.size, masque: p.metier.masque?.data.length ?? 0 } })) }));
 let jointes: ZoneSim['aire'] = [], jointesDe: ZoneSim['aire'] | null = null, jointesCle = '';

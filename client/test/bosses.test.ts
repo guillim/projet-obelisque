@@ -176,7 +176,7 @@ describe('record et tableau', () => {
   });
   it('le tableau prend la descente après les épreuves d’avant : une page ou un serveur d’avant l’ignore', () => {
     // les épreuves d'avant gardent leur place, seuls les deux jeux classés la suivent
-    expect(IDS).toEqual(['tour', 'etoiles', 'sprint', 'individuelle', 'groupe', 'vitesse', EPREUVE_GP, 'bosses', EPREUVE_PIGEON, EPREUVE_SAUT]); expect(RECENTES).toContain('bosses'); expect(PLANCHERS.bosses).toBe(PLANCHER_BOSSES);
+    expect(IDS).toEqual(['tour', 'sprint', 'individuelle', 'groupe', 'vitesse', EPREUVE_GP, 'bosses', EPREUVE_PIGEON, EPREUVE_SAUT]); expect(RECENTES).toContain('bosses'); expect(PLANCHERS.bosses).toBe(PLANCHER_BOSSES);
     const t = tableau();
     expect(ranger(t, 'bosses', 'Essai', PLANCHER_BOSSES - 0.01)).toBe(false); expect(ranger(t, 'bosses', 'Essai', 22.05)).toBe(true);
     const u = tableau(); expect(rangerTout(u, [['bosses', 'Essai', 22.05], ['inconnue', 'X', 30]])).toBe(true); expect(u.bosses).toEqual([['Essai', 22.05]]);

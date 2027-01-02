@@ -21,7 +21,7 @@ import { net } from '../net';
 import { conducteurCirculation, conducteurPartagee } from '../cars-conducteur';
 import { COIN_MAX_S, voieDe } from '@shared/traffic';
 import { fonduBout } from '../cars-bouts';
-import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, coins, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
+import { ai, AI_N, aiColor, aiModel, allCarStates, balloonFx, balloons, camera, cars, carSrc, concertView, crepes, crepeView, fleet, fleetColors, fleetModels, fx, goals, meBody, minds, parked, PED_N, peds, pedSt, people, renderer, scene, shown, SLOT_ME, SLOT_PED, tagMarker, vie, walker, world, wPrev, pedVus, specShown, ambShown, me, myProfile } from './monde';
 import { peindreGarees } from './garees';
 import { imageVieZone } from './vie-zones';
 import { ecarterDuMur, reculCourt } from './camera-mur';
@@ -42,7 +42,7 @@ import { actOf, acts, angry, K_ME, pedAct, pedActT } from './coups';
 import { duoCam, duoCamK, duoPose, keyOfRemote } from './plaquage';
 import { camBal, camLift } from './pas';
 import { cameraCube, presDuCube } from './cube';
-import { creerRegard, epaule, murPres, oublierRegard, poserRegard, solRegard, solSousCamera, tournerRegard } from './regard';
+import { creerRegard, epaule, murPres, oublierRegard, poserRegard, solSousCamera, tournerRegard, viseeRelief } from './regard';
 import { derriereGene } from './voisinage';
 import { battue, chocsDe, horsService, renderExplosions } from './explosions';
 import { camLooping } from './looping';
@@ -84,7 +84,7 @@ import { poseReaction, poseSaisi } from './reactions';
 import { jeSuisAssis, poseSiegeDe } from './siege';
 import { vueTir } from './biathlon';
 import { champSkis, enLairSkis } from './stade';
-import { reliefEn } from '@shared/world';
+import { groundAt, reliefEn } from '@shared/world';
 import { ENFOUI, fonduPersonne, partAuto } from '../zones/recul';
 import { viserSujet } from '../decor/efface';
 import { emporte, jumeler, regarderDevant } from '../decor/devant';
@@ -348,7 +348,7 @@ export function render(alpha: number, dt: number): void {
     people.pose(SLOT_PED + i, poseReaction(i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, poseBouscule(q, peds[i].bo))))))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }
-  renderRemotes(dt); renderHearts(); renderBalloons(alpha); coins.update(nowMs / 1000);
+  renderRemotes(dt); renderHearts(); renderBalloons(alpha);
   // Couronne du chat au-dessus du joueur concerné
   tagMarker.visible = net.it !== -1;
   if (tagMarker.visible) { const r = net.it === net.id ? (mode === 'car' ? cars[driving].s : walker) : remotes.find(q => q.id === net.it);
@@ -427,9 +427,9 @@ export function render(alpha: number, dt: number): void {
     // stade d'hiver des Tuileries : la caméra monte et descend avec la neige, sans jamais passer dessous
     const relief = reliefEn(x, y) + enLairSkis() * 0.6; if (relief > 0) camera.position.y = Math.max(camera.position.y + relief, solSousCamera(x, y, camera.position.x, -camera.position.z) + 1.1);
     cameraCube(camera.position, x, y, meBody.fly.alt + meBody.z, dt); camPente(camera.position, tmp, 0, dt, x, y);   // T64d : le cube ne cache pas le joueur (la caméra peut y entrer : on voit à travers de l'intérieur)
-    tmp.set(x + cx * 2 + ep * cy, vise + camLift * 0.92 + camBal * 1.6 + (relief > 0 ? relief * 0.4 + 0.6 * reliefEn(x + cx * 2, y + cy * 2) : 0), -(y + cy * 2) + ep * cx);
+    tmp.set(x + cx * 2 + ep * cy, vise + camLift * 0.92 + camBal * 1.6 + (relief > 0 ? relief * 0.4 + 0.6 * viseeRelief(relief, reliefEn(x + cx * 2, y + cy * 2)) : 0), -(y + cy * 2) + ep * cx);
     const tenue = ecarterDuMur(camera.position, tmp, x, y, cx, cy, dt, vise, reculPied(al)), kx = camera.position.x, ky = -camera.position.z;
-    poserRegard(yeux, camera.position, tmp, x, y, Math.max(solRegard(x, y, kx, ky), hauteurPente(kx, ky), meBody.fly.alt + meBody.z + truckFloor(x, y)), yeux.a > 0 && (tenue || derriereGene(x, y, kx, ky)), dt);
+    poserRegard(yeux, camera.position, tmp, x, y, Math.max(groundAt(kx, ky), hauteurPente(kx, ky), meBody.fly.alt + meBody.z + truckFloor(x, y) + reliefEn(x, y)), yeux.a > 0 && (tenue || derriereGene(x, y, kx, ky)), dt);
     viserSujet(x, meBody.fly.alt + meBody.z + relief, -y, 0.3, 0.3);   // T251 : ce qui se dresse entre la caméra et moi s'efface
     const dk = duoCamK(); if (dk > 0.001) { camera.position.lerp(duoCam.p, dk); tmp.lerp(duoCam.look, dk); }   // prise au sol (T28) : vue rapprochée, en fondu
     // B322 : pendant mon selfie, la caméra passe devant mon visage ; T775 : « Regarder » l'amène à la feuille de records, au dos d'une cabine

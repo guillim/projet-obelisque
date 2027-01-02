@@ -3,11 +3,12 @@ import { HAUTS_REPLI } from '../personnages/tenues';
 import '../neige';
 import { horsDevant } from '../decor/devant';
 import * as THREE from 'three';
+import { suivrePente } from '../decor/pente';
 import { cabre, type Cabre } from '@shared/cabre';
 import { derapage, patine, type Derapage, type Patine } from '@shared/drift';
 import { makeCar, type CarState } from '@shared/car';
 import { makeLap } from '@shared/lap';
-import { AI_CARS, CAR_SLOTS, COINS, F1_SLOT, MAX_PLAYERS, MIN_LAP_S, MOTO_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
+import { AI_CARS, CAR_SLOTS, F1_SLOT, MAX_PLAYERS, MIN_LAP_S, MOTO_SLOT, PLAYER_COLORS, spawnPoint } from '@shared/proto';
 import type { PoseTour, Tour } from '@shared/looping';
 import { makeWalker } from '@shared/walker';
 import { glslTons, TONS } from '../soleil';
@@ -22,7 +23,7 @@ import { makeBalloons, BALLOON_SPOTS } from '@shared/balloon';
 import { buildBalloons } from '../balloons';
 import { buildEffects } from '../effects';
 import { WORLD } from '@shared/world';
-import { buildCoins, buildTagMarker, monterScene } from '../scene';
+import { buildTagMarker, monterScene } from '../scene';
 import { buildFleet, TRAFFIC_COLORS } from '../cars';
 import { buildCrepes } from '../crepes';
 import { makeGoals, type Mover } from '@shared/but';
@@ -62,6 +63,7 @@ export const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const OPTIONS_GL = { antialias: true, powerPreference: 'high-performance' } as const;
 const contexte = canvas.getContext('webgl2', { ...OPTIONS_GL, alpha: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
 export const renderer = new THREE.WebGLRenderer({ canvas, ...OPTIONS_GL, ...(contexte ? { context: contexte } : {}) });
+suivrePente(renderer);
 // T444 : hors des pages de test, Three.js n'interroge plus chaque programme (trois appels bloquants) ; prechauffe.ts et le rapport le font
 renderer.debug.checkShaderErrors = location.hash === '#test';
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -190,7 +192,6 @@ export let specShown = SPEC_N;
 export function setSpecShown(v: number): void { specShown = v; }
 export const honkAt = new Float64Array(AI_N);
 // Défi des pièces d'or : les ramasser toutes le plus vite possible (à pied ou en voiture)
-export const coins = buildCoins(scene, COINS), coinGot = COINS.map(() => false);
 // Ballons cœur (T25) : poteaux, réapparition, vols (règles dans shared/balloon.ts) ; un seul appel de dessin pour tous
 export const balloons = makeBalloons(), balloonFx = buildBalloons(scene, BALLOON_SPOTS, BALLOON_SPOTS.length + 20);
 

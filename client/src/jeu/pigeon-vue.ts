@@ -7,6 +7,7 @@ import { REAC_PROTEGE, REAC_PROTESTE, REAC_SURSAUT } from '@shared/comportements
 import { groundSmooth } from '@shared/world';
 import { ecrase, fin as sonFin, lache, pousse, rale, roucoule } from '../audio-pigeon';
 import { rng, vcSmooth } from '../decor/outils';
+import { penteVue } from '../decor/pente';
 import { matierePhares } from '../decor/phares';
 import { viserSujet } from '../decor/efface';
 import { readStick, touchesTenues } from '../input';
@@ -27,7 +28,7 @@ import { posee } from './poses';
 import { cacherPassants } from './vie-zones';
 
 // ------------------------------------------------------------------ écran
-const STYLE = `body.pigeon #rotate{display:none!important}body.pigeon .pedal:not(#pigeon-lacher),body.pigeon #emote,body.pigeon #coins,body.pigeon #tag{display:none!important}
+const STYLE = `body.pigeon #rotate{display:none!important}body.pigeon .pedal:not(#pigeon-lacher),body.pigeon #emote,body.pigeon #tag{display:none!important}
 #pigeon-ecran{display:none;position:fixed;inset:0;z-index:4;pointer-events:none;color:#fff;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.75)}body.pigeon:not(.passage) #pigeon-ecran{display:block}
 #pigeon-haut{position:absolute;left:calc(14px + var(--sl));top:calc(10px + var(--st));text-align:left;font-variant-numeric:tabular-nums}
 #pigeon-haut b{display:block;font-size:34px;line-height:1}#pigeon-haut span{display:block;font-size:15px;margin-top:3px}#pigeon-haut em{display:inline-block;min-height:22px;font-style:normal;font-size:19px;color:#ffd34d;transform-origin:0 50%}
@@ -166,7 +167,7 @@ function oublier(): void {
 }
 function tacher(s: number, d: number, z: number, r: number, sur: number): void { const x = taches[tacheSuiv++ % TACHES_N]; x.age = 0; x.s = s; x.d = d; x.z = z; x.r = r; x.sur = sur; x.tour = 6.28 * sort(); }
 function marquer(points: number, combo: number, s: number, d: number, z: number): void {
-  lieu(s, d, z, P0).project(camera); if (P0.z > 1) return;
+  lieu(s, d, z, P0); P0.y += penteVue(P0.x, -P0.z, camera); P0.project(camera); if (P0.z > 1) return;
   const e = bulles[bulle++ % bulles.length]; e.style.left = `${((P0.x + 1) * 50).toFixed(2)}%`; e.style.top = `${((1 - P0.y) * 50).toFixed(2)}%`;
   e.firstElementChild!.textContent = bloc(combo > 1 && points > 25 ? `+${points} ×${combo}` : `+${points}`); e.classList.toggle('or', points >= 200); e.classList.toggle('peu', points <= 25); relance(e, 'va');
 }

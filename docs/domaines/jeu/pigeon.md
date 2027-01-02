@@ -21,7 +21,7 @@ Asked by the owner on 1 January (T1323): a site cabin beside a tree; inside, one
 - **No foliage over the aimed pavement:** held upright, no leaf may pass in front of it from any place on the branch (`pigeon-modele.test.ts`).
 - **The cabin stands behind the line of kerb bollards:** nearer the gutter, a car hugging the kerb clipped it (`t652-portes`, `t652-rue-vite`, `t654-portes`).
 - **On-screen counter:** `restant` never goes under 0 while the last drop falls after the end.
-- **Hosted cabin:** a cabin outside the square carries its `hote` in `shared/passage.ts` (place, colour, emergency exit: on the square, never in the place that may be missing); drawing, solid, waiting and map read it. A new one is one more entry of `TOUTES_CABINES`.
+- **Hosted cabin:** a cabin outside the square carries its `hote` in `shared/passage.ts` (place, colour, emergency exit: on the square, never in the place that may be missing); drawing, solid, waiting and map read it. A new one is one more entry of `TOUTES_CABINES`. Solid: `solidesCabine` (a circle; `rue`, street toilets: a box and two round ends). Client only: the server reads the row (`CABINES`) alone.
 
 ## Limits
 

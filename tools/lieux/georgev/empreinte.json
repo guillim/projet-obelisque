@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 19,
+  "version": 21,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1067,6 +1067,42 @@
     "haut": 3.9
    },
    {
+    "cle": "macadamsg",
+    "metier": "mcdonard",
+    "perce": true,
+    "garde": true,
+    "clair": [
+     2.9,
+     2.6,
+     2.1
+    ],
+    "version": 1,
+    "x": -1816.55,
+    "y": 32.37,
+    "nx": 0.002337,
+    "ny": -0.999997,
+    "demi": 9.35,
+    "haut": 4.7
+   },
+   {
+    "cle": "vif",
+    "metier": "quik",
+    "perce": true,
+    "garde": true,
+    "clair": [
+     2.9,
+     2.6,
+     2.1
+    ],
+    "version": 1,
+    "x": -1724.6,
+    "y": 32.5406,
+    "nx": 0.004948,
+    "ny": -0.999988,
+    "demi": 7.7,
+    "haut": 4.7
+   },
+   {
     "cle": "florenord",
     "metier": "restaurant",
     "auto": true,
@@ -1311,12 +1347,18 @@
    "fonds": [
     "georgev-sol"
    ],
-   "autos": true
+   "autos": true,
+   "serre": true,
+   "cede": [
+    "facade"
+   ]
   }
  },
- "sha256": "0312cb81ceb6d26c9ddf19a5031bd5b711db4a309a6b1c20edf9171d1daa479c",
+ "sha256": "d02a0537aa48ea55fa03d491da9ad58d7fd4502f7fca2e4f42190bbfe4a8882e",
  "pres": {
   "georgev-pres-pandorine-v1.txt": "7733941d530ce4daa3cbac9988f5f08ca84a6e58719cb9ad32df2b575887aaf0",
+  "georgev-pres-macadamsg-v1.txt": "a37a3d13d695b696c2655614cf141b0c2bddf005b91e23df5bca5792d8dae2ba",
+  "georgev-pres-vif-v1.txt": "165b87b910bb0d98ec39bfef775d2ff67a37c3d1b53d75a490060454da763789",
   "georgev-pres-florenord-v1.txt": "daf79715a7cccdd9ea850e694f1ddb61e6a50e92db4e77e61055c19416e9dc71",
   "georgev-pres-tactheure-v1.txt": "b59deeb16a42e754f02940cace7ca5e42a64964cc097a128f6cc4440c86cefba",
   "georgev-pres-menubazar-v1.txt": "44879cd49bf6308d954b0c89546783d654d2eec1a9e0a393f409a98f4fe4271d",

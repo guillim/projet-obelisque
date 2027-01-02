@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 21,
+  "version": 22,
   "constructeur": "pepiniere",
   "releve": {
    "bbox": [
@@ -2035,6 +2035,19 @@
     "ny": 0.234366,
     "demi": 2.05,
     "haut": 2.78
+   },
+   {
+    "cle": "pkaou",
+    "metier": "beaute",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": -145.645,
+    "y": 1040.419,
+    "nx": -0.355345,
+    "ny": -0.934735,
+    "demi": 3.35,
+    "haut": 2.78
    }
   ],
   "pres_coupe": {
@@ -2051,7 +2064,7 @@
    "autos": true
   }
  },
- "sha256": "677590461545316b12c681b56d42302565c99967b113cb3495e23dc2a026f00c",
+ "sha256": "9f3e0842af6f24a53c626c217d67405f90cd84a48e134aba2f13176fdd533826",
  "annexes": {
   "pepiniere-havre-v10.txt": "c5a433a8bbf5aba19260d2920bce126a57a45df006843c6501e027e5810fc706",
   "pepiniere-augustin-v7.txt": "f12b1e6d001e87056f1919eb741ff3d948d73492f1e6df8e7841ce2202998666",
@@ -2086,6 +2099,7 @@
   "pepiniere-pres-pburons-v1.txt": "1928706c08bcda40e20ed77d9c370d8ee95731bc81c246d5d006b22ae0d6bf8d",
   "pepiniere-pres-ptapis-v1.txt": "640cd52fb85573987c5e2ee45f39c5c80b57e5e984c053bb2d806b4fc3e67d4b",
   "pepiniere-pres-psentiment-v1.txt": "00d1814211b981a53f951078911c5fdb049d73b83b1464972ca5d8d70eed0664",
-  "pepiniere-pres-pparvis-v1.txt": "a3e3e08ec3f6ccc76a592108ed3c7ea5b0dc71e4d2dcdc388e88ad5c341cb2fc"
+  "pepiniere-pres-pparvis-v1.txt": "a3e3e08ec3f6ccc76a592108ed3c7ea5b0dc71e4d2dcdc388e88ad5c341cb2fc",
+  "pepiniere-pres-pkaou-v1.txt": "0df276a03eee4ca2bad7847f8dd5909657e4c7f223de8e027c472fb227900c12"
  }
 }

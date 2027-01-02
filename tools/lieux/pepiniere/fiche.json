@@ -2,7 +2,7 @@
   "//": "Rue de la Pépinière, rue de Rome (gare - boulevard Haussmann), bout nord de la rue de l'Arcade (T585, docs/details-pepiniere.md). Repère : y le long de la rue de la Pépinière vers la gare (cap 33,1°), x vers le sud-est ; les cotes de `style` y sont.",
   "rang": 27,
   "paquet": {
-    "version": 21,
+    "version": 22,
     "constructeur": "pepiniere",
     "releve": {
       "bbox": [
@@ -2036,6 +2036,19 @@
         "nx": -0.972148,
         "ny": 0.234366,
         "demi": 2.05,
+        "haut": 2.78
+      },
+      {
+        "cle": "pkaou",
+        "metier": "beaute",
+        "auto": true,
+        "variante": 3,
+        "version": 1,
+        "x": -145.645,
+        "y": 1040.419,
+        "nx": -0.355345,
+        "ny": -0.934735,
+        "demi": 3.35,
         "haut": 2.78
       }
     ],

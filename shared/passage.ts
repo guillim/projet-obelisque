@@ -14,6 +14,7 @@ export interface Cabine {
   /** T736b : le monde de cette cabine donne sa place au joueur dès l'écran noir levé (la course : au volant) ; à l'aller, il n'en ressort pas à pied. */ direct?: true;
   /** T737b, T1323 : cabine posée dans un lieu, hors de la place : son nom (le retour l'attend écran noir, le lieu la rend solide), la teinte de sa coque,
    *  et où l'on est posé si le lieu ne se rouvre pas. */ hote?: { lieu: string; teinte: number; secours: { x: number; y: number; h: number } };
+  /** T1464 : des toilettes de rue, plus longues, aux bouts arrondis (`RUE`) ; la porte et la séquence sont celles des autres. */ rue?: true;
 }
 
 // Bord sud-ouest du fossé, de (84,2 ; −101,4) vers (52,7 ; −84,8) : les cabines sont alignées à 2 m à l'intérieur, portes
@@ -33,14 +34,28 @@ export const GIVREE = 4;
 export const COURSE = 5;
 /** T1323 : la cabine du jeu du pigeon, rue de Maubeuge, contre le platane du jeu (shared/pigeon.ts), en retrait des bornes du caniveau (une voiture la frôlait), porte vers la façade ouest. */
 export const PIGEON = 6;
+/** T1464 (demande du propriétaire) : l'Assaut se prend aux toilettes publiques des Invalides, devant la façade nord, à 14,5 m à gauche du porche quand
+ *  on y va, dos à la façade (2,2 m libres derrière), porte vers l'allée. Repère de la fiche : (-14,5 ; 146,5). Avant (T1435), la cabine de rang 0. */
+export const ASSAUT = 7;
+/** Corps des toilettes de rue (m), repère de la porte : deux bouts ronds de rayon `r`, à `cote` de part et d'autre, l'axe reculé de `recul` pour que la façade reste à CABINE_DEMI. */
+export const RUE = { r: 0.73, cote: 0.7, recul: 0.17 };
 /** T737b : le lieu de la cabine du Grand Prix, et combien de secondes on attend un lieu. */
 export const HOTE = 'champs', ATTENTE_HOTE = 12;
 /** Où l'on ressort quand le lieu de la cabine manque : le trottoir ouest de la place, face à l'obélisque, jamais la chaussée (T1360). */
 const SECOURS = { x: -105, y: 20, h: 0 };
-/** Toutes les cabines : le rang, puis celles qui sont dans un lieu (Grand Prix, orange chantier ; pigeon, gris-bleu) ; secours sur la place, jamais dans le lieu qui manque. */
+/** Toutes les cabines : le rang, puis celles qui sont dans un lieu (Grand Prix, orange chantier ; pigeon, gris-bleu ; Invalides, gris) ; secours sur la place, jamais dans le lieu qui manque. */
 export const TOUTES_CABINES: Cabine[] = [...CABINES,
   { x: -529.2, y: -97, h: 0.39, direct: true, hote: { lieu: HOTE, teinte: 0xd9822b, secours: SECOURS } },
-  { x: 764.36, y: 1704.47, h: 2.646, direct: true, hote: { lieu: 'maubeuge1', teinte: 0x6d7f96, secours: SECOURS } }];
+  { x: 764.36, y: 1704.47, h: 2.646, direct: true, hote: { lieu: 'maubeuge1', teinte: 0x6d7f96, secours: SECOURS } },
+  { x: -133.05, y: -1096.11, h: 1.944, direct: true, rue: true, hote: { lieu: 'invalides', teinte: 0x9aa09e, secours: SECOURS } }];
+
+/** Ce qu'une cabine a de solide, au ras de son dessin : un cercle, ou (toilettes de rue) deux bouts ronds et la boîte qui les joint. */
+export type SolideCabine = { kind: 'circle'; x: number; y: number; r: number } | { kind: 'box'; x: number; y: number; hw: number; hh: number; ca: number; sa: number };
+export function solidesCabine(c: Cabine): SolideCabine[] {
+  if (!c.rue) return [{ kind: 'circle', x: c.x, y: c.y, r: CABINE_R }];
+  const ca = det.cos(c.h), sa = det.sin(c.h), x = c.x - ca * RUE.recul, y = c.y - sa * RUE.recul, bout = (s: number): SolideCabine => ({ kind: 'circle', x: x - sa * s, y: y + ca * s, r: RUE.r });
+  return [{ kind: 'box', x, y, hw: RUE.r, hh: RUE.cote, ca, sa }, bout(-RUE.cote), bout(RUE.cote)];
+}
 
 /** Point devant la porte d'une cabine, à d m de la façade (0 : sur le seuil). */
 export function devantPorte(c: Cabine, d: number): { x: number; y: number } {

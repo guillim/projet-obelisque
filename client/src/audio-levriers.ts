@@ -28,3 +28,15 @@ export function clameurPublic(k: number): void {
   }
   clameur.g.gain.setTargetAtTime(0.3 * k * k, ctx.currentTime, 0.25);
 }
+/** Un coup de grosse caisse de la tribune ; `sec` : le claquement de mains qui répond. */
+export function tambour(volume: number, sec = false, retard = 0): void {
+  const son = sonCommun(); if (!son || volume < 0.03) return; if (sec) { souffle(0.09, 'bandpass', 1900, 1100, 0.3 * volume, retard); return; }
+  const { ctx } = son, t = ctx.currentTime + retard, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.16);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * volume, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.3); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.32); souffle(0.05, 'lowpass', 700, 200, 0.25 * volume, retard);
+}
+/** La corne de brume du kop. */
+export function corne(volume: number, h = 1): void {
+  const son = sonCommun(); if (!son || volume < 0.03) return; const { ctx } = son, t = ctx.currentTime, f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 1500; f.connect(g).connect(ctx.destination);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * volume, t + 0.05); g.gain.setValueAtTime(0.09 * volume, t + 0.75); g.gain.exponentialRampToValueAtTime(0.0008, t + 1);
+  for (const q of [233, 294]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(q * h * 0.94, t); o.frequency.linearRampToValueAtTime(q * h, t + 0.09); o.connect(f); o.start(t); o.stop(t + 1.02); }
+}

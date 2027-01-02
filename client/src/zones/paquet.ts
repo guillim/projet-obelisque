@@ -6,7 +6,7 @@ import { inflateRaw } from '../blob';
 import { rendre } from './rendus';
 import { boiteAire, type ZoneCat, type ZoneSim } from '@shared/zones';
 import { grilleFautive, type ReliefGrille } from '@shared/relief';
-import { CABINE_R, TOUTES_CABINES } from '@shared/passage';
+import { solidesCabine, TOUTES_CABINES } from '@shared/passage';
 import { STATIC_Z, type SolidShape } from '@shared/world';
 import type { Haut } from './hauteur';
 
@@ -86,7 +86,8 @@ export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version
     const idx = !m.plans ? brutIdx : m.u32 ? new Uint32Array(remettre(brutIdx, 4)) : new Uint16Array(remettre(brutIdx, 2));
     const att: MailleZone['att'] = {}; for (const k in m.att) { const a = f32([m.att[k][0], m.att[k][1]]); att[k] = { a: m.plans ? new Float32Array(remettre(a, 4 * m.att[k][2])) : a, t: m.att[k][2] }; }
     if (m.coupes && !(m.coupes.every(c => c[1] > 0) && m.coupes.reduce((n, c) => n + c[1] * 3, 0) <= idx.length)) throw new Error('paquet de zone : coupes');
-    return rendre({ modele: !!m.modele, nom: m.nom, mat: m.mat, att, idx, tri: m.tri, ombre: !!m.ombre, ordre: m.ordre, haut: m.haut, portee: m.portee, ...m.coupes && { coupes: m.coupes } }, cat.rendus);
+    const lue: MailleZone = { modele: !!m.modele, nom: m.nom, mat: m.mat, att, idx, tri: m.tri, ombre: !!m.ombre, ordre: m.ordre, haut: m.haut, portee: m.portee, ...m.coupes && { coupes: m.coupes } };
+    return rendre(lue, cat.rendus);
   });
   const inst = (doc.inst ?? []).map((d): InstZone => {
     if (d.poses[1] % POSE || !(MODELES_PLACE.includes(d.modele) || [d.modele, ...(d.niveaux ?? []).map(v => v[0])].every((n, k, l) => (n === '' && k > 0 && k === l.length - 1) || mailles.some(m => m.modele && m.nom === n)))) throw new Error(`paquet de zone : instances ${d.nom}`);
@@ -107,8 +108,8 @@ export function lirePaquet(brut: Uint8Array, cat: Pick<ZoneCat, 'nom' | 'version
   sim.dessus = (cat.coiffes ?? []).flatMap(c => doc.sim.solides.filter(s => s.tag === c.sur).map((s): SolidShape => ({ kind: 'box', x: s.x, y: s.y, hw: c.demi, hh: c.demi, tag: 'zone-dessus', z: c.z, z0: c.z - 0.45 })));
   for (const m of cat.murs ?? []) sim.solides.push({ kind: 'box', ...m, tag: 'zone-mur', z: 20 });
   for (const { plein, ...v } of cat.solidesVoisins ?? []) if (plein) sim.solides.push({ kind: 'box', ...v, tag: 'zone-voisin' });
-  // une cabine dessinée par la page (decor/cabines.ts) est dans ce lieu (Grand Prix, pigeon) : solide tant qu'il est ouvert
-  for (const c of TOUTES_CABINES) if (c.hote?.lieu === cat.nom) sim.solides.push({ kind: 'circle', x: c.x, y: c.y, r: CABINE_R, tag: 'cabine', z: STATIC_Z.cabine });
+  // une cabine dessinée par la page (decor/cabines.ts) est dans ce lieu (Grand Prix, pigeon, toilettes des Invalides) : solide tant qu'il est ouvert
+  for (const c of TOUTES_CABINES) if (c.hote?.lieu === cat.nom) for (const s of solidesCabine(c)) sim.solides.push({ ...s, tag: 'cabine', z: STATIC_Z.cabine });
   return { ...doc.metier && { metier: doc.metier, pieces: doc.pieces ?? [] }, inst, nom: doc.nom, version: doc.version, source: doc.source, sim, vie: doc.vie, tex, mats: doc.mats, mailles, octets, gpu };
 }
 

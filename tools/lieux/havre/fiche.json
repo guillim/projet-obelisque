@@ -2,7 +2,7 @@
   "//": "Rue du Havre et gare Saint-Lazare (T387, docs/details-haussmann.md). Dessiné dans son repère : y le long de la rue vers la gare (cap 124,7°), x vers la rue d'Amsterdam ; toutes les cotes de `style` y sont.",
   "rang": 5,
   "paquet": {
-    "version": 31,
+    "version": 33,
     "constructeur": "croisee",
     "releve": {
       "bbox": [
@@ -1738,6 +1738,21 @@
         "ny": 0.5835,
         "demi": 4.201,
         "haut": 3.52
+      },
+      {
+        "cle": "mcdonard",
+        "metier": "mcdonard",
+        "version": 1,
+        "x": -181.698,
+        "y": 1126.288,
+        "nx": -0.6174,
+        "ny": 0.78665,
+        "demi": 4.5,
+        "haut": 4.16,
+        "devant": 1.6,
+        "drapeau": 4.3,
+        "plaques": true,
+        "flancs": true
       }
     ],
     "pres_coupe": {
@@ -1752,7 +1767,9 @@
       "fonds": [
         "havre-sol"
       ],
-      "cede": "magasins"
+      "cede": "magasins",
+      "serre": true,
+      "petit": 6
     }
   },
   "catalogue": {

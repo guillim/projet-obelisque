@@ -24,11 +24,19 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
-| B1821 | Docs PSEUDO après T1410, T1420, B1820 | review | | Docs seuls. `classement.md`, `interface.md` |
+| T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | review | builder-gameplay | PROGRESS T1432 |
+| T1433 | Assaut : décor (cour, chantier) | review | builder-visual | PROGRESS T1433 |
+| T1434 | Assaut : soldats, armes en main, sang, effets, sons | review | builder-visual | PROGRESS T1434 |
+| T1435 | Assaut : côté client | review | builder-gameplay | Branché, vu en logiciel ; iPhone non essayé |
+| T1436 | Assaut en ligne : serveur et téléphone | review | builder-gameplay | |
+| T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | `shared/assaut/`. Équilibre non éprouvé |
+| T1463 | Assaut en ligne : état en binaire | review | builder-gameplay | PROGRESS T1463. 643 o/s en combat (5 782 en JSON). Serveur réel non essayé |
+| T1464 | Assaut : entrée par les toilettes des Invalides, panneaux allégés | review | builder | PROGRESS T1464. Pas vu en jeu ; iPhone non essayé |
+| T1465 | Arc-en-ciel à la Playa seule, une couleur et une fonte par jeu | review | builder | PROGRESS T1465. Pas vu affiché |
+| B1822 | Couper les instantanés de la place envoyés à un téléphone dans l'Assaut | todo | | Banc T1463 : ~0,4 ko/s, place vide |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
-| T1321 | Phrases du chargement tranchées : elles ne bougent plus | review | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
-| T1280 | Caméra plus près à l'arrêt : 1,2 m | review | builder-visual | Reste : images, avis iPhone |
 | T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik faits | doing | builder-interieur | 4 McDonard's, Kinq, KFD, Five Gars |
+| T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik, Kinq, McDo Champs-Élysées et rue Saint-Lazare faits | doing | builder-interieur | 2 McDonard's, KFD, Five Gars |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
 | T822 | `arts`: quai, pont des Arts | review | builder | v13, porte est ouverte (T824) ; `details-arts.md` |
@@ -43,11 +51,12 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
-| T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | Funiculaire, halle, carrousel de plain-pied, manèges à l'heure commune, vie sur le relief, ouverte par la carte (niveau 25). **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : ski et police (PR suivante), B1663, B1664 ; i/s et iPhone non mesurés. Détail : `docs/details-butte.md`, `PROGRESS.md`. |
-| T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare, fondu 3 s, jour gris, piste, filets, passants écartés, été rendu tel quel. Aucun programme de plus ; au pire 30 appels, 56 521 triangles sur 60 000. Piste fermée à pied. Interface T1252, T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : i/s et iPhone non mesurés. |
-| T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Avec la neige : 5 corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, tenue avec le paquet de personnes, iPhone. |
-| T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | CHAUSSER, S'ÉLANCER, ABSORBER, figures, VUE, ralenti, note sur 100, REJOUER, QUITTER, épreuve `bosses`, police jointe : `docs/domaines/jeu/bosses.md`. Reste : image par seconde, sons, iPhone, joueur distant, montée à pied, partie jouée par une personne. |
 | T1383, T1388, T1389 | Arc : sculptures, départ sous une arche, bout des Champs | review | | PR 554 |
+| T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : B1663, B1664 ; i/s et iPhone non mesurés. `docs/details-butte.md`, `PROGRESS.md` |
+| T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, iPhone |
+| T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | `docs/domaines/jeu/bosses.md`. Reste : i/s, sons, iPhone, joueur distant, partie jouée par une personne |
+| T1431 | Arc : marge de l'essai de mémoire | review | | |
+| T1431 | Retirer les 14 pièces de la Concorde | review | builder-gameplay | Fait. Serveur à redéployer. Essais navigateur non faits. |
 
 ## Rues en cours
 
@@ -253,7 +262,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B630 | T300: the server should keep which parked place a spare slot holds (snapshot `src`, its own return rule), so late joiners never see a duplicate and abandoned square cars go home online; needs a republished server |
 | B631 | T300: only 4 spare slots for taken AI and parked cars; raising it changes `CAR_SLOTS`, so server and page together |
 | B672 | T326: the relay should hold the scooters' places (late joiners, two phones disagreeing) and take a rider's hit on another player | later |
-| B1515 | (T1060) Bouts d'immeubles minces : deux façades dos à dos de moins de 12 m de haut ont chacune un comble profond de toute l'épaisseur, leurs pignons se croisent et dépassent (`facades.py`, `comble`). Trouvé sur plan, pas regardé : `elysees` (-1352 ; -35), `etoile` (-1880 ; -103), `rondpoint` (-719 ; -91) et (-860 ; 111), `maubeuge4` (1346 ; 2736). Les autres lieux au bord de l'eau perdront leurs bateaux du relevé à leur prochaine construction : à regarder |
+| B1515 | (T1060) Bouts d'immeubles minces : deux façades dos à dos de moins de 12 m de haut ont chacune un comble profond de toute l'épaisseur, leurs pignons se croisent et dépassent (`facades.py`, `comble`). Sur plan : `elysees` (-1352 ; -35), `etoile` (-1880 ; -103), `rondpoint` (-719 ; -91) et (-860 ; 111), `maubeuge4` (1346 ; 2736). Les autres lieux au bord de l'eau perdront leurs bateaux du relevé à la prochaine construction |
 | B1516 | (T1060) `esplanade` : le port des Invalides, en contrebas du quai, n'est pas dessiné (sol plat jusqu'à la Seine) ; le creuser et y amarrer les deux péniches du relevé (`berge_gauche.py` en a le modèle) |
 | B1507 | T1041 : une capture de `lieu.mjs --images` attend 44 à 50 s le départ du jeu (préparation complète au GPU, sans objet pour une photo) ; un départ de sonde sans cette préparation raccourcirait surtout `--seul` (93 s) | later |
 | B1508 | (T1041) Une vingtaine de fichiers de `commun/numeros/` citent de vraies marques en en-tête, contre `enseignes.md` (« ni dans le code ») : les retirer à l'assemblage de T972, puis durcir T722 | todo |
@@ -268,7 +277,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1552 | (T1122) Fichiers de `docs/domaines/` trop gros pour « lire en entier » : 1 500 197 octets ; `decor` 310 899, `personnages` 266 176, `comportements` 209 918, `jeu` 165 564 |
 | B1554 | (T1123) `.claude/agents/builder-devanture.md` et la compétence `ajouter-un-lieu` disent encore « `decor.md` par section (grep) » : depuis T1123 c'est `decor.md` en entier (10 ko) puis les sujets touchés ; non modifiés par le builder (réglages des agents) | todo |
 | B1556 | (T1062) `Atelier.face` (`devanture_pres.py`) perd sans le dire les points d'un contour au-delà du quatrième. Un seul appel en dépend : les joues de l'abat-jour de `lampe` (`metier_librairie.py`), contours de 5 points, un triangle manque à chacune. Découper cette joue en deux (`poly` de `metier_couture.py`), `lieu.py --metier librairie`, puis lever une erreur dans `face`, avec un essai |
-| B1562 | (T1131) La compétence `ajouter-un-lieu` dit encore « `decor.md`, `lumiere.md` par section (grep) » alors que ces deux documents sont courts avec des sujets : le corriger demande de raccourcir ailleurs, la compétence est à 7 167 octets pour 7 168 permis (`docs.mjs`). Les deux agents `builder-devanture` et `builder-interieur` sont corrigés pour `lumiere.md`. |
+| B1562 | (T1131) La compétence `ajouter-un-lieu` dit encore « `decor.md`, `lumiere.md` par section (grep) » alors que ces deux documents sont courts avec des sujets : le corriger demande de raccourcir ailleurs, la compétence est à 7 167 octets pour 7 168 permis (`docs.mjs`). |
 | B1624 | (T1202) `lieu-*.test` : le temps est dans le banc `client/test/lieu/` (`poser` 18 % sur `lieu-1`, puis `camera`, `arrets`, `tri` au profil) : calculs répétés à retirer. |
 | B1646 | (T1240) Corps couchés et étreintes (posés à plat, `personnages/calin.ts`), contact au pied des murs, ombre et caméra des voitures ignorent le relief d'un lieu ; l'ombre du soleil le suit depuis T1249 (liste : `PROGRESS.md`, T1240). |
 | B1653 | (T1244) Butte, voies restées fermées : rue Azaïs, escaliers à l'est du square (x > 69), bouts de la rue du Cardinal-Dubois et de la place. |
@@ -301,8 +310,8 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1708 | (T1291) Porte `opera`/`garnier` : les mêmes immeubles ont une autre façade dans chaque paquet (colonnes d'atlas) |
 | B1709 | (T1286) `calin`, `t5`, `ami.mjs` visent aussi des rangs de personnages : à vérifier. |
 | B1676 | (T1270) Le paquet de `haussmann` porte deux fois la texture `vitrine` : 0,33 Mio à reprendre à sa prochaine version, comme `opera` v20 (`partage.matieres`). |
-| B1686 | `t995` : restent le mobilier du lieu dans la salle (6) et une terrasse (B1713). Aussi : B1716, B1717. Plus tard, une PR dédiée aux boutiques écartées |
-| B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage. Avec B1686. |
+| B1686 | `t995` : restent le mobilier du lieu dans la salle (6) et une terrasse (B1713). Et B1716, B1717. PR dédiée plus tard |
+| B1710 | (T1301) Façade rasée par le soleil (`lorgnoncie`) : l'essai et le jeu se contredisent sur l'éclairage |
 | B1712 | Clarté : 6 boutiques refusées (0,023 à 0,039), cause non cherchée |
 | B1715 | (T1303, T1307) `elysees` : `traineau`, `montboisseau` sans fond ; `pabloruban` en double, comme Saint Laurier de `georgev`. |
 | B1716 | (T1231) Couleur du visage des passants lue dans l'atlas de leur corps au lieu d'une carte à part : environ 1,2 Mo de moins à charger (estimation). |
@@ -314,7 +323,7 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1736 | (T1340) `amsterdam` vu de `havre` : pied de mur clair, à rebâtir | todo |
 | B1737 | (T1340) Rue d'Amsterdam, `havre` pas chargé : sa vue lointaine a des façades trouées (déjà en ligne) | todo |
 | B1738 | (T1340) Saleté de `malesherbes` : bornes que le rebâti ôte, premiers rangs de 2,1 et 3,1 m ; prendre v18 ou plus | todo |
-| B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727). Avec B1686. |
+| B1718 | (T1305, T1306) Pièce sans rapport avec l'enseigne : 4 tables du monde de `villiers`, `libellule`, `enigmes` (`maubeuge3`), `Compote` (`malesherbes`), 4 tables de `maubeuge2` (B1725), « Kaplan Retouches » (`monceau`, B1727) |
 | B1726 | (T1308) Trait clair d'un pixel en haut de certaines glaces, de biais (linteau de `chassis` ?). |
 | B1728 | (T1309) `monceau` : flancs des baies du rez-de-chaussée crème vif sur façade à l'ombre. |
 | B1742 | `rondpoint`, `elysees` : photos à rebâtir (T1351) |
@@ -327,11 +336,11 @@ Owner, 23 Dec: everything about multiplayer and the server deployment is for lat
 | B1770 | (T1314) Fil clair sous le haut du châssis, vu de biais. |
 | B1771 | (T1314) Pharmacies étroites refusées ; `garnitures.salle`. |
 | B1774 | (T1330) `royale` : 20 commerces sous les arcades, non relevés par l'outil |
-| B1775 | (T1330) Montants de porte clairs de loin, noirs de près |
-| B1776 | (T1331) Refus de clarté : arrêter les garnitures à la 2e mesure égale |
+| B1775 | (T1330) Montants clairs de loin, noirs de près |
+| B1776 | (T1331) Refus de clarté : arrêter à la 2e mesure égale |
 | B1777 | (T1331) Photo de loin trop sombre au soleil (-33 %, `peletier`) |
 | B1782 | `banc-metier.mjs` cassé (`K_ME`) |
-| B1781 | McDonard's St-Lazare : à la main |
+| B1789 | `georgev` vu d'`elysees` : à recouper |
 | B1683 | (T1291) Bouts de pied de mur sans éclaboussure : environ 19 m dans `opera`, 14 m dans `haussmann`, 21 m dans `montmartre`, un peu dans `garnier` |
 | B1763 | (T1372b) Boulevard vu de `tronchet` : y peindre les mêmes décors |
 | B1780 | (T1294) Haut de l'Arc : alléger l'ouest (+5 %) et, Wagram ouverte, le nord (86 000 triangles, budget 60 000) |

@@ -14,7 +14,7 @@ The frozen Concorde behind the snowflake cabin (23–26 Dec, asked by Paul). Sta
 - **Sleigh (`traineau(t)`, `jeu/traineau.ts`):** a cycle of 62 s: 18 s landed west of the rink (`HALTE`), 6 s run-up, 32 s flight, 6 s approach. Landed, it stops a body, and MONTER takes the player beside Santa: it leaves 1.4 s later (`avancerTraineau` shifts this phone's sleigh clock), one lap, then he is put down at the stop; DESCENDRE and VUE are the funfair's buttons, and the simulated body waits at the stop (`setAbri`, `setVerrou`, `setAilleurs`).
 - **Sound:** a synthesised music box near the rink plays three public-domain airs (`audio-noel.ts`).
 - **Cost:** the limits of everywhere else, 140 draw calls and 350,000 triangles, shadows included (`noel.mjs`; heaviest view 346,000); for that, cars held by the ice use the parked cars' detail levels and at most two people are drawn at full detail instead of six.
-- **`jeu/partage.ts` (T510)** is how this world and the rest of the game talk without importing each other (two-wheelers' places, hidden coins).
+- **`jeu/partage.ts` (T510)** is how this world and the rest of the game talk without importing each other (two-wheelers' places).
 
 ## Limits
 
@@ -23,7 +23,7 @@ The frozen Concorde behind the snowflake cabin (23–26 Dec, asked by Paul). Sta
 
 ## Files
 
-- `jeu/partage.ts` (what the Christmas world and the rest of the game tell each other without importing each other: two-wheelers' places, hidden coins; T510)
+- `jeu/partage.ts` (what the Christmas world and the rest of the game tell each other without importing each other: two-wheelers' places; T510)
 - `jeu/noel.ts` (Christmas world on the game side: skates and skis on, strollers' skating, traffic parked, cars held by the ice, snowmobile, equipment placed on the poses), `jeu/patinoire.ts` (animals of the rink), `jeu/traineau.ts` (riding Santa's sleigh), `jeu/actions/patinoire.ts` (their buttons and hooks), `audio-noel.ts` (the rink's music box), `jeu/biathlon.ts` (aiming view, practice, HUD), `jeu/stade.ts` (stadium races of the Tuileries: menu, skis on relief, rivals and public, records; read `docs/lieux/tuileries-stade.md` first) and `jeu/actions/noel.ts` (their buttons and test hooks); in `shared/`: `stade.ts` (relief, tracks, races, rivals), `vitesse.ts` (speed skating), `glisse.ts`, `noel.ts`, `biathlon.ts`
 
 ## Checks

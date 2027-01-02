@@ -2,7 +2,7 @@
 from garnitures import SOL, Refus, file, rampes, salle
 
 COMMERCES = {}
-BOUTIQUES = {'am-pharma': 'moderne', 'am-pharma2': 'ancien', 'pharmacie-s': 'moderne', 'pharmacie-g': 'moderne', 'pharmacie-v': 'ancien', 'mt-pharmacie': 'moderne', 'pharmacie': 'moderne', 'pharmacie-ouest': 'ancien', 'pharmacie-est': 'moderne'}
+BOUTIQUES = {'am-pharma': 'moderne', 'am-pharma2': 'ancien', 'pharmacie-s': 'moderne', 'pharmacie-g': 'moderne', 'pharmacie-v': 'ancien', 'mt-pharmacie': 'moderne', 'pharmacie': 'moderne', 'pharmacie-ouest': 'ancien', 'pharmacie-est': 'moderne', 'wa-pharmacie': 'moderne'}
 
 # Une vitrine : (largeur, [(pièce, ds, d, dz, angle)]).
 SUR = lambda socle, h, q, a=0, w=0.42, *devant: (w, [(socle, 0, -0.55, 0, a / 2), (q, 0, -0.55, h, a), *devant])
