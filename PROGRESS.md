@@ -13736,3 +13736,15 @@ Triangles de poils : total de la page d'essai moins 101 598, part fixe retrouvé
 - **Reste, B1902** : rang 15, vagues des longueurs, boucles fines sur la silhouette du dessus, pointes isolées, peau moins hâlée que sur la photo.
 - **Reste, B1903** : rang 7, mèche écartée au-dessus de l'oreille gauche et vagues trop droites ; rang 20, nez à affiner et mèches plus bouclées.
 - **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, iPhone.
+
+## T1499 : trois têtes d'après photos, rangs 11, 12 et 17 (2 janvier 2027)
+
+Hors du jeu : rien n'est rangé pour `client/`. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt. Méthode : `tools/humans/joueur/LISEZMOI.md`, « Boucler la nuque seule », « Peau mate », « Tête levée ».
+
+- **Visages** : relevé complet des trois (`visages.json`) ; teint, regard, sourcils, barbe et cheveux refaits (`joueurs.py`, `coiffures.json`). Le rang 12 quitte la tête `b` et passe par `tete.sh` comme les autres ; `VALIDEES` est vide. Aucun code partagé modifié.
+- **Rang 11** : cheveux plaqués en arrière, lisses, mèches ondulées à la nuque seulement (première coupe en arrière essayée pour de bon).
+- **Mesures, vue de face** (étape `m` en échec sur ces trois relevés : mâchoire notée en deux moitiés, points manquants en trois quarts ; chiffres pris avec une copie de `mesures.py` limitée à la face, hors dépôt) : largeurs des yeux, du nez et de la bouche, et bas du nez, à 3 % près. Menton à -4,2 % (rang 11), -2,4 % (12), -2,0 % (17). Fente des yeux à -14 % (11), -4 % (12), -15 % (17) ; écart du sourcil à la paupière à -14, -33 et -25 %. Vue de trois quarts non mesurée.
+- **Poids gzip** : 597,6 Ko (rang 11, plafond 600), 572,9 (rang 12), 579,2 (rang 17) ; 12 appels et 5 programmes dans la page d'essai ; 249 612, 247 912 et 258 697 triangles, corps compris.
+- **B1904, rangs 11 et 12, reste** : rang 11, mèches de la nuque lâches au lieu d'anneaux, patte trop sombre et à bord net, coins de la bouche encore un peu tombants ; il ne reste que 2,4 Ko sous le plafond. Rang 12, visage un peu large, nez un peu court, sourcils pâles.
+- **B1905, rang 17, reste** : sourcils trop sévères, mâchoire un peu carrée, cheveux trop ras sur le dessus, dégradé moins progressif que sur la photo.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.
