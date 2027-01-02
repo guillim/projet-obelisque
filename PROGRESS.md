@@ -13535,6 +13535,17 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1480 : passe express des intérieurs, tour de l'Opéra Garnier (2 janv. 2027)
+
+- **Résultat** : 13 boutiques sur 23 ont une vraie pièce dans `garnier` : `cacaoyer`, `amandino`, `banque`, `banque2`, `raconte`, `tictoc`, `campagnol`, `lancelot`, `carolombe`, `zarabelle`, `pharmacieg`, `lorgnon`, `nectarino`.
+- **Laissées de côté, dix** : `troiscoups` et `rideau`, dont l'enseigne est le vrai nom du commerce (B1880) ; `lindemont`, `entente`, `entente2`, `sephirineg`, `fragolin`, où l'outil n'éteint pas une étoile de soleil (B1881) ; après le premier envoi, refusées par GitHub : `intimella` et `reinette` (`t743`, clarté 0,0339 et 0,0251 pour 0,02), `malounian` (`t715`, B1883). Aucune autre garniture essayée, à la demande de la passe.
+- **Poids** (limite 2 097 152 octets) : `garnier` v13 1 772 184 puis v14 1 774 600 ; `capucines` v18 1 915 112 ; `opera` v24 1 848 864. `fayette` reste en v25. Aucune photo de loin dans `garnier`.
+- **Empreinte de `capucines` recopiée** dans `RELEVES` (`t1372b`), paquet rebâti : les cinq compteurs (343, 2305, 0, 210, 25) n'ont pas bougé.
+- **Vu sur photo** (les 13, de face, rendu logiciel, avant le second bâti) : toutes montrent leur pièce ; `nectarino` et `amandino` ont un intérieur qui ne va pas avec leur enseigne (B1882). De biais et à la distance d'échange : pas regardé.
+- **Durées** : carte et tri 1 min ; pose 41 s ; bâti 7 min 45 s ; `t995` 4 min 53 s ; retrait 53 s ; photos 2 min ; second bâti, 13 boutiques, 5 min 9 s avec le retrait de deux.
+- **Vérifié** : `t715`, `t1372b`, `t743` (519 essais) et `docs.mjs` sur l'état livré ; `t995` (1 005 essais) sur le premier bâti seulement.
+- **Pas vérifié ici** : `t758`, `lieu.mjs`, `check`, vitest entier (laissés à GitHub) ; fluidité, iPhone.
+
 ## T1458 : fin de la première passe des intérieurs, seconde passe à Clichy, Batignolles, Amsterdam (2 janv. 2027)
 
 - **Résultat** : 10 boutiques de plus ont une vraie pièce : `batignolles` 6, `clichy` 3, `amsterdam` 1. Rien à garder dans `georgev`, rien à poser dans `elysees` et `rondpoint`. Tableau, refus et netteté : `docs/lieux/devantures-hd.md`, « Posées par T1458 ».
@@ -13604,6 +13615,15 @@ Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. R�
 - **Images** (`test/t1470-vues.mjs`, environ 50 s). Sur habits clairs, l'ombre des avant-bras sur la chemise se lit à 2 m ; à 8 m, et sur le bleu nuit, l'écart est à peine visible. Bord de l'ombre un peu irrégulier : les sommets du torse sont à 5 cm.
 - **Limites.** Un h1 qui change de niveau perd ou retrouve l'effet d'un coup (pas vu en mouvement). Ni la tenue en tissu du joueur, ni les têtes sculptées, ni les sacs et chapeaux ne reçoivent l'essai. Une capsule ignore ce que la personne porte.
 - **Si c'est adopté.** Le porter aux sept autres modèles et à tous les niveaux ; idée gardée : ombre des plis et des cheveux cuite par sommet pour 8 à 12 caps.
+## T1463 : Assaut en ligne, état en trames binaires (2 janv. 2027)
+
+- **Cause** : le relais de Render retire `permessage-deflate` (T162) ; T1436 avait chiffré l'Assaut compressé (`RAPPORT = 0.25`). En vrai, le JSON part tel quel.
+- **Fait** : `shared/assaut/trame.ts` (trame `0x41`), demandée par `entre.b`. Corps commun à la salle, écrit une fois : écarts sur le précédent, positions prévues par la vitesse, événements relatifs à leur soldat. Arrivant : trame entière. Sans `b` (page d'avant) ou sans serveur à jour : JSON comme avant. Ni `PROTO` ni `ASSAUT_PROTO` touchés. Trame fausse : la partie est perdue, la suivante demande le JSON. Le compte du mode est celui des octets envoyés.
+- **Mesure** (`assaut-trafic`, « salle pleine sur dix minutes » : huit téléphones, bots « normal », 600 s, charge et en-têtes, sans compression) : en combat 643 o/s par téléphone (19 Mo/h la salle) contre 5 782 en JSON (167 Mo/h) ; toutes phases 501 contre 5 356. La graine des bots vient de l'heure d'entrée : sans `navigation()` prêt avant, la chauffe d'un processus froid la décale, et le même essai seul donnait 670 et 511 (chiffres de la relecture ; un banc jeté, aux entrées groupées, 603 et 469). Processeur d'un banc dans le processus (avant les corrections de relecture) : 2,09 s puis 2,32 à 2,45 s pour 600 s de jeu. Les 15 envois par seconde sont gardés.
+- **Relecture** : armes au sol bornées à `ARMES_SOL_MAX` (64, B1823) dans `poser`, constante commune à `lireEtat` et à la trame ; essais de `moi` (ébloui) et de la trame trop grosse refaits pour pouvoir échouer.
+- **Essais** : `assaut-trafic` (9 049 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés ; éblouissement mal lu ; borne de taille retirée ; borne des armes retirée.
+- **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
+- **Vu en passant** : B1822 ; B1823, corrigé ici.
 ## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
 
 - **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.

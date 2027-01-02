@@ -9,6 +9,7 @@ import { chevauche, HAUT_ACCROUPI, HAUT_DEBOUT, mondeAssaut, piloter } from '@sh
 import { ASSAUT_PROTO, ecrireEntree, ENVOI, F_ACCROUPI, F_AU_SOL, F_BOT, F_CHARGE, F_RECHARGE, F_VISE, F_VIVANT, lireEtat, lireEvenement, lirePositions, OBJETS, P_ACCROUPI, P_MARCHE, P_UTILISE, P_VISE, RETARD, SIEGES, soldatVide, type Coup, type Demande, type Vu } from '@shared/assaut/enligne';
 import { creerInterne, DT, type Jeu } from '@shared/assaut/jeu';
 import { occupe } from '@shared/assaut/manches';
+import { lecteurAssaut } from '@shared/assaut/trame';
 import { commandeVide, type Commande, type EtatPartie, type Evenement, type Niveau, type ObjetId, type Soldat } from '@shared/assaut/types';
 import type { SourcePartie } from './source';
 
@@ -26,6 +27,8 @@ export type Refus = 'complet' | 'version' | 'silence' | 'quota';
 /** Combien sont en ligne (null : on ne sait pas encore), et si le serveur tient le mode. */
 export const salon = { nombre: null as number | null, get ouvert(): boolean { return net.online && net.assaut >= ASSAUT_PROTO; } };
 let demande = 0;
+// T1463 : l'état en trames binaires, abandonné (JSON) jusqu'au rechargement si une trame arrive fausse
+let binaire = true;
 /** Redemande le nombre, au plus toutes les trois secondes. */
 export function compter(now: number): void {
   if (!salon.ouvert) { salon.nombre = null; return; }
@@ -41,11 +44,12 @@ export function rejoindre(niveau: Niveau, fait: (s: SourceEnLigne | null, pourqu
   const fin = (s: SourceEnLigne | null, pourquoi?: Refus): void => { if (fini) return; fini = true; clearTimeout(delai); fait(s, pourquoi); };
   const abandon = (): void => { fini = true; clearTimeout(delai); net.onAs = () => { /* plus personne n'écoute */ }; sendAs({ t: 'as', a: 'sort' }); };
   const delai = setTimeout(() => { abandon(); fait(null, 'silence'); }, 8000);
+  net.onAsTrame = () => { /* rien avant la bienvenue */ };
   net.onAs = m => {
     if (m.e === 'non') fin(null, m.why === 'complet' || m.why === 'quota' ? m.why : 'version');
     else if (m.e === 'bienvenue') { const s = partieEnLigne(m); fin(s, s ? undefined : 'version'); }
   };
-  sendAs({ t: 'as', a: 'entre', p: ASSAUT_PROTO, niv: niveau });
+  sendAs({ t: 'as', a: 'entre', p: ASSAUT_PROTO, niv: niveau, ...(binaire && { b: 1 }) });
   return abandon;
 }
 
@@ -124,6 +128,13 @@ export function partieEnLigne(bienvenue: Record<string, unknown>): SourceEnLigne
     if (m.e === 's' || m.e === 'bienvenue') { recevoir(m); if (m.e === 'bienvenue') attendus.push({ type: 'debutManche', manche: etat.manche }); }
     else if (m.e === 'sorti') { perdue = true; quota = m.why === 'quota'; }
   };
+  const lit = lecteurAssaut();
+  net.onAsTrame = t => {
+    if (perdue) return;
+    const m = lit(t);
+    if (m) recevoir(m as unknown as Record<string, unknown>);
+    else { binaire = false; perdue = true; sendAs({ t: 'as', a: 'sort' }); }
+  };
 
   function autres(): void {
     for (let i = 0; i < SIEGES; i++) {
@@ -193,7 +204,7 @@ export function partieEnLigne(bienvenue: Record<string, unknown>): SourceEnLigne
     get quota() { return quota; },
     get perdue() { return perdue || !net.online || net.liaisons !== liaison || muet > 300; },
     get attente() { return attente; },
-    quitter() { net.onAs = () => { /* partie quittée */ }; sendAs({ t: 'as', a: 'sort' }); },
+    quitter() { net.onAs = net.onAsTrame = () => { /* partie quittée */ }; sendAs({ t: 'as', a: 'sort' }); },
     pas(c) {
       sortie.length = 0; muet++;
       // l'instant affiché : RETARD pas derrière le serveur, rattrapé en douceur

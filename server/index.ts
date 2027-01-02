@@ -586,8 +586,8 @@ const base = process.env.DATABASE_URL ? basePostgres(process.env.DATABASE_URL) :
 const lb = ouvrirLeaderboard(base, l => broadcast(salle, { t: 'rec', l }));
 void lb.charger();
 const gp = ouvrirGp<Player>({ texte: send, trame: (p, t) => envoyer(p.ws, t, p.compact) });
-// l'état de l'Assaut, très répétitif, part toujours compressé (le reste d'une page compacte ne l'est pas)
-const assaut = ouvrirAssaut<Player>((p, texte) => envoyer(p.ws, texte), cadence, mode => traficAssaut(mode, prises.sortis()));
+// l'Assaut : son état part en trames binaires, jamais compressées ; ses messages en texte le sont si la liaison le négocie
+const assaut = ouvrirAssaut<Player>((p, m) => envoyer(p.ws, m, typeof m !== 'string'), cadence, mode => traficAssaut(mode, prises.sortis()));
 // T970 : joueurs comptés ; sans STATS_CLE, la page des chiffres n'existe pas
 const stats = ouvrirStats(base, process.env.STATS_CLE);
 const server = serveurHttp((req, res) => lb.http(req, res) || stats.http(req, res));

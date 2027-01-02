@@ -8,20 +8,21 @@ import { chevauche, mondeAssaut, visible } from '@shared/assaut/collision';
 import { ouvrirAssaut, type Joueur } from '../../server/assaut';
 
 const fil = vi.hoisted(() => ({ envoi: (_o: object) => { /* posé par chaque essai */ } }));
-vi.mock('../src/net', () => ({ net: { online: true, assaut: 1, liaisons: 1, onAs: (_m: Record<string, unknown>) => { /* posé par la source */ } }, sendAs: (o: object) => fil.envoi(o) }));
+vi.mock('../src/net', () => ({ net: { online: true, assaut: 1, liaisons: 1, onAs: (_m: Record<string, unknown>) => { /* posé par la source */ }, onAsTrame: (_t: Uint8Array) => { /* posé par la source */ } }, sendAs: (o: object) => fil.envoi(o) }));
 import { net } from '../src/net';
-import { partieEnLigne, type SourceEnLigne } from '../src/jeu/assaut/enligne';
+import { partieEnLigne, rejoindre, type SourceEnLigne } from '../src/jeu/assaut/enligne';
 
-interface Tel extends Joueur { recu: Record<string, unknown>[]; octets: number; source: SourceEnLigne | null; ecoute: ((m: Record<string, unknown>) => void) | null; cmd: Commande; vus: string[] }
-const serveur = ouvrirAssaut<Tel>((t, texte) => {
-  const m = JSON.parse(texte) as Record<string, unknown>;
-  t.octets += texte.length;
+interface Tel extends Joueur { recu: Record<string, unknown>[]; octets: number; trames: number; source: SourceEnLigne | null; ecoute: ((m: Record<string, unknown>) => void) | null; trame: ((t: Uint8Array) => void) | null; cmd: Commande; vus: string[] }
+const serveur = ouvrirAssaut<Tel>((t, message) => {
+  t.octets += message.length;
+  if (typeof message !== 'string') { t.trames++; t.trame?.(message); return; }
+  const m = JSON.parse(message) as Record<string, unknown>;
   if (m.e !== 's') t.recu.push(m);
   if (t.ecoute) t.ecoute(m);
-  else if (m.e === 'bienvenue') { t.source = partieEnLigne(m); t.ecoute = net.onAs; }
+  else if (m.e === 'bienvenue') { t.source = partieEnLigne(m); t.ecoute = net.onAs; t.trame = net.onAsTrame; }
 // les cadences du serveur sont jugées par relais.test.mjs ; ici rien n'est freiné
 }, () => true);
-const tel = (): Tel => ({ ready: true, actif: 0, cd: {}, recu: [], octets: 0, source: null, ecoute: null, cmd: commandeVide(), vus: [] });
+const tel = (): Tel => ({ ready: true, actif: 0, cd: {}, recu: [], octets: 0, trames: 0, source: null, ecoute: null, trame: null, cmd: commandeVide(), vus: [] });
 const dire = (t: Tel, m: object): void => serveur.message(t, JSON.parse(JSON.stringify(m)) as Record<string, unknown>, Date.now());
 const tels: Tel[] = [];
 async function passer(s: number): Promise<void> {
@@ -37,7 +38,7 @@ async function passer(s: number): Promise<void> {
 async function entrer(): Promise<Tel> {
   const t = tel();
   tels.push(t);
-  dire(t, { t: 'as', a: 'entre', p: 1, niv: 'facile' });
+  dire(t, { t: 'as', a: 'entre', p: 1, niv: 'facile', b: 1 });
   await passer(1.5);
   return t;
 }
@@ -65,6 +66,8 @@ describe('Assaut en ligne', () => {
     expect([a.source!.moi, b.source!.moi]).toEqual([0, 4]);
     expect(partie().etat.soldats.map(s => s.bot)).toEqual([false, true, true, true, false, true, true, true]);
     expect(a.source!.attente).toBe(false);
+    // tout ce qui suit passe par les trames binaires (T1463)
+    expect(a.trames).toBeGreaterThan(10);
   });
 
   it('achats : le serveur paie et donne, le téléphone le reçoit', async () => {
@@ -203,6 +206,23 @@ describe('Assaut en ligne', () => {
     expect(lireEvenement(ecrireEvenement(e))).toEqual(e);
     expect(lireEvenement([99])).toBeNull();
     expect(lireEvenement([4, 'x', 2])).toBeNull();
+  });
+
+  it('une trame fausse : la partie est perdue sans erreur, et la demande suivante repasse au JSON', async () => {
+    const demandes: Record<string, unknown>[] = [];
+    fil.envoi = o => demandes.push(o as Record<string, unknown>);
+    rejoindre('facile', () => { /* sans réponse */ })();
+    expect(demandes[0]).toMatchObject({ a: 'entre', b: 1 });
+    const c = await entrer();
+    fil.envoi = o => { demandes.push(o as Record<string, unknown>); dire(c, o); };
+    c.trame!(Uint8Array.of(0x41, 0, 1, 2, 3));
+    expect(c.source!.perdue).toBe(true);
+    expect(demandes[demandes.length - 1]).toMatchObject({ a: 'sort' });
+    tels.splice(tels.indexOf(c), 1);
+    demandes.length = 0;
+    rejoindre('facile', () => { /* sans réponse */ })();
+    expect(demandes[0]).toMatchObject({ a: 'entre' });
+    expect(demandes[0]).not.toHaveProperty('b');
   });
 
   it('salles bornées, puis plus rien quand tous sont partis', async () => {

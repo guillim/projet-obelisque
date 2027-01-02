@@ -4,6 +4,7 @@ import { lecteur, type Lu } from '@shared/instantane';
 import { CAR_SLOTS, hoteLocal, niveauZones, PAGE_HOTE, PROTO, VOIES, SERVEUR_PUBLIC, serveurSaitZones } from '@shared/proto';
 import { hypot } from '@shared/maths';
 import { TRAME } from '@shared/gp-salon';
+import { TRAME_AS } from '@shared/assaut/trame';
 
 // fy : hauteur au ballon cœur (T25), bh : 1 s'il tient le ballon
 export interface Remote { id: number; m: number; x: number; y: number; h: number; car: number; steer: number; tilt: number; z: number; fy: number; bh: number; vx?: number; vy?: number; cvx?: number; cvy?: number; cz?: number; cp?: number }   // cz, cp : sa voiture dans le looping, hauteur et cabré ; vx, vy : vitesse (m/s) entre les deux états encadrant l'instant rendu ; cvx, cvy : vitesse de sa voiture, portée par ses instantanés (dosage des chocs)
@@ -55,6 +56,8 @@ export const net = {
   onGpLiaison: () => { /* remplacé par le jeu */ },
   /** L'Assaut en ligne (T1436, jeu/assaut/enligne.ts) ; `assaut` : niveau annoncé par le serveur (0 : aucun). */
   onAs: (_m: Record<string, unknown>) => { /* remplacé par le jeu */ },
+  /** Son état en trame binaire (T1463, shared/assaut/trame.ts). */
+  onAsTrame: (_t: Uint8Array) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
   onRixe: (_from: number, _i: number, _j: number, _s: number, _x: number, _y: number, _u: number, _v: number) => { /* remplacé par le jeu */ },
@@ -107,6 +110,7 @@ function open(): void {
     else {
       const octets = new Uint8Array(e.data as ArrayBuffer);
       if (octets[0] === TRAME) { net.onGpTrame(octets); return; }
+      if (octets[0] === TRAME_AS) { net.onAsTrame(octets); return; }
       const s = lit(octets);
       // trame fausse : la suite ne se lirait plus, on reprend la liaison sans la forme compacte
       if (!s) { compacte = false; couper(); return; }

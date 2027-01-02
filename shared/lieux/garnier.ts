@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 17, zone: {
   nom: "garnier",
-  version: 13,
+  version: 14,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -20,4 +20,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 17, zone: {
   voile: [{"recul": 120, "noms": ["t163-peinture", "t244-traces", "ombres-mobilier", "bordure", "eau-bassin", "t111-quai", "t38-seine"]}, {"recul": 200, "noms": ["t64-mosaique", "t64-cabines", "t64-porte", "noel-porte-cabine", "d5-balpierre", "d5-balustres", "d5-drapeaux", "ouv-lisses", "moto-bequille"]}],
   remplace: ["zone-opera-loin-garnier-sol", "zone-opera-loin-garnier-bordure-10", "zone-opera-loin-garnier-peinture-10", "zone-opera-loin-garnier-bordure-20", "zone-opera-loin-garnier-peinture-20", "zone-opera-loin-garnier-mur", "zone-opera-loin-garnier-mur-dos", "zone-opera-loin-garnier-est-ombre", "zone-opera-loin-garnier-volumes", "zone-opera-opera-opera"],
   repli: ["repli-sol", "repli-bordure-00", "repli-peinture-00", "repli-bordure-10", "repli-mur", "repli-mur-dos", "repli-feuilles", "repli-volumes"],
+  pres: [{"cle": "cacaoyer", "version": 1, "x": 427.01, "y": 893.152, "nx": 0.255201, "ny": 0.966888, "demi": 3.0, "metier": "chocolatier"}, {"cle": "amandino", "version": 1, "x": 420.488, "y": 894.873, "nx": 0.255204, "ny": 0.966887, "demi": 2.75, "metier": "cafe"}, {"cle": "banque2", "version": 1, "x": 405.015, "y": 898.957, "nx": 0.255215, "ny": 0.966884, "demi": 3.75, "metier": "agence"}, {"cle": "banque", "version": 1, "x": 383.017, "y": 904.763, "nx": 0.2552, "ny": 0.966888, "demi": 4.0, "metier": "agence"}, {"cle": "raconte", "version": 1, "x": 298.175, "y": 1007.677, "nx": 0.989928, "ny": 0.141569, "demi": 4.75, "metier": "image"}, {"cle": "tictoc", "version": 1, "x": 480.869, "y": 927.309, "nx": -0.746579, "ny": -0.665296, "demi": 3.0, "metier": "bijoux"}, {"cle": "campagnol", "version": 1, "x": 485.529, "y": 922.08, "nx": -0.746579, "ny": -0.665296, "demi": 3.0, "metier": "chaussures"}, {"cle": "lancelot", "version": 1, "x": 494.343, "y": 912.189, "nx": -0.746581, "ny": -0.665294, "demi": 5.75, "metier": "maroquinerie"}, {"cle": "carolombe", "version": 1, "x": 468.738, "y": 981.105, "nx": -0.984448, "ny": -0.175679, "demi": 3.75, "metier": "vetements"}, {"cle": "zarabelle", "version": 1, "x": 476.291, "y": 938.775, "nx": -0.984448, "ny": -0.175679, "demi": 5.75, "metier": "vetements"}, {"cle": "pharmacieg", "version": 1, "x": 319.631, "y": 855.016, "nx": 0.99006, "ny": 0.140647, "demi": 4.25, "metier": "pharmacie"}, {"cle": "lorgnon", "version": 1, "x": 339.779, "y": 910.133, "nx": -0.665851, "ny": 0.746084, "demi": 4.5, "metier": "opticien"}, {"cle": "nectarino", "version": 1, "x": 299.846, "y": 955.432, "nx": 0.661785, "ny": -0.749694, "demi": 5.0, "metier": "salonthe"}],
 } };
