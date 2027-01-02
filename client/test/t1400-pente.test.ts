@@ -83,12 +83,12 @@ describe('T1400 : les lieux', () => {
     const bord = [...arete].filter(([, n]) => n === 1).length, dedans = [...arete].filter(([, n]) => n === 2).length; expect(bord + dedans).toBe(arete.size);
   });
   test('dans les vrais paquets, aucun sol ne passe au-dessus de la rue, et le tout reste léger', async () => {
-    for (const nom of ['havre', 'amsterdam', 'clichy', 'batignolles', 'villiers', 'ternes', 'wagram']) { const p = await paquetLu(nom); let pire = 0;
-      for (const m of p.mailles) { if (m.modele) continue; pencher(m); const q = m.att.position.a; expect(m.idx.length).toBe(m.tri * 3);
+    for (const nom of ['havre', 'amsterdam', 'clichy', 'batignolles', 'villiers', 'ternes', 'wagram']) { const p = await paquetLu(nom); let pire = 0, loin = 0;
+      for (const m of p.mailles) { if (m.modele) continue; const fond = /-(toits|volumes\d*|fonds|horizon.*)$/.test(m.nom); pencher(m); const q = m.att.position.a; expect(m.idx.length).toBe(m.tri * 3);
         for (let k = 0; k < m.idx.length; k++) { const a = m.idx[k] * 3, b = m.idx[k - k % 3 + (k + 1) % 3] * 3; if (q[a + 1] > 0.5 || q[b + 1] > 0.5) continue;
           const s = (q[a] - PENTE.x) * PENTE.ay + (q[a + 2] + PENTE.y) * PENTE.ax; if (s > PENTE.t[0]) continue;   // le côté qui s'éteint n'est qu'un lointain
-          pire = Math.max(pire, Math.abs(denivele((q[a] + q[b]) / 2, -(q[a + 2] + q[b + 2]) / 2) - (denivele(q[a], -q[a + 2]) + denivele(q[b], -q[b + 2])) / 2)); } }
-      expect(pire, nom).toBeLessThan(0.03); }
+          const e = Math.abs(denivele((q[a] + q[b]) / 2, -(q[a + 2] + q[b + 2]) / 2) - (denivele(q[a], -q[a + 2]) + denivele(q[b], -q[b + 2])) / 2); if (fond) loin = Math.max(loin, e); else pire = Math.max(pire, e); } }
+      expect(pire, nom).toBeLessThan(0.03); expect(loin, `${nom}, la ville du lointain`).toBeLessThan(0.1); }
   });
   test('la peinture au sol n’est jamais empilée (Wagram : la même ligne des centaines de fois, 34 760 m²)', async () => {
     for (const nom of ['wagram', 'ternes', 'courcelles', 'monceau', 'villiers', 'batignolles', 'clichy', 'amsterdam']) { let aire = 0;

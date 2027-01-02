@@ -171,10 +171,13 @@ export function redresserMaisons(pos: Float32Array, idx: Uint16Array | Uint32Arr
     }
   }
 }
+/** La ville du lointain (masses, toits, fonds) : rien n'y roule ni n'y marche. Seuls ses triangles de plus de 40 m sont coupés, 8 cm d'écart au
+ *  plus pour les autres ; tous coupés, ses triangles doublaient autour de l'Étoile. */
+const LOIN = /-(toits|volumes\d*|fonds|horizon.*)$/;
 const faites = new WeakSet<Maille>();
 /** Un maillage d'un lieu, juste avant sa géométrie : sol coupé, maisons de niveau. Après tout ce qui reconnaît une pièce à ses cotes (devantures
  *  détaillées, `travees.ts`). Le mobilier garde ses pièces entières et droites : `mobilier.ts` les reconnaît encore plus tard. */
 export function pencher(m: Maille & { nom: string; modele?: unknown }): void {
   if (m.modele || faites.has(m)) return; faites.add(m);
-  const meuble = m.nom.includes('mobilier'); affinerSol(m, meuble ? 12 : 0); redresserMaisons(m.att.position.a, m.idx, meuble ? 1.6 : 0);
+  const meuble = m.nom.includes('mobilier'); affinerSol(m, meuble ? 12 : LOIN.test(m.nom) ? 40 : 0); redresserMaisons(m.att.position.a, m.idx, meuble ? 1.6 : 0);
 }
