@@ -69,11 +69,14 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
 
   const acheter = (a: ArticleId): void => { achetes.push(a); ordres.acheter(a); };
   const rang = (titre: string): HTMLElement => { const r = el('div', p, '', 'as-rang'); if (titre) el('span', r, titre); return r; };
-  function choix(titre: string, options: readonly [string, boolean, () => void][]): void {
-    const r = rang(titre);
+  function choix(titre: string, options: readonly [string, boolean, () => void][], r = rang(titre)): void {
     const bs: HTMLButtonElement[] = options.map(([texte, on, fait]) => bouton(r, texte, () => { fait(); bs.forEach(b => b.classList.remove('choisi')); bs[options.findIndex(o => o[0] === texte)].classList.add('choisi'); }, on ? 'choisi' : ''));
   }
-  const niveau = (): void => choix(t('asNiveau'), NIVEAUX.map(([n, cle]) => [t(cle), ordres.reglages().niveau === n, () => ordres.regler({ niveau: n })]));
+  // le titre du rang n'est pas écrit : « Facile, Normal, Difficile » suffit (propriétaire, T1464) ; un lecteur d'écran le dit
+  function niveau(): void {
+    const r = rang(''); r.setAttribute('role', 'group'); r.setAttribute('aria-label', t('asNiveau'));
+    choix('', NIVEAUX.map(([n, cle]) => [t(cle), ordres.reglages().niveau === n, () => ordres.regler({ niveau: n })]), r);
+  }
 
   function montrer(q: Panneau): void { ouvert = q; fond.hidden = q === null; p.textContent = ''; tuiles = []; argent = temps = null; rachat = conseille = seul = enLigne = null; cleScores = ''; }
 
@@ -144,7 +147,6 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
       montrer('avant');
       el('h2', p, t('asTitre'));
       el('p', p, t('asCamp', { c: t(camp === 'attaque' ? 'asAttaque' : 'asDefense') }));
-      el('p', p, t('asBut'));
       niveau();
       for (const c of clavier ? ['asAideClavier'] as const : ['asAideStick', 'asAideVue'] as const) el('p', p, t(c));
       const bas = rang('');

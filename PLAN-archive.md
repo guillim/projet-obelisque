@@ -2349,6 +2349,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1372 | Lévriers : la carte de résultat commune | done | builder | Avec un pari : gain de la course face à mon meilleur gain d'une course, arrivée et paris dans la liste ; sans pari, panneau inchangé. Les listes de carte défilent au doigt (tous les jeux). Vu en Chrome logiciel à 844 × 390 et 568 × 320. Reste : iPhone réel. |
 | T1320 | Lévriers | review | | `jeu/levriers.md` |
 | T1373 | Lévriers : retour au chenil, cadrage, cotes au tiercé, six scénarios de course | review | | `jeu/levriers.md` |
+| T1374 | Lévriers : trois tribunes, public qui saute, ola, tifo, fumigènes, flammes, tambour | review | | `jeu/levriers.md` |
 | T1326 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) | review | | `docs/details-capucines.md` |
 | T1295 | Foire : monter les marches du grand huit | review | | `docs/lieux/tuileries-foire.md` |
 | T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |
@@ -2439,6 +2440,8 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 |---|---|---|---|---|
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | dropped | builder-visual | Essai presque invisible à la caméra de jeu ; le propriétaire : « il faut les retirer, ça n'apporte rien ». Retiré par T1361 |
 | B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire | dropped | | Sans objet : l'essai est retiré. Ne pas le refaire sans qu'il le demande |
+| T1400 | Pente de la place de Clichy à la gare Saint-Lazare, dessinée seulement | review | | `docs/domaines/decor/monde.md` |
+| T1401 | Barrière fermée pour de bon sur un téléphone à la finesse minimale | review | | `docs/domaines/zones.md` |
 | T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | done | builder-gameplay | PR 540, relue ; suites : T1385, B1780. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
 
 ## Tâches archivées : T1372b (1er janv., PR 535)
@@ -2449,6 +2452,8 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1395 | La vie par fenêtre sur 21 lieux de plus | done | builder-visual | PR 541 fusionnée le 1er janvier. Clichy : +0,0 et +1,5 % (témoins -1,5 et -0,2). Non vérifié : iPhone, nuit. Limites : `decor/facades.md` |
 | T1385 | Arc, suites de T1384 : caméra du pavillon de l'escalier (au repos, geste rapide), docs | done | builder-gameplay | PR 543 ; relue, saut à plat corrigé par T1386 |
 | T1386 | Arc, suite de T1385 : œil de la terrasse sans saut à plat, pavillon qui s'ouvre | done | builder-gameplay | PR 548 ; relue, départ d'escalade corrigé par T1387 |
+| T1402 | Butte : la caméra ne passe plus sous la terrasse au bord du grand mur | 1er janvier | review | | `docs/domaines/jeu/camera.md` |
+| T1403 | Enjamber les obstacles bas des lieux, relief compris | 1er janvier | review | | `docs/domaines/jeu/escalade.md` |
 | T1410 | **Page PSEUDO** à l'accueil : nom, code à copier | done | builder-visual | PR 553 fusionnée le 1er janvier. Un code par pseudo sur le téléphone. Non vérifié : iPhone (presse-papiers, clavier), traductions, aucun navigateur. `reseau/classement.md`, `jeu/interface.md` |
 | T1420 | Pseudo : 5 téléphones | done | | PR 555 fusionnée le 1er janvier. Le bon code ajoute un téléphone, le sixième retire le premier ajouté ; schéma inchangé. Serveur redéployé le 1er janvier après `multi` vert. Non fait : Neon, iPhone. Limites : `reseau/classement.md` |
 | B1820 | Relecture PSEUDO : cinq défauts de la page | done | | PR 556 fusionnée le 1er janvier. Code incomplet non envoyé, chiffres et lettres d'autres écritures lus, code gardé proposé, annonces en attente. Non fait : navigateur, iPhone. Limites laissées : `jeu/interface.md` (B1821) |
@@ -2456,3 +2461,4 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1383, T1388, T1389 | Arc : grimper sur les sculptures, caméra au départ sous une arche, bout des Champs | done | | PR 554 fusionnée le 1er janvier ; relue, mémoire reprise par T1430 |
 | T1430 | Arc : mémoire du dessin, essai instable | done | builder-gameplay | PR 559 ; relue, marge de l'essai reprise par T1431 |
 | T1440 | Premiers pas d'un joueur neuf, puis guide Grand Prix | done | builder-gameplay | PR 564 et sa suite (relecture). Reste : iPhone, traductions, temps d'image |
+| T1490 | Courses de lévriers : la règle des paris, d'elle-même au premier pari et par le « ? » | review | | 2 janvier ; `docs/domaines/jeu/levriers.md`. Reste : iPhone, traductions |

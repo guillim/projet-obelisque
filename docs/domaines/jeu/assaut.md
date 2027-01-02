@@ -11,7 +11,7 @@
 
 ## Entrance
 
-Portable toilet, free cabin of rank 0 of the row (`shared/passage.ts`), one discreet mark of its own on its door; rules of `nuit.md` (same cabin back, « RETOUR À PARIS », entry on the map, nothing in the start screen, HUD or README). World `assaut`, `direct`.
+Public toilets of the Invalides (T1464, owner; before, rank 0 of the Concorde row), north façade, 14.5 m left of the porch: hosted cabin `ASSAUT` of `TOUTES_CABINES` (`shared/passage.ts`, `rue`), a small gold dome on the door. Rules of `nuit.md`; world `assaut`, `direct`. From the map too: same toilets, in and out. `invalides` stays mounted during the passage (`GEL.ailleurs`, `garderZones`). Closing the page inside resumes at the door (`souvenir.ts`, `abri`).
 
 ## A world apart
 
@@ -50,7 +50,7 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - Money: 800 at the start and after the swap, 16 000 at most; round won 3 250, lost 1 400 then +500 per loss in a row up to 3 400; kill 300 (knife 1 500, shotgun 900, sniper 100), plant 300. Survivors keep their weapons.
 - 100 health, armour, helmet. Damage by zone: head ×4, stomach ×1.25, legs ×0.75; falls off with distance; recoil pattern per weapon, spread that grows when moving or jumping; walking slowly makes no noise.
 - Weapons: couteau, pistolet, pistolet lourd, pistolet-mitrailleur, fusil à pompe, fusil d'assaut (attackers), carabine (defenders), fusil de précision; grenades: explosive, fumigène, aveuglante. Figures in `shared/assaut/armes.ts` only.
-- Team fire does no damage. Three bot levels: facile, normal, difficile.
+- Team fire does no damage. Three bot levels: facile, normal, difficile. Start and pause panels show the three buttons only, no written label (`aria-label`).
 
 ## Partie and bots (T1432)
 
@@ -66,7 +66,7 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - `shared/assaut/` is deterministic (1/60 s, seeded random, no rendering import) and holds the whole game: a `Partie` receives one `Commande` per actor and step, and gives a readable state plus a list of events (shot, impact, hit, death, purchase, plant…). Drawing, sound and HUD only read them.
 - Alone, the phone runs the `Partie`. Online, the **server** runs the same `Partie` with its bots; each phone moves its own soldier (client-authoritative, as everywhere), sends position, aim and shots, and draws the others with a delay. The server checks cadence, ammunition and line of sight, and alone decides damage, deaths, money and rounds.
 - Online level `ASSAUT_PROTO`, announced in `welcome`, apart from `PROTO`: an older server or page stays playable, the mode is then alone with bots.
-- Online as built (T1436): « Seul » / « Jouer en ligne · n en ligne » before the match (button only if `welcome.as` >= 1). Rooms of 8 (`SALLES_MAX` 3, the fullest first, the team with fewer humans); the first player sets the bot level. Joining a running round: watch, play from the next one. Leaving, cut or 10 s silent: the bot takes over; empty room destroyed, no clock. Finished match: a new one after 12 s. Humans without a bot are « Joueur n ». A room that throws closes alone.
+- Online as built (T1436): « Seul » / « Jouer en ligne · n en ligne » before the match (button only if `welcome.as` >= 1; whatever sets `display` on a button must yield to `[hidden]`, `assaut-style.test.ts`). Rooms of 8 (`SALLES_MAX` 3, the fullest first, the team with fewer humans); the first player sets the bot level. Joining a running round: watch, play from the next one. Leaving, cut or 10 s silent: the bot takes over; empty room destroyed, no clock. Finished match: a new one after 12 s. Humans without a bot are « Joueur n ». A room that throws closes alone.
 - Traffic (T1463; Render strips compression): state in binary frames (`shared/assaut/trame.ts`, asked with `entre.b`; else JSON as before). Measured uncompressed by `test/assaut-trafic` (« salle pleine sur dix minutes »: 8 phones, normal bots, 600 s), per phone: 643 B/s in combat (19 MB/h a room), 501 B/s over all phases; JSON 5,782 and 5,356 B/s (167 MB/h). Own 24 h cap, `relais.md`.
 - Messages `{t:'as'}` (`shared/assaut/enligne.ts`, every field checked): phone 15/s (pose, epoch, shots with the step it displayed, requests); server 15/s (positions, changed sections, events), one body per room, deltas; a newcomer gets a full frame. The page refuses a frame over 16,384 bytes (`TRAME_AS_MAX`), 256 grenades or smokes, 64 weapons on the ground, 400 events or any inconsistency: the match is lost (link kept) and the next entry asks for JSON. At most 64 weapons on the ground (`ARMES_SOL_MAX`): the oldest goes, never the charge. The server refuses an unreachable pose (speed, height, wall) by raising the epoch; a shot is judged against targets where the shooter saw them, at most 250 ms back (`Partie.compenser`).
 - Phone (`jeu/assaut/enligne.ts`): own movement and weapon predicted with the shared rules, own shots shown at once, others about 120 ms behind. Lost link: message, then a new match alone.

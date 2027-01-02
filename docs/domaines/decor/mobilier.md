@@ -41,7 +41,7 @@ What stands on the square at eye level. Lamps and their light: `lumiere.md`. The
 - `decor/tags.ts`, `volumes.ts` (T252: box with cut edges, moulding pulled round a rectangle, recessed panel, colour per vertex)
 - `decor/abri.ts` (T252: the bus shelter, laid into the fixed-furniture mesh)
 - `decor/looping.ts` (the loop's deck, rails, legs, painted approach and signs; rules: `looping.ts` of `shared/`, `voitures.md`)
-- `decor/cabines.ts` (T64a: the five portable toilets, their door and the glow under it)
+- `decor/cabines.ts` (T64a: the five portable toilets, their door and glow; T1464: `toilettes`, 502 triangles, 2 draw calls within 120 m, in the page)
 - `decor/mosaique.ts` (T64e: the pixel mosaic wall, one merged mesh plus its additive light layer)
 - `decor/details.ts` (T123: obelisk cabinet, LED masts, stored barrier stacks, laid into the fixed-furniture mesh)
 - `decor/terrasse.ts` (T856b: the offended waiter's round table and striped chair, at `TABLE` and `CHAISE` of `shared/comportements/caracteres/postes.ts`; solid in `STATICS`; merged into the ornaments mesh by `mobilier-pres.ts`, no draw call).

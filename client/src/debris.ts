@@ -10,6 +10,7 @@
 // Une épave perd une roue entière (`roue`, B140), que la flotte cache alors sur elle ; pour le reste, on ne lance que ce qu'une voiture
 // peut perdre sans que cela se voie sur elle.
 import * as THREE from 'three';
+import { PENTE_GLSL, PENTE_U } from './decor/pente';
 import { dansAire } from '@shared/zones';
 import { groundSmooth, halfX, halfY, revSolides, STATICS, type StaticShape } from '@shared/world';
 import { collideStatics, crosses, makeWalker } from '@shared/walker';
@@ -112,8 +113,8 @@ export function buildDebris(scene: THREE.Scene): Debris {
   const el = Math.hypot(SH.dx, SH.dy), soleil = [-SH.dx / el * 0.866, 0.5, SH.dy / el * 0.866];
   const uT = { value: 0 };
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uT, uOmbre: OMBRE_U, uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) } }, side: THREE.DoubleSide,
-    vertexShader: `uniform float uT; uniform sampler2D uOmbre; uniform vec4 uOmbreK;
+    uniforms: { ...PENTE_U, uT, uOmbre: OMBRE_U, uOmbreK: { value: new THREE.Vector4(0.5 / WORLD.halfW, 0.5 / WORLD.halfH, SH.dx * SH.k, SH.dy * SH.k) } }, side: THREE.DoubleSide,
+    vertexShader: `${PENTE_GLSL}uniform float uT; uniform sampler2D uOmbre; uniform vec4 uOmbreK;
 attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec4 aGenre; attribute vec3 aCoul;
 attribute float aForme; attribute float aPeint; attribute vec3 aTeinte;
 varying vec3 vCol; varying float vFond;
@@ -174,7 +175,7 @@ void main() {
 	float sol = 1.0 - texture2D( uOmbre, vec2( ou, ov ) ).r * step( abs( ou - 0.5 ), 0.5 ) * step( abs( ov - 0.5 ), 0.5 );
 	vCol = mix( aTeinte, aCoul, aPeint ) * ( ${AMBIANT} * mix( vec3( ${FROID.map(v => v.toFixed(3)).join(', ')} ), vec3( 1.0 ), sol ) + ${DIRECT} * abs( dot( n, SOLEIL ) ) * sol ) + vec3( 1.4, 1.35, 1.2 ) * eclat * sol;
 	vFond = ( aVie.y - t ) / ${FONDU.toFixed(1)};
-	gl_Position = projectionMatrix * viewMatrix * vec4( P, 1.0 );
+	gl_Position = projectionMatrix * ( viewMatrix * vec4( P, 1.0 ) + vec4( PENTE_VUE( P.xz ), 0.0 ) );
 }`,
     fragmentShader: `varying vec3 vCol; varying float vFond;
 void main() {

@@ -13133,6 +13133,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Défilement au doigt** : `input.ts` annule tout glissé sur la page, donc aucune liste de carte ne défilait. La liste qui déborde garde maintenant son `touchmove`. Vérifié au doigt simulé : 65 px, gardés quand la seconde change, aucun nœud recréé (liste forcée à 130 px : avec cinq paris elle ne déborde à aucune taille essayée).
 - **Captures** (Chrome logiciel, page construite, serveur local, accord du propriétaire pour ces seules captures) : 844 × 390 record battu, sous le record, perdu, arabe ; 568 × 320 gagné, perdu ; 568 × 270 ; portrait 390 × 844 (le panneau « Tourne ton téléphone » couvre tout le jeu, carte comprise).
 
+## T1374 : les tribunes du cynodrome (1er janvier)
+
+- **Demande (propriétaire)** : « Faudra rajouter une tribune après, un truc bien bien énervé. »
+- **Fait** : trois tribunes le long des deux lignes droites (58 m et six rangs aux boîtes ; 27 et 18 m, quatre rangs, avant et après l'arrivée), environ 640 personnes qui lèvent les bras, sautent et font une ola qui passe d'une tribune à l'autre ; drapeaux, banderoles sur les chiens, tifo de 30 m déployé à la fermeture des paris (plan `tribune`), fumigènes, flammes au départ, au passage de la meute et à l'arrivée, tambour et corne.
+- **Coût** : trois foules, 100 000 triangles en tout, mues par la carte graphique (quatre nombres par image). Première mesure : + 12,5 % de temps d'image dans l'allée, au-dessus des 5 % permis ; à plus de 32 m de l'œil, chaque tribune montre donc un public simplifié (48 triangles par personne, mêmes gestes). En course : 62 appels de dessin et 279 000 triangles au plus (57 et 173 000 avant).
+- **Erreurs en route** : écriture des banderoles à l'envers ; fumigènes en boules, remplacés par des bouffées tournées vers l'œil ; une tribune posée sur le virage, vue par l'essai « les solides ne barrent pas la piste ».
+- **Corrigé au passage** : à 568 × 270, « Jean-Michel Virage » débordait de sa case au guichet.
+- **Non vérifié** : iPhone.
 
 ## T1313 : place de la Madeleine (`madeleine`), 12 intérieurs posés par l'outil (1er janvier)
 
@@ -13187,6 +13195,25 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Caméra** : l'œil, 4,2 m derrière à 2,3 + 4,2·sin(tangage) m, descendait à 0,86 m et seul le pavillon le relevait ; à 8 m à l'est du centre, vue baissée de 0,26 rad : 1,22 m sous 1,53 m de pierre. `plancherToit` (`jeu/arc-vue.ts`) borne la hauteur de l'œil dessiné autour de `OBSTACLES` (trois tours de boucle par image, sans allocation). Le toit du pavillon (2,58 m, au ras sud de son emprise) a demandé un plancher haut élargi de 0,7 m quand la vue est baissée ; au repos, rien ne change. La montée d'avant du pavillon (but à 3,4 m dans l'emprise + 0,5 m) est gardée.
 - **Fiche** : `teleport.ts` ferme la carte puis gèle le saut dans la foulée ; `suivreFiche` voyait la carte fermée avant le déplacement. Avec `enSaut`, la fiche est abandonnée (même saut court ou raté) ; la carte du pseudo attend la fin du saut.
 - **Essais** (`arc-vue.test.ts`) : 146 640 poses de la terrasse (pas de 0,53 × 0,73 m, 16 caps, 5 tangages), œil à 25 cm au moins de la pierre et neuf points du plan proche hors d'elle ; marche et rotation à vue basse ; ordre exact carte, atterrissage, saut. Les cinq essais neufs échouent sur le code d'avant. Aucun navigateur, aucun temps d'image.
+## T1400 : de la place de Clichy à Saint-Lazare, ça descend (1er janv. 2027)
+
+- **Demande** : « Le parcours de Clichy à Saint-Lazare devrait être descendant, là c'est plat ». Altitudes IGN : place de Clichy 58,8 m, pied de la rue d'Amsterdam 33,2 m, soit 3,4 %. À 3,4 % la pente se voit à peine au téléphone : 5 % en jeu. Les boulevards des Batignolles à Courcelles redescendent doucement vers l'Étoile.
+- **Dessin seulement** (`client/src/decor/pente.ts`) : chaque sommet monte de la différence de niveau avec l'œil, dans le nuanceur. Collisions, serveur, paquets, ombres cuites et caméra restent à plat : ni version de protocole, ni paquet refait. Ni élan en descente, ni effort en montée.
+- **Maisons** : étages de niveau, pied sur le trottoir (`pente-maisons.ts`, 406 rangées, 27,7 Ko, généré par `tools/map/pente.py`).
+- **Sol** : les triangles tendus d'un bout à l'autre des deux arrondis passaient jusqu'à 2,7 m au-dessus de la rue ; `affinerSol` les coupe au chargement. Écart restant : moins de 3 cm, 13 mm pour un long triangle. Mobilier : ses pièces courtes restent entières et droites, `travees.ts` les reconnaît à leurs cotes (essai `t1111`).
+- **Ligne blanche de `wagram`** (v4 → v5, défaut de T1297 trouvé en mesurant) : la fiche disait `[…, 99, 0.1]`, lu comme un trait de 99 m répété tous les 10 cm ; 34 760 m² de peinture empilée, les deux tiers du temps d'image vers le nord. Ligne continue (`0, 0`) ; les lignes de côté redeviennent des tirets (3 m tous les 6 m).
+- **Gare et train** : vus à plat de l'intérieur, sinon les quais de cent mètres penchent.
+- **Au montage, pas à la lecture** (`pencher`, appelé par `zones.ts` après `relever`) : redressées dès la lecture du paquet, les façades n'étaient plus reconnues par ce qui retire les vitrines simples. Hauteur sous l'œil calculée une fois par image (`PENTE_U`), plus à chaque sommet.
+- **Taille des programmes** : plafond de 4,3 M inchangé ; la place vient des commentaires des personnages, envoyés à la carte pour rien (`alleger`, `elague.ts`).
+- **Reflets du ciel** : le nuanceur interne de Three.js lit le même bloc sans notre en-tête et ne se compilait plus (tout devenait brun) ; le bloc est gardé par `#ifdef PENTE_VUE`.
+- **Écran noir, trouvé par les tests profonds** : `p.x-` suivi de `-127.` donnait `--127.`, que la carte graphique refuse ; `tsc`, vitest et la construction passaient. Corrigé, avec un essai sur le texte du nuanceur.
+- **Temps d'image** (rendu logiciel, `ab-zones`, rue d'Amsterdam) : bas de la rue +4,6 %, milieu +7,4 % [+7,0 ; +10,1], au-dessus des 5 % permis ; pas mesuré sur téléphone. Avenue de Wagram, ligne corrigée : −67,5 % vers le nord, −23,3 % vers le sud.
+- **Limites** : les bouts d'un immeuble de plus de 40 m penchent encore un peu ; la caméra ignore la pente, donc un mur en contrebas l'arrête comme à plat. Pas vérifié sur iPhone.
+## T1401 : la barrière s'ouvre aussi quand le téléphone peine (1er janv. 2027)
+
+- **Vu** sur l'iPhone d'un joueur, jeu en ligne : en voiture devant la barrière des Champs, qui reste fermée. Serveur à jour (niveau 29), paquets servis. Sur sa capture, un pixel du jeu fait exactement 4 pixels d'écran de large : finesse 0,75, le minimum (`PR_MIN`), où rien ne se chargeait.
+- **Règle** (accord du 24 déc. revu) : au minimum, une zone se charge après 3 s devant sa porte (`REGLES.PATIENCE`) ; tant qu'une zone est ouverte, les suivantes n'attendent plus. En passant, toujours rien. Les devantures fines attendent toujours que la finesse remonte.
+- **Essai** : `teleport-zones.test.mjs`, échoue sur le code d'avant. Pas vérifié sur iPhone ; pourquoi ce téléphone était au minimum n'est pas établi.
 
 ## T1390, étape 1 : l'intérieur de la chaîne « McDonard's » (1er janv. 2027)
 
@@ -13324,6 +13351,16 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
 
+## T1402 et T1403 : la caméra sous la terrasse de la Butte, enjamber dans les lieux (1er janvier)
+
+- **Demande (propriétaire, capture du jeu public)** : « Sympa le bugg butte Montmartre. Aussi faut qu'on puisse enjamber/ sauter quand on est face à un obstacle type barrière non bloquante ».
+- **Caméra, cause** : le point visé est pris 2 m devant le joueur, au niveau du sol qui s'y trouve. Face au vide du grand mur (9 m), il partait 4 m sous ses pieds ; l'appareil suivait, au ras du sol ou dessous, et l'on voyait la nappe de la terrasse par la tranche.
+- **Corrigé** : ce sol compte pour 2 m d'écart au plus (`viseeRelief`) ; escaliers et pelouses, moins raides, gardent leur cadrage. Le relief sous le joueur compte aussi dans le sol que `poserRegard` ne dépasse pas.
+- **Enjamber, cause** : `CLASSES` ne connaissait que le mobilier de la place ; tout solide de lieu bloquait, et à la Butte les hauteurs, comptées depuis le bas de la colline, auraient tout fait refuser.
+- **Lices des lévriers (2 janv., demande du propriétaire, page de test)** : bâties hors des paquets, elles portaient la même étiquette que le guichet et les tribunes, donc bloquaient. Étiquette à elles (`zone-lice`), hauteurs ramenées à celles du dessin. Poussé tous les 3 m sur le tour : la basse se passe partout, la haute partout où aucune tribune n'est collée derrière. Les chiens traversent toujours un joueur sur la piste.
+- **Fait** : seize sortes d'obstacles bas des lieux (`BASSES`), à 1,30 m au plus du sol et 1,30 m d'épaisseur, passent d'un bond en poussant le stick. Refusé si l'autre côté est à plus de 1,50 m plus haut ou plus bas.
+- **Mesuré** : chaque obstacle retenu, poussé des deux côtés dans tous les lieux, aucune chute ; à la Butte, tous passent. Ailleurs, une partie refuse ; regardé rue de Maubeuge seulement : l'autre côté y est hors de l'aire où l'on marche.
+- **Non vérifié** : iPhone.
 ## T1396 : l'intérieur du McDonard's des Champs-Élysées (1er janv. 2027)
 
 - **Fait** : `macadamsg` (`georgev` v20, 18,7 m) a le dedans de la chaîne : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, cinq tables à droite et deux à gauche. Recette à la main (`tools/lieux/georgev/pres.py`), dehors aux cotes de la devanture simple, photo de loin à 42 texels/m.
@@ -13643,6 +13680,30 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Essais** : `assaut-trafic` (9 049 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés ; éblouissement mal lu ; borne de taille retirée ; borne des armes retirée.
 - **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
 - **Vu en passant** : B1822 ; B1823, corrigé ici.
+
+## T1464 : l'Assaut par les toilettes des Invalides, panneaux allégés (2 janv. 2027)
+
+- **Entrée** : `TOUTES_CABINES[7]`, `hote` `invalides`, `rue` (corps long aux bouts ronds, `RUE`) ; repère de la fiche (-14,5 ; 146,5). Façade gardée à `CABINE_DEMI` : porte, séquence et son sont ceux des autres. Solides au ras du dessin (`solidesCabine` : une boîte, deux cercles), posés par `zones/paquet.ts`.
+- **Rang 0 de la Concorde** : cabine ordinaire, même place, même couleur, même solide. Rangée réunie : 1 704 triangles avant, 1 536 après ; sa porte à part (180 triangles, un appel) n'y est plus. Toilettes : 502 triangles (322 et 180), deux appels, à moins de 120 m. Comptés sans navigateur sur les maillages de `cabines()`, avant et après.
+- **Lieu** : `node test/lieu.mjs invalides` : 59 852 triangles, 33 appels, rien de changé (les toilettes sont dans la page).
+- **Page** : 5 842 975 octets avant, 5 844 215 après (+1 240), deux constructions locales.
+- **Passage** : `GEL.ailleurs` gelait les lieux et remontrait la Concorde pendant le fondu ; exclu pour l'Assaut tant que le passage se voit. Au retour `garderZones(['invalides'])`, relâché à la fin. Fermer la page dans l'Assaut reprend devant la porte : `souvenir.ts` ne note rien à l'abri.
+- **Serveur** : il ne lit que `CABINES`, inchangé dans ses solides ; ni `PROTO`, ni `ZONES_PROTO`, ni redéploiement. Page d'avant : garde son entrée à la Concorde.
+- **Panneaux (propriétaire)** : en solo « Jouer en ligne » restait, `display:flex` l'emportait sur `hidden` ; même défaut au clavier pour la pause et les achats. Ligne du but (`asBut`) retirée en dix langues ; « Niveau des bots » n'est plus écrit, au départ ni en pause (même rang de boutons), il reste en `aria-label`.
+- **Essais** : `t1464-toilettes`, `assaut-style` (cascade de la vraie feuille, panneaux lus sur une fausse page), `t761` (aller et retour). Vérifiés en échec : feuille d'avant ; solides non posés ; gel d'avant.
+- **Pas vérifié** : les toilettes et le panneau dans le jeu affiché. Deux ouvertures sans résultat : en `#test` le marcheur reste sur la place ; départ depuis les Invalides, page pas prête en 120 s en rendu logiciel. Forme et emplacement jugés sur un tracé des vrais maillages, sans matériaux du jeu. Ni temps d'image, ni iPhone, ni vitest entier.
+## T1465 : l'arc-en-ciel à la Playa seule, une couleur et une fonte par jeu (2 janv. 2027)
+
+- **Cause** : le dégradé arc-en-ciel était la règle commune de `#passage b` ; le pigeon et l'Assaut en héritaient. La règle commune est blanche, sans dégradé ; `CARTES` (`jeu/passage.ts`, typé par monde : un monde oublié ne compile pas) donne à chacun sa classe.
+- **Playa** : même arc-en-ciel, lettres rondes (`ui-rounded`, Arial Rounded) ; sous-titre sable clair. **Glace** : même givre, Didot. **Grand Prix** : italique étroite (Avenir Next Condensed), rouge `#ff3b30` au lieu de blanc, damier et feux inchangés. **Pigeon** : vert du cou `#6fdcae`, Marker Felt. **Assaut** : sable `#c9b26b`, DIN Condensed, plus grand, coupé d'un pont horizontal de pochoir (3,5 % de la hauteur de ligne, dans le dégradé).
+- **Replis** : aucun commun à deux jeux, sauf `sans-serif` en dernier (Playa, Grand Prix). Alias visés sur Android : `system-ui`, `serif`, `sans-serif-condensed`, `casual`, `monospace`. Aucun fichier de fonte.
+- **Retour à Paris** : mêmes couleur, fonte et fond qu'avant.
+- **Cabines** : la lueur et l'autocollant arc-en-ciel étaient aussi le repli d'une cabine de passage ; ils sont à la Playa seule, blanc et sans marque sinon. Lueur du pigeon : verte, sans le violet. Seules des couleurs de sommets changent : ni appel, ni texture, ni triangle.
+- **Autres écrans cherchés** (salon et fin du Grand Prix, panneaux du pigeon, de l'Assaut et du stade, carte de résultat, entrées de la carte) : aucun arc-en-ciel, rien changé.
+- **Largeur** : calculée en dix langues à 844 × 390 (encoches de 47 px) et 667 × 375, avec des chasses majorées d'après des fontes libres ; marge de 12 px de chaque côté en plus des encoches.
+- **Page** : 5 845 479 octets avant, 5 846 581 après (+1 102), deux constructions locales.
+- **Essais** : `jeu-couleurs.test.ts`, vu en échec avec : l'arc-en-ciel au pigeon, à la règle commune ou à la lueur du pigeon ; une couleur, une fonte ou une classe partagées.
+- **Pas vérifié** : aucun titre vu affiché (pas de navigateur sans accord) ; ni la présence réelle de ces fontes sur un iPhone ou un Android, ni la place du pont de pochoir dans les lettres, ni vitest entier.
 ## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
 
 - **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.
@@ -13655,3 +13716,10 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
 - **Essai « T995 : l'outil refuse une boutique… »** : rouge au premier passage, et déjà sur la base (T1457 avait tout posé rue Tronchet, `poser` n'y écrivait plus rien) ; réparé par la PR 580, il passe ici après la fusion de `main`.
 - **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
+
+## T1490 : la règle des paris aux courses de lévriers (2 janvier)
+
+- **Demande (propriétaire)** : « Pour les paris il faudrait une explication de comment ça marche, à priori c'est trop pour les initiés ».
+- **Fait** : une page « COMMENT PARIER » par-dessus l'écran des paris, cinq lignes (gagnant, placé, tiercé, la cote, les croquettes), en dix langues. L'exemple de cote prend le favori de la course à venir et son vrai chiffre. Elle s'ouvre seule à qui n'a pas encore de bourse enregistrée, jusqu'à « J'AI COMPRIS » ; sinon par le « ? » à côté des onglets. Le compte à rebours reste visible.
+- **Mesuré** : rien ne déborde ni ne se chevauche, dix langues sur quatre écrans (844 × 390 à 568 × 270) ; ouverture, fermeture, retour par le « ? » dans `test/levriers.mjs`.
+- **Non vérifié** : iPhone ; traductions non relues par des locuteurs.

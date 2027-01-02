@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 4,
+  "version": 5,
   "constructeur": "wagram",
   "releve": {
    "bbox": [
@@ -303,7 +303,7 @@
      150,
      0.06,
      3.0,
-     3.0
+     6.0
     ],
     [
      4.6,
@@ -311,7 +311,7 @@
      150,
      0.06,
      3.0,
-     3.0
+     6.0
     ],
     [
      -4.6,
@@ -319,7 +319,7 @@
      300,
      0.06,
      3.0,
-     3.0
+     6.0
     ],
     [
      4.6,
@@ -327,23 +327,23 @@
      300,
      0.06,
      3.0,
-     3.0
+     6.0
     ],
     [
      0.0,
      6,
      150,
      0.05,
-     99,
-     0.1
+     0,
+     0
     ],
     [
      0.0,
      170,
      300,
      0.05,
-     99,
-     0.1
+     0,
+     0
     ]
    ],
    "terre_plein": {
@@ -1289,7 +1289,7 @@
   "annexes": [
    {
     "voisin": "etoile",
-    "version": 1,
+    "version": 2,
     "portee": 400,
     "oter": [
      [
@@ -1653,9 +1653,9 @@
    "serre": true
   }
  },
- "sha256": "4b4678731a0c3d880cb7fd84a832afe100353f2d873f6efea7adebef5366cbb6",
+ "sha256": "824fa25afc29f82694b894703a6cc373009e0b094194f459f30c3965db7487d1",
  "annexes": {
-  "wagram-etoile-v1.txt": "ceb7f85e32f1c43837efe77522d284faa1580823524430e69ab2f898b1042ce5"
+  "wagram-etoile-v2.txt": "71561b3687236f826b3ed4eba662be60b93db3763717ef61974f941c32c5161f"
  },
  "pres": {
   "wagram-pres-wadonard-v1.txt": "f256f55a71a78f8e9744260e054647156015587ff073e4711bcf4f087094e58e",

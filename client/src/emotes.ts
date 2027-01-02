@@ -2,6 +2,7 @@
 // dans des bulles qui font face à la caméra. Un seul appel de dessin pour toutes les bulles (géométrie instanciée + petit shader).
 // Le choix se fait dans une roue qui s'ouvre depuis le bouton 🙂 en haut à gauche ; jamais de texte libre.
 import * as THREE from 'three';
+import { PENTE_GLSL, PENTE_U } from './decor/pente';
 import { EMOTE_MS, EMOTE_N } from '@shared/emote';
 import { t, type Cle } from './jeu/langue';
 
@@ -141,11 +142,11 @@ export interface EmoteFx {
 
 // Taille de la bulle (m) : BASE jusqu'à NEAR m de la caméra, puis elle grossit avec la distance (lisible de loin), au plus ×GROW.
 const BASE = 0.5, NEAR = 6, GROW = 3, GAP = 0.05;
-const VERT = `
+const VERT = `${PENTE_GLSL}
 attribute vec3 iPos; attribute vec4 iInfo;
 varying vec2 vUv; varying float vA;
 void main() {
-  vec4 mv = viewMatrix * vec4(iPos, 1.0);
+  vec4 mv = viewMatrix * vec4(iPos, 1.0); mv.xyz += PENTE_VUE(iPos.xz);
   float s = iInfo.y;
   mv.x += iInfo.w * -mv.z;                                    // décalage latéral (bulles voisines), en unités d'écran
   mv.xy += vec2(position.x, position.y + 0.5) * s;            // iPos : pointe de la bulle, posée sur la tête
@@ -173,7 +174,7 @@ export function buildEmotes(scene: THREE.Scene): EmoteFx {
   const pos = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3), info = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
   pos.setUsage(THREE.DynamicDrawUsage); info.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('iPos', pos); geo.setAttribute('iInfo', info); geo.instanceCount = 0;
-  const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false });
+  const mat = new THREE.ShaderMaterial({ uniforms: { ...PENTE_U, map: { value: tex } }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, toneMapped: false });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.visible = false; scene.add(mesh);
   const on = new Map<number, [number, number]>();          // clé → [rang, début ms]
   const v = new THREE.Vector3(); let placed: Slot[] = [];
