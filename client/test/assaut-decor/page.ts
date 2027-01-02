@@ -1,14 +1,13 @@
 // Page d'essai du décor de l'Assaut (T1433) : servie par `npx vite`, jamais construite. Pilotée par vues.mjs.
 import * as THREE from 'three';
 import { creerDecor } from '../../src/assaut/decor/index';
-import { TONS, glslTons } from '../../src/soleil';
+import { GLSL_IMAGE, IMAGE, SORTIE_IMAGE } from '../../src/assaut/image';
 
-THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', glslTons());
-const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = TONS.expo; r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 400), t0 = performance.now(), D = await creerDecor(r), creation = performance.now() - t0;
 D.installer(scene);
 // deux silhouettes de soldat, pour juger s'ils se détachent du fond
-const corps = (c: number): THREE.Group => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }); const a = (w: number, h: number, d: number, x: number, y: number, z: number): void => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(w, h, 6, 12), m); o.position.set(x, y, z); o.scale.z = d; g.add(o); }; a(0.2, 0.36, 0.7, 0, 1.2, 0); a(0.085, 0.66, 1, -0.11, 0.42, 0); a(0.085, 0.66, 1, 0.11, 0.42, 0); a(0.11, 0.05, 1, 0, 1.64, 0); a(0.055, 0.45, 1, -0.27, 1.15, 0.05); a(0.055, 0.45, 1, 0.27, 1.15, 0.05); return g; };
+const corps = (c: number): THREE.Group => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, IMAGE); sh.fragmentShader = sh.fragmentShader.replace('void main() {', GLSL_IMAGE + '\nvoid main() {').replace('#include <tonemapping_fragment>', SORTIE_IMAGE).replace('#include <colorspace_fragment>', ''); }; const a = (w: number, h: number, d: number, x: number, y: number, z: number): void => { const o = new THREE.Mesh(new THREE.CapsuleGeometry(w, h, 6, 12), m); o.position.set(x, y, z); o.scale.z = d; g.add(o); }; a(0.2, 0.36, 0.7, 0, 1.2, 0); a(0.085, 0.66, 1, -0.11, 0.42, 0); a(0.085, 0.66, 1, 0.11, 0.42, 0); a(0.11, 0.05, 1, 0, 1.64, 0); a(0.055, 0.45, 1, -0.27, 1.15, 0.05); a(0.055, 0.45, 1, 0.27, 1.15, 0.05); return g; };
 const gens = [corps(0x4a5138), corps(0x2d3644)]; scene.add(...gens);
 Object.assign(window, {
   creation,

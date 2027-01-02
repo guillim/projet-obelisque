@@ -2,7 +2,8 @@
 import { Mur } from './murs.mjs';
 import { hasard } from './fabrique.mjs';
 import { DECA } from './matieres.mjs';
-import { drapee, pochoir } from './objets.mjs';
+import { drapee, faces, pochoir } from './objets.mjs';
+import { BOITES } from '../../shared/assaut/carte.ts';
 
 const seau = S => { const m = S.modele('seau', 0.6); m.mat('tole'); m.tour(0, 0, [[0.1, 0], [0.14, 0.28], [0.13, 0.28], [0.095, 0.06]], 7, { cassures: [1, 2] }); m.mat('bloc'); m.tour(0, 0, [[0.13, 0.19], [0, 0.2]], 7); m.mat('fer'); m.fil([-0.14, 0, 0.27], [0.14, 0, 0.27], -0.14, 0.006, 6); return m; };
 const touret = S => { const m = S.modele('touret', 0.7); m.mat('boisclair'); for (const z of [0, 0.3]) m.tour(0, 0, [[0.001, z], [0.27, z], [0.27, z + 0.035], [0.001, z + 0.035]], 10, { dur: false, cassures: [1, 2] }); m.mat('noir'); m.tour(0, 0, [[0.19, 0.03], [0.19, 0.3]], 10); return m; };
@@ -21,7 +22,7 @@ export function habillage(S) {
   for (const [x, y, c] of [[-6.1, -4.5, 1.5], [-5.8, -5.2, 1.42], [15, -18, 1.62], [15.3, -17.2, 1.5], [-19.6, 11, 1.57], [-19.9, 10.4, 1.5], [5.9, 27, 1.6], [-25, 20, 1.6], [24.8, 8, 1.55], [-16, 66, 0.1], [22, 46, 0.05]]) S.poser(pl, x, y, 0, c);
   // statues sous drap, debout sur des piles hors d'atteinte
   for (const [x, y, z, H, g, c] of [[0, 77.5, 3, 2.5, 3, 0.3], [17, 56.7, 2.6, 2.3, 4, 1], [18.6, 56.7, 2.6, 2.1, 9, 2.1], [-22, -4.2, 2.6, 2.2, 6, 0.4], [-18.9, 49.8, 2.66, 2.2, 7, 2]]) { m.mat('pale'); m.boite(x - 0.42, y - 0.42, z, x + 0.42, y + 0.42, z + 0.22, 'oesnh', { biseau: 0.03 }); drapee(m, x, y, z + 0.22, H, g, c); }
-  guirlandes(S, m); lettres(S); for (let i = 0; i < 26; i++) { const c = i % 4, t = (h() - 0.5) * 2; const q = c === 0 ? [-25.6, 30 * t, 9.03] : c === 1 ? [25.6, 30 * t, 9.03] : c === 2 ? [20 * t, 35.6, 9.03] : [-3 + 6.6 * h(), 1.2, 4.02]; S.poser(pi, q[0], q[1], q[2], h() * 6); }
+  guirlandes(S, m); lettres(S); combat(S, ec); for (let i = 0; i < 26; i++) { const c = i % 4, t = (h() - 0.5) * 2; const q = c === 0 ? [-25.6, 30 * t, 9.03] : c === 1 ? [25.6, 30 * t, 9.03] : c === 2 ? [20 * t, 35.6, 9.03] : [-3 + 6.6 * h(), 1.2, 4.02]; S.poser(pi, q[0], q[1], q[2], h() * 6); }
   // rigole d'atelier : tuyau souple à plat
   m.mat('noir'); for (const P of [[[-15.3, -12], [-17, -11.4], [-18.6, -12.4], [-20.5, -11.6], [-23, -12], [-25.4, -11.5]], [[6.8, -12], [5.4, -12.6], [3.6, -11.4], [1.5, -12.2], [-1, -11.6]]]) for (let i = 0; i + 1 < P.length; i++) m.tube([...P[i], 0.022], [...P[i + 1], 0.022], 0.02, 4, { f: 0.3 });
 }
@@ -49,4 +50,16 @@ function lettres(S) {
     [mur(13, 70, [-1, 0]), 'fleche', 1.05, 2.1, 1.3, R, true], [mur(13, 70, [-1, 0]), 'A', 2.8, 2.1, 1.6, R], [mur(13, 70, [-1, 0]), 'B', 26.8, 2.25, 1.9, R], [mur(13, 70, [-1, 0]), 'fleche', 28.9, 2.25, 1.5, R],
     [mur(13, 69, [1, 0]), 'A', 3, 2, 1.5, R], [mur(13, 69, [1, 0]), 'fleche', 4.6, 2, 1, R, true],
   ]) pochoir(W, k, u, z, l, k === 'fleche' ? l / 2 : l, 0.012, mat, !!mir);
+}
+/** Traces de combat (T1461), à plat sur les boîtes : salves dans les piliers et les murs, brûlures au sol, gravats au pied. Aucune ne gêne un pas ni une balle. */
+function combat(S, ec) {
+  const h = hasard(1461), m = S.unique('combat', 0.4);
+  const salve = (W, u, z, l) => pochoir(W, 'impacts', u, z, l, l * 0.8, 0.008, 'impact', h() < 0.5);
+  BOITES.filter(b => b.genre === 'pilier').forEach(b => faces(m, b.x0, b.y0, b.x1, b.y1).forEach(([W, L]) => {
+    const t = h(), z = 0.9 + 1.5 * h(); if (t < 0.2) salve(W, L / 2, z, L * 0.94);
+    if (t < 0.1) { const c = W.p(L / 2, 0.3, 0); S.poser(ec, c[0], c[1], 0, h() * 6, { e: [0.4, 0.4, 0.8] }); }
+  }));
+  for (const [x, y, t, u, n = 3] of [[-3, -47, [0, 1], 2], [3, -41, [0, -1], 3.5], [-12, -47, [1, 0], 8.3, 1], [3, -47, [1, 0], 0.6, 1], [-31, 69, [1, 0], 8], [31, 41, [0, -1], 20], [-31, -41, [0, 1], 30], [13, 70, [-1, 0], 12]]) { const W = new Mur(m, [x, y], t); for (let k = 0; k < n; k++) salve(W, u + k * 0.8 + 0.3 * h(), 1.2 + 1.3 * h(), 0.9 + 0.4 * h()); }
+  const k = DECA.brulure; m.mat('suie');
+  for (const [x, y, l] of [[-4.2, -25, 3.4], [7.5, 2, 3], [18, 15, 3.2], [-21, 51, 3], [1.5, 31, 3.2], [-8, -45 - 7, 3]]) { const a = h() * 6, P = (u, v) => [x + l / 2 * (u * Math.cos(a) - v * Math.sin(a)), y + l / 2 * (u * Math.sin(a) + v * Math.cos(a)), 0.007]; m.image(P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), k, { f: 0.5 }); S.poser(ec, x + 0.5, y, 0, a, { e: [1.1, 1.1, 0.8] }); }
 }

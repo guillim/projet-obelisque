@@ -27,7 +27,7 @@ describe('décor de l’Assaut', () => {
         pire = Math.max(pire, t); appels = Math.max(appels, n);
       }
     }
-    expect(vues).toBeGreaterThan(3000); expect(pire).toBeGreaterThan(40000); expect(pire).toBeLessThanOrEqual(75000); expect(appels).toBeLessThanOrEqual(40);
+    expect(vues).toBeGreaterThan(3000); expect(pire).toBeGreaterThan(40000); expect(pire).toBeLessThanOrEqual(80000); expect(appels).toBeLessThanOrEqual(40);
   });
   it('dessine chaque boîte à hauteur de soldat jusqu’à ses quatre bords, sauf ceux que masque le mur d’enceinte', () => {
     const S = []; for (const b of blocs) { const p = b.mesh.geometry.getAttribute('position').array; for (let i = 0; i < p.length; i += 3) S.push([p[i], -p[i + 2], p[i + 1]]); }

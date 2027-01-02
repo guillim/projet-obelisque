@@ -4,8 +4,8 @@
 // La couleur entre linéaire et sort prête pour l'écran : ni courbe de Three.js ni conversion sRVB après elle.
 type V3 = readonly [number, number, number];
 
-/** Étalonnage : exposition de base, saturation, teinte des ombres et des hautes lumières (à l'écran). */
-export const ETALON = { expo: 0.92, saturation: 0.86, ombres: [0.965, 1, 1.045] as V3, clairs: [1.015, 1, 0.97] as V3 };
+/** Étalonnage : exposition de base, contraste (part de courbe en S), saturation, teinte des ombres et des hautes lumières (à l'écran). */
+export const ETALON = { expo: 0.92, contraste: 0.34, saturation: 0.9, ombres: [0.965, 1, 1.045] as V3, clairs: [1.015, 1, 0.97] as V3 };
 /** Lumières linéaires de la cour : soleil presque blanc, ombre remplie par le ciel, renvoi de la pierre pâle. Cuites dans le paquet : recuire après un changement. */
 export const LUMIERES = { soleil: [2.5, 2.2, 1.78] as V3, ciel: [0.4, 0.5, 0.66] as V3, renvoi: [0.36, 0.33, 0.28] as V3, brume: [0.6, 0.64, 0.69] as V3 };
 /** Uniforme partagé par référence. `uExpoAs` : l'œil qui s'habitue (le décor le règle à chaque image : plus haut à l'ombre, plus bas en plein soleil). */
@@ -18,6 +18,7 @@ uniform float uExpoAs;
 vec3 imageAs(vec3 c) {
   c = max(c * (uExpoAs * ${f(ETALON.expo)}) - .004, 0.);
   c = (c * (6.2 * c + .5)) / (c * (6.2 * c + 1.7) + .06);
+  c = mix(c, c * c * (3. - 2. * c), ${f(ETALON.contraste)});
   float l = dot(c, vec3(.299, .587, .114));
   return mix(vec3(l), c, ${f(ETALON.saturation)}) * mix(${v3(ETALON.ombres)}, ${v3(ETALON.clairs)}, l);
 }`;
@@ -25,6 +26,6 @@ export const SORTIE_IMAGE = 'gl_FragColor.rgb = imageAs(gl_FragColor.rgb);';
 
 /** La même courbe côté calcul, pour une couleur posée après elle (brouillard de Three.js, affichage). */
 export function versEcran([r, g, b]: V3, expo = 1): [number, number, number] {
-  const q = [r, g, b].map(v => { const c = Math.max(v * expo * ETALON.expo - 0.004, 0); return (c * (6.2 * c + 0.5)) / (c * (6.2 * c + 1.7) + 0.06); }), l = q[0] * 0.299 + q[1] * 0.587 + q[2] * 0.114;
+  const q = [r, g, b].map(v => { const c = Math.max(v * expo * ETALON.expo - 0.004, 0), e = (c * (6.2 * c + 0.5)) / (c * (6.2 * c + 1.7) + 0.06); return e + (e * e * (3 - 2 * e) - e) * ETALON.contraste; }), l = q[0] * 0.299 + q[1] * 0.587 + q[2] * 0.114;
   return q.map((c, k) => (l + (c - l) * ETALON.saturation) * (ETALON.ombres[k] + (ETALON.clairs[k] - ETALON.ombres[k]) * l)) as [number, number, number];
 }
