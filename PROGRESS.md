@@ -13544,6 +13544,16 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **De loin** : la vitrine reste peinte, les photos des pièces ne sont pas posées (`pres_coupe.autos`).
 - **Vérifié** : `t995` passé une fois sur les 96 (5 essais rouges ; `poivresel` et `azur` n'y sont pas nommées pour la largeur, le même calcul refait à part les donne), pas repassé après le retrait ; `docs.mjs`.
 - **Pas vérifié** : `t743`, `t758`, `b1108`, types, `lieu.mjs`, `check`, vitest entier (laissés à GitHub), fluidité et iPhone.
+## T1480 : passe express des intérieurs, tour de l'Opéra Garnier (2 janv. 2027)
+
+- **Résultat** : 13 boutiques sur 23 ont une vraie pièce dans `garnier` : `cacaoyer`, `amandino`, `banque`, `banque2`, `raconte`, `tictoc`, `campagnol`, `lancelot`, `carolombe`, `zarabelle`, `pharmacieg`, `lorgnon`, `nectarino`.
+- **Laissées de côté, dix** : `troiscoups` et `rideau`, dont l'enseigne est le vrai nom du commerce (B1880) ; `lindemont`, `entente`, `entente2`, `sephirineg`, `fragolin`, où l'outil n'éteint pas une étoile de soleil (B1881) ; après le premier envoi, refusées par GitHub : `intimella` et `reinette` (`t743`, clarté 0,0339 et 0,0251 pour 0,02), `malounian` (`t715`, B1883). Aucune autre garniture essayée, à la demande de la passe.
+- **Poids** (limite 2 097 152 octets) : `garnier` v13 1 772 184 puis v14 1 774 600 ; `capucines` v18 1 915 112 ; `opera` v24 1 848 864. `fayette` reste en v25. Aucune photo de loin dans `garnier`.
+- **Empreinte de `capucines` recopiée** dans `RELEVES` (`t1372b`), paquet rebâti : les cinq compteurs (343, 2305, 0, 210, 25) n'ont pas bougé.
+- **Vu sur photo** (les 13, de face, rendu logiciel, avant le second bâti) : toutes montrent leur pièce ; `nectarino` et `amandino` ont un intérieur qui ne va pas avec leur enseigne (B1882). De biais et à la distance d'échange : pas regardé.
+- **Durées** : carte et tri 1 min ; pose 41 s ; bâti 7 min 45 s ; `t995` 4 min 53 s ; retrait 53 s ; photos 2 min ; second bâti, 13 boutiques, 5 min 9 s avec le retrait de deux.
+- **Vérifié** : `t715`, `t1372b`, `t743` (519 essais) et `docs.mjs` sur l'état livré ; `t995` (1 005 essais) sur le premier bâti seulement.
+- **Pas vérifié ici** : `t758`, `lieu.mjs`, `check`, vitest entier (laissés à GitHub) ; fluidité, iPhone.
 
 ## T1458 : fin de la première passe des intérieurs, seconde passe à Clichy, Batignolles, Amsterdam (2 janv. 2027)
 
