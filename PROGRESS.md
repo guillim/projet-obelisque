@@ -13500,6 +13500,22 @@ Demande du propriétaire : « Personne n'y joue ».
 
 - **Réservés** par la session des essais de rendu, travail sur des branches locales pas encore poussées : T1468 matière, T1469 reflets, T1470 relief (rue Royale, 40 m) ; T1471 ombre propre et tissu d'un personnage, T1472 mouvements capturés. Dossier : B1866 à B1875.
 
+## T1472 : départs, arrêts, virages et attente capturés, derrière `?mouvement` (2 janv. 2027)
+
+Essai demandé par le propriétaire, éteint par défaut. Règles, fichiers et limites : `docs/domaines/personnages/marche.md`.
+
+- **Source** : Microsoft Rocketbox (MIT, © Microsoft ; licence lue dans le dépôt de la source, notice déjà chez nous), dépôt au commit `0943055d`. Ni Quaternius ni 100STYLE n'ont servi. L'interface de programmation de GitHub a refusé la liste des fichiers de ce dépôt ; un clonage public ordinaire a suffi.
+- **Huit clips** (`tools/anim/mouvement.mjs`, avec les outils de `marche.mjs`, dont la sortie reste identique à l'octet) : départ homme et femme, arrêt homme et femme, virage de 120° vers la marche (ramené à l'angle voulu, miroir à droite), demi-tour, attente homme (11,7 s) et femme (11,3 s).
+- **Choix** : un seul clip à la fois, selon vitesse, repos et direction du déplacement, entré à la phase du pas. La simulation part et s'arrête en 3 pas de calcul (0,05 s, calculé), un corps en une seconde : le clip accélère et le corps dessiné prend jusqu'à 0,25 m de retard, ou finit son pas 0,2 m plus loin.
+- **Poids, mesuré** : `tex/mouvement-v1.txt` 59 907 octets (44 018 compressé), hors de la page, demandé seulement avec le drapeau ; page 5 854 658 → 5 860 270 octets (+5 612, +0,10 %). Aucun programme ni matériau ajouté.
+- **Drapeau éteint, mesuré** : 10 080 poses (4 profils, 60 et 120 Hz, marche, course, virages, arrêts) identiques au bit près à celles du commit parent ; aucune demande au réseau.
+- **Glissement des pieds, mesuré** (pied à moins de 1,2 cm du sol, 60 Hz, accélération du joueur ; moyenne puis 95e centile, en cm/s) : homme, virage à gauche 0,0 et 0,1 avant, 0,0 et 0,1 après ; à droite 0,0 et 0,1 → 0,3 et 0,3 ; femme, à gauche 0,1 et 0,1 → 1,5 et 0,4, à droite 0,1 et 0,1 → 1,6 et 0,3. La moyenne de la femme vient de 3 images au départ, où le pied levé rase le sol à 1 cm : un passage de jambe, pas un pied d'appui qui glisse.
+- **Sauts par image, mesuré** (profils 0 et 2, 60 et 120 Hz, accélération de 7 m/s², gestes interrompus compris) : mains au plus 5,74 m/s avant, 6,04 après ; pieds 5,72 avant, 6,57 après. Le pied va donc un peu plus vite.
+- **Temps d'image, mesuré** (rendu logiciel, trois pages entrelacées, machine partagée, un groupe de 5 passants proches ; rapport médian allumé / éteint, [quartiles], témoin éteint / éteint) : 844 × 390, 196 ms, 14 séries, 0,994 [0,979 ; 0,999], témoin 0,997 ; 160 × 90, où le calcul des poses pèse plus, 58 ms, 20 séries, 1,011 [0,997 ; 1,028], témoin 0,984. Sous la limite de +5 % ; mêmes 67 appels et 163 797 triangles. Non relevé : combien de ces passants jouaient un clip pendant la mesure (ils marchent surtout droit).
+- **Ce que l'on voit** : au départ, le premier pas est court et le poids bascule, au lieu d'une grande enjambée immédiate ; au virage, il pivote sur le pied posé en se penchant. L'arrêt change peu. L'attente est plus sobre, pas plus vivante. La marche établie est la même : moins raide aux transitions, pas un saut vers la référence AAA monde ouvert.
+- **Non vérifié** : iPhone, arrêt contre un mur (calcul : pointe du pied au contact du mur, à 5 cm près), passants de près, `marche.mjs`, `anim.mjs`, `regression`, vitest entier (GitHub). Rien pour la course ni pour tourner sur place.
+- **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1874, départ et arrêt de course, virage de femme, pivot sur place ; B1875, faire attendre le début du déplacement dans la simulation (0,1 à 0,2 s) pour jouer les clips à leur vraie vitesse, décision de maniabilité pour le propriétaire.
+
 ## T1441 : une passe plein écran « pellicule », pour voir (1er janv. 2027)
 
 Expérience demandée par le propriétaire, derrière `?pellicule`, éteinte par défaut. La règle « pas de passe plein écran » n'est pas changée.
