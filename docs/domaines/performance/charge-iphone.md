@@ -32,4 +32,13 @@ Owner, 30 Dec (T1100): find the load from which the game stutters on a real iPho
 
 - `test/page-charge.test.ts` (vitest, T1100, no browser: choice of the steps, limits seen twice, stop under 30, ceilings, notebook read again after a reload or a crash, words and margins), `test/page-charge-html.test.mjs` (T1100: the page is grafted onto today's `index.html`, or the build stops; the game does not know it; only `tex/` goes through)
 
+## The match trial page (T1464, `client/essai/`, `npm run essai -- <folder>`)
+
+Same recipe as the load page, for a private artifact: today's `index.html` with `essai/page.ts` in place of `main.ts`, the real match entered as from the map (`sauter(hoteMatch(...))`), nothing lightened, no server. It ends on a screen to screenshot: frames per second, lowest second, share over 20 and 34 ms for entry, play, goals and end; pixel ratio, screen, strokes by what the match made of them, missing packs, detailed faces. The one detour is `jouerTrait` for `match-traits.ts` (counting); the build stops if it is gone.
+
+- **Files shipped:** `essai/paquets.txt` (read off the requests, not guessed) plus the detailed heads of `client/public/match/` (put there by `ranger.py`, never in Git); `fichiers.tsv` is written beside the folder. Limits held by the build: 256 files, 32 MiB each, 64 MiB in all.
+- **Host:** the packs need the page's cookie, so the sandbox needs `allow-same-origin`. Match textures and heads need ASTC (`WEBGL_compressed_texture_astc`) and `DecompressionStream`; there is no KTX2 worker or wasm.
+- **Checks:** `test/page-essai.test.mjs` (graft, closed network, frame counts, folder). The browser run (844 × 390, sandboxed frame, real touches) is a one-off script, not in the repository.
+- **Limits:** never run on an iPhone; a software-rendering frame rate says nothing about one. A match only loads the heads it shows, three at most alive.
+
 History, measurements and replaced versions: `histoire/charge-iphone.md` (search it, do not read it whole).

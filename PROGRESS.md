@@ -13542,3 +13542,11 @@ Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Coiffer une tê
 - **Contrôles** : rangs 2, 9, 16 et 21 identiques à l'octet, ancien et nouveau code ; deux cuissons des rangs 10 et 15 identiques.
 - **Ne va pas encore** : B1860, les pointes du 15 s'évasent mais ondulent à peine (trois réglages de `frise` et `onde` essayés : au-delà, zigzags) ; B1861, petite touffe de brins au sommet du 15 vu de face, et quelques petits arcs anguleux de très près sur les deux têtes. Au 10, la mèche du front se voit peu.
 - **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.
+## T1464 : la page d'essai du match (2 janvier 2027)
+
+- `npm run essai -- <dossier>` (`client/essai/`) : l'`index.html` du jeu avec `essai/page.ts` à la place de `main.ts`, le vrai match, rien d'allégé. 89 fichiers, 59,5 Mo (limite 64 Mio) ; `fichiers.tsv` à côté du dossier. `client/dist/index.html` identique à l'octet avec et sans la tâche.
+- Essai fait (Chromium, rendu logiciel, 844 × 390, cadre en bac à sable à CSP stricte, vrais touchers) : deux matchs entiers, mesures, rejouer, croix, téléphone debout ; aucune erreur de page, aucun refus, aucun 404. 20,0 Mo avant « Jouer », 44,7 Mo une fois les têtes chargées.
+- Les paquets exigent le cookie de la page : sans `allow-same-origin` ils sont refusés (403, CORS) et le match n'arrive pas.
+- Il n'y a ni worker ni wasm KTX2 ; les têtes et les textures du match demandent l'ASTC et `DecompressionStream`.
+- Un match ne charge que les têtes qu'il montre (4 dans les essais, trois vivantes) ; les 33 fichiers de têtes des 22 joueurs sont livrés et se décompressent (node).
+- Non vérifié : iPhone, temps d'image réel, son, la CSP et le bac à sable réels de l'hôte.
