@@ -13361,6 +13361,99 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - `PLAN.md` : T1410, T1420 et B1820 archivées (PR 553, 555, 556).
 - Contrôles : `node test/docs.mjs`, `node test/garde-base.mjs`. Non lancés : `npm run types` et vitest (rien de compilé ni d'essayé n'a changé), tout essai qui ouvre un navigateur, `multi`, iPhone. Les neuf sabotages de B1820 et les quatorze de T1420 sont cités, pas refaits.
 
+## T1431 : l'Assaut des Invalides, socle de la simulation
+
+- `shared/assaut/` : types communs, carte (350 boîtes), collisions, parcours (environ 36 000 nœuds, construits en 75 à 110 ms sur la machine), points tactiques.
+- Carte : écrans hauts de 3,4 m placés par recherche gloutonne des vues longues, puis bâches en créneau sur le plateau de la cour. Vues de plus de 60 m hors couloir : 0,017 % des paires (un point tous les 2 m), 92 m au plus.
+- Délais à 5,2 m/s : attaque A 19,5–19,9 s, B 27,7–28,2 s ; défense A 11,4–13,8 s, B 8,5–10,9 s.
+- Coût mesuré (vitest, cette machine) : 10 µs le pas de 8 corps, 0,5 µs le rayon, 2,5 ms le chemin moyen.
+- Non vérifié : rien dans un navigateur ni sur iPhone ; équilibre du jeu à éprouver avec les bots.
+
+## T1434 : Assaut, soldats, armes, effets et sons
+
+- Corps : 5 540 et 5 568 triangles de près, 1 734 et 1 703 de loin. Détail proche réservé aux 4 soldats les plus proches, bascule à 15 m, retour à 13 m.
+- Appuis : la balle du pied posé est fixée au monde, le bassin descend vite (60/s) et remonte doucement (22/s) pour que la jambe atteigne toujours son appui. Glissement mesuré sur l'os dessiné : 0 mm par image en avant à 5 m/s, 6,2 mm en diagonale, 12,3 mm de côté (la course avance de 83 mm par image). Avant ce réglage : 19,4 mm.
+- Mémoire : les appels avec `...` créaient 32 objets par image pour 8 soldats ; remplacés, l'essai en compte moins de 0,5.
+- Effets perdus : `clearUpdateRanges` appelé à chaque pas effaçait les particules nées pendant un pas sans dessin. Three.js le fait lui-même après l'envoi.
+- Banc privé (hors dépôt, décor de boîtes) : 8 soldats qui tirent, 4 armes au sol, fumée, explosion, arme en main : 13 appels, 63 286 triangles, image des ombres comprise ; 67 555 avec 9 armes au sol (budget 65 000 dépassé dans ce cas forcé). 12 programmes, tous compilés dans `creerActeurs`.
+- Sons : 66 tableaux, 6,34 Mio à 32 kHz. Contexte réel dans Chromium : gauche et droite inversées comme attendu (66 contre 7,9), niveau à 28 m divisé par 8 par rapport à 4 m. Jamais écoutés.
+- Une vraie `Partie` de bots (240 s simulées, 8 soldats) passe dans les acteurs sans valeur folle : 0,085 ms de calcul par image en moyenne sur la machine, 7,8 ms au pire.
+- Après la fusion de T1432, l'arme d'un mort disparaissait : le jeu lui remet le couteau et range l'arme dans `armesSol`. `sol.ts` la dessine depuis la main jusqu'à sa place ; l'image des ombres n'envoie plus que les armes tenues (2 196 triangles de moins à 3 soldats).
+- Planches 1 à 4 prises sur la carte d'avant la refonte en grandes masses, planche 5 sur la nouvelle.
+- Non fait : mesure du temps d'image (monde pas encore branché), iPhone, essais de rendu du dépôt, vitest entier.
+Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans isolés, était illisible et trop grande) : cour 52 × 72 m, trois lignes entre l'atelier et le dépôt, mur de la brèche, échafaudage ; 200 boîtes. Délais : attaque A 13,4–14 s, B 20,2–20,8 s ; défense A 10,1–10,7 s, B 7,1–7,9 s. Vues de plus de 60 m hors ligne du tireur : 0,47 % des paires, 98 m au plus. `droit` (lissage) vérifie désormais l'appui réel du corps : un bot coupait un escalier par le côté. Les chiffres de carte du paragraphe ci-dessus valent pour l'ancienne.
+
+## T1433 : Assaut, décor de la cour, du Dôme et du chantier
+
+- Choix : tout redessiner depuis `BOITES` plutôt que de réduire le lieu existant. Un maillage réduit de l'ancien aurait gardé des cotes qui ne tombent pas sur les boîtes, donc des murs qui arrêtent une balle dans le vide.
+- Cuisson sur la machine (~3 min 30) : lancer de rayons maison en plusieurs fils, chaque feuille de chaque pose a son rectangle. Soleil et rebond séparés : le rebond supporte une carte deux fois plus lâche, l'ombre non.
+- Dix images successives. Ce que l'œil a fait corriger : taches noires au sol (débordement 8 bits du soleil × usure), canons et sacs de sable retournés donc noirs, portail de l'église jamais posé (`S.modeles.at(-1)` prenait le jumeau fin), liserés clairs dans les renfoncements (feuilles dégénérées lues sur leur bord), jour de ciel sous la voûte du porche, ciel trop chargé qui avalait le Dôme, joints trop contrastés de près, mots du dépôt coupés par les poteaux.
+- Soleil : celui des soldats (`acteurs/lumiere.ts`), 39°, ouest-sud-ouest. Il convient : il éclaire le portail et la façade est, et laisse des ombres de 5 m environ pour un mur de 4 m.
+- Budget : le portail posé a fait dépasser 75 000 triangles ; seuils ramenés à 28 m (détail) et 45 m (voûtes), moins de côtés sur les bronzes et colonnes. Baisser encore les seuils ne gagne plus rien : la pire vue (porche d'attaque) est au détail plein parce que tout y est près.
+- Essais de la preuve : seuil porté à 45 m, marge mise à 0, marge des galeries mise à 0, chacun fait échouer `assaut-decor.test.mjs`.
+- Propositions pour la carte, non faites : départs de la défense à 1–3 m d'un mur aveugle ; étage plein jusqu'au nu de la façade alors que ses baies sont en creux ; statues voilées sur les piles non solides.
+- Non fait : temps d'image (monde non branché ici), iPhone, essais de rendu du dépôt, vitest entier ; l'ensoleillement par point (`userData.soleil`) n'est pas relié aux soldats.
+
+## T1432 : l'Assaut des Invalides, armes, manches, argent et bots
+
+- API et décisions : `docs/domaines/jeu/assaut.md`, « Partie and bots ».
+- Équilibre : à la première mesure, l'attaque gagnait 70 à 80 % des manches (l'attaque arrive groupée sur un site tenu par deux). Le levier retenu est la mise en joue d'un bot immobile, plus pour le défenseur (0,35 contre 0,7 ; 1,35 en mouvement) ; la rotation à la mort d'un défenseur seule n'y suffisait pas. Après réglage : 55 / 61 / 63 % sur 30 parties par niveau ; essai des 20 parties : 110/83, sites 47 et 40 poses, plus long blocage 190 pas (3,2 s), fins 165 éliminations, 14 explosions, 13 désamorçages, 1 temps. Le temps écoulé est rare entre bots : il est vérifié dans les règles, plus exigé des 20 parties.
+- Coût : deux recherches de chemin à la construction (première recherche à froid : 14 ms). Le pire pas d'un processus froid reste bien au-delà de 3 ms (24 à 100 ms selon l'essai) ; après 40 000 pas, 5,9 ms.
+- Non vérifié : navigateur, iPhone, plaisir de jeu, effet des grenades aveuglantes et fumigènes sur les bots (pas d'essai propre), `imposer` avec un serveur. La suite vitest entière n'a pas été lancée.
+
+## T1436 : l'Assaut en ligne (serveur et téléphone), branche `t1436`
+
+- Fait : `shared/assaut/enligne.ts` (messages `{t:'as'}`, `ASSAUT_PROTO` 1, tout champ vérifié), `server/assaut.ts` (salles de 8, 3 au plus, horloge propre à 30 Hz seulement quand on joue), `jeu/assaut/enligne.ts` (`SourcePartie` : prédiction de mon soldat et de mon arme, autres ~120 ms derrière, repli « seul »), boutons « Seul » / « Jouer en ligne · n en ligne ». Dans `shared/` : `Jeu.passe` et `Partie.compenser` (compensation du retard), `Partie.cadenceDe`, grille de parcours constructible par tranches.
+- Mesuré ici (pas sur iPhone) : salle pleine sur le vrai serveur, 5,1 ko/s descendants et 0,97 montants par téléphone (texte non compressé), processeur du serveur 6 % d'un cœur, chauffe 0,9 à 1 s, ping du relais au pire 64 à 124 ms pendant la chauffe (124 : autres essais en parallèle). Essai à deux pages (rendu logiciel, boucle d'images ajoutée le temps de l'essai dans un build jeté) : compte « 1 en ligne », les deux entrent et jouent, une dans chaque équipe.
+- Vu à cet essai : au départ du Parvis la vue est un aplat brun uni (HUD et cap corrects) ; l'image en partie seule derrière les achats est brune aussi. À vérifier avec T1435 (rendu logiciel seulement).
+- Limites : toutes les positions partent à tous (voir à travers les murs possible avec une page modifiée) ; pas essayé avec de la latence réelle ni sur un téléphone ; page en arrière-plan plus de 10 s : la place est rendue au bot, puis la partie continue seule.
+- `t1435` fusionné jusqu’à e49d6e5cd (son travail non commité depuis ne l’est pas) ; `Ordres` a maintenant `enLigne`. Avec cette fusion, `docs.mjs` échoue sur `client/src/assaut/` (absent du tableau des chemins) : à régler par T1435.
+
+## T1435 : l'Assaut côté client, intégration (2 janv. 2027)
+- Fait : cabine de rang 0, `client/src/jeu/assaut/` (boucle, caméra, commandes tactiles et clavier, HUD, achats par rayons, pictogrammes dessinés, carte de fin), entrée sur la carte de Paris ; T1431, T1432, T1433, T1434 et T1436 fusionnés.
+- Départs de l'attaque remis face à l'ouverture de la grille (deux étaient le nez contre le mur), ceux de la défense tournés vers l'est ; test : 8 m de vue devant chaque départ.
+- `test/carte.test.ts` : l'essai du doigt qui tremble tolère désormais deux glissements sans retour (un disque de plus à la Concorde).
+- Vu (Chromium logiciel, 844×390, pas d'iPhone) : avant, achats, combat, pose, mort, suivi, carte de fin, sortie, deux entrées de suite. Vite : 5 795,14 ko (2 846,27 gzip) contre 5 521,25 (2 741,08). Temps d’image (logiciel) : cour avec 8 bots 83 ms contre 150 ms au carré de départ, 28 appels, 117 000 triangles. Suite vitest complète non lancée (GitHub).
+
+### T1435, relecture (2 janv. 2027)
+
+Présence « ici » (`jeu/presence.ts`), plafond de trafic propre (100 / 200 Mo sur 24 h, état compressé : 5,1 ko/s de texte, 1,0 sur le fil par téléphone en salle pleine), salle en faute fermée seule, achats au relâchement, décor libéré si les acteurs échouent, chargement de plus de 15 s gardé avec « Quitter », « Joueur n » en ligne. La vie à 1 000 000 000 de la capture 29 venait du script de mesure, rien dans le jeu. Sonde logicielle (géométries / textures / programmes) : Paris 288 / 197 / 132, Assaut 336 / 206 / 162, Paris après chacune des deux sorties 288 / 197 / 132.
+
+### T1435, essais rouges de la PR 571 (2 janv. 2027)
+
+- `zones/` ne porte que des paquets de lieu : le décor de l'Assaut passe à `client/public/assaut/decor-v<n>.txt` (lieux, t706, t480 balayaient le dossier).
+- B388 : les matériaux de l'Assaut n'étaient pas construits par l'essai ; il monte désormais soldats et décor, leurs nuanceurs sont comptés.
+- `jeu/assaut/mode.ts` lisait `PR_MAX` à la lecture du module (t761, noel-foule) : le garde de finesse est fait à la première image.
+- `welcome` : `as` avant `gp`, le « serveur d'avant » de gp-page retire `, gp: GP_PROTO }`.
+- `cabines.ts` : la couleur de la porte portait le nom de l'interrupteur que t1090 interdit (`OR_DOME`).
+- selection : deux fichiers de l'Assaut lançaient un processus, donc tournaient pour un document seul (89 sur 890).
+- L’essai de présence sur vrai serveur passe de `assaut-trafic` à `assaut-serveur`, inchangé : 88.
+
+## T1461 : l'Assaut, une image plus photographique (2 janv. 2027)
+
+- Demande : rapprocher l'image de celle d'un jeu de tir militaire moderne. Défauts de départ : tout jaune-orangé et saturé, joints noirs, bois orange, ombre plate, ciel uni.
+- Fait : courbe de film et étalonnage à un seul endroit (`client/src/assaut/image.ts`) ; palette désaturée ; pierre, pavé et bois redessinés ; seconde échelle de relief de près (`grain`) ; salissures cuites ; flaques et métaux à reflet calculé ; œil qui s'habitue ; nuages, brume, fumée au loin ; rais de lumière (galerie est, porche) ; impacts, brûlures, gravats à plat. Boîtes de la carte inchangées. Paquet v2.
+- Neuf tours de captures. Écartés en regardant : relief de pierre en grains trop gros, suie en taches, nuages en traînées verticales, voûtes violettes, brûlures en araignée, impacts sur les fenêtres, rais qui s'additionnaient jusqu'au blanc dans l'enfilade, flaques grises sans reflet.
+- Lisibilité du soldat à 40 m dans la cour (corps 0,33, fond 0,56) : contraste 0,41 contre 0,49 avant ; tombé à 0,26 en cours de route, remonté par `SOLDAT` (0,72) et un brouillard plus léger.
+- Coût : pire vue 75 858 triangles et 18 appels (74 954 avant), rais en plus (un appel) ; paquet 1 924 616 octets (1 477 176) ; textures 20,8 Mio calculés (18,5) ; page 5 800 819 octets (5 795 332).
+- Temps d'image, rendu logiciel, 7 paires alternées, base puis T1461 (ms, rapport médian) : cour 148,5 / 148,0 (×0,995), galerie 139,1 / 149,8 (×1,011), mur à 1 m 94,7 / 98,5 (×1,047), porche 132,9 / 137,4 (×1,057), flaque au premier plan 124,5 / 134,4 (×1,080). Sans soldats.
+- Essai ajouté : même courbe dans le nuanceur et dans `versEcran`, un seul étalonnage pour la cour et le ciel ; il échoue si l'on change la saturation ou le contraste du seul nuanceur, ou si le ciel reprend la courbe de Three.js.
+- Limites : soldats et arme gardent l'ancienne courbe tant que T1462 n'emploie pas `GLSL_IMAGE` / `SORTIE_IMAGE` ; rapport au carré de départ de Paris non remesuré ; pas de vignette ni de rais dans l'atelier. Non lancés : vitest entier, `npm run check`, `regression`, iPhone.
+
+## T1462 : l'Assaut, armes, mains, soldats et effets plus vrais (2 janv. 2027)
+
+- Demande : rapprocher l'image d'un jeu de tir militaire moderne. Défauts de départ : arme de plastique bleu au centre de l'écran, bois orange, gants en boules, flamme et impacts timides, soldat qui tombait comme assis en l'air.
+- Armes : pièces redessinées (rail, culasse, éjection, visée, chargeur, vis, attache), arêtes biseautées au métal usé, matière dure à part (`MATIERE_DURE` : relief, rugosité, reflet calculé du ciel, du soleil et du sol), assombrie par `soleil(x, y, z)`. Placée en bas à droite ; visée au centre ; balancement, pas, recul, rechargement, arme baissée en sprint. Durées de la simulation inchangées.
+- Mains : doigts, coutures, coque, manche à plis. Soldats : tenues refaites, deux camps en ton et en clarté.
+- Feu : flamme en étoile, lueur, fumées, impacts par matière, grenade dans l'ordre éclair, feu, terre, fumée. Trous de balle invisibles avant (derrière les planches, dessinées 12 à 13 mm devant la boîte, et sous les pochoirs) : ramenés devant.
+- Courbe de film de T1461 partout à la place de celle de Three.js, puis couleurs refaites ; `SOLDAT` 0,72 → 0,52. Contraste à 40 m, attaque / défense : soleil 0,532 / 0,661, ombre 0,559 / 0,759, galerie 0,692 / 0,726, galerie vue de la cour 0,575 / 0,737, profil au soleil 0,496 / 0,664 (but 0,49).
+- Chute : plus grand saut par image 10,7, 4,7 et 13,0 cm selon la mort (24,2 cm avec l'ancienne pose).
+- Coût, cour, 8 joueurs qui tirent, 9 armes au sol, nuage et explosion : acteurs 48 050 triangles et 12 appels (49 283 et 12 avant) ; image entière 128 944 et 31 (125 847 et 29). Pire vue du décor (75 858) plus les acteurs : 123 908, addition et non mesure. Textures 26,7 Mio pour le mode, dont 5,9 pour les acteurs (calculées). Page 5 816,32 ko, 2 854,59 compressée (5 795,29 et 2 846,36 avant, T1461 compris).
+- Temps d'image, rendu logiciel, 6 paires alternées contre d7e350c12, T1461 compris (ms, rapport médian) : 8 joueurs 160,0 / 171,2 (×1,043), avec nuage et explosion 167,7 / 172,1 (×1,003), arme en main 115,2 / 124,6 (×1,070), galerie 118,6 / 123,4 (×1,083), grenade 129,6 / 129,3 (×1,008).
+- Écartés en regardant : explosion jaune citron, halo coupé net au sol, poussière claire invisible sur la pierre pâle, tenues orange sous la nouvelle courbe.
+- Essais ajoutés : triangles de l'arme en main et au sol, chute continue, arme baissée en sprint et revenue en 0,3 s, une seule courbe et trous devant les pochoirs (échoue si le rang de dessin revient à 0).
+- Limites : pas de flou sur l'arrière de l'arme en visée (il faudrait une passe plein écran) ; en milieu de chute, quelques images restent proches d'une pose assise, près du sol. Non lancés : vitest entier, `npm run check`, `regression`, iPhone. `origin/main` non fusionnée.
+
 ## T1430 : rien de créé par image sur l'Arc (1er janv. 2027)
 
 - L'essai « rien de créé par image » d'`arc-dessin` échouait par moments : `chute.ts` créait une fermeture par personne et par image, que V8 n'élimine qu'une fois le code chaud. Seuil inchangé (0,5), mesuré vers 0,41 seul.
@@ -13555,6 +13648,16 @@ Calculé sur les relevés, non essayé au-delà de la deuxième ligne. Rue Royal
 - **B1840** : la photo du Quik prend des octets aux 19 boutiques automatiques de `georgev` : leurs photos de loin passent de 19,5 à 13,7 texels/m. Le lieu a 399 076 octets libres sous son plafond, mais les accorder (`octets_en_plus`) est une décision du propriétaire.
 - **B1841** : la vue lointaine de `georgev` dans `elysees` n'est toujours pas recoupée (l'outil le propose, comme en T1396, B1789).
 - **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
+## T1456 : l'intérieur du Quik du 27 boulevard des Italiens (2 janv. 2027)
+
+- **Fait** : `quik27` (devanture `ita27-rapide`, `capucines` v17, 12,6 m) a le dedans de la chaîne `quik` : comptoir et menus à gauche, bornes, salon à droite de la porte. Dehors redessiné d'après `numeros/italiens_027.py` : verrière, bandeau, lettres, drapeau, affiche, néons. Recette dans `tools/lieux/capucines/pres.py`. Métier, Clichy, `georgev` et paquet du McDonald's voisin inchangés.
+- **Chiffres** : 5 871 triangles sur 6 000 ; 3 appels ; 75 584 octets, métier (191 248) à part ; textures 3,99 Mio sur 4. Lieu : 1 913 352 octets sur 2 097 152 (1 895 932 avant), 57 468 triangles (57 514 avant). Photos de loin : 42,0 texels/m, comme avant.
+- **Ôté pour tenir** : le plateau de burgers du comptoir (420 triangles) ; sans cela, 6 547 triangles.
+- **Outil (`simple_pres.py`)** : `peint` accepte une liste, `expose` règle la lumière d'une photo. Les autres lieux ne les portent pas ; rien n'y est refait.
+- **Corrigé sur photo** : lettres rayées et néon gris (palette trop haute), jours au pied des montants, « g » coupé, bronze brun de près et violet de loin, photo de loin deux fois trop claire et jaune, carrés sombres de l'affiche et des néons.
+- **Défauts** : le néon du cornet cache un peu les bornes vu de face ; de loin, l'imposte reste un verre noir, éclairée de près.
+- **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
+
 ## T1452 : première passe des intérieurs, `maubeuge1` à `3`, `fayette`, `peletier` (2 janv. 2027)
 
 - **Résultat** : rien à poser, aucun lieu rebâti, aucun paquet changé. Le tri de l'outil trouve 118 façades possibles sur 198, et ce sont les 118 déjà posées (34, 24, 31, 15, 14). Les cinq relevés ressortent identiques.
@@ -13563,6 +13666,20 @@ Calculé sur les relevés, non essayé au-delà de la deuxième ligne. Rue Royal
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1457 : première passe des intérieurs, du boulevard de la Madeleine à Malesherbes (2 janv. 2027)
+
+- **Résultat** : 14 boutiques de plus ont une vraie pièce : `tronchet` 10, `madeleine` 2, `pepiniere` 1, `malesherbes` 1. Rien à poser dans `royale` et `mathurins`. Tableau, refus et netteté des photos : `docs/lieux/devantures-hd.md`, « Posées par T1457 ».
+- **Poids** (limite 2 097 152 octets) : `tronchet` v39 1 904 972 ; `madeleine` v14 2 047 848 (49 304 libres) ; `pepiniere` v22 1 666 696 ; `malesherbes` v19 1 847 720. Voisins recoupés à la demande de l'outil : `royale` v33 1 629 380, `vignon` v22 1 670 160.
+- **Posées puis retirées, quatre** : `pposte`, `mcopie`, `maircimes` (trop peu meublées pour `t995`) ; `mtencrier`, que tous les essais acceptaient mais dont la photo montrait encore l'ancienne vitrine : elle est hors de la zone où l'on marche et sa pièce ne s'afficherait jamais (B1847). `mathurins` est revenu à son paquet d'avant (v12).
+- **Laissée de côté par l'outil** : `corvisart` (`madeleine`), une carte traverse la salle.
+- **Paquets déjà posés qui ont changé**, rebâtis par l'outil : `christelle` (`tronchet`) v5 ; `diaurel`, `faucheval`, `eclusette`, `castelmont` (`madeleine`) v2.
+- **Code** : `pres_auto.py`, `joues` : au-dessus du bandeau, la joue de bout reste derrière le nu de la façade.
+- **Refus de GitHub corrigé** (`t1010`, `tisanes` et `clarence`) : plafond et murs de la salle se touchaient bord à bord, sans se chevaucher ; un rayon qui visait juste l'arête passait dans l'arrondi des sommets. Le plafond déborde maintenant de 1 cm derrière les murs (`deborder`, `pres_auto.py`), lumière déjà cuite. Champ `plafond` du relevé, écrit par `--poser` pour toute boutique neuve ; une boutique posée avant garde ses octets. Seuls ces deux paquets sont refaits, rue non recoupée ; images avant et après identiques à l'œil.
+- **`garnitures-metiers` rouge ici, non corrigé** : « l'outil refuse une boutique faite à la main… » pose toute la rue Tronchet et attend une écriture ; la rue est complète depuis cette tâche, `--poser` n'écrit donc plus rien (`IndexError`). Même résultat à `d9c982c45`. GitHub n'en dit rien : ce bloc se saute tout seul sans `numpy` ni `PIL`, c'est sans doute le cas là-bas. Aucun essai n'a été modifié : il lui faudrait partir d'une fiche où une boutique `auto` manque.
+- **Essais de cette correction** : `t1010` 43/43 ; les 41 fichiers qui lisent `tronchet`, avec `t743`, `t995`, `t1028`, `t1350`, `t1372b` : tous passés sauf le cas ci-dessus (`t571` : délai de 60 s dépassé dans la série, passé à la relance) ; `t758` pour `tronchet` ; `node test/lieu.mjs tronchet` ; types.
+- **Vérifié** : types, `docs.mjs` ; `t743`, `t995`, `t1028`, `b1108`, `t553`, `t502` en entier (2 299 essais, 4 min 57 s) ; `t758` sans ses essais de poids : 97 passés, **un en échec par délai** (`amsterdam`, « une HD, une autre, puis la première », 271 s puis 262 s seul, pour 240 permises). Une copie jetable au délai plus long le passe en 238 s : le résultat est juste, la machine trop lente ; à relire sur GitHub.
+- **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, `check --lieu`, `lieu.mjs`, fluidité et iPhone.
+
 ## T1453 : les commerces sans garniture prennent l'intérieur le plus proche (2 janv. 2027)
 
 - **Résultat** : 26 boutiques de plus ont une vraie pièce : `maubeuge1` 6, `maubeuge2` 9, `maubeuge3` 6, `fayette` 2, `peletier` 3. Table `PROCHES` de `garnitures.py`, par commerce ; approximations voulues, accord du propriétaire pour cette passe. Détail et reste à faire : `docs/lieux/devantures-hd.md`, « Métiers proches ».
@@ -13570,6 +13687,18 @@ Calculé sur les relevés, non essayé au-delà de la deuxième ligne. Rue Royal
 - **Poids** (limite 2 097 152 octets) : `maubeuge1` v19 1 930 588 ; `maubeuge2` v18 1 587 080 ; `maubeuge3` v19 1 790 424 ; `fayette` v25 1 626 068 ; `peletier` v20 1 672 604 ; `opera` v23, voisin recoupé, 1 848 856.
 - **Durées** (machine partagée) : pose 33, 30, 45, 50 et 31 s ; bâti 445, 285, 322, 1 161 et 357 s (dont environ 13 min pour la seule `cagette`) ; retraits 120, 178 et 90 s ; photos 2 à 4 min par lieu.
 - **À savoir** : `frisquet` et `dentelure` (`peletier`), déjà posées, passent en v2 (une cloison recule de 17 cm).
+- **Pas vérifié** : `t743`, `t995`, `b1108`, `t758`, `lieu.mjs`, fluidité et iPhone ; seules les bornes de `t995` (triangles, poids, copies) ont été recomptées par un script à part.
+
+## T1455 : deuxième passe des intérieurs, `wagram`, `monceau`, `villiers` (2 janv. 2027)
+
+- **Résultat** : 24 boutiques de plus ont une vraie pièce : `wagram` 19, `monceau` 1, `villiers` 4. Le restaurant `wadonard` et son voisin `waburger` gardent leur intérieur, à l'octet près. Tableau et raisons : `docs/lieux/devantures-hd.md`, « Métiers proches ».
+- **Rendues à leur vitrine peinte** : 12 à `wagram` (4 pour le retour du mur, 3 pour du mobilier de rue peint devant la pièce, 2 pour une étoile de soleil, 2 pour la clarté, `wapharmacie` trop étroite), 1 à `monceau` (`mocasa`). Trois autres ne sont pas posées, leur métier serait faux : `wadarti`, `waglace`, `wathai`.
+- **Poids** (limite 2 097 152 octets) : `wagram` v4 1 356 308 (1 364 260 avant) ; `monceau` v6 1 737 040 (1 735 604) ; `villiers` v6 1 801 752 (1 800 524). Voisins recoupés : `etoile` v21 2 007 008, `ternes` v2 1 655 528. `batignolles` n'a pas changé.
+- **Photos de loin** : `wagram` 9,6 → 12,9 texels/m (`serre`, sans perte ; 7,3 sans lui) ; `monceau` 17,9 → 18,5 ; `villiers` 12,9 → 13,6.
+- **`etoile` repassé sous ses bornes** (trouvé par GitHub sur la PR 577) : neuf boutiques de `wagram` percent son mur pour 105 triangles, d'où 67 856 pour 67 752 au plus, et 276 octets de trop. Le sol de son retour, haché pour rien, est refondu sans perte (`fondre.py`, clé `paquet.fondre`) : 67 686 triangles, 2 007 008 octets, aucune boutique ôtée, aucune borne changée. Vérifié en 40 000 points : 1,2 mm d'écart au plus.
+- **`t1372b`, empreinte de `wagram` recopiée** : le mur est taillé pour `waregards` (5 triangles deviennent 17). Comparées une à une entre v3 et v4, les 2 813 croisées ont la même place, la même graine et le même décor.
+- **Essais passés ici**, après reconstruction : `t995` en entier, `t1028` en entier ; `t743`, `b1108` et `t758` (sans ses trois essais de poids) sur les lieux changés ; `lieu-3`, `t1283`, `t620`, `t1372b` ; `lieu.mjs` sur les cinq lieux.
+- **Pas vérifié** : les trois essais de poids de `t758`, la suite complète, la fluidité et l'iPhone.
 - **Vérifié après la correction** : `t553`, `t502`, `t743`, `t995`, `t1028`, `b1108` en entier (2 229 essais, 4 min 16 s), `t758` sans ses essais de poids (12 min ; un essai sur `amsterdam` a dépassé ses 240 s, machine chargée, et passe seul en 218 s), `docs.mjs`, types.
 - **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, `lieu.mjs`, fluidité et iPhone.
 ## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)

@@ -27,6 +27,9 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 | `shared/arc.ts`, `jeu/arc*.ts`; the climb of the Arc de Triomphe and the BASE jump | `docs/domaines/jeu/arc.md` |
 | `shared/levriers.ts`, `jeu/levriers*.ts`, `decor/levrier*.ts`; the greyhound races and bets of the Invalides | `docs/domaines/jeu/levriers.md` |
 | `shared/pigeon.ts`, `jeu/pigeon*.ts`, `actions/pigeon.ts`, `pigeon-modele.ts`, `audio-pigeon.ts`; the pigeon of the rue de Maubeuge | `docs/domaines/jeu/pigeon.md` |
+| `shared/assaut/`, `jeu/assaut/`, `actions/assaut.ts`, `server/assaut.ts`; the two-team shooting mode of the Invalides | `docs/domaines/jeu/assaut.md` |
+| `client/src/assaut/decor/`, `tools/assaut/`; its scenery, baked light | `docs/domaines/jeu/assaut-decor.md` |
+| `client/src/assaut/acteurs/`; its soldiers, weapons, effects, sounds | `docs/domaines/jeu/assaut-acteurs.md` |
 | `jeu/neige-butte.ts`, `actions/neige-butte.ts`, `decor/neige-butte*.ts`; the hidden snow of the Butte, the skis | `docs/domaines/jeu/neige-butte.md` |
 | `shared/gp*.ts`, `drs.ts`, `jeu/gp*.ts`, `actions/drs.ts`, `decor/gp*.ts`; the race | `docs/domaines/jeu/gp.md` |
 | `shared/passage.ts`, `mosaique.ts`, `cube.ts`, `playa.ts`, `festival.ts`, `drones.ts`, `jeu/passage.ts`, `cube.ts`, `elephants.ts`, `techno.ts`; cabins, a new world's entrance, the night | `docs/domaines/jeu/nuit.md` |
@@ -36,7 +39,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 ## Rules in force for the whole domain
 
 - **Same rules for everyone** (`docs/regles/strictes.md`): an action between people is coded once, actor-agnostic, in `shared/`; pedestrians do to the player what he does to them. Nobody is hurt, everybody gets up.
-- **The biathlon rifle** is the second exception to "no weapons": the Christmas world's range only, its plates only, never in hand elsewhere and never towards a person. Its scope in the code: `docs/domaines/jeu/noel.md`.
+- **The biathlon rifle** is the second exception to "no weapons": the Christmas world's range only, its plates only, never in hand elsewhere and never towards a person. Weapons, blood and deaths exist only in the `assaut` world (`assaut.md`). Its scope in the code: `docs/domaines/jeu/noel.md`.
 - **Interface texts are translated, French is the source** (ten languages, all in `jeu/textes.ts`, no text in `index.html` outside `data-t`/`data-ta`; `shared/` never reads the browser): `docs/domaines/jeu/langues.md`. Code comments, commits and docs stay French or as they are.
 - **A new parallel world is entered through a portable toilet** (owner, 28 Dec, strongly recommended) and shows « RETOUR À PARIS » on the way back: `docs/domaines/jeu/nuit.md`.
 - **A new action is one file in `jeu/actions/` plus one line in its index**, the gesture in its domain module; another use of MONTER goes through `ajouterUsageMonter`, no new button or key; imports in `jeu/` only go down: `docs/domaines/jeu/boucle.md`.

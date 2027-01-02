@@ -2,7 +2,7 @@
 from garnitures import SOL, file, rampes, salle
 
 COMMERCES = {'sport': 'course'}
-BOUTIQUES = {'capfoot': 'football', 'louloucitron': 'yoga', 'oleyoga': 'yoga', 'rouefolle': 'velo', 'salamandre': 'montagne', 'heptathlon': 'multi'}        # relevé : chaque enseigne a son sport
+BOUTIQUES = {'capfoot': 'football', 'louloucitron': 'yoga', 'oleyoga': 'yoga', 'rouefolle': 'velo', 'salamandre': 'montagne', 'heptathlon': 'multi', 'wa-sport': 'multi'}        # relevé : chaque enseigne a son sport
 SAUF = {}
 
 # Une vitrine : (largeur, [(pièce, ds, d, dz, angle)]), sur une estrade profonde de 0,9 m.

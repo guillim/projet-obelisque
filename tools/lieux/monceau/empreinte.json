@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 5,
+  "version": 6,
   "constructeur": "monceau",
   "releve": {
    "bbox": [
@@ -1614,6 +1614,19 @@
     "ny": 0.805676,
     "demi": 2.5,
     "haut": 3.1
+   },
+   {
+    "cle": "monavetta",
+    "metier": "agence",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -1237.388,
+    "y": 1340.063,
+    "nx": 0.589202,
+    "ny": -0.807986,
+    "demi": 3.0,
+    "haut": 2.93
    }
   ],
   "pres_coupe": {
@@ -1629,7 +1642,7 @@
    "autos": true
   }
  },
- "sha256": "6f114774694380936c3708632ab35480db9d641dc436883bed84c68e2a67014b",
+ "sha256": "7daffb133509d0a8bd91e9fb76e15e6c51b490dd3af47d40ab21688b54ea31b0",
  "pres": {
   "monceau-pres-monicolao-v1.txt": "66ea040567852ceadf69cd4a66aad2987b59681d5be70c4f8907d6a077d99efc",
   "monceau-pres-moangel-v1.txt": "543c8a3686639148784c1486a3d0af34d8bbef8bc90d4f937b8a870749810136",
@@ -1644,6 +1657,7 @@
   "monceau-pres-moathuis-v1.txt": "829fb59e18cd03a89b74bfa424d21b8786b5eb3239b9d396cf241e618a60dc8e",
   "monceau-pres-mobreteil-v1.txt": "c6f6ea0c86d0156cd221deb0ddac2479c7be41bcee290b590c71a7b8409ff19f",
   "monceau-pres-moclub-v1.txt": "1a4b40e3fd7fb8599930a41a9555cc0d26cabb24768e9ee91a22193553019452",
-  "monceau-pres-moinfinito-v1.txt": "605e6a5067ff7afa2eee4ca188be6468c3b5a0d2d886a9c4d08aceef85ad0b1a"
+  "monceau-pres-moinfinito-v1.txt": "605e6a5067ff7afa2eee4ca188be6468c3b5a0d2d886a9c4d08aceef85ad0b1a",
+  "monceau-pres-monavetta-v1.txt": "633447bc901f7f8102a226a7f70c52adcce378d3824e5e6a2bb54e1d84366ac1"
  }
 }

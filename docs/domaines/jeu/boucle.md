@@ -75,6 +75,7 @@ How `client/src/jeu/` is organised, how to add a player action, what every step 
 - `jeu/ecran-charge.ts` (T458: loading screen; a new action worth a tip goes in the `astuce` line of `client/index.html`; rules in `performance.md`)
 - `jeu/remise.ts` (T63: `__game.remise()`, reset between the scenes of the warm-browser check)
 - `jeu/crochets.ts` (`window.__game` test hooks, one key per line, plus each action's hooks, and start-up)
+- `jeu/presence.ts` (T1435: a real gesture says « ici » to the relay while a mode freezes the announced position; rules in `reseau/relais.md`)
 
 ## Checks
 

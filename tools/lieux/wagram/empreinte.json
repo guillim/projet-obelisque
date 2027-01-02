@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 3,
+  "version": 4,
   "constructeur": "wagram",
   "releve": {
    "bbox": [
@@ -1390,6 +1390,253 @@
     "ny": 0.006172,
     "demi": 2.9,
     "haut": 2.93
+   },
+   {
+    "cle": "wamonde",
+    "metier": "maison",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2144.259,
+    "y": 325.625,
+    "nx": 0.999996,
+    "ny": 0.002847,
+    "demi": 6.375,
+    "haut": 3.1
+   },
+   {
+    "cle": "wahotel",
+    "metier": "hotel",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2144.421,
+    "y": 382.5,
+    "nx": 0.999996,
+    "ny": 0.002844,
+    "demi": 4.5,
+    "haut": 3.1
+   },
+   {
+    "cle": "wascarpa",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -2144.503,
+    "y": 411.25,
+    "nx": 0.999996,
+    "ny": 0.002836,
+    "demi": 2.75,
+    "haut": 2.78
+   },
+   {
+    "cle": "wachaussures",
+    "metier": "chaussures",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": -2144.527,
+    "y": 419.8,
+    "nx": 0.999996,
+    "ny": 0.002839,
+    "demi": 2.8,
+    "haut": 2.78
+   },
+   {
+    "cle": "waplace",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -2144.599,
+    "y": 445.0,
+    "nx": 0.999996,
+    "ny": 0.00285,
+    "demi": 6.0,
+    "haut": 2.93
+   },
+   {
+    "cle": "waacuitis",
+    "metier": "opticien",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": -2144.653,
+    "y": 464.1,
+    "nx": 0.999996,
+    "ny": 0.002846,
+    "demi": 3.9,
+    "haut": 3.1
+   },
+   {
+    "cle": "waregards",
+    "metier": "opticien",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -2108.138,
+    "y": 281.5,
+    "nx": -0.999994,
+    "ny": -0.003462,
+    "demi": 4.0,
+    "haut": 3.1
+   },
+   {
+    "cle": "wacesar",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -2108.058,
+    "y": 258.35,
+    "nx": -0.999994,
+    "ny": -0.003455,
+    "demi": 3.85,
+    "haut": 3.1
+   },
+   {
+    "cle": "wacoif",
+    "metier": "coiffeur",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2108.035,
+    "y": 251.7,
+    "nx": -0.999994,
+    "ny": -0.00346,
+    "demi": 2.5,
+    "haut": 3.1
+   },
+   {
+    "cle": "wacivette",
+    "metier": "bazar",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2107.97,
+    "y": 233.0,
+    "nx": -0.999994,
+    "ny": -0.00345,
+    "demi": 2.0,
+    "haut": 3.1
+   },
+   {
+    "cle": "wavin",
+    "metier": "cave",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2107.949,
+    "y": 227.0,
+    "nx": -0.999994,
+    "ny": -0.00346,
+    "demi": 2.5,
+    "haut": 3.1
+   },
+   {
+    "cle": "waleila",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": -2107.926,
+    "y": 220.275,
+    "nx": -0.999994,
+    "ny": -0.003449,
+    "demi": 1.725,
+    "haut": 3.1
+   },
+   {
+    "cle": "watel",
+    "metier": "telephones",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2108.688,
+    "y": 445.75,
+    "nx": -0.999992,
+    "ny": -0.003909,
+    "demi": 2.75,
+    "haut": 3.1
+   },
+   {
+    "cle": "wajld",
+    "metier": "coiffeur",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -2108.612,
+    "y": 426.4,
+    "nx": -0.999992,
+    "ny": -0.003926,
+    "demi": 3.4,
+    "haut": 2.93
+   },
+   {
+    "cle": "wavalise",
+    "metier": "maroquinerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2108.544,
+    "y": 409.0,
+    "nx": -0.999992,
+    "ny": -0.003917,
+    "demi": 3.0,
+    "haut": 2.93
+   },
+   {
+    "cle": "waliterie",
+    "metier": "maison",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -2108.515,
+    "y": 401.75,
+    "nx": -0.999992,
+    "ny": -0.003927,
+    "demi": 2.75,
+    "haut": 2.93
+   },
+   {
+    "cle": "waparadis",
+    "metier": "restaurant",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": -2108.399,
+    "y": 372.0,
+    "nx": -0.999992,
+    "ny": -0.003922,
+    "demi": 4.5,
+    "haut": 3.1
+   },
+   {
+    "cle": "wastarbocks",
+    "metier": "cafe",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -2144.0,
+    "y": 280.5,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 3.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "waheure",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -2143.7,
+    "y": 223.5,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 2.5,
+    "haut": 3.1
    }
   ],
   "pres_coupe": {
@@ -1402,15 +1649,35 @@
    "fonds": [
     "wagram-sol"
    ],
-   "autos": true
+   "autos": true,
+   "serre": true
   }
  },
- "sha256": "65dccb5094fcce68430ce87ce82747cb3caead8a97128b76a5c245ad4491d60a",
+ "sha256": "4b4678731a0c3d880cb7fd84a832afe100353f2d873f6efea7adebef5366cbb6",
  "annexes": {
   "wagram-etoile-v1.txt": "ceb7f85e32f1c43837efe77522d284faa1580823524430e69ab2f898b1042ce5"
  },
  "pres": {
   "wagram-pres-wadonard-v1.txt": "f256f55a71a78f8e9744260e054647156015587ff073e4711bcf4f087094e58e",
-  "wagram-pres-waburger-v1.txt": "73d88f163d8f4a8568f7e07e09cbd75c0f0d24c737b4c74282280d616559d96e"
+  "wagram-pres-waburger-v1.txt": "73d88f163d8f4a8568f7e07e09cbd75c0f0d24c737b4c74282280d616559d96e",
+  "wagram-pres-wamonde-v1.txt": "f935f5806779a1502eccd9745bba6f098f06e051de48c95f1a351ee81ec60230",
+  "wagram-pres-wahotel-v1.txt": "02aafc9d924cd417c2986aaafa017dc44fba9559bc6e9b0b8ea90a5b4c1bb49f",
+  "wagram-pres-wascarpa-v1.txt": "2aed5c2bf17c756ff5bd257abb2dc222d94c5ed83a025d7d73f2d31deb91226d",
+  "wagram-pres-wachaussures-v1.txt": "2687b4f0d5e14f41025d5f3d91ca0bac31cfe68ac0f4e0f02cfb0261c7e8800e",
+  "wagram-pres-waplace-v1.txt": "369eb4c8aedf59b99b8d3ef7cce7259caeb7e411e50ac720b410983e03e116df",
+  "wagram-pres-waacuitis-v1.txt": "6ad3e59d2730d2b07eef151b7f2cf54261cc7789ef03231c78c50649c7d3a414",
+  "wagram-pres-waregards-v1.txt": "3a0669c312a70378ee61b74d356d7a46871ef70e5c153f22b56ae0dba9ff2d8a",
+  "wagram-pres-wacesar-v1.txt": "a4b00762a6f7c94dfbc3c25b38ccf1ea67addcc623a8018ac95a432dd60b497f",
+  "wagram-pres-wacoif-v1.txt": "b5ce0c9fe58b4504d3b421e621f60c2f718c291bc8147ce364e6aee318cf142e",
+  "wagram-pres-wacivette-v1.txt": "e1d4d9fea6a74c67a93e7b82df55a79934fdb21f1e60fe6d8887f3390e033035",
+  "wagram-pres-wavin-v1.txt": "7afaeff3d16a9b635ceeb8d918dc53be129f118ff3e318be5bf70bfa90fd2ab2",
+  "wagram-pres-waleila-v1.txt": "c4b89e6185d0d3615fcd7d128216e8600f8b165414358f012bce47033ed95f8b",
+  "wagram-pres-watel-v1.txt": "18e77ce270829ae4fabcc47bceaed7933b9b07cf4d35e9f35a3b9926145c6827",
+  "wagram-pres-wajld-v1.txt": "50ecbfdf77d7430d5a43b2d7807bf35f301343fea0cd4c72c1b973e14cfac40e",
+  "wagram-pres-wavalise-v1.txt": "e84e9047bac346bd9645d56f500cba613037231f00b94fd416a135a07118ab0f",
+  "wagram-pres-waliterie-v1.txt": "28cbbca31becfb0cf7197aad6e695c6a2f7e3766d4b99846034b3fcdc8d47f08",
+  "wagram-pres-waparadis-v1.txt": "7ac801fe6ba3ce782d63e2146bcf9dfece9ed008b1022517eb6eafe870c87a65",
+  "wagram-pres-wastarbocks-v1.txt": "9427dcb9d9b4a11c44facbc531fdf2d80ed28162495f588fff920f687e81683a",
+  "wagram-pres-waheure-v1.txt": "a2f111e242dfaa89f5dc60e6e774b26720a38bf2b21b26f8c4e86b56db1a262e"
  }
 }

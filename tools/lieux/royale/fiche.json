@@ -5,7 +5,7 @@
   },
   "rang": 0,
   "paquet": {
-    "version": 32,
+    "version": 33,
     "constructeur": "zones_royale",
     "style": {"commerces": [
       ["o", 213, 228.6, "maximin"], ["o", 240, 244, "belleroche4"], ["o", 244, 252, "minimin"], ["o", 255.5, 259, "miralune"], ["o", 259, 270.6, "christorelle"],

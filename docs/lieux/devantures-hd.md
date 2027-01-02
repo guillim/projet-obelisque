@@ -194,6 +194,7 @@ Précisions du contrat, posées par le moteur :
 | Sophie-flore, rue Tronchet (T991, T1010) | 5 940 | 194 252, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
 | McDonard's, Champs-Élysées (T1396) | 5 973 | 76 436, plus le métier (176 716) | 3,51 Mio, dont métier 2,43 | 3 |
 | Quik, Champs-Élysées (T1454) | 5 517 | 57 452, plus le métier (191 248) | 3,51 Mio, dont métier 2,43 | 3 |
+| Quik, boulevard des Italiens (T1456) | 5 871 | 75 584, plus le métier (191 248) | 3,99 Mio, dont métier 2,43 | 3 |
 | McDonard's, rue de Rivoli, sous les arcades (T1399) | 5 077 | 57 144, plus le métier (176 716) | 3,95 Mio, dont métier 2,43 | 3 |
 | **Posées toutes seules** (T995), rue Tronchet, quatorze | 1 331 à 5 897 | 13 880 à 26 428, plus le métier (370 892 ou 246 932) | celles du métier : 2,31 ou 1,95 Mio | 2 |
 
@@ -1009,7 +1010,7 @@ Friterie de burgers : carrelage blanc en relief sur le comptoir, les murs et der
 
 Les autres pièces sont celles de la base. **Mesuré** : paquet du métier 191 248 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 249 et 4 949 triangles sur 6 000.
 
-**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. `vif` (`georgev`, Champs-Élysées, 15,4 m, T1454), à la main : 5 517 triangles, paquet d'adresse 57 452 octets. **Refusé** : `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro. Marche à suivre : « Une façade refaite par numéro ». Leurs clés sont déjà dans `garnir_quik.py`.
+**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. `vif` (`georgev`, Champs-Élysées, 15,4 m, T1454), à la main : 5 517 triangles, paquet d'adresse 57 452 octets. `quik27` (`capucines`, 27 boulevard des Italiens, 12,6 m, T1456), à la main : « Une façade refaite par numéro ». Leurs clés sont déjà dans `garnir_quik.py` (`ita27-rapide` pour la dernière).
 
 **`vif` (T1454)** : même recette que `macadamsg` (`au_soleil`, `bandeau`, partagés dans `tools/lieux/georgev/pres.py`), rien d'ôté au dedans. Retombée de carreaux (`CH.mural`) : en `tuile`, blanche et unie, elle sortait en planches beiges, et brûlée dans la photo de loin (15,6 % de points trop clairs, 5,6 % après). **Sol** : sous 0,42 de rugosité, `Palette` classe une matière parmi les laques et lui laisse sa vraie normale ; `carreau` du Quik est à 0,40, le seul sol de chaîne dans ce cas : tourné vers le ciel, il prenait le soleil sous son plafond et l'écart de `t743` y montait à 0,026. `vif` lui rend la règle des matières mates, à l'adresse ; son sol est donc gris clair, à l'ombre, quand celui de Clichy, inchangé, reste crème. Une matière de sol neuve : 0,42 au moins.
 Bandeau rouge à l'ombre : en peinture brillante (0,45) il renvoyait le ciel et sortait violet ; à 0,95, il a le rouge de la simple.
@@ -1039,6 +1040,8 @@ Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py
    - `plaques: true` si le fichier pose plusieurs images au même plan (un M, puis un mot) : sans lui, « enseigne retournée » ; une image répétée ne compte qu'une fois (`une_seule`, T1396) ;
    - `flancs: true` si la voisine a un caisson ou un flanc sur le joint : sans lui, son côté disparaît (le nom latéral de Beykoz). Même règle que `style.flancs`, pour une seule adresse ;
    - `peint: true` (T1398) si la salle de la simple est une image collée derrière la glace, sans pièce : sans lui, aucune baie n'est trouvée. L'outil avance aussi de 2,2 cm la photo et le corps noir qui court derrière elle (`AVANCE`, `simple_pres.py`) : à 12 cm derrière la glace, `t758` prenait ce corps pour une carte oubliée ;
+   - `peint: [s0, s1, z0, z1]` (T1456) si la simple n'a qu'un fond uni plus large que la glace, avec des lueurs collées dessus : où poser la photo. Les cartes collées à la glace (affiche, néon) partent : elles sont dans la photo ;
+   - `expose: [r, v, b]` (T1456) : ce que la photo garde de sa lumière. À n'essayer que si, la même pose prise HD ouverte puis fermée, la photo sort trop claire ou jaune ;
    - `perce: true` si un mur d'immeuble, rangé avec le décor, traverse la pièce : sans lui, un mur gris derrière la glace (T1396 ; T1398 : une façade sans relevé l'a aussi, sur sa largeur).
 4. **Déclarer `HD = ('<clé>',)`** dans le fichier de numéro, sinon rebâtir le lieu s'arrête (« a une devanture HD »).
 5. **Recette** : `M.disposer(L, porte)` avec la porte de la simple, puis `FM.salle`. Teintes et dessins importés du fichier de numéro (`N119.CADRE`, `N119.mot`), jamais recopiés. Montants, porte et poignées aux mêmes `s` que la simple (`porte(prises=...)`) : ils restent dans la simple, un écart saute à l'échange.
@@ -1058,8 +1061,16 @@ Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py
 - **La normale se vérifie** : à 0,2 degré près, la simple se décalait de 2,6 cm d'un bout à l'autre ; `facade_main.py` doit donner le même nu aux deux bouts.
 - **Ce qui cède avec le mobilier se redessine** : les deux tables de la terrasse partent avec la maille `mobilier2` ; les chaises restent.
 - **Une plaque prise à ras lit son cadre** : l'image HD dépasse de 1,3 cm celle de la simple, sinon le vert de la borne sortait gris.
-- **Pour `ita27-rapide`**, même lieu, même marche à suivre : `pres` et `simple.json` existent, `HD` ne sert toujours à rien (`boutiques_capucines.py` n'appelle pas `inscrire`) ; plus grands rectangles libres de la feuille, 411 × 69 et 172 × 127 texels.
 - **Défauts** : dans la simple, les joues des stores restent olive vues de côté (vertes en HD, et coupées en biais) et les mots de la carte ne se lisent pas ; le coffre du store gauche dépasse un peu, sombre, à son bout.
+
+**Le 27 boulevard des Italiens (`quik27`, T1456, même fichier)** : 5 871 triangles sur 6 000, 75 584 octets, 3,99 Mio, 3 appels. Lieu 1 913 352 octets sur 2 097 152 (marge 183 800), 57 468 triangles sur 60 000, 42,0 texels/m comme avant. À savoir :
+
+- **La clé d'une devanture HD** n'a ni tiret ni majuscule : `ita27-rapide` était refusé.
+- **Allégé** : le plateau de burgers du comptoir (420 triangles), le seul objet de la chaîne ôté.
+- **Cinq matières au plus** dans la palette quand une image commence à la ligne 192 : chaque bande fait 32 lignes, la rangée des couleurs vient après. À six, l'image du nom écrasait les couleurs : lettres rayées, néon gris.
+- **Le soleil rase cette façade** : `dos_au_soleil` tourne tout ce qui regarde la rue, sinon le bronze sort brun et saute au violet de la simple à l'échange. Même teinte mesurée des deux côtés à 12,5 m, à six niveaux près sur 255. Le fond de la salle garde ses normales, sauf son sol et ses marbres : vus en biais au bout gauche, ils renvoyaient le ciel (`t743`). Retourner **avant** `FM.a_lombre`, jamais après : une normale couchée hors des rayons y rentrerait.
+- **Essayé puis écarté** : tourner aussi le fond de la salle. La photo passait dans la maille à l'ombre, deux fois trop sombre : les blancs y butent sur le plafond de la matière, aucun réglage ne les remonte. D'où `expose`.
+- **Défauts** : le néon du cornet cache un peu les bornes vu de face ; les montants sont un peu plus bleus que ceux de la simple ; dans la simple, l'imposte reste un verre noir (éclairée en HD) ; le rouge du mur de gauche y est plus profond.
 
 **Défauts** : vus de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde un jour de quelques pixels contre Beykoz, comme avant ; un montant coupe un menu selon l'angle.
 
@@ -1639,22 +1650,23 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | Lieu | Possibles | Voisins |
 |---|---|---|
 | `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
-| `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
-| `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
+| `malesherbes` | 52 / 67 | posée (T1304, 36 façades ; T1457, 37) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
+| `pepiniere` | 49 / 72 | posée (T1300 ; T1457, 29) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b, 37 façades) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
 | `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 40, 33 et 37 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
 | `batignolles` | 23 / 42 | posée (23 façades), neuf laissées de côté par les essais (`ecartee`), rien de plus à poser (T1451) : `clichy`, `villiers` |
-| `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
+| `villiers` | 26 / 31 | posée (T1455 : 28 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
 | `georgev` | 24 / 43 | posée (T1307, 19 façades) : `elysees`, `etoile` |
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
-| `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
+| `tronchet` | 24 / 76 | posée (T1457, 24 par l'outil, 18 à la main) ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
 | `fayette` | 21 / 28 | posée (T1453 : 17 façades), rien de plus à poser : `opera`, `peletier` |
 | `peletier` | 17 / 22 | posée (T1453 : 17 façades), rien de plus à poser : `fayette`, `opera` (paquet changé : `fayette`) |
-| `mathurins` | 17 / 34 | 16 posées |
-| `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
-| `madeleine` | 14 / 40 | posée (T1313, 12 façades) : `malesherbes`, `royale` |
+| `mathurins` | 17 / 34 | 16 posées ; la dix-septième, `mtencrier`, est hors d'atteinte (T1457) |
+| `monceau` | 15 / 19 | posée (T1455 : 15 façades) : `villiers` |
+| `wagram` | 33 / 40 | posée (T1455 : 21 façades) : `etoile`, `ternes` |
+| `madeleine` | 14 / 40 | posée (T1313, 12 façades ; T1457, 14) : `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
@@ -1711,25 +1723,43 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 - **Deux boutiques déjà posées ont bougé** : `frisquet` et `dentelure` (`peletier`) passent en v2. Une vitrine lointaine de `fayette` ne mord plus sur leur salle depuis sa recoupe : l'outil rend à une cloison ses 17 cm et un cadre la suit ; même métier, mêmes objets, 2 triangles de moins. Tout nouveau bâti de `peletier` l'aurait fait.
 - **Temps perdu** : une boutique que la sonde refuse repeint l'atlas de son métier à chaque essai (`recette`, `M.palette()`) ; `cagette` a coûté environ 13 min à elle seule avant d'être laissée de côté.
 
+**Posées par T1457** (2 janv. 2027), 14 de plus :
+
+| Lieu | Ajoutées | Posées en tout | Octets (limite 2 097 152) | Photos de loin, texels/m | Laissées |
+|---|---|---|---|---|---|
+| `tronchet` v39 | 10 : `clairiere`, `bolivelle`, `tisanes`, `chaudron`, `sacocherie`, `orchange`, `tictac`, `filacier`, `helice`, `clarence` | 24 + 18 à la main | 1 904 972 | 42,0, inchangé ; aucune pour les posées par l'outil (B1681) | `erenie`, `epice` (bain), `vapeur` (écran) |
+| `madeleine` v14 | 2 : `prunelier`, `kaspienne` | 14 | 2 047 848 | 14,9 puis 15,7 | `corvisart` (une carte traverse la salle), `truffier` (17,2 m, trop large) |
+| `pepiniere` v22 | 1 : `pkaou` | 29 | 1 666 696 | 9,4 puis 10,3 | `pposte` (trop légère) |
+| `malesherbes` v19 | 1 : `mkoali` | 37 + 1 à la main | 1 847 720 | 8,4 puis 8,3 | `mcopie`, `maircimes` (trop légères) |
+| `mathurins` v12 | 0 | 16 | pas rebâti | aucune (B1681) | `mtencrier` (hors d'atteinte), six cantines asiatiques |
+| `royale` v33 | 0 | 9 | 1 629 380 | 14,4, inchangé | recoupée seulement, comme `vignon` v22 (1 670 160 ; 34,9 puis 36,0) |
+
+- **Hors d'atteinte (`mtencrier`, B1847)** : l'outil la pose et tous les essais passent, mais la pièce ne se montre jamais. La boutique est au-delà du bout de l'`aire` où l'on marche ; au plus près on en est à plus de 10 m, et trois vitrines HD plus proches prennent toujours les trois places. Vu sur photo seulement. Avant de croire une pose au bout d'une rue, la photographier de face : si l'ancienne vitrine est là, mesurer la place réelle du joueur (`__game.walker`), que `setWalker` ramène dans l'aire.
+- **Agences et guichets trop légers (B1848)**, triangles obtenus puis voulus par `t995` : `pposte` 3 051 au mieux pour 3 960, `mcopie` 1 927 pour 1 980, `maircimes` 4 503 pour 4 620.
+- **Plafond qui déborde (`plafond`, en mètres, dans `devantures.json`)** : 1 cm derrière les murs pour chaque boutique neuve. Bord à bord, `t1010` voyait le ciel par l'arête (`tisanes`, `clarence`). Cet essai ne lit que `tronchet` : une boutique posée avant, ailleurs, peut avoir le même défaut, invisible à l'œil.
+- **Joue de bout au-dessus du bandeau** : `pres_auto.py` la garde maintenant derrière le nu de la façade. Un nouveau bâti de `mathurins` faisait sortir `mtgreville` de 3 mm, et `t1028` le refusait.
+
 **Ce qui reste, lieux pas encore repassés** (tri du 2 janv., avant `PROCHES`) :
 
 | Lieu | Façades | Posées (outil + main) | Possibles non posées | Sans garniture | Écartées | Autres refus | Nouvelles avec `PROCHES` |
 |---|---|---|---|---|---|---|---|
-| `tronchet` | 76 | 14 + 18 | 10 | 3 | 0 | 31 | 1 |
-| `mathurins` | 34 | 16 | 1 | 8 | 0 | 9 | 2 |
-| `madeleine` | 40 | 12 | 0 | 7 | 2 | 19 | 4 |
-| `royale` | 13 | 9 | 0 | 1 | 1 | 2 | 0 |
-| `pepiniere` | 72 | 28 | 0 | 6 | 21 | 17 | 2 |
-| `malesherbes` | 67 | 36 + 1 | 0 | 6 | 18 | 6 | 3 |
 | `elysees` | 43 | 16 | 0 | 3 | 15 | 9 | 0 |
 | `georgev` | 43 | 19 + 1 | 0 | 2 | 6 | 15 | 2 |
 | `rondpoint` | 20 | 5 | 0 | 1 | 14 | 0 | 0 |
-| `monceau` | 19 | 14 | 0 | 4 | 1 | 0 | 2 |
-| `villiers` | 31 | 24 | 0 | 5 | 2 | 0 | 4 |
-| `wagram` | 40 | 2 | 33 | 2 | 0 | 3 | 1 |
 
-- **À régler avant de poser `wagram`** : `wapharmacie` y est triée `beaute` ; inscrire sa clé dans `garnir_pharmacie.py`. `wasport` vend de tout : genre `multi` plutôt que `velo`.
-- `viqueijaria`, `virusse` (`villiers`) et `mocasa` (`monceau`) sont des épiceries fines : genre `fine` plutôt que `superette`, par leur clé.
+**`wagram`, `monceau` et `villiers`, repassés (T1455, 2 janv.)** :
+
+| Lieu | Posées | Nouvelles | Octets | Photos de loin, avant → après | Laissées de côté |
+|---|---|---|---|---|---|
+| `wagram` v4 | 21 | 19 | 1 356 308 | 9,6 → 12,9 texels/m | 12, ci-dessous |
+| `monceau` v6 | 15 | 1 (`monavetta`) | 1 737 040 | 17,9 → 18,5 texels/m | `mocasa` : étoile de soleil sur ses jambons |
+| `villiers` v6 | 28 | 4 (`viqueijaria`, `viprestige`, `vihavane`, `virusse`) | 1 801 752 | 12,9 → 13,6 texels/m | aucune nouvelle |
+
+- **`wagram`, refusées** : `waquatorze`, `wauniklo`, `wasport`, `wasport2` (`b1108` : la pierre du mur est 27 à 30 cm derrière le retour de la façade) ; `wamonte`, `waflamme`, `waetoile` (`t995` : `wagram-mobilier2` reste devant la pièce) ; `wapetit`, `waplaza` (étoile de soleil) ; `waazur`, `watacos` (`t743`, clarté) ; `wapharmacie` (ses rayons ne tiennent pas dans 5 m).
+- **`wagram`, non posées, métier faux** (`SAUF`) : `wadarti` vend des cuisines, `waglace` des glaces, `wathai` est une cantine asiatique (T1061).
+- **`pres_coupe.serre` sert aussi aux photos** : sans lui, les 21 boutiques de `wagram` les faisaient tomber à 7,3 texels/m. Même paquet une fois ouvert.
+- **`paquet.fondre` : les triangles qu'une découpe coûte à un lieu déjà à sa borne** (`tools/lieux/commun/fondre.py`) : neuf boutiques de `wagram` percent le mur d'`etoile`, 50 cm derrière elles, pour 105 triangles (`wacesar` 16, `waregards` 11, `wacoif` et `wacivette` 10…). Le sol de `georgev` recopié dans son retour était haché pour rien : 235 triangles au lieu de 405, même dessin. La fiche nomme les mailles ; l'outil ôte un sommet seulement si le plan et tous les attributs s'y prolongent, et si aucune autre face n'a de sommet là. Refait tout seul après un bâti entier (`pres_auto.ouvrir_lieu`).
+- **Une clé de `BOUTIQUES` ou `SAUF` est le nom du relevé, tiret compris** (`wa-pharmacie`) : sans le tiret, la ligne est lue pour rien, sans message.
 
 Garnitures qui manquent encore le plus : cantine asiatique (T1061), laverie, fleurs, animaux.
 
@@ -1794,3 +1824,5 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1743 : `rondpoint`: light slits at the ends of two unnamed green fronts (left of `candide`, right of `sakura`) and a light strip on the façade near `candide`; already there in v19
 - B1744 : `rondpoint`: hedges hide the lower half of `candide`, `corolle` and `sakura` from the road; already there in v19
 - B1686 : (T1300) `t995` counts as standing the walls ranged under `<rue>` or `<rue>-<porte>/voisin`, which the game removes: 8 shops of `pepiniere` set aside for that. Owner, 31 Dec: not now; the refused shops keep their painted window, the test does not change, and one PR for the problem shops of all streets comes later
+- B1847 : (T1457) `pres_auto.py` accepts a shop that the player can never get near enough to see in HD (`mtencrier`, `mathurins`, beyond the end of the `aire`): the sort should measure the nearest walkable point
+- B1848 : (T1457) `agence` interiors (genres `agence`, `guichets`) too light for `t995`: `pposte`, `mcopie`, `maircimes`, plus the 7 of T1453; a little more furniture would give them back
