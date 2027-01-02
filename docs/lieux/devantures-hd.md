@@ -22,7 +22,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `mcdonard` | `metier_mcdonard.py` (réglages), `chaine_rapide.py`, `garnir_mcdonard.py` | une chaîne, par clé de boutique (T1390) | 3,5 à 14 m |
 | `quik` | `metier_quik.py` (réglages et pièces), `chaine_rapide.py`, `garnir_quik.py` | une chaîne, par clé de boutique (T1391) | 3,5 à 14 m |
 | `kinq` | `metier_kinq.py` (réglages), `chaine_rapide.py`, `garnir_kinq.py` | une chaîne, par clé de boutique (T1392) | 3,5 à 14 m |
-| `kfd` | `metier_kfd.py` (réglages et pièces), `chaine_rapide.py`, `garnir_kfd.py` | une chaîne, par clé de boutique (T1393) ; **aucune adresse encore** | 3,5 à 14 m |
+| `kfd` | `metier_kfd.py` (réglages et pièces), `chaine_rapide.py`, `garnir_kfd.py` | une chaîne, par clé de boutique (T1393) ; 20 bd Montmartre (T1482) | 3,5 à 14 m |
 | `asiatique` | `metier_asiatique.py`, `garnir_asiatique.py` | `japon`, `chine`, `vietnam`, `grillades` : 4 décors (2 pour les grillades) | 2,4 à 14 m |
 | `salonthe` | `metier_salonthe.py`, `garnir_salonthe.py` | `salon` (tables, gâteaux), `marchand` (boîtes, vrac, sans siège) : 4 décors chacun | 2,4 à 14 m |
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
@@ -1039,6 +1039,7 @@ La ferme : clins de bois crème, planches bleu canard, jaune moutarde, tôle ond
 - **Pièces propres** (triangles ; mètres) : `suspension`, lampe d'osier, 133 ; 0,50 × 0,75 de haut, câble compris. `bidon`, tabouret, 146 ; 0,34 × 0,71. `table-chene`, plateau au miel, 66 ; 0,68 × 0,73. `tablette` 42 ; 1,40 × 1,00. `plateau-burger`, ici un panier de pilons et son pot de sauce, 382 ; 0,41 × 0,19. `desserts`, ici la vitrine chaude, 668 ; 0,80 × 0,45. `chaise-moutarde`, `chaise-canard` 86.
 - **Mesuré** : paquet du métier 181 264 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 174 et 4 900 triangles sur 6 000 (dedans 2 824 et 4 422 sur 4 500 : une pièce ajoutée en retire presque une autre).
 - **Refusés** : `crousti` (`havre`, 117 rue Saint-Lazare) et `mon20-rapide2` (`montmartre`, 20 bd Montmartre) ont une façade refaite par numéro, absente du relevé des devantures simples : `pres_auto.py` ne les voit pas. Les deux clés sont déjà à la chaîne (`garnir_kfd.py`). Recette à la main : section suivante (B1853, B1854).
+- **Posé à la main (T1482)** : `kfd20` (`montmartre`, 20 bd Montmartre, `mon20-rapide2`), recette dans `tools/lieux/montmartre/pres.py` : 4 196 triangles, 53 628 octets plus les 181 264 du métier, 3,99 Mio de textures (presque au plafond : l'image « nom » se range en dernier dans l'atlas). La façade de `montmartre_boulevard_020.py` a perdu sa vitrine peinte pour une vraie glace devant une salle peinte à d -0,113 : c'est elle que `peint` remplace par la photo (40,9 texels par mètre).
 - **Défauts** : dans une façade étroite, pas de salon, donc ni soleil ni lampes d'osier ; le premier tiers de la cuisine est caché par la vitrine et la fontaine.
 
 ### Une façade refaite par numéro (T1397)

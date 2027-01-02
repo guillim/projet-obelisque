@@ -1,7 +1,40 @@
 {
  "paquet": {
-  "version": 12,
+  "version": 13,
   "constructeur": "boutiques_montmartre",
+  "pres": [
+   {
+    "cle": "kfd20",
+    "metier": "kfd",
+    "version": 1,
+    "x": 957.8702,
+    "y": 1278.257,
+    "nx": 0.20311,
+    "ny": -0.97916,
+    "demi": 3.0,
+    "haut": 3.99,
+    "devant": 1.5,
+    "plaques": true,
+    "peint": [
+     0.1,
+     5.9,
+     0.1,
+     2.31
+    ],
+    "perce": true
+   }
+  ],
+  "pres_coupe": {
+   "entiers": [
+    "montmartre-boutiques-ombre",
+    "montmartre-boutiques-verre",
+    "montmartre-mobilier2"
+   ],
+   "tailles": [],
+   "fonds": [
+    "montmartre-sol"
+   ]
+  },
   "releve": {
    "bbox": [
     2.3364,
@@ -1288,5 +1321,8 @@
    ]
   }
  },
- "sha256": "8612ed52912a93bc743e706d97f2415e678c10b1c1615aab1839bdeea94bc622"
+ "sha256": "1e6dfdd718ef9e062e3dc67c5a8e6baab3a4ffee2ef8cf0f0536f1994a150b69",
+ "pres": {
+  "montmartre-pres-kfd20-v1.txt": "07f655c95702d29c3686214ffcea995c1df99559f4a70d89fe645262b83ef87e"
+ }
 }
