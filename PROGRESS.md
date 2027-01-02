@@ -13616,3 +13616,13 @@ Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. R�
 - **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
 - **Essai « T995 : l'outil refuse une boutique… »** : rouge au premier passage, et déjà sur la base (T1457 avait tout posé rue Tronchet, `poser` n'y écrivait plus rien) ; réparé par la PR 580, il passe ici après la fusion de `main`.
 - **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
+
+## T1471 : séquence de 20 s en clips capturés, derrière `?mouvements` (2 janv. 2027)
+
+- **Résultat** : une personne de plus, en solo, joue départ, trois foulées, arrêt, virage de 90° sur place, deux fois, puis départ, foulées, arrêt (19,97 s), 4 s de repos, et reprend. `?mouvements=actuel` joue l'allure d'aujourd'hui sur le même trajet. Sans le drapeau : aucune demande du fichier, et trois images du même endroit identiques au pixel à celles de la base.
+- **Source** : Microsoft Rocketbox (MIT, notice déjà livrée). `m_walk_start` images 2 à 29 (0,90 s, 0,60 m), `m_walk_neutral` 0 à 32 en boucle (1,07 s, 1,50 m, 1,40 m/s), `m_turn_left_90` 9 à 55 (1,53 s), `m_walk_stop` 0 à 46 (1,53 s, 1,38 m). Ni `.fbx` ni corps dans le dépôt. Aucun virage de 90° en marchant dans la source : seulement sur place, ou 60, 120 et 180° vers la marche.
+- **Poids** : `tex/m1-h1-mouvements.txt`, 11 941 octets à 15 images/s (14 642 à 20, 19 686 à 30) ; écart le plus grand à la capture 2,70 cm (arrêt). Page : +4 039 octets, +2 137 compressée (avant la fusion de T1470).
+- **Pieds** (quatre corps, 60 et 120 Hz, toute la séquence) : glissement d'un pied posé 0,25 à 0,51 cm en moyenne, 3,8 cm au plus ; allure d'aujourd'hui sur le même trajet : jusqu'à 17,8 cm, pendant le virage sur place. Le verrou retenait les pieds lents puis les lâchait d'un coup : en capture, un pied est tenu pour parti à 1 m/s (`SP_MVT`).
+- **Raccords** (120 Hz) : mains 1,84 cm par image au plus, 7,10 sans le raccord ; tête 0,64 contre 1,80. Coupée en route à 0,5, 2,3 et 6,3 s : sans saut.
+- **Bras** : mains hors du corps sur h1 et h2 ; 3,2 à 4,4 cm dedans sur h3, h4, f1, f3 au départ qui suit le virage.
+- **Pas vérifié** : iPhone, temps d'image (aucun programme ni maillage nouveau, une personne de plus), suite complète, jeu en ligne avec le drapeau. La séquence traverse les obstacles.
