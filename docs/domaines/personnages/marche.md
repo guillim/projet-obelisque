@@ -6,6 +6,9 @@ Pose only: the simulated movement (`shared/walker.ts`, `docs/domaines/jeu.md`) i
 
 - **Gait written offline** (T77; `tools/anim/retarget.py`, `demarche`, table `ALLURES`): upright walk, shorter steps, heel first, written yaw, roll and nod per trunk bone, arms as a pendulum with three delays (shoulder, elbow, wrist) and a spread that widens as the hand passes the hip. Jog and sprint keep the clip's pelvis and legs (`lacet=None`): rewritten, the foot skimmed the ground and the slide tripled. This walk is what crowd bodies play and what a hug's approach uses.
 - **Captured walk** (T1121, owner's go for this source only; `tools/anim/marche.mjs` → `marche-data.ts`): strides mixed from Rocketbox walk captures (MIT, notice in `tools/humans/proches/`), legs solved again on our proportions, three strides of 26 images per sex in one loop (`CLIPS.marche_h`, `marche_f`, `MARCHES`, `FOULEES`, recipe `RECETTE`; the man's arms brought in by a third, `bras`). For the player, relayed players and detailed pedestrians.
+- **Captured start, stop and turn, trial only** (T1471; off by default): `?mouvements` plays a 20 s sequence by one extra person ahead of the player, solo only (start, three strides, stop, 90° turn on the spot, twice, then start, strides, stop; 4 s of rest; again); `?mouvements=actuel` plays today's gait on the same path and instants. Four Rocketbox clips (`m_walk_start`, `m_walk_neutral`, `m_turn_left_90`, `m_walk_stop`), 15 images per second, in `client/public/tex/m1-h1-mouvements.txt` (11,941 bytes), fetched only with the flag. Each image holds the 22 rotations, the pelvis, foot clearance and the capture's own path on the ground, so feet and ground agree. Joined by `raccord.ts` (key `mvt.rang`). Owner, 2 Jan 2027: yes to any rendering trial and to Rocketbox clips or any other library §3 allows; still banned: LAFAN1, the Bandai Namco set, AMASS, Mixamo.
+  - Foot lock and blend do not conflict, provided a foot counts as gone at 1 m/s (`SP_MVT`, `pieds.ts`): with the walk's threshold a slow swing foot was held, then jumped.
+  - The layer writes `Q` itself: it runs after `NORMALISE`, so rotations put in `mix.acc` are never drawn.
   - Foot landing is set 0.02 stride late (`DECALE`), where the old walk had it: **step sounds (`guet.ts`) and stops rely on it.**
   - `vr` is the share of the captured walk: 0 for a crowd person (`Pose.propre`), rising in 0.25 s when he leaves the crowd, and 0 in a hug. Under its own speed the stride shortens (`COURT`).
 - **Turning at a walk** (T1121; step `VIRAGE` and a step just after `APLOMB`): `PLI`, `TOURNE` on three spine bones, `OUVRE` and `LARGE` through `Ctx.ouvG`, `ouvD`, `ecart`, applied by `pieds.ts` only while a foot is in the air. Fades out between 2.4 and 4 rad/s (a half-turn on the spot is not a bend) and changes by at most `VL` per second.
@@ -27,7 +30,8 @@ Pose only: the simulated movement (`shared/walker.ts`, `docs/domaines/jeu.md`) i
 
 ## Limits
 
-- No turn or start/stop clips, some foot slide; the knee lift of the sprint is the clip's.
+- Captured movements (T1471) are a trial, one person, never seen on a phone; the simulation does not know them. Rocketbox has no 90° turn while walking, hence the stop before it. Man's clips only: on other bodies (h3, h4, f1, f3) a hand enters the body by 3 to 4 cm at the start after the turn. Left for the real bank: choice by foot phase, speed and turn; 4 to 6 walks, starts on either foot, turns while walking, waits of 5 to 10 s, the woman's clips, arm spread per body (about 330 KB for 2 min, estimate).
+- In the game itself: no turn or start/stop clips, some foot slide; the knee lift of the sprint is the clip's.
 - Captured walk (T1121): adopted by the owner on video, never seen on a phone. The woman's three strides differ less than the man's. In a walking half-turn the hands move about 20 % faster. Bounds were widened for it in `arrets`, `t411-freinage`, `t272-aplomb`, `t245-etreinte`, `t246-corps`, `escalade-finitions`, `etreinte-seuils.json`; the browser thresholds of `marche.mjs`, `anim.mjs`, `postures.mjs` were not rerun.
 - T99 was measured on bones in vitest only. The drawn body is behind the simulation while it turns (with the stick flipped every 0.25 s it never finishes a turn). A gesture started while the body still turns is absorbed at 20 rad/s and moves the hands more than standing (B308, B259: contact tests in the browser not rerun). The 95th centile of foot slide through a sprint stop went up. A run stopped by a wall is as before.
 - `marche.mjs`'s scripted bench gives twice the player's real figures at 120 Hz; `test/banc-pose.ts` interpolates like `jeu/rendu.ts` unless `brut`. Its hand clearance is a silhouette measure, with no margin for held objects.
@@ -41,10 +45,11 @@ Pose only: the simulated movement (`shared/walker.ts`, `docs/domaines/jeu.md`) i
   - `pieds.ts` foot planting
 - `personnages/jambe-tenue.ts` (T858b: an ankle that stays while the pelvis moves)
 - `personnages/freinage.ts` (T411: the body absorbs its speed after a run; settings `FREINAGE`)
+- `personnages/mouvements.ts` (T1471: layer, bank reader, chaining), `jeu/mouvements.ts` (flag and sequence)
 - `personnages/cap.ts` (T99: rendered heading, turns at a bounded speed; publishes `Ctx.rh` for `pieds.ts` and `chute.ts`)
 - Generated, do not edit: `humans-data.ts`, `anim-data.ts`, `personnages/marche-data.ts` (T1121, by `tools/anim/marche.mjs`), `far-data.ts` (and `crowd-data.ts`, `foule-fin-data.ts`, see `comportements.md`).
 - `personnages/pas-de-chacun.ts` (T304: build, hence step length, and stride offset of the ambient walkers; decision and figures in `comportements.md`)
-- `tools/anim/` — `marche.mjs` (T1121: captured walks → `client/src/personnages/marche-data.ts`; run from `client/` with a folder of `.fbx` files kept outside the repo), `retarget.py` (CC0 clips → `client/src/anim-data.ts`), `prise.py` (two-person takedown clips by code), `chute.py` (T130: forward fall and prone get-up by code), `glb.py`, `mesure.py`, `preview.py`; raw pack in a git-ignored folder.
+- `tools/anim/` — `marche.mjs` (T1121: captured walks → `client/src/personnages/marche-data.ts`; run from `client/` with a folder of `.fbx` files kept outside the repo), `mouvements.mjs` (T1471: start, walk, turn, stop → the pack file; same use, `CADENCE=15`), `rocketbox.mjs` (shared by both), `retarget.py` (CC0 clips → `client/src/anim-data.ts`), `prise.py` (two-person takedown clips by code), `chute.py` (T130: forward fall and prone get-up by code), `glb.py`, `mesure.py`, `preview.py`; raw pack in a git-ignored folder.
 
 ## Checks
 
@@ -61,3 +66,4 @@ One line per test; what each proves in full: `histoire/marche.md`, "Checks".
 - `npx vitest run test/t1121-marche.test.ts` (T1121, no browser, about 8 s; `T1121_MESURE=1` prints the figures): the control is the same body with `propre: 1`, the old walk. Shoulders, trunk, arm spread and left/right difference seen on bones, consecutive strides differ and the fourth equals the first, hands and forearms out of the body skin, trunk turned and leaned into a bend on both sides, foot slide …
 
 History, measurements and replaced versions: `histoire/marche.md` (search it, do not read it whole).
+- `npx vitest run test/t1471-mouvements.test.ts` (no browser; `T1471_MESURE=1` prints the figures): length and right angles of the sequence, planted feet, jumps at joins at 60 and 120 Hz and when interrupted, hands out of the body (h1, h2), file weight.
