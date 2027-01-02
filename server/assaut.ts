@@ -8,6 +8,7 @@ import { navigationParTranches } from '../shared/assaut/chemins';
 import { chevauche, HAUT_ACCROUPI, HAUT_DEBOUT, mondeAssaut, V_COURSE, visible } from '../shared/assaut/collision';
 import { ASSAUT_PROTO, COUPS_MAX, DEMANDES_MAX, ecrireEtat, ecrireEvenement, ENVOI, lireEntree, NIVEAUX_ID, P_ACCROUPI, P_MARCHE, P_UTILISE, P_VISE, PAR_EQUIPE, RETARD_TIR_MAX, SALLES_MAX, SIEGES, soldatVide, type Coup, type Demande, type Entree } from '../shared/assaut/enligne';
 import { Partie } from '../shared/assaut/partie';
+import { ecrivainAssaut, trameAssaut, type Corps } from '../shared/assaut/trame';
 import { commandeVide, type Commande, type Niveau, type Soldat } from '../shared/assaut/types';
 
 export interface Joueur { ready: boolean; actif: number; cd: Record<string, number> }
@@ -18,8 +19,9 @@ const REVEIL_MS = 33, MUET_MS = 10_000, REVANCHE_MS = 12_000, COUP_MS = 500;
 /** m : marge d'un déplacement annoncé, en plus de ce que la course permet ; s : durée au-delà de laquelle elle ne cumule plus. */
 const MARGE_M = 0.8, CUMUL_S = 1;
 const HISTOIRE = 32;
-/** Octets sortis par octet de texte, une fois compressé : compté large (mesuré 0,16, test/assaut-trafic). */
-export const RAPPORT = 0.25;
+const utf8 = new TextEncoder();
+/** Octets d'en-tête WebSocket d'un message du serveur de cette taille. */
+const enTete = (n: number): number => n < 126 ? 2 : n < 65536 ? 4 : 10;
 
 interface Place<J> {
   j: J;
@@ -36,6 +38,10 @@ interface Place<J> {
   coups: { c: Coup; t: number }[];
   demandes: Demande[];
   tirait: boolean;
+  /** La page lit l'état en trame binaire (`b: 1` dans `entre`). */
+  binaire: boolean;
+  /** Son prochain état doit être entier : elle arrive, ou la partie est neuve. */
+  entiere: boolean;
 }
 interface Salle<J> {
   partie: Partie;
@@ -47,6 +53,7 @@ interface Salle<J> {
   evenements: unknown[][];
   /** Texte des sections au dernier envoi. */
   envoye: Record<string, string>;
+  ecrivain: ReturnType<typeof ecrivainAssaut>;
   fiches: string[];
   dernierEnvoi: number;
   envoiT: number;
@@ -55,7 +62,7 @@ interface Salle<J> {
 }
 
 /** `cadence` : celle du serveur (garde.ts), reçue pour que les essais chargent ce fichier sans les types de Node. */
-export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) => void, cadence: (cd: Record<string, number>, cle: string, now: number, n: number, ms: number) => boolean,
+export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, message: string | Uint8Array) => void, cadence: (cd: Record<string, number>, cle: string, now: number, n: number, ms: number) => boolean,
   /** 0 : libre ; 1 : plus personne n'entre ni ne rejoue ; 2 : les salles ferment. Reçoit les octets du mode sur 24 h. */
   trafic: (octets: number) => number = () => 0): {
   message(j: J, m: Record<string, unknown>, now: number): void; quitte(j: J): void; arreter(): void;
@@ -71,10 +78,13 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
     for (const [k, v] of heures) if (k > h - 24) n += v; else heures.delete(k);
     return n;
   };
-  const emettre = (j: J, texte: string): void => {
+  // les octets tels qu'ils partent sur Render, qui retire la compression ; les textes sont en ASCII
+  const emettre = (j: J, message: string | Uint8Array): void => {
     const h = Math.floor(Date.now() / 3_600_000);
-    heures.set(h, (heures.get(h) ?? 0) + texte.length * RAPPORT);
-    envoyer(j, texte);
+    // les octets réels : un nom accentué pèse plus que sa longueur en caractères
+    const n = typeof message === 'string' ? utf8.encode(message).length : message.length;
+    heures.set(h, (heures.get(h) ?? 0) + n + enTete(n));
+    envoyer(j, message);
   };
   const dire = (j: J, o: object): void => emettre(j, JSON.stringify(o));
 
@@ -100,10 +110,10 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
   function partieNeuve(s: Salle<J>): void {
     const pris = s.places.flatMap((p, i) => p ? [i] : []);
     s.partie = new Partie({ graine: Date.now() | 0, niveau: s.niveau, parEquipe: PAR_EQUIPE, humains: pris });
-    s.histoire.fill(0); s.evenements.length = 0; s.envoye = {}; s.fiches = []; s.dernierEnvoi = 0; s.envoiT = 0; s.fin = 0;
+    s.histoire.fill(0); s.evenements.length = 0; s.envoye = {}; s.ecrivain = ecrivainAssaut(); s.fiches = []; s.dernierEnvoi = 0; s.envoiT = 0; s.fin = 0;
     s.partie.compenser(passe(s));
     noter(s);
-    for (const p of s.places) if (p) { p.attente = false; p.g++; p.coups.length = 0; p.demandes.length = 0; p.entree = null; }
+    for (const p of s.places) if (p) { p.attente = false; p.entiere = true; p.g++; p.coups.length = 0; p.demandes.length = 0; p.entree = null; }
   }
 
   // le soldat visé, où le tireur le voyait
@@ -190,7 +200,7 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
   }
 
   /** L'état à envoyer ; `entier` : tout, pour qui arrive ; sinon ce qui a changé depuis le dernier envoi. */
-  function corps(s: Salle<J>, entier: boolean): string {
+  function corps(s: Salle<J>, entier: boolean): Corps {
     const o = ecrireEtat(s.partie.etat);
     const sortie: Record<string, unknown> = { n: s.partie.etat.pas, m: o.m, p: o.p };
     for (const k of ['c', 'g', 'u', 'a'] as const) {
@@ -206,19 +216,25 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
     });
     if (f.length) sortie.f = f;
     if (!entier && s.evenements.length) { sortie.v = s.evenements; }
-    const texte = JSON.stringify(sortie);
-    if (!entier) s.evenements.length = 0;
-    return texte.slice(1);
+    // la liste des événements part avec le message, la salle en reprend une neuve
+    if (!entier) s.evenements = [];
+    return sortie as unknown as Corps;
   }
-  const moi = (s: Salle<J>, i: number): string => {
-    const p = s.places[i]!, q = s.partie.etat.soldats[i];
-    return `"moi":[${p.g},${p.attente ? 1 : 0},${Math.round(q.aveugle * 100)}]`;
-  };
-  const bienvenue = (s: Salle<J>, i: number): void => emettre(s.places[i]!.j, `{"t":"as","e":"bienvenue","s":${i},${moi(s, i)},${corps(s, true)}`);
+  const moi = (s: Salle<J>, i: number): [number, number, number] => [s.places[i]!.g, s.places[i]!.attente ? 1 : 0, Math.round(s.partie.etat.soldats[i].aveugle * 100)];
+  const dit = (c: Corps): string => JSON.stringify(c).slice(1);
+  const bienvenue = (s: Salle<J>, i: number): void => emettre(s.places[i]!.j, `{"t":"as","e":"bienvenue","s":${i},"moi":[${moi(s, i)}],${dit(corps(s, true))}`);
+  /** Le même état pour toute la salle, écrit une fois par forme ; seul `moi` est propre à chaque téléphone. */
   function diffuser(s: Salle<J>): void {
-    const texte = corps(s, false);
+    const c = corps(s, false), suite = s.ecrivain.suite(c);
+    let texte: string | undefined, entier: Uint8Array | undefined;
     s.dernierEnvoi = s.partie.etat.pas; s.envoiT = Date.now();
-    s.places.forEach((p, i) => { if (p) emettre(p.j, `{"t":"as","e":"s",${moi(s, i)},${texte}`); });
+    s.places.forEach((p, i) => {
+      if (!p) return;
+      const [g, attente, aveugle] = moi(s, i);
+      if (!p.binaire) emettre(p.j, `{"t":"as","e":"s","moi":[${g},${attente},${aveugle}],${texte ??= dit(c)}`);
+      else emettre(p.j, trameAssaut(p.entiere, g, !!attente, aveugle, p.entiere ? entier ??= s.ecrivain.entier(c.v) : suite));
+      p.entiere = false;
+    });
   }
 
   function libere(s: Salle<J>, i: number): void {
@@ -276,14 +292,14 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
     if (s.partie.etat.pas - s.dernierEnvoi >= ENVOI) diffuser(s);
   }
 
-  function entrer(j: J, niveau: Niveau, now: number): void {
+  function entrer(j: J, niveau: Niveau, binaire: boolean, now: number): void {
     if (ou.has(j)) return;
     if (trafic(octets())) { dire(j, { t: 'as', e: 'non', why: 'quota' }); return; }
     // la salle la plus remplie qui a encore une place
     let s = [...salles].filter(x => humains(x) < SIEGES).sort((a, b) => humains(b) - humains(a))[0];
     if (!s) {
       if (salles.size >= SALLES_MAX) { dire(j, { t: 'as', e: 'non', why: 'complet' }); return; }
-      s = { partie: undefined as unknown as Partie, niveau, places: Array(SIEGES).fill(null), commandes: new Map(), histoire: new Float32Array(HISTOIRE * SIEGES * 5), evenements: [], envoye: {}, fiches: [], dernierEnvoi: 0, envoiT: 0, acc: 0, fin: 0 };
+      s = { partie: undefined as unknown as Partie, niveau, places: Array(SIEGES).fill(null), commandes: new Map(), histoire: new Float32Array(HISTOIRE * SIEGES * 5), evenements: [], envoye: {}, ecrivain: ecrivainAssaut(), fiches: [], dernierEnvoi: 0, envoiT: 0, acc: 0, fin: 0 };
       partieNeuve(s);
       salles.add(s);
     }
@@ -292,7 +308,7 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
     const equipe = n[1] < n[0] ? 1 : 0;
     const i = equipe * PAR_EQUIPE + s.places.slice(equipe * PAR_EQUIPE, (equipe + 1) * PAR_EQUIPE).indexOf(null);
     const attente = s.partie.etat.phase !== 'achat' && s.partie.etat.phase !== 'finPartie';
-    s.places[i] = { j, attente, g: 1, vu: now, entree: null, bouge: now, posture: 0, coups: [], demandes: [], tirait: false };
+    s.places[i] = { j, attente, g: 1, vu: now, entree: null, bouge: now, posture: 0, coups: [], demandes: [], tirait: false, binaire, entiere: true };
     if (!attente) s.partie.prendre(i);
     ou.set(j, { s, i });
     if (!horloge) { dernier = now; horloge = setInterval(tour, REVEIL_MS); }
@@ -324,10 +340,11 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
           if (!cadence(j.cd, 'asEntre', now, 4, 2000)) return;
           if (m.p !== ASSAUT_PROTO) { dire(j, { t: 'as', e: 'non', why: 'version' }); return; }
           const niveau = NIVEAUX_ID.includes(m.niv as Niveau) ? m.niv as Niveau : 'normal';
+          const binaire = m.b === 1;
           j.actif = now; j.cd.asVeut = 1;
-          if (chaud) { delete j.cd.asVeut; entrer(j, niveau, now); }
+          if (chaud) { delete j.cd.asVeut; entrer(j, niveau, binaire, now); }
           // parti ou ravisé pendant la chauffe : personne n'entre
-          else void chauffer().then(() => { if (j.cd.asVeut) { delete j.cd.asVeut; entrer(j, niveau, Date.now()); } });
+          else void chauffer().then(() => { if (j.cd.asVeut) { delete j.cd.asVeut; entrer(j, niveau, binaire, Date.now()); } });
           break;
         }
         case 'sort': delete j.cd.asVeut; if (q) libere(q.s, q.i); break;
