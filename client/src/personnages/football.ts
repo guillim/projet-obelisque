@@ -16,6 +16,8 @@ export const CONTACT = 0.36;
 const HAUT_REF = 0.93, RACCORD = 0.16, N_U = 64;
 // membre qui va au ballon : ce qu'il peut s'écarter de sa clé (m) pour le pied, le corps entier, la main ; vitesse de cet écart (m/s)
 const PORTEE = [0.75, 0.85, 0.7] as const, VIF = 7;
+// plongeon du gardien (T1490) : il lit la trajectoire tant de secondes d'avance et se détend jusqu'à tant de mètres plus haut que sa pose
+const VOIT = 0.3, HAUT_PLONGEON = 1;
 
 /** Le ballon vu du joueur `i`, dans `out` (`Pose.footB`) : entre le pas d'avant et le pas courant, à la part `alpha`. */
 export function ballonVu(out: Float32Array, m: Match, i: number, alpha: number): Float32Array {
@@ -88,8 +90,8 @@ const CLES: readonly Piste[] = [
   // se relever du plongeon : genoux sous le corps, puis accroupi ; le ballon, s'il l'a, reste entre les mains
   [[0, FIN_PLONGEON], [0.38, { by: 0.36, bz: 0.14, bp: 0.35, br: -0.6, sp: 0.5, sr: 0, hp: -0.25, Rx: 0.02, Ry: 0.02, Rz: 0.34, Rp: 0.7, Lx: -0.16, Ly: 0.03, Lz: 0.12, Lp: 1, ...deux(1, 0.34, 0.3, 0.14) }],
     [0.72, { by: 0.52, bz: 0, br: 0, bp: 0.42, sp: 0.5, hp: -0.4, Rx: 0.1, Ry: 0, Rz: 0.16, Rp: 0, Lx: -0.24, Ly: 0.06, Lz: -0.1, Lp: 0.9 }], [1, { by: 0.7, bp: 0.4, sp: 0.5, hp: -0.4, Rx: 0.06, Lx: -0.16, Ly: 0.05, Lp: 0.5, ...deux(1, 0.34, 0.36, 0.14) }]],
-  // prise basse : accroupi derrière le ballon, qui remonte contre la poitrine
-  [[0, { by: 0.7, bp: 0.5, sp: 0.5, hp: -0.4, Rx: 0.1, Lx: -0.16, Ly: 0.05, Lp: 0.6, ...deux(1, 0.34, 0.2) }], [0.17, { by: 0.7, bp: 0.5, sp: 0.5, hp: -0.4, Rx: 0.1, Lx: -0.16, Ly: 0.05, Lp: 0.6, ...deux(1, 0.33, 0.86) }], [0.33, { ...deux(1, 0.32, 1.08) }], [0.62, { j: 1, by: 0.95, bp: 0.08, sp: 0.16, hp: -0.06, Rx: 0, Lx: 0, Ly: 0, Lp: 0, ...deux(1, 0.32, 1.13) }], [1, { j: 0, sp: 0.1, ...deux(1, 0.32, 1.15) }]],
+  // prise basse : accroupi derrière le ballon, les mains au sol jusqu'à la prise (T1490), puis il remonte contre la poitrine
+  [[0, { by: 0.6, bp: 0.65, sp: 0.7, hp: -0.6, Rx: 0.1, Lx: -0.16, Ly: 0.05, Lp: 0.6, ...deux(1, 0.34, 0.2) }], [0.3, { by: 0.6, bp: 0.65, sp: 0.7, hp: -0.6, Rx: 0.1, Lx: -0.16, Ly: 0.05, Lp: 0.6, ...deux(1, 0.34, 0.2) }], [0.46, { by: 0.7, bp: 0.5, sp: 0.5, hp: -0.4, ...deux(1, 0.33, 0.86) }], [0.56, { ...deux(1, 0.32, 1.08) }], [0.68, { j: 1, by: 0.95, bp: 0.08, sp: 0.16, hp: -0.06, Rx: 0, Lx: 0, Ly: 0, Lp: 0, ...deux(1, 0.32, 1.13) }], [1, { j: 0, sp: 0.1, ...deux(1, 0.32, 1.15) }]],
   // prise haute : bras tendus au-dessus de la tête, sur la pointe des pieds, puis le ballon descend
   [[0, { ...deux(1, 0.3, 2.06), by: 0.98, sp: -0.1, hp: -0.35 }], [0.17, { saut: 0.1, by: 0.98, sp: -0.16, hp: -0.35, Rx: 0.16, Ry: 0.22, Rp: 0.5, Lp: 0.6, ...deux(1, 0.31, 1.52) }], [0.33, { saut: 0.06, ...deux(1, 0.32, 1.24) }], [0.62, { saut: 0, j: 1, by: 0.95, sp: 0.16, hp: -0.06, Rx: 0, Ry: 0, Rp: 0, Lp: 0, ...deux(1, 0.32, 1.17) }], [1, { j: 0, sp: 0.1, ...deux(1, 0.32, 1.15) }]],
   // dégagement au pied, ballon au sol : la frappe, buste plus en arrière, jambe plus haute
@@ -265,10 +267,13 @@ export const football: FabriqueCouche = k => {
       if (B3 && (pied || mains || tete)) {
         const dive = g === GESTE.plongeon, r = Math.max(0, quand - tg);
         if (dive ? Math.hypot(B3[0], B3[1]) < 2.6 : (c.q.footT ?? 0) < quand - 0.001) {
-          vise[i * 3] = B3[0] + (dive ? 0 : B3[3] * r); vise[i * 3 + 1] = B3[1] + (dive ? 0 : B3[4] * r);
-          vise[i * 3 + 2] = Math.max(BALLE_R, B3[2] + (dive || B3[2] <= BALLE_R + 0.02 ? 0 : B3[5] * r - 4.9 * r * r)); su[i] = 1;
+          // au plongeon, les mains attendent le ballon là où il croisera le plan du gardien (T1490) : elles ne courent pas après un tir
+          const fx = Math.cos(c.rh), fy = Math.sin(c.rh), devant = B3[0] * fx + B3[1] * fy - 0.25, ferme = B3[3] * fx + B3[4] * fy;
+          const k = dive ? (ferme < -2 && devant > 0 ? Math.min(VOIT, devant / -ferme) : 0) : r;
+          vise[i * 3] = B3[0] + B3[3] * k; vise[i * 3 + 1] = B3[1] + B3[4] * k;
+          vise[i * 3 + 2] = Math.max(BALLE_R, B3[2] + (B3[2] <= BALLE_R + 0.02 ? 0 : B3[5] * k - 4.9 * k * k)); su[i] = 1;
         }
-        part3 = dive ? sstep(0.03, 0.18, tg) * (1 - sstep(0.55, 0.72, tg)) : sstep(quand - 0.13, quand - 0.015, tg) * (1 - sstep(quand + 0.02, quand + 0.2, tg));
+        part3 = dive ? sstep(0.03, 0.18, tg) * (1 - sstep(0.66, 0.75, tg)) : sstep(quand - 0.13, quand - 0.015, tg) * (1 - sstep(quand + 0.02, quand + 0.2, tg));
       }
       courant = i; bal.set((vise[i * 3] * cr + vise[i * 3 + 1] * sr) / c.ex, vise[i * 3 + 2] / c.ey, (vise[i * 3] * sr - vise[i * 3 + 1] * cr) / c.ex);
       // bassin, colonne, tête
@@ -307,7 +312,7 @@ export const football: FabriqueCouche = k => {
       // contrôle hors de portée de la jambe : le corps fait le pas qui manque
       else if (g === GESTE.controle && su[i] && part3 > 0) { const dx = bal.x - P[B.pelvis].x, dz = bal.z - P[B.pelvis].z, l = Math.hypot(dx, dz), k = part3 * Math.min(0.4, Math.max(0, l - 0.7 * s)) / Math.max(l, 1e-6); lance.set(dx * k, 0, dz * k); }
       else if (mains && su[i] && part3 > 0) { d3.copy(P[B.upperarm_r]).add(P[B.upperarm_l]).multiplyScalar(0.5); const l = d3.distanceTo(bal); lance.copy(bal).sub(d3).multiplyScalar(part3 * Math.min(PORTEE[1], Math.max(0, l - 0.5 * s)) / Math.max(l, 1e-6)); }
-      lance.y = Math.max(-0.4, Math.min(0.5, lance.y)); tendre(i, 2, lance, c.dt, c.fresh, null);
+      lance.y = Math.max(-0.4, Math.min(g === GESTE.plongeon ? HAUT_PLONGEON : 0.5, lance.y)); tendre(i, 2, lance, c.dt, c.fresh, null);
       lance.set(ecart[i * 15 + 6], ecart[i * 15 + 7], ecart[i * 15 + 8]);
       // bras : la main vise un point du buste, ou un point depuis la racine (ballon, herbe)
       for (let d = 0; d < 2; d++) {

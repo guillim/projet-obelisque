@@ -334,7 +334,9 @@ export function bouger(m: Etat): void {
     m.vx[i] += ex * k; m.vy[i] += ey * k;
     m.x[i] += m.vx[i] * PAS; m.y[i] += m.vy[i] * PAS;
     const v = hypot(m.vx[i], m.vy[i]); m.v[i] = v < 0.02 ? 0 : v;
-    if (g === GESTE.plongeon || g === GESTE.auSol) continue;
+    // T1490 : le plongeon part de côté le long de la ligne ; le corps finit de lui faire face, sinon il s'étire à côté du ballon
+    if (g === GESTE.plongeon) { m.h[i] = ecartCap(m.h[i] + borne(ecartCap(sens(campDe(i)) > 0 ? 0 : Math.PI, m.h[i]), -IA.tourne * PAS, IA.tourne * PAS), 0); continue; }
+    if (g === GESTE.auSol) continue;
     const voulu = m.cap[i] === m.cap[i] ? m.cap[i] : v > 0.6 ? atan2(m.vy[i], m.vx[i]) : atan2(b.y - m.y[i], b.x - m.x[i]);
     const q = ecartCap(voulu, m.h[i]), max = (m.coup && m.coupJ === i ? 15 : IA.tourne) * PAS;
     m.h[i] = ecartCap(m.h[i] + borne(q * 0.3, -max, max), 0);

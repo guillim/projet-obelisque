@@ -98,17 +98,17 @@ Le ballon change de vitesse quand le corps dessiné le touche (à 2 pas près, a
 - **L'élan** : la tête (8 pas), le contrôle (7) et la prise (8) partent avant le contact (`devancer`, qui prévoit le ballon sur une copie). Les règles de contact, le tirage et les trajectoires ne changent pas ; un geste lancé pour rien va à son terme et n'interdit pas le tacle (`Etat.devance`).
 - **La volée du gardien** : toute frappe ballon en main se dessine en dégagement, et le ballon est lâché puis tombe à `VOLEE.pied` (0,66 m). La trajectoire et la durée restent celles de la passe ou du dégagement ; seul le départ est plus bas.
 - **Le membre va au ballon** (`Pose.footB`, `ballonVu`) : pied qui joue, bassin à la tête et au contrôle, épaules et mains à la prise, à 7 m/s au plus. Le pied y va même quand le coureur a repris ses jambes au geste.
-- **Équilibre** (1 000 matchs, T1490, pouce moyen de `match-pouce.ts`) : PSG gagne 53,2 %, nul 21,2, perd 25,6 ; buts 1,92 - 1,27. Compris comme voulu 82,4 %, bon geste 97,0 %, passes réussies 81,9 %, tirs cadrés 68,8 %, tacles gagnants 60,5 %.
+- **Équilibre** (1 000 matchs, T1490, pouce moyen de `match-pouce.ts`) : PSG gagne 53,7 %, nul 21,4, perd 24,9 ; buts 2,00 - 1,36. Compris comme voulu 82,3 %, bon geste 97,0 %, passes réussies 81,8 %, tirs cadrés 69,5 %, tacles gagnants 60,2 %.
 
 ## Limites
 
-- Un ballon surgi à moins de 8 pas (contre, frappe de près) ne laisse pas d'élan : tête et prise restent à 27-32 cm au 9e contact sur 10. Le plongeon n'a pas d'instant de contact dessiné : ses mains suivent le ballon (16 cm au milieu, 25 au 9e sur 10).
+- Un ballon surgi à moins de 8 pas (contre, frappe de près) ne laisse pas d'élan : la main n'y est pas toujours. Le plongeon n'a pas d'instant de contact dessiné : ses mains attendent le ballon sur sa trajectoire. Vide au 9e sur 10 (graines 1 à 24) : tête 17 cm, prise 24, plongeon 36.
 
 - Les autres joueurs en ligne avancent pendant le match.
 - En ligne, ma voiture, déplacée par un autre pendant le match, revient à ma place d'avant.
 - Sur un petit écran, le nom « Parc des Princes » s'éloigne de son point sur la carte (83 px à 568 × 320).
 - Les noms des maillots sont crénelés en plan rapproché (texture de la partie C).
-- Visée : le bon coéquipier n'est deviné qu'environ 4 fois sur 5 ; les mains du plongeon sont plus loin du ballon (9e sur 10 : 0,85 contre 0,43 m, tirs vers les coins).
+- Visée : le bon coéquipier n'est deviné qu'environ 4 fois sur 5 ; une passe sur 4 000 fait sauter un membre de 0,45 m en une image.
 - Aucun temps d'image mesuré, aucun essai sur iPhone.
 
 ## Files
