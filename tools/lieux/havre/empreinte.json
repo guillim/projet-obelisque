@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 31,
+  "version": 32,
   "constructeur": "croisee",
   "releve": {
    "bbox": [
@@ -1736,6 +1736,21 @@
     "ny": 0.5835,
     "demi": 4.201,
     "haut": 3.52
+   },
+   {
+    "cle": "mcdonard",
+    "metier": "mcdonard",
+    "version": 1,
+    "x": -181.698,
+    "y": 1126.288,
+    "nx": -0.6174,
+    "ny": 0.78665,
+    "demi": 4.5,
+    "haut": 4.16,
+    "devant": 1.6,
+    "drapeau": 4.3,
+    "plaques": true,
+    "flancs": true
    }
   ],
   "pres_coupe": {
@@ -1750,16 +1765,19 @@
    "fonds": [
     "havre-sol"
    ],
-   "cede": "magasins"
+   "cede": "magasins",
+   "serre": true,
+   "petit": 6
   }
  },
- "sha256": "f77ac93dfd602f9d03decb6670b89f88ccc0a7a5dfc74751aff0ea39465b2a63",
+ "sha256": "fbbc17c7e3d0814e2288ad29c6e2efdb421a262afa45181c424189d486d05418",
  "annexes": {
   "havre-pepiniere-v11.txt": "f029ee3ffc87ab61e870797cfa06c98c810e96926bef74a0ed1601740299b6ac"
  },
  "pres": {
   "havre-pres-helmia-v1.txt": "d8efd74a0387461ea8b60a9b824dcb440595b9ce878c5631ad5f415ddb07d9b5",
   "havre-pres-marceau-v1.txt": "1f1181c21d48dabecd0aaf7b77d44edea724064aa39b953925615507218f3d9f",
-  "havre-pres-paulino-v2.txt": "6640f12c0e2fe298d968431fd53594a59492a4b6063b58935cc1d53dc8fcf0c1"
+  "havre-pres-paulino-v2.txt": "6640f12c0e2fe298d968431fd53594a59492a4b6063b58935cc1d53dc8fcf0c1",
+  "havre-pres-mcdonard-v1.txt": "205eb4bcd890ebfda2e1d6da63fe7677ba0c24c3692f45d41e504f014e2d2b23"
  }
 }

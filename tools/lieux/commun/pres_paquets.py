@@ -168,7 +168,7 @@ def couper(nom, fiche, doc, binaire, chemin):
             else:
                 q = repere(A['position'])[np.array(reste)]; ici = ((q[..., 0] > -JEU) & (q[..., 0] < 2 * p['demi'] + JEU) & (q[..., 1] > -DERRIERE) & (q[..., 1] < p.get('devant', DEVANT)) & ((q[..., 2] < p['haut']) | (q[..., 1] > 0.08) & (q[..., 2] < p.get('drapeau', 0)))).all(1)      # `drapeau` (T971) : l'enseigne en drapeau dépasse le haut de la boutique ; restée, on voyait les deux
                 if p.get('auto'): ici = pres_auto.cede(q, autos[p['cle']], pres_auto.verre(doc, m))
-                elif fiche['paquet'].get('style', {}).get('flancs'):                 # T934 : une face posée sur le joint et tournée vers la boutique est le flanc de la voisine ; cédée, il se rouvrait dès que la HD se montrait
+                elif p.get('flancs') or fiche['paquet'].get('style', {}).get('flancs'):      # T934, ou pour une seule adresse (T1397) : une face posée sur le joint et tournée vers la boutique est le flanc de la voisine ; cédée, il se rouvrait dès que la HD se montrait
                     vers = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 0]     # repère inversé (long du mur, rue, haut) : négatif = tournée vers les s croissants
                     ici &= ~(((abs(q[..., 0]) < JEU).all(1) & (vers < -1e-9)) | ((abs(q[..., 0] - 2 * p['demi']) < JEU).all(1) & (vers > 1e-9)))
                 pris, reste = [[f for f, v in zip(reste, ici) if v == k] for k in (True, False)]
