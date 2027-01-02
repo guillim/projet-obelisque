@@ -1,8 +1,8 @@
-// Décor de l'Assaut (T1433) : les textures. Un tableau de neuf couches (normale tirée du relief, clarté, hauteur), deux cartes de lumière, les nuages.
+// Décor de l'Assaut (T1433) : les textures. Un tableau de dix couches (normale tirée du relief, clarté, hauteur), deux cartes de lumière, les nuages.
 import * as THREE from 'three';
 import type { Paquet } from './lecture';
 
-const COUCHES = 9, COTE = 512;
+const COUCHES = 10, COTE = 512;
 /** Rend la main au navigateur entre deux tranches de travail (écran de chargement). */
 export const souffler = (): Promise<void> => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
 function pixels(b: ImageBitmap, toile: HTMLCanvasElement): Uint8ClampedArray {
