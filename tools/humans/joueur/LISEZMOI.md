@@ -1,4 +1,4 @@
-# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456 à T1460, T1463, T1465)
+# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456 à T1460, T1463, T1465, T1466)
 
 Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (deux dernières sections) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
 Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless`, `npm ci` dans `client/`, et environ 6 Go de mémoire libre : **une seule tête à la fois**, deux `peau.py` ensemble sont tués.
@@ -17,7 +17,7 @@ Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier>/page/
 
 ## Les 22 joueurs (T1450)
 
-`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés**, sauf les rangs 9 et 10 (section suivante) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés**, sauf les rangs 3, 9, 10, 16 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
 
 Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
 
@@ -39,9 +39,9 @@ Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <pl
 - `doublure` (`page/leger.js`) colle la doublure du col au cou de chaque joueur. Le cou de `a`, plus fin, s'évase sous la ligne du col (`base_du_cou`, `leger.py`) : rien ne bouge au-dessus.
 - **Cheveux longs et oreille** : `contourne=1` dans `COIFFES` (`joueurs.py`). Le peigne glisse le long du bord du pavillon (`sens`), un guide qui y entrerait encore est raccourci (`coupe_oreille`), les cheveux proches sont plus courts et collés, la patte est un duvet court (`cheveux2`) que `patte` prolonge dans la barbe. Sans cette option, le calcul d'avant est inchangé. Un rang coiffé par `coiffures.json` passe ses cheveux derrière l'oreille par ses guides, sans ce glissement.
 
-### Coiffer une tête (T1463, T1465 ; rangs 10 et 15)
+### Coiffer une tête (T1463, T1465 ; rangs 10, 15, 16 et 21)
 
-`coiffures.json` porte une entrée par rang ; `coiffure.py` la lit, `coupes.py` et `calque.py` s'en servent. Aucun code par rang. Un rang absent garde le peigne calculé de `COIFFES` (rangs 2, 9, 16 et 21 : poils et calque identiques à l'octet). Le format livré et `pousse` ne changent pas. Pour un rang présent, le peigne, le volume, `net` et la longueur de `COIFFES` ne jouent plus sur les cheveux ; l'ancienne implantation sert encore au tirage de la peau, pour qu'une nouvelle coupe ne déplace ni grain de beauté ni racine de barbe.
+`coiffures.json` porte une entrée par rang ; `coiffure.py` la lit, `coupes.py` et `calque.py` s'en servent. Aucun code par rang. Un rang absent garde le peigne calculé de `COIFFES` (rangs 2 et 9 : poils et calque identiques à l'octet). Le format livré et `pousse` ne changent pas. Pour un rang présent, le peigne, le volume, `net` et la longueur de `COIFFES` ne jouent plus sur les cheveux ; l'ancienne implantation sert encore au tirage de la peau, pour qu'une nouvelle coupe ne déplace ni grain de beauté ni racine de barbe.
 
 Angles en degrés vus du centre du crâne : azimut (0 au front, 90 à l'oreille gauche du joueur, 180 à la nuque), hauteur (90 au sommet).
 
@@ -83,6 +83,30 @@ Pièges :
 - Poids : les guides et la densité de la barbe d'un rang coiffé sont livrés plus gros (argument `pas` de `guides`, 14 niveaux), sans différence vue au rendu. Le reste se gagne sur la surface de cuir teinté (`lisiere`, `nuque`).
 - Ne convient pas aux boucles serrées ni aux cheveux crépus (garder `boucle` et `crepu`), ni aux cheveux attachés ou au bandeau : un guide finit libre sur le crâne.
 - Des pointes vraiment ondulées ne tiennent pas dans le budget : un tour de plus demanderait environ le double de segments (estimé, pas essayé).
+
+## Une tête de bout en bout : `tete.sh` (T1466)
+
+`tete.sh <rang> <étapes>` enchaîne les lettres dans l'ordre donné, pour n'importe quel rang ; il s'arrête à la première erreur et ajoute la durée de chaque étape au fichier `temps`.
+
+| Lettre | Étape | Durée mesurée |
+|---|---|---|
+| `a` `m` `e` `t` | `ajuste`, porte à ±3 % (liste ce qui sort), `ecrit`, `trace` | 64 à 108, 2, 1 et 8 s |
+| `f` `c` `p` `k` | `forme.py`, `cuit.py`, `coupes.py`, `calque.py` et `joueurs.json` | 11, 14, 35 et 37 s (moyennes, attente du verrou comprise) |
+| `v` | face, trois quarts et profil à 1,45 m (la fin du plan du buteur), son début à 1,90 m, et la pose de chaque photo : `planche-<rang>.jpg` | 12 s |
+| `w` | photo et rendu, même échelle, yeux alignés : `paire-<rang>.jpg`, à garder pour soi | 1 s |
+| `z` | poids gzip des fichiers de la tête ; échoue au-dessus de 600 Ko | 0 s |
+| `l` | copie dans `livre/`, pour `jeu/ranger.py` | 0 s |
+
+Variables : `TRAVAIL` (dossier de travail), `PHOTOS` (une image par vue, recadrée à la main), `ICT`, `MPFB_DATA`, `RESSEMBLE_OUTIL`, `PYTHON`, `NAVIGATEUR` ; facultatives : `VERROU` (fichier pris le temps de `f`, `c`, `p`, `k`, quand une autre cuisson tourne), `CAMERA_BUT` (cm, champ). Le dossier de travail contient déjà les fichiers communs (`a-*`, `b-*`, `m-*`, `formes.npz`, `etalon.npz`, `page/d/l` avec les cartes partagées).
+
+Marche à suivre pour un nouveau rang :
+
+1. `vues.py grille <rang> <sortie> 1000 <vue>:<x>,<y>,<demi>[:<gamma>]` agrandit un coin de photo avec sa grille en pixels : y lire le contour, les paupières, les lèvres, le nez, la ligne des cheveux, les sourcils, et les écrire dans `sujet-<rang>.json`. Relancer : les relevés se dessinent sur la photo.
+2. `tete.sh <rang> aefm`, avant d'écrire la ligne `REGARD` du rang (elle resserre les paupières : 13 à 24 % d'ouverture en moins sur ces trois têtes, à juger à l'œil), corriger les relevés qui sortent de la porte ; deux photos d'un même joueur se contredisent parfois de 5 % (expression, focale) : garder le portrait de face.
+3. Lignes `COIFFES`, `PEAUX`, `REGARD` du rang dans `joueurs.py`, et son entrée dans `coiffures.json` s'il a des cheveux : partir de celles d'un rang de même type (long : 10 ou 16 ; court relevé : 21 ; ras : 3 ou 9).
+4. `tete.sh <rang> tfcpkvwz`, regarder `paire-<rang>.jpg` puis `planche-<rang>.jpg`, régler, recommencer. Après un changement : sujet `aetfcpkvwz`, `REGARD` ou `retouches` `etfcpkvwz`, coiffure `pkvwz`, teinte `kvwz`.
+
+Pièges de ces trois têtes : une vue à 60 cm déforme le visage (grand nez, yeux écarquillés), le jeu ne descend jamais sous 1,45 m ; un changement de `REGARD` sans `f` ne se voit pas ; les trop nombreux poils courts (`cheveux2`, `barbe`) mangent le plafond de 160 000 triangles et `budget` éclaircit alors les longs (`brins.cheveux.par` du `-poils.json` livré : rester au-dessus de 20) ; sans points qui reviennent derrière l'oreille, `lisiere` laisse les pattes descendre à la mâchoire ; le bout du nez n'est tenu par aucun relevé de face, une seule `retouches` (centre `[0, y, 12.5]`) l'arrondit.
 
 ## Un visage d'après photos (T1452)
 
