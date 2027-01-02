@@ -12,7 +12,7 @@ Stone, joints, dirt, wear and baked light drawn offline into two images and only
 - **Ground: two channels**, a colour factor and a roughness, over the game's setts and slabs; the tint per slab follows the game's own 1.2 × 0.6 m grid, or it looks like clouds. Its light stays that of `?cuit`.
 - **Fineness:** 2 cm up to 6.56 m and on the ground, 4 cm from there to 16.04 m. Both ends fade over 1.2 m.
 - **Graphics memory is the limit, not weight:** 18.1 MB computed for 40 m (walls 10.3, ground 7.9, mips included). A longer stretch needs tiles loaded and freed on approach, or a compressed format.
-- **Frame time is over the +5 % limit**, so the flag stays off: `?cuit&matiere` against no flag, 1.10 to 1.19 on three views (16 pairs, software rendering, shared machine); against `?cuit` alone 1.08 to 1.12. Anisotropy is 2: 8 cost about 7 to 8 points more and was hard to tell apart at the game camera.
+- **Frame time is over the +5 % limit**, so the flag stays off: `?cuit&matiere` against no flag, 1.10 to 1.19 on three views (16 pairs, software rendering, shared machine); against `?cuit` alone 1.08 to 1.12. Anisotropy is 2: 8 cost 3 to 9 points more (8 pairs, two views) and was hard to tell apart at the game camera.
 - The files travel beside the page, declared in `deploy/publication.mjs` (`copies.md`). Change their number when their content changes after a merge.
 
 ## Baking again
