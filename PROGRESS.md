@@ -13587,5 +13587,7 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **B1853** : poser `crousti` à la main, selon T1397. `havre` v32 pèse 2 055 364 octets, il en reste 41 788 : la photo de loin est le risque.
 - **B1854** : poser `mon20-rapide2` à la main. `montmartre` v12 pèse 1 754 920 octets, il en reste 342 232 : le plus simple des deux.
 - **Banc photo** (B1782) : il marche si la copie est construite (`vite build`) au lieu d'être servie en développement ; fait ici hors dépôt, `banc-metier.mjs` n'est pas corrigé.
-- **Essais passés ici** : ESSAIS.
+- **Taches bleu-gris sur les planches** : reflets peints dans la glace (`E.voiles`, les fenêtres d'en face), pas la pièce. Même pose, même heure : sans reflet de glace, plus une tache ; le Burger Kinq a les mêmes, aux mêmes endroits. Le banc les double : sa devanture neutre pose deux glaces l'une sur l'autre (`E.cadre` en pose déjà une, puis `E.glace`). Rien changé.
+- **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
+- **Un essai rouge, déjà rouge sur la base** : « T995 : l'outil refuse une boutique… » lit la dernière écriture de `poser('tronchet')`, qui n'écrit plus rien depuis que T1457 a tout posé rue Tronchet. Rejoué sur la base sans ce travail : zéro écriture aussi. Ce bloc est repris par la PR 580, pas touché ici.
 - **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
