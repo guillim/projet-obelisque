@@ -49,7 +49,8 @@ export const etatChargement = (): Chargement => chargement;
 export const enAssaut = (): boolean => chargement !== 'non';
 
 const aide = aideVide(), lot: Evenement[] = [];
-const gardien = garde(PR_MAX);
+// fait à la première image : à la lecture du module, rien ne touche à jeu/monde (passage.ts l’importe dès le départ)
+let gardien: ReturnType<typeof garde> | null = null;
 let finesse = 1, images = 0, depuis = 0, ips = 0;
 
 const style = (): void => { if (document.getElementById('as-style')) return; const s = document.createElement('style'); s.id = 'as-style'; s.textContent = STYLE; document.head.append(s); };
@@ -221,7 +222,7 @@ function regulerFinesse(now: number): void {
   if (now - depuis < 1000) return;
   ips = images * 1000 / (now - depuis); const saut = now - depuis > 1500; images = 0; depuis = now;
   if (saut) return;
-  const a = seconde(gardien, ips, { r: finesse, min: PR_MIN, hd: false, ombre: false, foule: false });
+  const a = seconde(gardien ??= garde(PR_MAX), ips, { r: finesse, min: PR_MIN, hd: false, ombre: false, foule: false });
   if (a?.type === 'finesse') finesse = a.r;
 }
 

@@ -89,15 +89,9 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - While inside, Paris is not simulated nor drawn and the player is sent as gone. Test hooks: `window.__game.allerAssaut()`, `assaut()`, `assautEssai()`.
 - Software (not an iPhone), court with 8 bots against the Paris start square: 83 against 150 ms a frame, 28 calls, 117,000 triangles. Page with scenery and actors: +273.9 kB (105 gzip).
 
-## Actors and sounds (T1434)
+## Actors, weapons, effects, sounds (T1434, T1462)
 
-- API: `creerActeurs(renderer)` (`acteurs/index.ts`) gives `groupe` (scene), `enMain` (camera), `pas`, `vider`, `liberer`; `creerSons(ctx, sortie)` gives `jouer`, `liberer`. They only read `EtatPartie` and the events.
-- Soldiers: `corps.ts` (two sewn bodies, near and far), `os.ts`, `pose.ts` (feet planted in the world, legs and arms by inverse kinematics, deaths from the game's own fall clips), `soldats.ts` (four meshes: team × detail; near detail within 13–15 m, for 4 soldiers at most), `ombres.ts` (one silhouette image for all the shadows).
-- Weapons: `mailleur.ts`, `armes.ts`, `armes-petites.ts`, `gants.ts`; `objets.ts` draws every held, dropped or flying object in one call; `sol.ts` takes each weapon of `armesSol` from the hand that drops it to the exact pick-up point (9 drawn at most, the newest); `main.ts` and `flamme.ts` are the first-person view, with its own field of view and depth.
-- Effects: `effets.ts` turns events into `particules.ts` (ring of 420), `marques.ts` (ring of 180 decals), `douilles.ts` (24), `fumee.ts` (6 clouds, 3 slices each, thickness computed); `atlas.ts` holds their images, `chauffe.ts` compiles everything.
-- Sounds: `sons-synthese.ts` (66 sounds, 6.34 MiB in memory, computed 5 ms at a time), `sons.ts` (24 voices, distance, walls, pan). `rangBip` drives both the beep and the light of the charge.
-- Cost, measured with 8 soldiers firing, 4 weapons on the ground, one cloud, one explosion and the weapon in hand, shadow image included: 13 calls, 63 286 triangles, 12 programs; with 9 weapons on the ground 67 555, over the 65 000 budget; textures about 2.8 MiB (computed).
-- Traps: the scene must have a `THREE.Fog` and the final tone mapping before `creerActeurs`, otherwise programs compile again in play; the scenery takes its sun from `SOLEIL` (`acteurs/lumiere.ts`); no `...` spread in per-frame code (it allocates); never call `clearUpdateRanges` before a draw (two steps without a draw would lose particles); `vider()` at each round start; `moi` is hidden from the scene and drawn by `enMain`.
+`client/src/assaut/acteurs/` draws soldiers, weapons and effects and plays the sounds, from `EtatPartie` and the events only: see `docs/domaines/jeu/assaut-acteurs.md`.
 
 ## Scenery (T1433)
 
@@ -105,7 +99,7 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 
 ## Checks
 
-- `test/assaut-acteurs.test.ts`: triangles, planted feet (bone drawn, 1.5 to 5 m/s), detail margin, allocations, finite values for every weapon and material, a 150 s match between bots (each dropped weapon drawn where the game puts it), sounds (level, end, one colour per weapon, beep).
+- `test/assaut-acteurs.test.ts`: see `assaut-acteurs.md`.
 - `test/assaut-carte.test.ts`: airtight shell, box and cover budgets, no gap under 1.6 m, spawns, travel times, headroom, long sight lines (with a control without the big masses).
 - `test/assaut-parcours.test.ts`: collisions, rays, each tactical point walked along its path, determinism, cost (logged).
 

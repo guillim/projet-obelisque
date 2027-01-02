@@ -24,12 +24,14 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 
 | ID | Task | Status | Owner | Notes |
 |-|-|-|-|-|
-| T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | Socle dans `shared/assaut/` ; carte refaite en grandes masses (cour 52 × 72 m, atelier, dépôt, brèche ; 200 boîtes). Rien de dessiné ni joué, équilibre non éprouvé |
-| T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | review | builder-gameplay | PROGRESS T1432. Non joué, ni navigateur ni iPhone. |
-| T1433 | Assaut : décor (cour, chantier) | review | builder-visual | PROGRESS T1433, à mesurer |
-| T1434 | Assaut : soldats, armes en main, sang, effets, sons | review | builder-visual | PROGRESS T1434. Non branché ni mesuré |
+| T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | `shared/assaut/`. Équilibre non éprouvé |
+| T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | review | builder-gameplay | PROGRESS T1432 |
+| T1433 | Assaut : décor (cour, chantier) | review | builder-visual | PROGRESS T1433 |
+| T1434 | Assaut : soldats, armes en main, sang, effets, sons | review | builder-visual | PROGRESS T1434 |
 | T1435 | Assaut : côté client | review | builder-gameplay | Branché, vu en logiciel ; iPhone non essayé |
 | T1436 | Assaut en ligne : serveur et téléphone | review | builder-gameplay | Après T1432, T1435 |
+| T1461 | Assaut : image plus photographique (décor, ciel, courbe) | review | builder-visual | PROGRESS T1461. iPhone non essayé |
+| T1462 | Assaut : armes, mains, soldats et effets plus vrais | review | builder-visual | PROGRESS T1462. iPhone non essayé |
 | B1821 | Docs PSEUDO après T1410, T1420, B1820 | review | | Docs seuls. `classement.md`, `interface.md` |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
 | T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik faits | doing | builder-interieur | 4 McDonard's, Kinq, KFD, Five Gars |

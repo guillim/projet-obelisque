@@ -1,4 +1,4 @@
-"""Décor de l'Assaut (T1433) : les neuf couches de matière (512 × 512), tout est calculé ici. Sortie : une image grise de hauteurs et une de clartés
+"""Décor de l'Assaut (T1433) : les dix couches de matière (512 × 512), tout est calculé ici. Sortie : une image grise de hauteurs et une de clartés
 par couche, dans le dossier donné. La hauteur vaut 0 dans les joints et 1 au sommet ; le relief en est tiré au chargement du jeu.
 
     python3 tools/assaut/textures.py <dossier>"""
@@ -42,34 +42,57 @@ def appareil(rangs, joint, rond, irreg=0.0, force=None):
     return d - joint / 2, num, q
 
 
+def bordure(d, usure, k=1.0):
+    """Arête mangée : la distance au joint, rognée par plaques et par éclats."""
+    return d - k * (2.2 * lisse(0.2, 1.8, bruit(1.5, 5, 60)) + 1.1 * np.maximum(bruit(0.9, 20, 160), 0)) * usure
+
+
+def fissures(seuil, n=3):
+    f = np.full((N, N), 9.0)
+    for _ in range(n): f = np.minimum(f, np.abs(bruit(2.3, 2, 90)))
+    return lisse(seuil, 0.0, f)
+
+
 def taille():
+    """Pierre de taille vieillie : joint creux de mortier sableux (plus clair que l'ombre, mangé par endroits), arêtes ébréchées, patine pierre à pierre."""
     larg = lambda *l: [N * v / sum(l) for v in l]
     h = N / 5; r = [(h, larg(1.1, 0.9), 0), (h, larg(1, 1.05), N * 0.27), (h, larg(0.8, 1.2), N * 0.06), (h, larg(1.1, 1), N * 0.31), (h, larg(0.95, 1.05), N * 0.52)]
-    d, num, q = appareil(r, 3.0, 5, 0.9); t = rng.uniform(-1, 1, q)[num]; u = rng.uniform(-1, 1, q)[num]
-    grain, gros = bruit(1.0, 20, 250), bruit(2.0, 2, 30); trous = 0.5 * lisse(2.0, 2.8, bruit(0.7, 20, 90)); stries = np.sin((X + Y * (0.7 + 0.25 * np.sign(u))) * 0.9 + gros) * 0.5
-    eclat = lisse(0.9, 2.0, bruit(1.4, 8, 60)) * lisse(14, 3, d)
-    H = (0.25 + 0.75 * lisse(-1.5, 5.0, d)) * (0.72 + 0.05 * t) + 0.04 * grain + 0.06 * gros + 0.025 * stries - 0.1 * trous * (d > 3) - 0.13 * flou(eclat, 1.2)
-    L = 0.62 + 0.055 * t + 0.03 * grain + 0.045 * gros - 0.1 * trous - 0.12 * lisse(3.0, -2, d) + 0.03 * lisse(3, 5, d) * lisse(9, 5, d) - 0.06 * eclat
+    d, num, q = appareil(r, 4.0, 6, 1.1); t = rng.uniform(-1, 1, q)[num]; u = rng.uniform(-1, 1, q)[num]; d = bordure(d, 0.6 + 0.5 * u)
+    grain, gros, moyen = bruit(0.8, 24, 250), bruit(2.0, 2, 30), bruit(1.3, 8, 70); trous = lisse(2.1, 2.9, bruit(0.7, 20, 90)); coquille = lisse(1.5, 2.6, bruit(1.6, 5, 40))
+    stries = np.sin((X + Y * (0.7 + 0.25 * np.sign(u))) * 0.9 + gros) * lisse(-0.5, 1.2, moyen)
+    eclat = lisse(0.9, 2.0, bruit(1.4, 8, 60)) * lisse(16, 3, d); mortier = lisse(2.5, -1.0, d); vide = mortier * lisse(0.3, 1.2, bruit(1.7, 3, 40))
+    H = 0.33 + 0.36 * lisse(-1.0, 6.0, d) + 0.04 * t + 0.016 * grain + 0.05 * gros + 0.02 * moyen + 0.012 * stries - 0.1 * trous * (d > 3) - 0.09 * coquille - 0.16 * flou(eclat, 1.2) + 0.05 * mortier * bruit(0.4, 40, 220) - 0.12 * vide
+    L = 0.6 + 0.085 * t + 0.035 * grain + 0.05 * gros + 0.035 * moyen - 0.16 * trous - 0.07 * coquille + 0.03 * mortier * bruit(0.4, 40, 220) - 0.05 * mortier - 0.14 * vide + 0.05 * lisse(3, 6, d) * lisse(11, 6, d) - 0.05 * eclat - 0.1 * lisse(0.6, 2.2, bruit(1.8, 2, 40, 3.0, 0.6))
     return H, L
 
 
 def brute():
-    grain, gros, strate = bruit(0.9, 20, 250), bruit(2.0, 1, 24), bruit(1.6, 2, 60, 0.35, 2.2); trous = lisse(1.5, 2.4, bruit(0.7, 14, 80)); fin = lisse(1.8, 2.6, bruit(0.3, 60, 200))
-    H = 0.66 + 0.05 * gros + 0.05 * grain + 0.03 * strate - 0.26 * trous - 0.2 * fin; L = 0.61 + 0.03 * gros + 0.03 * grain + 0.022 * strate - 0.12 * trous - 0.07 * fin
+    grain, gros, strate, moyen = bruit(0.8, 24, 250), bruit(2.0, 1, 24), bruit(1.6, 2, 60, 0.35, 2.2), bruit(1.4, 8, 70); trous = lisse(1.9, 2.8, bruit(0.7, 14, 80)); fin = lisse(2.1, 2.6, bruit(0.3, 60, 200)); coquille = lisse(1.2, 2.4, bruit(1.6, 5, 44)); fente = fissures(0.022, 1) * lisse(0.2, 1.0, bruit(2.0, 2, 12))
+    H = 0.64 + 0.06 * gros + 0.018 * grain + 0.03 * strate + 0.022 * moyen - 0.16 * trous - 0.08 * fin - 0.1 * coquille - 0.3 * fente; L = 0.6 + 0.05 * gros + 0.035 * grain + 0.03 * strate + 0.035 * moyen - 0.14 * trous - 0.06 * fin - 0.07 * coquille - 0.2 * fente
     return H, L
 
 
 def pave():
-    hs = np.array([1.05, 0.9, 1.15, 0.95, 1.0]); hs = hs / hs.sum() * N; r = []
+    """Pavés usés : chacun bombé et penché à sa façon (le soleil rasant les détache), joints de sable et de terre, un peu de gravillon dedans."""
+    hs = np.array([1.05, 0.9, 1.15, 0.95, 1.0, 0.9, 1.1]); hs = hs / hs.sum() * N; r = []
     for i, h in enumerate(hs):
-        l = rng.uniform(0.7, 1.4, [4, 5, 4, 5, 4][i]); r.append((h, list(l / l.sum() * N), rng.uniform(0, N)))
-    d, num, q = appareil(r, 4.5, 11, 2.4); t = rng.uniform(-1, 1, q)[num]; u = rng.uniform(-1, 1, (3, q))
-    grain, gros = bruit(1.0, 16, 250), bruit(2.0, 2, 30); eclat = lisse(0.9, 2.0, bruit(1.4, 8, 60)) * lisse(22, 4, d); trous = lisse(1.8, 2.6, bruit(0.8, 16, 90))
-    fente = np.abs(bruit(2.4, 2, 50)); fente = lisse(0.035, 0.0, fente) * (u[0][num] > 0.62) * (d > 2)
-    bombe = lisse(-2, 20, d); pente = (X - N / 2) / N * 0
-    H = (0.16 + 0.5 * lisse(-1.5, 6, d)) - 0.13 * flou(eclat, 1.5) + 0.16 * bombe + 0.07 * t + 0.03 * grain + 0.05 * gros + pente - 0.07 * trous - 0.3 * fente
-    L = 0.6 + 0.085 * t + 0.035 * grain + 0.05 * gros + 0.06 * bombe - 0.24 * lisse(3, -2, d) - 0.09 * trous - 0.2 * fente - 0.05 * eclat
+        l = rng.uniform(0.75, 1.3, [6, 7, 6, 7, 6, 7, 6][i]); r.append((h, list(l / l.sum() * N), rng.uniform(0, N)))
+    d, num, q = appareil(r, 5.0, 12, 2.2); t = rng.uniform(-1, 1, q)[num]; u = rng.uniform(-1, 1, (4, q)); d = bordure(d, 0.9, 1.1)
+    grain, gros, moyen = bruit(0.9, 18, 250), bruit(2.0, 2, 30), bruit(1.4, 8, 70); eclat = lisse(0.9, 2.0, bruit(1.4, 8, 60)) * lisse(20, 4, d); trous = lisse(1.7, 2.6, bruit(0.8, 16, 90))
+    fente = fissures(0.03, 1) * (u[0][num] > 0.5) * (d > 1); bombe = lisse(-2, 24, d); cx, cy = np.zeros(q), np.zeros(q)
+    for k in range(q):
+        m = num == k; a = X[m] * 2 * math.pi / N; cx[k] = (math.atan2(np.sin(a).mean(), np.cos(a).mean()) * N / 2 / math.pi) % N; cy[k] = Y[m].mean()
+    dx = (X - cx[num] + N / 2) % N - N / 2; penche = (dx * u[1][num] + (Y - cy[num]) * u[2][num]) / 70; joint = lisse(3.0, -1.5, d); sable = bruit(0.3, 50, 250); gravillon = lisse(1.2, 2.0, bruit(0.9, 30, 110))
+    H = 0.27 + 0.33 * lisse(-1.5, 7, d) - 0.13 * flou(eclat, 1.5) + 0.17 * bombe + 0.07 * t + 0.13 * penche * lisse(0, 6, d) + 0.014 * grain + 0.04 * gros + 0.025 * moyen - 0.06 * trous - 0.28 * fente + joint * (0.03 * sable + 0.16 * gravillon)
+    L = 0.57 + 0.1 * t + 0.04 * grain + 0.05 * gros + 0.035 * moyen + 0.05 * bombe - 0.06 * joint + joint * (0.04 * sable + 0.12 * gravillon) - 0.1 * trous - 0.2 * fente - 0.04 * eclat - 0.08 * lisse(0.8, 2.0, bruit(1.6, 3, 50))
     return H, L
+
+
+def grain():
+    """Second grain, vu à moins de trois mètres : piqûres, grumeaux, micro-fissures. Moyenne 0,5 : il ne change pas la teinte de loin."""
+    a, b, c = bruit(0.5, 20, 256), bruit(1.2, 6, 120), bruit(1.9, 2, 20); trous = lisse(1.8, 2.7, bruit(0.8, 12, 70)); gros = lisse(1.9, 2.4, bruit(1.1, 8, 40)); bosse = lisse(1.2, 2.4, bruit(1.0, 20, 90)); f = fissures(0.02, 1)
+    H = 0.5 + 0.025 * a + 0.07 * b + 0.06 * c - 0.2 * trous - 0.24 * gros + 0.1 * bosse - 0.22 * f; L = 0.5 + 0.022 * a + 0.05 * b + 0.045 * c - 0.17 * trous - 0.14 * gros + 0.07 * bosse - 0.14 * f
+    return H - H.mean() + 0.5, L - L.mean() + 0.5
 
 
 def gravier():
@@ -94,7 +117,9 @@ def bois():
         bx = rng.uniform(0, N); dx = np.minimum(np.abs(X - bx), N - np.abs(X - bx)); bout[m] = np.minimum(bout, dx)[m]
         for cx in (bx - 9, bx + 9):
             for cy in (0.25, 0.75): r = np.hypot(np.minimum(np.abs(X - cx % N), N - np.abs(X - cx % N)), Y - (i + cy) * h); noeud = np.maximum(noeud, 1.3 * (r < 2.1))
-    j = lisse(0.4, 3.0, np.minimum(d, bout)); H = j * 0.75 + 0.075 * ve + 0.05 * la + 0.06 * t - 0.12 * noeud; L = 0.58 + 0.1 * t + 0.07 * ve + 0.05 * la - 0.3 * (1 - j) - 0.24 * noeud
+    j = lisse(0.4, 3.0, np.minimum(d, bout)); H = j * 0.75 + 0.075 * ve + 0.05 * la + 0.06 * t - 0.12 * noeud; L = 0.57 + 0.13 * t + 0.08 * ve + 0.06 * la - 0.3 * (1 - j) - 0.2 * noeud
+    # fentes de séchage dans le fil, et la pluie qui grise par plaques
+    fente = lisse(1.75, 2.5, bruit(1.0, 6, 200, 14.0, 1.0)); H = H - 0.3 * fente; L = L - 0.24 * fente + 0.07 * lisse(-0.4, 1.5, bruit(1.8, 2, 30, 2.5, 1.0))
     return H, L
 
 
@@ -216,7 +241,7 @@ def decalque():
     for c, x in (('A', 2), ('B', 130)): texte(c, x + 8, 262, 108, 116)
     pont(62, 258, 46, 5); pont(184, 258, 124, 5)
     x, y = 258, 322; d.polygon([(x + 4, N - y - 21), (x + 74, N - y - 21), (x + 74, N - y - 4), (x + 120, N - y - 30), (x + 74, N - y - 56), (x + 74, N - y - 39), (x + 4, N - y - 39)], fill=255)
-    texte('FRAGILE', 2, 194, 188, 60); texte('LOT 07', 258, 258, 124, 60); texte('ATELIER', 258, 194, 188, 60); texte('PIERRES DE TAILLE', 2, 130, 252, 60); texte('DÉPÔT', 258, 130, 124, 60, 3); texte('CHANTIER INTERDIT', 2, 66, 252, 60); texte('1687  N° 12  400 KG', 2, 2, 252, 60)
+    texte('FRAGILE', 2, 194, 188, 60); texte('LOT 07', 258, 258, 124, 60); texte('ATELIER', 258, 194, 188, 60); texte('PIERRES DE TAILLE', 2, 130, 252, 60); texte('DEPOT', 258, 130, 124, 60); texte('CHANTIER INTERDIT', 2, 66, 252, 60); texte('1687  N° 12  400 KG', 2, 2, 252, 60)
     for a in (194, 226): d.polygon([(a + 2, N - 222), (a + 12, N - 250), (a + 22, N - 222)], fill=255); d.rectangle([a + 8, N - 222, a + 16, N - 200], fill=255)
     # verre à pied
     d.polygon([(456, N - 250), (504, N - 250), (494, N - 226), (484, N - 220), (484, N - 204), (496, N - 198), (464, N - 198), (476, N - 204), (476, N - 220), (466, N - 226)], fill=255)
@@ -229,24 +254,38 @@ def decalque():
     case(258, 2, 124, 124, lambda u, v: lisse(1.0, 0.35, np.hypot(u - 0.5, v - 0.5) * 2 + 0.16 * n3) * 0.85)
     fs = np.abs(bruit(2.3, 2, 60)); case(386, 2, 124, 124, lambda u, v: lisse(0.05, 0.0, fs) * lisse(1, 0.5, np.hypot(u - 0.5, v - 0.5) * 2))
     case(2, 386, 508, 20, lambda u, v: lisse(0, 0.2, v) * lisse(1, 0.8, v) * np.clip(0.75 + 0.3 * n3, 0, 1)); case(2, 420, 252, 60, lambda u, v: lisse(0.8, 1.8, bruit(1.0, 3, 200, 12, 1)) * lisse(0, 0.3, v) * lisse(1, 0.7, v))
-    return np.full((N, N), 0.5), a
+    # impacts de balles : cratères creusés (hauteur) à éclat pâle et bord sale ; brûlure en étoile
+    R = np.full((N, N), 0.5); g = np.random.default_rng(1461); m0 = (X >= 258) & (X < 382) & (yy >= 410) & (yy < 510); a[m0] = 0
+    for _ in range(16):
+        x, y, r = 320 + g.normal(0, 25), 460 + g.normal(0, 19), 2.2 + 4.6 * g.random() ** 2
+        if not (270 < x < 370 and 422 < y < 498): continue
+        w = np.arctan2(yy - y, X - x); e = np.hypot(X - x, yy - y) / (r * (1 + 0.1 * np.sin(w * 3 + x) + 0.09 * np.sin(w * 7 + y))); R = np.where(e < 1.25, 0.5 - 0.5 * lisse(1.25, 0.2, e) + 0.1 * np.exp(-((e - 1.3) / 0.25) ** 2), R); a = np.maximum(a, np.where(e < 2.6, 0.9 * lisse(1.2, 0.8, e) + 0.3 * lisse(2.6, 1.0, e), 0))
+    w = lambda u, v: np.arctan2(v - 0.5, u - 0.5)
+    case(386, 410, 124, 100, lambda u, v: 0.9 * lisse(0.95, 0.0, np.hypot(u - 0.5, v - 0.5) * 2 * (1 + 0.05 * np.sin(w(u, v) * 7 + 2 * n3)) + 0.17 * n3 + 0.05 * bruit(1.2, 10, 90)))
+    return R, a
 
 
 def nuages():
-    """Ciel : 1024 × 512, bouclé en largeur. Moitié haute : densité des nuages (bas du ciel en bas) ; moitié basse : leur clarté, flanc est au soleil."""
-    L, H = 1024, 256; g = np.random.default_rng(1433)
+    """Ciel : 2048 × 768, bouclé en largeur. Moitié haute : densité (bas du ciel en bas) ; moitié basse : clarté, tirée de l'épaisseur traversée vers le soleil."""
+    L, H = 2048, 384; g = np.random.default_rng(1466); SU, SV = 0.404, 0.5
     def fumee(p, ex, ey, lo, hi):
         fx, fy = np.fft.fftfreq(L) * L, np.fft.fftfreq(2 * H) * 2 * H; r = np.hypot(fx[None] * ex, fy[:, None] * ey); a = np.where((r >= lo) & (r <= hi), np.maximum(r, 1e-3) ** -p, 0)
         n = np.fft.ifft2(np.fft.fft2(g.standard_normal((2 * H, L))) * a).real[:H]; return n / n.std()
-    v = np.linspace(1, 0, H)[:, None]; gros = fumee(2.0, 1, 2.6, 4, 120); voile = fumee(1.7, 1, 7, 3, 160)
-    d = 0.85 * lisse(0.55, 2.6, gros - 1.1 * np.abs(v - 0.3)) * lisse(0.0, 0.12, v) + 0.22 * lisse(0.2, 2.2, voile) * lisse(0.25, 0.6, v); d = np.clip(d, 0, 1)
-    o = sum(np.roll(d, k * 5, 1) * np.exp(-k / 3) for k in range(1, 9)) + 0.6 * np.roll(d, -7, 0); c = np.clip(1.02 - 0.42 * o / (0.5 + d + o) * 1.6 * lisse(0.1, 0.9, d), 0, 1)
-    return np.concatenate([d, c])
+    v = np.linspace(1, 0, H)[:, None] * np.ones((1, L)); u = np.linspace(0, 1, L, endpoint=False)[None] * np.ones((H, 1))
+    # volutes : la crête d'un bruit, tordue par un autre ; grands bancs bas étirés par la perspective
+    masse = fumee(2.1, 2.2, 1, 7, 90); bosses = 1 - np.abs(fumee(1.75, 1.6, 1, 16, 900)) * 0.9; fin = fumee(1.5, 1.3, 1, 40, 1000); voile = fumee(1.8, 5, 1, 8, 700); plume = fumee(1.6, 7, 1, 30, 900)
+    k = masse + 0.55 * bosses + 0.16 * fin - 1.1 * np.abs(v - 0.3) + 0.05
+    d = lisse(0.25, 1.25, k) * lisse(0.0, 0.06, v); cirrus = 0.55 * lisse(0.1, 2.0, voile + 0.35 * plume) * lisse(0.2, 0.55, v)
+    # lumière : on remonte vers le soleil dans l'image en comptant l'épaisseur
+    du = (SU - u + 0.5) % 1 - 0.5; dv = SV - v; n = np.hypot(du * 4, dv) + 1e-3; px, py = du * 4 / n, dv / n; o = np.zeros((H, L)); jj, ii = np.mgrid[0:H, 0:L]
+    for s_ in range(1, 15): e = s_ * 2.6; o += d[np.clip(jj - py * e, 0, H - 1).astype(int), (ii + px * e).astype(int) % L] * math.exp(-s_ / 9)
+    c = np.exp(-o * 0.34) * (0.72 + 0.28 * lisse(0.05, 0.6, d)) + 0.1 * (bosses - bosses.mean()) * d
+    c = np.where(d > 0.02, c, 0.9); return np.concatenate([np.clip(np.maximum(d, cirrus), 0, 1), np.clip(c, 0, 1)])
 
 
 if __name__ == '__main__':
     d = sys.argv[1]; os.makedirs(d, exist_ok=True)
-    for i, f in enumerate((taille, brute, pave, gravier, bois, ardoise, toile, ornement, decalque)):
+    for i, f in enumerate((taille, brute, pave, gravier, bois, ardoise, toile, ornement, decalque, grain)):
         H, L = f()
         for n, a in (('h', H), ('l', L)): Image.fromarray((borne(a) * 255 + 0.5).astype(np.uint8)).save(os.path.join(d, f'{i}-{f.__name__}-{n}.png'))
         print(f.__name__, 'hauteur', round(float(H.min()), 2), round(float(H.max()), 2), 'clarté', round(float(L.mean()), 3))

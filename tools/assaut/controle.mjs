@@ -38,7 +38,7 @@ const envers = new Map(); for (let k = 0; k < nb; ) {
 console.log('faces à l’envers vues : ' + ([...envers].sort((p, q) => q[1][0] - p[1][0]).slice(0, 12).map(([k, [n, a, b]]) => `\n  ${n} × ${k}, de ${a.map(v => v.toFixed(1)).join(' ')} vu en ${b.map(v => v.toFixed(1)).join(' ')}`).join('') || 'aucune'));
 
 // pire vue : la liste cuite est relue dans le paquet
-const o = Buffer.from(readFileSync(new URL('../../client/public/zones/assaut-decor-v1.txt', import.meta.url), 'utf8'), 'base64'), brut = inflateSync(o.subarray(4)), n = brut.readUInt32LE(0), tete = JSON.parse(brut.subarray(4, 4 + n).toString()), [deb, lon] = tete.sections.vis, vis = new Uint32Array(new Uint8Array(brut.subarray(4 + n + deb, 4 + n + deb + lon)).buffer), [CASE, NX, NY, X0, Y0] = tete.cases;
+const o = Buffer.from(readFileSync(new URL('../../client/public/assaut/decor-v2.txt', import.meta.url), 'utf8'), 'base64'), brut = inflateSync(o.subarray(4)), n = brut.readUInt32LE(0), tete = JSON.parse(brut.subarray(4, 4 + n).toString()), [deb, lon] = tete.sections.vis, vis = new Uint32Array(new Uint8Array(brut.subarray(4 + n + deb, 4 + n + deb + lon)).buffer), [CASE, NX, NY, X0, Y0] = tete.cases;
 // mêmes distances que le client
 const [LOIN, TRAVERS] = ['LOIN', 'TRAVERS'].map(k => +readFileSync(new URL('../../client/src/assaut/decor/blocs.ts', import.meta.url), 'utf8').match(new RegExp(`\\b${k} = (\\d+)`))[1]);
 const champ = 50 * Math.PI / 180, demi = Math.atan(Math.tan(champ / 2) * 2.17), vues = [];

@@ -13449,3 +13449,36 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 ### T1435, relecture (2 janv. 2027)
 
 Présence « ici » (`jeu/presence.ts`), plafond de trafic propre (100 / 200 Mo sur 24 h, état compressé : 5,1 ko/s de texte, 1,0 sur le fil par téléphone en salle pleine), salle en faute fermée seule, achats au relâchement, décor libéré si les acteurs échouent, chargement de plus de 15 s gardé avec « Quitter », « Joueur n » en ligne. La vie à 1 000 000 000 de la capture 29 venait du script de mesure, rien dans le jeu. Sonde logicielle (géométries / textures / programmes) : Paris 288 / 197 / 132, Assaut 336 / 206 / 162, Paris après chacune des deux sorties 288 / 197 / 132.
+
+### T1435, essais rouges de la PR 571 (2 janv. 2027)
+
+- `zones/` ne porte que des paquets de lieu : le décor de l'Assaut passe à `client/public/assaut/decor-v<n>.txt` (lieux, t706, t480 balayaient le dossier).
+- B388 : les matériaux de l'Assaut n'étaient pas construits par l'essai ; il monte désormais soldats et décor, leurs nuanceurs sont comptés.
+- `jeu/assaut/mode.ts` lisait `PR_MAX` à la lecture du module (t761, noel-foule) : le garde de finesse est fait à la première image.
+- `welcome` : `as` avant `gp`, le « serveur d'avant » de gp-page retire `, gp: GP_PROTO }`.
+- `cabines.ts` : la couleur de la porte portait le nom de l'interrupteur que t1090 interdit (`OR_DOME`).
+
+## T1461 : l'Assaut, une image plus photographique (2 janv. 2027)
+
+- Demande : rapprocher l'image de celle d'un jeu de tir militaire moderne. Défauts de départ : tout jaune-orangé et saturé, joints noirs, bois orange, ombre plate, ciel uni.
+- Fait : courbe de film et étalonnage à un seul endroit (`client/src/assaut/image.ts`) ; palette désaturée ; pierre, pavé et bois redessinés ; seconde échelle de relief de près (`grain`) ; salissures cuites ; flaques et métaux à reflet calculé ; œil qui s'habitue ; nuages, brume, fumée au loin ; rais de lumière (galerie est, porche) ; impacts, brûlures, gravats à plat. Boîtes de la carte inchangées. Paquet v2.
+- Neuf tours de captures. Écartés en regardant : relief de pierre en grains trop gros, suie en taches, nuages en traînées verticales, voûtes violettes, brûlures en araignée, impacts sur les fenêtres, rais qui s'additionnaient jusqu'au blanc dans l'enfilade, flaques grises sans reflet.
+- Lisibilité du soldat à 40 m dans la cour (corps 0,33, fond 0,56) : contraste 0,41 contre 0,49 avant ; tombé à 0,26 en cours de route, remonté par `SOLDAT` (0,72) et un brouillard plus léger.
+- Coût : pire vue 75 858 triangles et 18 appels (74 954 avant), rais en plus (un appel) ; paquet 1 924 616 octets (1 477 176) ; textures 20,8 Mio calculés (18,5) ; page 5 800 819 octets (5 795 332).
+- Temps d'image, rendu logiciel, 7 paires alternées, base puis T1461 (ms, rapport médian) : cour 148,5 / 148,0 (×0,995), galerie 139,1 / 149,8 (×1,011), mur à 1 m 94,7 / 98,5 (×1,047), porche 132,9 / 137,4 (×1,057), flaque au premier plan 124,5 / 134,4 (×1,080). Sans soldats.
+- Essai ajouté : même courbe dans le nuanceur et dans `versEcran`, un seul étalonnage pour la cour et le ciel ; il échoue si l'on change la saturation ou le contraste du seul nuanceur, ou si le ciel reprend la courbe de Three.js.
+- Limites : soldats et arme gardent l'ancienne courbe tant que T1462 n'emploie pas `GLSL_IMAGE` / `SORTIE_IMAGE` ; rapport au carré de départ de Paris non remesuré ; pas de vignette ni de rais dans l'atelier. Non lancés : vitest entier, `npm run check`, `regression`, iPhone.
+
+## T1462 : l'Assaut, armes, mains, soldats et effets plus vrais (2 janv. 2027)
+
+- Demande : rapprocher l'image d'un jeu de tir militaire moderne. Défauts de départ : arme de plastique bleu au centre de l'écran, bois orange, gants en boules, flamme et impacts timides, soldat qui tombait comme assis en l'air.
+- Armes : pièces redessinées (rail, culasse, éjection, visée, chargeur, vis, attache), arêtes biseautées au métal usé, matière dure à part (`MATIERE_DURE` : relief, rugosité, reflet calculé du ciel, du soleil et du sol), assombrie par `soleil(x, y, z)`. Placée en bas à droite ; visée au centre ; balancement, pas, recul, rechargement, arme baissée en sprint. Durées de la simulation inchangées.
+- Mains : doigts, coutures, coque, manche à plis. Soldats : tenues refaites, deux camps en ton et en clarté.
+- Feu : flamme en étoile, lueur, fumées, impacts par matière, grenade dans l'ordre éclair, feu, terre, fumée. Trous de balle invisibles avant (derrière les planches, dessinées 12 à 13 mm devant la boîte, et sous les pochoirs) : ramenés devant.
+- Courbe de film de T1461 partout à la place de celle de Three.js, puis couleurs refaites ; `SOLDAT` 0,72 → 0,52. Contraste à 40 m, attaque / défense : soleil 0,532 / 0,661, ombre 0,559 / 0,759, galerie 0,692 / 0,726, galerie vue de la cour 0,575 / 0,737, profil au soleil 0,496 / 0,664 (but 0,49).
+- Chute : plus grand saut par image 10,7, 4,7 et 13,0 cm selon la mort (24,2 cm avec l'ancienne pose).
+- Coût, cour, 8 joueurs qui tirent, 9 armes au sol, nuage et explosion : acteurs 48 050 triangles et 12 appels (49 283 et 12 avant) ; image entière 128 944 et 31 (125 847 et 29). Pire vue du décor (75 858) plus les acteurs : 123 908, addition et non mesure. Textures 26,7 Mio pour le mode, dont 5,9 pour les acteurs (calculées). Page 5 816,32 ko, 2 854,59 compressée (5 795,29 et 2 846,36 avant, T1461 compris).
+- Temps d'image, rendu logiciel, 6 paires alternées contre d7e350c12, T1461 compris (ms, rapport médian) : 8 joueurs 160,0 / 171,2 (×1,043), avec nuage et explosion 167,7 / 172,1 (×1,003), arme en main 115,2 / 124,6 (×1,070), galerie 118,6 / 123,4 (×1,083), grenade 129,6 / 129,3 (×1,008).
+- Écartés en regardant : explosion jaune citron, halo coupé net au sol, poussière claire invisible sur la pierre pâle, tenues orange sous la nouvelle courbe.
+- Essais ajoutés : triangles de l'arme en main et au sol, chute continue, arme baissée en sprint et revenue en 0,3 s, une seule courbe et trous devant les pochoirs (échoue si le rang de dessin revient à 0).
+- Limites : pas de flou sur l'arrière de l'arme en visée (il faudrait une passe plein écran) ; en milieu de chute, quelques images restent proches d'une pose assise, près du sol. Non lancés : vitest entier, `npm run check`, `regression`, iPhone. `origin/main` non fusionnée.

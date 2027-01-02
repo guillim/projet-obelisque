@@ -144,11 +144,13 @@ export class Pose {
     pole.set(-0.1, -1, -0.5); o.plier(BRAS[0], v, pole); o.Q[B.hand_l].copy(q2);
   }
   private mort(dt: number, s: Soldat): void {
-    const o = this.os, k = CHUTES[this.chute]; this.tMort += dt; this.poing = true; this.armeVue = false; const t = this.tMort, w = sstep(0, 0.17, t); melange.sample(k, Math.min(1, t * (0.45 + Math.min(t, 0.55)) / k.dur) * (k.n - 1));
+    const o = this.os, k = CHUTES[this.chute]; this.tMort += dt; this.poing = true; this.armeVue = false; const t = this.tMort, w = sstep(0, 0.28, t);
+    // temps du clip : à la renverse, il part après son sursaut et la bascule est étirée (sinon la tête tombe de 60 cm en 5 images)
+    const reste = Math.max(0, t - 0.6), tc = this.chute & 1 ? t * (0.25 + Math.min(t * 0.3, 0.6)) : 0.1 + t * 0.25 + reste * reste * 0.9; melange.sample(k, Math.min(1, tc / k.dur) * (k.n - 1));
     for (let b = 0; b < NB; b++) { q.fromArray(melange.ab, b * 4).normalize().multiply(CORR[b]); o.Q[b].copy(this.Q0[b]).slerp(q, w); }
-    const et = sstep(0.25, 0.95, t), dos = this.chute & 1 ? -1 : 1; for (let k2 = 0; k2 < ETALE.length; k2++) { const [b, a, g2] = ETALE[k2], h = 0.25 + 0.75 * ((this.graine * 0.37 * g2 + g2 * 0.29) % 1); o.Q[b].premultiply(q.setFromAxisAngle(VERT, a * h * et * dos)); }
+    const et = sstep(0.45, 1.15, t), dos = this.chute & 1 ? -1 : 1; for (let k2 = 0; k2 < ETALE.length; k2++) { const [b, a, g2] = ETALE[k2], h = 0.25 + 0.75 * ((this.graine * 0.37 * g2 + g2 * 0.29) % 1); o.Q[b].premultiply(q.setFromAxisAngle(VERT, a * h * et * dos)); }
     const i = NB * 4; c.set(melange.ab[i], melange.ab[i + 1], melange.ab[i + 2]).multiplyScalar(HANCHE).add(REPOS[0]); o.P[0].copy(this.p0).lerp(c, w); o.tout();
-    let bas = 9; for (let b = 0; b < NB; b++) bas = Math.min(bas, o.P[b].y - CHAIR[b]); const d = bas < 0 ? -bas : -bas * sstep(0.35, 0.8, t); for (let b = 0; b < NB; b++) o.P[b].y += d;
+    let bas = 9; for (let b = 0; b < NB; b++) bas = Math.min(bas, o.P[b].y - CHAIR[b]); const d = bas < 0 ? -bas : -bas * sstep(0, 0.16, t); for (let b = 0; b < NB; b++) o.P[b].y += d;
     // les mains finissent au sol
     if (et > 0) for (let i = 0; i < 2; i++) { const m = BRAS[i], h = o.P[m.c]; c.copy(h); c.y += (Math.min(h.y, 0.06) - h.y) * et; pole.set(0, 0.5, i ? 1 : -1); q2.copy(o.Q[m.b]); q.copy(o.Q[m.c]); o.plier(m, c, pole); o.Q[m.c].copy(q.premultiply(q2.invert()).premultiply(o.Q[m.b])); }
     this.racine.makeRotationY(this.cap + this.vrille * sstep(0.02, 0.6, t)).setPosition(s.x, s.z, -s.y);

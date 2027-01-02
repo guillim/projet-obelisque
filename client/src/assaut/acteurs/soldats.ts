@@ -32,12 +32,14 @@ export interface Soldats {
   pas(dt: number, e: EtatPartie, ev: readonly Evenement[], moi: number, cam: THREE.PerspectiveCamera): void;
   /** Bouche et fenêtre d'éjection de l'arme d'un soldat, dans la scène. */
   point(i: number, quoi: 'bouche' | 'ejection', out: THREE.Vector3): THREE.Vector3;
+  /** Part de soleil d'un point du jeu : la grille du décor, sinon un rayon contre les boîtes. */
+  soleil(x: number, y: number, z: number): number;
   tout(oui: boolean): void; vider(): void; liberer(): void;
 }
 export function creerSoldats(objets: Objets): Soldats {
   const groupe = new THREE.Group(), monde = mondeAssaut(), L = NOS * 3, data = new Float32Array(L * MAX * 4), tex = new THREE.DataTexture(data, L, MAX, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
   const uOs = { value: tex }, lueur = new THREE.Vector4(), uLueur = { value: lueur };
-  const mat = (loin: boolean) => new THREE.ShaderMaterial({ fog: true, defines: loin ? { LOIN: '' } : {}, uniforms: uniformes({ uOs, uLueur }), vertexShader: /* glsl */`
+  const mat = (loin: boolean) => new THREE.ShaderMaterial({ fog: true, defines: loin ? { LOIN: '' } : { FIN: '' }, uniforms: uniformes({ uOs, uLueur }), vertexShader: /* glsl */`
 ${SOMMET}
 ${OS_GLSL}
 varying float vCoup;
@@ -58,6 +60,7 @@ void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w 
     const mesh = new THREE.Mesh(g, mats[fin ? 0 : 1]); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; groupe.add(mesh); lots.push({ g, a, mesh, tri: s.index!.count / 3 });
   }
   const poses = Array.from({ length: MAX }, () => new Pose()), jour = new Float32Array(MAX).fill(1), jourVu = new Float32Array(MAX).fill(1), vus = new Uint8Array(MAX), loin = new Uint8Array(MAX).fill(1), coup = new Float32Array(MAX), vivait = new Uint8Array(MAX).fill(1), camps: (Camp | '')[] = Array(MAX).fill('');
+  const soleil = (x: number, y: number, z: number): number => { const g = groupe.parent?.userData.soleil as ((x: number, y: number, z: number) => number) | undefined; if (g) return g(x, y, z); o.x = x; o.y = y; o.z = z; return rayon(monde, o, SOLEIL, 70, undefined, false) < 0 ? 1 : 0; };
   const ecran = new THREE.Matrix4(), champ = new THREE.Frustum(), boule = new THREE.Sphere(new THREE.Vector3(), 1.35), o = { x: 0, y: 0, z: 0 }, v = new THREE.Vector3(); let image = 0, dernier = 0, fins = 0;
   const trouver = (e: EtatPartie, id: number): Soldat | null => { const s = e.soldats[id]; return s && s.id === id ? s : null; };
 
@@ -67,7 +70,7 @@ void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w 
   }
 
   return {
-    groupe, poses, uOs, jour: jourVu, vus, lueur, loins: [lots[1].g, lots[3].g],
+    groupe, poses, uOs, jour: jourVu, vus, lueur, soleil, loins: [lots[1].g, lots[3].g],
     pas(dt, e, ev, moi, cam) {
       image++; lueur.w *= Math.exp(-dt * 45); ecran.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); champ.setFromProjectionMatrix(ecran); const zoom = Math.tan(cam.fov * Math.PI / 360) * 1.732, cx = cam.matrixWorld.elements[12], cy = cam.matrixWorld.elements[13], cz = cam.matrixWorld.elements[14];
       for (let k = 0; k < ev.length; k++) {
@@ -87,7 +90,7 @@ void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w 
         // téléportation (début de manche) : les appuis repartent de zéro
         v.setFromMatrixPosition(p.racine); const tx = v.x - s.x, ty = v.z + s.y; if (tx * tx + ty * ty > 4) p.neuf = true;
         p.calculer(dt, s, ch.duree > 0 && (ch.desamorceur === i || ch.etat === 'portee' && ch.porteur === i)); p.ecrire(data, i * L * 4);
-        if ((image + i) % 6 === 0 || image < 2) { o.x = s.x; o.y = s.y; o.z = s.z + (s.vivant ? 1.2 : 0.35); const grille = groupe.userData.soleil as ((x: number, y: number, z: number) => number) | undefined; jour[i] = grille ? grille(o.x, o.y, o.z) : rayon(monde, o, SOLEIL, 70, undefined, false) < 0 ? 1 : 0; if (image < 2) jourVu[i] = jour[i]; }
+        if ((image + i) % 6 === 0 || image < 2) { jour[i] = soleil(s.x, s.y, s.z + (s.vivant ? 1.2 : 0.35)); if (image < 2) jourVu[i] = jour[i]; }
         jourVu[i] += (jour[i] - jourVu[i]) * (1 - Math.exp(-dt * 9)); coup[i] *= Math.exp(-dt * 14);
         const dx = s.x - cx, dy = s.z + 1 - cy, dz = -s.y - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) * zoom; if (eloigne(loin[i] === 1, d)) { if (!loin[i]) fins--; loin[i] = 1; } else if (loin[i] && fins < DETAILLES) { loin[i] = 0; fins++; }
         boule.center.set(s.x, s.z + 0.95, -s.y); boule.radius = s.vivant ? 1.35 : 2.2; const cache = i === moi && s.vivant; vus[i] = d / zoom < 45 ? 1 : 0;

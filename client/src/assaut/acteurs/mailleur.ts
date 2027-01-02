@@ -7,6 +7,7 @@ export interface Fini { rug: number; metal: number; plis?: number; taches?: numb
 export type V3 = readonly [number, number, number];
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 
+const etendue = (l: readonly (readonly number[])[], k: number): number => { let a = Infinity, b = -Infinity; for (const p of l) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); } return b - a; };
 export class Mailleur {
   p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; m: number[] = []; b: number[] = []; i: number[] = [];
   private r = 128; private v = 128; private bl = 128; private f: Fini = { rug: 0.6, metal: 0 }; private sombre = 1; private numero = 0;
@@ -17,6 +18,10 @@ export class Mailleur {
   private M = new THREE.Matrix4(); private MN = new THREE.Matrix3(); private pile: THREE.Matrix4[] = [];
   /** Corps éloigné : moins de côtés, aucun chanfrein. */
   leger = false;
+  /** Pièces plus courtes que ce seuil (m) laissées de côté : armes au sol. */
+  seuil = 0;
+  /** Matières dures : le chanfrein porte l'usure (T1462) au lieu d'une teinte éclaircie. */
+  dur = false;
   constructor(public fin = true) {}
   /** Teinte `#rrggbb` et matière des formes qui suivent. */
   encre(hex: string, f: Fini, ao = 1): this { const k = parseInt(hex.slice(1), 16); this.r = k >> 16; this.v = k >> 8 & 255; this.bl = k & 255; this.f = f; this.sombre = ao; this.fil = 1; return this; }
@@ -46,6 +51,7 @@ export class Mailleur {
 
   /** Profil dans le plan (z, y), sens direct vu de +x ou non, extrudé de x0 à x1, chants adoucis de `b`, angles coupés de `coin`. */
   profil(pts: readonly (readonly [number, number])[], x0: number, x1: number, b = 0, coin = 0): this {
+    if (this.seuil && Math.max(x1 - x0, etendue(pts, 0), etendue(pts, 1)) < this.seuil) return this;
     let q = pts.map(a => [a[0], a[1]] as [number, number]);
     if (!this.fin) { b = 0; if (q.length < 9) coin = 0; }
     if (coin > 0) q = q.flatMap((a, k) => { const pr = q[(k + q.length - 1) % q.length], su = q[(k + 1) % q.length], cut = (o: [number, number]) => { const l = Math.hypot(o[0] - a[0], o[1] - a[1]), t = Math.min(0.45, coin / (l || 1)); return [a[0] + (o[0] - a[0]) * t, a[1] + (o[1] - a[1]) * t] as [number, number]; }; return [cut(pr), cut(su)]; });
@@ -67,9 +73,9 @@ export class Mailleur {
       this.quad(s0, s3, s2, s1);
       if (b > 0) {
         // arête usée : le chanfrein s'éclaircit vers son bord
-        const o: [number, number, number] = [this.r, this.v, this.bl], us = (c: number) => Math.min(255, c * 1.32 + 16); this.r = us(o[0]); this.v = us(o[1]); this.bl = us(o[2]);
+        const o: [number, number, number] = [this.r, this.v, this.bl], f0 = this.f, us = (c: number) => Math.min(255, c * 1.32 + 16); if (this.dur) this.f = { ...f0, plis: 1 }; else { this.r = us(o[0]); this.v = us(o[1]); this.bl = us(o[2]); }
         const g0 = this.som(x1, ra[1], ra[0], 0.96, na[1] * 0.28, na[0] * 0.28), g1 = this.som(x1, rc[1], rc[0], 0.96, nc[1] * 0.28, nc[0] * 0.28); this.quad(s1, s2, g1, g0);
-        const h0 = this.som(x0, ra[1], ra[0], -0.96, na[1] * 0.28, na[0] * 0.28), h1 = this.som(x0, rc[1], rc[0], -0.96, nc[1] * 0.28, nc[0] * 0.28); this.quad(s3, s0, h0, h1); [this.r, this.v, this.bl] = o;
+        const h0 = this.som(x0, ra[1], ra[0], -0.96, na[1] * 0.28, na[0] * 0.28), h1 = this.som(x0, rc[1], rc[0], -0.96, nc[1] * 0.28, nc[0] * 0.28); this.quad(s3, s0, h0, h1); [this.r, this.v, this.bl] = o; this.f = f0;
       }
     }
     return this;
@@ -80,6 +86,7 @@ export class Mailleur {
   }
   /** Pièce tournée autour de l'axe z passant par (x, y) : points (z, rayon) ; un angle vif reste vif. */
   tour(pts: readonly (readonly [number, number])[], cotes = 16, x = 0, y = 0, plat = 1): this {
+    if (this.seuil && Math.max(etendue(pts, 0), etendue(pts, 1)) < this.seuil) return this;
     if (this.leger) cotes = Math.max(6, Math.round(cotes * 0.55));
     const N = this.fin ? cotes : Math.max(5, Math.round(cotes * 0.42)), nr = pts.slice(1).map((c, k) => { const a = pts[k], dz = c[0] - a[0], dr = c[1] - a[1], l = Math.hypot(dz, dr) || 1; return [-dr / l, dz / l]; });
     for (let k = 0; k < nr.length; k++) {
@@ -99,6 +106,7 @@ export class Mailleur {
   }
   /** Tube le long d'une ligne, rayon par point (r, ou [large, haut] avec `cote` pour axe large), bouts arrondis. */
   tube(pts: readonly V3[], ray: readonly (number | readonly [number, number])[], cotes = 8, cote: V3 = [1, 0, 0], bouts = true): this {
+    if (this.seuil && Math.max(etendue(pts, 0), etendue(pts, 1), etendue(pts, 2)) < this.seuil) return this;
     if (this.leger) cotes = Math.max(4, Math.round(cotes * 0.6));
     const N = this.fin ? cotes : Math.max(4, Math.round(cotes * 0.6)), K = pts.length; let prec: number[] = [], long = 0;
     const P = pts.map(a => new THREE.Vector3(...a)), t = new THREE.Vector3(), U = new THREE.Vector3(...cote), W = new THREE.Vector3(), anneaux: { c: THREE.Vector3; t: THREE.Vector3; r: [number, number]; n: number }[] = [];
@@ -123,11 +131,17 @@ export class Mailleur {
     });
     return this;
   }
+  private dent(x: number, y: number, z: number, h: number): void {
+    const f = this.f, a = 0.0027, c = 0.0021, t = y + 0.0045, b = h - 0.0016, P = (px: number, py: number, pz: number, n: V3) => this.som(px, py, pz, n[0], n[1], n[2]), q = (w: readonly [V3, V3, V3, V3], n: V3) => this.quad(P(...w[0], n), P(...w[1], n), P(...w[2], n), P(...w[3], n));
+    q([[x - b, t, z + c], [x + b, t, z + c], [x + b, t, z - c], [x - b, t, z - c]], [0, 1, 0]); q([[x - h, y, z + a], [x + h, y, z + a], [x + b, t, z + c], [x - b, t, z + c]], [0, 0.15, 1]); q([[x + h, y, z - a], [x - h, y, z - a], [x - b, t, z - c], [x + b, t, z - c]], [0, 0.15, -1]);
+    if (this.dur) this.f = { ...f, plis: 1 }; q([[x + h, y, z + a], [x + h, y, z - a], [x + b, t, z - c], [x + b, t, z + c]], [0.9, 0.4, 0]); q([[x - h, y, z - a], [x - h, y, z + a], [x - b, t, z + c], [x - b, t, z - c]], [-0.9, 0.4, 0]); this.f = f;
+  }
   /** Rail cranté sur une face du dessus, de z0 à z1 (z0 < z1), largeur l, hauteur y. */
   rail(z0: number, z1: number, y: number, l = 0.021, x = 0): this {
     this.pave(x, y - 0.0022, (z0 + z1) / 2, l * 0.78, 0.0045, z1 - z0, 0.0006);
     if (!this.fin) return this.pave(x, y + 0.002, (z0 + z1) / 2, l, 0.005, z1 - z0);
-    for (let z = z0 + 0.004; z < z1 - 0.002; z += 0.01) this.profil([[z - 0.0026, y], [z + 0.0026, y], [z + 0.0022, y + 0.0045], [z - 0.0022, y + 0.0045]], x - l / 2, x + l / 2, 0.0012);
+    // une dent : dessus, flancs et joues biseautées, sans dessous (10 triangles)
+    for (let z = z0 + 0.004; z < z1 - 0.002; z += 0.01) this.dent(x, y, z, l / 2);
     return this;
   }
   /** Axe, rivet ou vis, tête sur les deux flancs. */

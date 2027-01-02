@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { ArmeId, EtatPartie, Evenement, Soldat } from '@shared/assaut/types';
 import { coudre } from '../src/assaut/acteurs/corps';
+import { IMAGE, SORTIE_IMAGE } from '../src/assaut/image';
 import { creerEffets, PLACES } from '../src/assaut/acteurs/effets';
 import { creerMain } from '../src/assaut/acteurs/main';
 import { creerObjets } from '../src/assaut/acteurs/objets';
@@ -26,6 +27,13 @@ function glisse(v: number, cap: number): { pire: number; appuis: number } {
 describe('soldats', () => {
   it('tient le budget de triangles', () => { for (const c of ['attaque', 'defense'] as const) { const n = coudre(c, true).index!.count / 3, l = coudre(c, false).index!.count / 3; expect(n).toBeGreaterThan(4000); expect(n).toBeLessThan(6000); expect(l).toBeLessThan(2000); } });
   it('un pied posé reste où il est, de la marche à la course', () => { const pas = []; for (const v of [1.5, 3, 5]) for (const cap of [0, Math.PI / 4, Math.PI / 2, Math.PI, -Math.PI / 2]) { const g = glisse(v, cap); pas.push([v, +cap.toFixed(2), +(g.pire * 1000).toFixed(1), g.appuis]); expect(g.appuis).toBeGreaterThan(20); } console.log('glissement (mm/image) : ' + JSON.stringify(pas)); for (const [v, , mm] of pas) expect(mm).toBeLessThan(v / 60 * 1000 * 0.16); });
+  it('tombe sans se relever ni sauter : bassin qui descend, pied ou corps au sol à chaque image, allongé en 1,2 s', () => {
+    const OS = [B.head, B.pelvis, B.hand_l, B.hand_r, B.foot_l, B.foot_r, B.calf_l, B.calf_r], a = OS.map(() => new THREE.Vector3()); let pire = 0, releve = 0, vol = 0;
+    for (const ax of [1, -1]) for (const graine of [0, 1]) for (const v of [0, 4]) { const p = new Pose(), s = soldat(0, 'attaque', 0, 0, 0); s.vx = v; for (let i = 0; i < 40; i++) p.calculer(1 / 60, s, false); p.tomber(ax, 0, graine); s.vx = 0; OS.forEach((b, k) => a[k].copy(p.os.P[b])); let bassin = 9;
+      for (let i = 0; i < 90; i++) { p.calculer(1 / 60, s, false); OS.forEach((b, k) => { pire = Math.max(pire, a[k].distanceTo(p.os.P[b])); a[k].copy(p.os.P[b]); }); const y = p.os.P[B.pelvis].y; if (i > 12) { releve = Math.max(releve, y - bassin); bassin = Math.min(bassin, y); vol = Math.max(vol, Math.min(...p.os.P.map(q => q.y))); } }
+      expect(p.os.P[B.head].y).toBeLessThan(0.35); expect(bassin).toBeLessThan(0.25); }
+    console.log(`chute : ${(pire * 100).toFixed(1)} cm par image au plus, bassin relevé de ${(releve * 100).toFixed(1)} cm, point bas à ${(vol * 100).toFixed(1)} cm`); expect(pire).toBeLessThan(0.15); expect(releve).toBeLessThan(0.05); expect(vol).toBeLessThan(0.16);
+  });
   it('change de détail avec une marge', () => { for (const d0 of [13, 15]) for (const depart of [true, false]) { let loin = depart, n = 0; for (let i = 0; i < 40; i++) { const l = eloigne(loin, d0 + (i & 1 ? 0.2 : -0.2)); if (l !== loin) n++; loin = l; } expect(n).toBeLessThanOrEqual(1); } });
 });
 
@@ -39,6 +47,18 @@ describe('effets', () => {
     ss[6].vivant = false; pas([{ type: 'touche', tireur: 1, cible: 6, zone: 'tete', degats: 90, x: -4, y: 44, z: 1.6 }, { type: 'mort', tueur: 1, victime: 6, cause: 'assaut', tete: true }, { type: 'explosion', source: 'charge', x: -8, y: 40, z: 0 }]);
     for (let i = 0; i < 120; i++) pas(vide);
     for (const m of effets.meshes) for (const a of Object.values(m.geometry.attributes)) expect((a as THREE.BufferAttribute).array.every(Number.isFinite)).toBe(true); for (const m of objets.M) expect(m.elements.every(Number.isFinite)).toBe(true);
+  });
+  it('tient les triangles : arme en main et bras sous 14 000, arme au sol allégée', () => {
+    const l: string[] = []; for (const arme of ['couteau', 'pistolet', 'pistolet_lourd', 'pm', 'pompe', 'assaut', 'carabine', 'precision'] as ArmeId[]) { const s = soldat(0, 'attaque', 0, 0, 0), un = etat([s]); s.enMain = arme; for (let i = 0; i < 60; i++) main.pas(1 / 60, s, un, vide, cam, 1); let n = 0; main.groupe.traverseVisible(m => { if (m instanceof THREE.Mesh) { const i = m.geometry.index ?? m.geometry.attributes.position; n += Math.min(i.count, m.geometry.drawRange.count) / 3; } }); const o = creerObjets(1); o.poser(0, arme); const main3 = o.triangles(); o.poser(0, arme, true); const sol = o.triangles(); o.liberer(); l.push(`${arme} ${n}/${main3}/${sol}`); expect(n).toBeGreaterThan(5000); expect(n).toBeLessThan(14000); if (arme !== 'couteau') expect(sol).toBeLessThan(main3 * 0.75); expect(sol).toBeLessThan(700); } console.log('triangles (en main avec les bras / sur un soldat / au sol) : ' + l.join(', '));
+  });
+  it("en sprint l'arme s'abaisse, et revient en place en 0,3 s quand on tire", () => {
+    const s = soldat(0, 'attaque', 0, 0, 0), un = etat([s]), repos = new THREE.Vector3(), va = (n: number, ev: readonly Evenement[] = vide) => { for (let i = 0; i < n; i++) main.pas(1 / 60, s, un, i ? vide : ev, cam, 1); }; main.vider(); va(90); repos.copy(main.bouche); s.vx = 5; va(60); const bas = main.bouche.distanceTo(repos);
+    va(18, [{ type: 'tir', tireur: 0, arme: 'assaut', x: 0, y: 0, z: 1.6, dx: 1, dy: 0, dz: 0 }]); const retour = main.bouche.distanceTo(repos); console.log(`sprint : bouche à ${(bas * 100).toFixed(1)} cm du repos, ${(retour * 100).toFixed(1)} cm 0,3 s après le coup`); expect(bas).toBeGreaterThan(0.08); expect(retour).toBeLessThan(bas * 0.5);
+  });
+  it('une seule courbe : chaque matière finit par celle du décor, jamais par celle de Three.js ; les trous de balle passent devant les peintures au pochoir (rang 2)', () => {
+    const l: THREE.Mesh[] = []; for (const g of [main.groupe, soldats.groupe, objets.mesh, ...effets.meshes]) g.traverse(o => { if (o instanceof THREE.Mesh) l.push(o); }); expect(l.length).toBeGreaterThan(15);
+    for (const m of l) { const s = m.material as THREE.ShaderMaterial; expect(s.fragmentShader).not.toMatch(/tonemapping_fragment|colorspace_fragment/); if (s.fragmentShader.includes('uCouleurSoleil') || s.fragmentShader.includes('uAtlas')) { expect(s.fragmentShader.split(SORTIE_IMAGE).length).toBe(2); expect(s.uniforms.uExpoAs).toBe(IMAGE.uExpoAs); } }
+    expect(effets.meshes.filter(m => (m.material as THREE.ShaderMaterial).vertexShader.includes('aBord')).map(m => m.renderOrder > 2)).toEqual([true]);
   });
   it('un nuage de 420 particules ne grossit jamais', () => { const n = effets.meshes.map(m => m.geometry.attributes.position.count); for (let i = 0; i < 20; i++) pas([{ type: 'explosion', source: 'charge', x: -8, y: 40, z: 0 }]); expect(effets.meshes.map(m => m.geometry.attributes.position.count)).toEqual(n); });
   it("n'alloue rien par image, huit soldats qui courent", () => { for (const s of ss) s.vx = 1; const r = reguliers(() => pas(vide), 100, 1500); expect(r.parAppel).toBeLessThan(0.5); }, 60000);

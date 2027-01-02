@@ -35,7 +35,7 @@ export function creerSol(objets: Objets, soldats: Soldats, base: number): Sol {
         const place = base + l.indexOf(c); c.vue = true; c.t = Math.min(CHUTE, c.t + dt); const u = c.t / CHUTE;
         p.set(a.x, a.z + 0.035, -a.y);
         if (u < 1) { const y = c.p.y + (p.y - c.p.y) * u * u; p.lerpVectors(c.p, p, u); p.y = y; q.copy(c.q).slerp(c.fin, u); } else q.copy(c.fin);
-        objets.M[place].compose(p, q, un); objets.soleil[place] = 0.85; objets.poser(place, a.arme.id);
+        objets.M[place].compose(p, q, un); objets.soleil[place] += (soldats.soleil(a.x, a.y, a.z + 0.1) - objets.soleil[place]) * Math.min(1, u < 1 ? 1 : dt * 6); objets.poser(place, a.arme.id, true);
       }
       for (let k = 0; k < AU_SOL; k++) if (!l[k].vue) objets.poser(base + k, null);
     },

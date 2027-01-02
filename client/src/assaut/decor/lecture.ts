@@ -2,12 +2,12 @@
 import { deBase64, decompresser } from '../../zones/paquet';
 
 /** Nom du paquet : il suit `VERSION` de tools/assaut/faire.mjs ; deploy/publication.mjs le relit ici. */
-export const PAQUET = 'zones/assaut-decor-v1.txt';
+export const PAQUET = 'assaut/decor-v2.txt';
 type V3 = [number, number, number];
 export interface Entete {
   v: number; carte: [number, number]; blocs: string[]; cases: [number, number, number, number, number]; grille: [number, number, number, number];
   lumiere: { soleil: V3; eclat: V3; zenith: V3; horizon: V3; lueur: V3; maxg: number };
-  /** Teinte sRGB (3), couche, brillance, relief, genre. */
+  /** Teinte sRGB (3), couche, brillance, relief, genre, couche et pas du grain de près. */
   matieres: number[][];
   /** Sommets, indices, origine (3), pas. */
   modeles: [number, number, number, number, number, number][];
