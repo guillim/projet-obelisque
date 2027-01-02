@@ -13267,8 +13267,8 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 
 - **Lieu** : `rohan`, pas `rivoli` comme le disait la demande (`RANGS[('rohan', 3)]` de `galerie_rivoli.py`). `rivoli` ne change pas.
 - **Dedans** : celui de la chaîne (T1390), rangé par `disposer_large` : quatre bornes, comptoir et quatre menus, un salon à chaque bout ; rien de redessiné. **Dehors** : quatre travées, mêmes cotes que la simple. Arcade, piles et voûte intactes. Recette : `tools/lieux/rohan/pres.py`, clé `macadams`.
-- **Chiffres** : 5 065 triangles (borne 6 000), 56 972 octets, 3,95 Mio (borne 4), 3 appels. `rohan` v8 : 1 308 360 octets (1 341 864 avant, grâce à `serre`, sans perte), 58 366 triangles (-2) ; photo de loin à 35,9 texels/m.
-- **Corrigé en route** : bandeau gris et froid (`a_lombre` de trop) ; nom trop large, puis trop pâle ; embrasure de la porte qui clignotait ; filet de lumière entre pile et pilastre.
+- **Chiffres** : 5 077 triangles (borne 6 000), 57 144 octets, 3,95 Mio (borne 4), 3 appels. `rohan` v8 : 1 308 364 octets (1 341 864 avant, grâce à `serre`, sans perte), 58 366 triangles (-2) ; photo de loin à 35,9 texels/m.
+- **Corrigé en route** : bandeau gris et froid (`a_lombre` de trop) ; nom trop large, puis trop pâle ; embrasure de la porte qui clignotait ; filet de lumière entre pile et pilastre ; retours manquants aux deux bouts, refusés par `b1108` sur GitHub (58 trous).
 - **Essai** : `t1399`, 6 essais.
 - **Restes** : depuis la chaussée, les piles de l'arcade cachent une partie des travées ; un petit jour bleu au bout du bandeau de la simple, qui y était avant.
 - **Sauté à la demande du propriétaire** : la mesure du temps d'image et les essais de poids de `t758`, laissés à GitHub ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant, nuit et pluie.

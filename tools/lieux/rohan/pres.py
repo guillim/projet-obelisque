@@ -57,6 +57,7 @@ def macadams(a, b):
         for s0, s1 in zip(bords[::2], bords[1::2]): A.pan(s0, s1, SOL, 2.64, -0.3, 'c-fond', 0.9, dos=True)
     A.part = 'joints'; bords = [0.0, *(W * k + s for k in range(TRAVEES) for s in (PORTE[0], BAIE[1])), L]      # la pile avance de 2 cm sur la pierre du lieu : de biais, la salle claire passait par ce joint
     for s0, s1 in zip(bords[::2], bords[1::2]): A.pan(s0, s1, SOL - 0.02, V, -0.015, 'ombre', 1.3)
+    for x, g in ((0.0, -1), (L, 1)): A.joue(x, -0.34, 0.02, SOL - 0.02, CORNICHE, 'ombre', g, 1.2)      # les deux bouts entrent dans la pierre, sous le pilastre (B1108)
     for k in range(TRAVEES): E.pied(A, W * k + BAIE[0], W * k + BAIE[1], 0.03, 0.3)
     return A
 

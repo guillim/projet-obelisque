@@ -192,7 +192,7 @@ Précisions du contrat, posées par le moteur :
 | Aubaine, rue Tronchet (T991, T1010) | 4 098 | 153 468, plus le métier (370 892) | 3,97 Mio, dont métier 2,31 | 3 |
 | Sophie-flore, rue Tronchet (T991, T1010) | 5 940 | 194 252, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
 | McDonard's, Champs-Élysées (T1396) | 5 973 | 76 436, plus le métier (176 716) | 3,51 Mio, dont métier 2,43 | 3 |
-| McDonard's, rue de Rivoli, sous les arcades (T1399) | 5 065 | 56 972, plus le métier (176 716) | 3,95 Mio, dont métier 2,43 | 3 |
+| McDonard's, rue de Rivoli, sous les arcades (T1399) | 5 077 | 57 144, plus le métier (176 716) | 3,95 Mio, dont métier 2,43 | 3 |
 | **Posées toutes seules** (T995), rue Tronchet, quatorze | 1 331 à 5 897 | 13 880 à 26 428, plus le métier (370 892 ou 246 932) | celles du métier : 2,31 ou 1,95 Mio | 2 |
 
 `havre` v22 : 2 017 708 octets (v21 : 2 015 724). **Éteintes, 80 triangles de plus qu'avant** (59 867 au pire endroit, 59 787 en v21) : les murs et la toile qui passent d'une boutique à l'autre sont partagés au bord de chaque pièce. L'image éteinte est celle de `origin/main` aux cinq poses : seuls passants, voitures, ombres et personnage diffèrent, comme entre deux photos de `main`.
@@ -984,6 +984,7 @@ Rue de Rivoli, lieu **`rohan`** (pas `rivoli`), quatre travées de `galerie_rivo
 - **Reste au lieu** : piles, pilastres et mur du dessus (`*-mur-ombre`, `*-mur-dos`), jamais dans `entiers`. **Cèdent** : `*-boutiques-ombre`, `*-boutiques-verre`, `*-pierre`, avec `haut` 3,37 (la corniche du bandeau s'arrête à 3,35).
 - **Pas de `FM.a_lombre`** : les cartes de la simple reçoivent le soleil sans ombre, même sous la voûte. Avec elle, le bandeau tombait de 234 à 97 et la photo de loin, calée sur la HD, brûlait.
 - **Le joint des piles** : la pile de maison avance de 2 cm sur la pierre du lieu ; de biais, la salle claire passait par là. Un pan sombre à -1,5 cm (`joints`), un autre à -30 cm tourné vers la salle (`dos`).
+- **Les deux bouts** : un retour sombre à `s` = 0 et `s` = L, de -34 cm à +2 cm, caché sous le pilastre (`b1108` : la pierre du lieu y est à fleur).
 - **L'embrasure de la porte** est celle d'`E.porte` : une joue de pierre au même plan clignotait.
 - **Le nom est peint** (`bandeau`) : quatre fois dix lettres en relief prenaient 2 640 triangles. Pierre un ton plus sourde que la simple d'avant, ombre portée : blanc sur crème, il ne se lisait pas.
 - `serre` : sans lui, la photo tombait à 28,0 texels/m et le lieu prenait 2 212 octets ; avec, 35,9.
