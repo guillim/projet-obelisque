@@ -2,7 +2,7 @@
   "//": "Boulevard Haussmann (T385, docs/details-haussmann.md). Dessiné dans son repère : y le long du boulevard vers l'est (cap 14,2°), x vers le sud ; toutes les cotes de `style` y sont, sauf `passerelles` et `silhouettes`, en mètres du jeu. Depuis T559, `partage` en fait deux lieux : celui-ci à l'ouest de la porte, `opera` à l'est ; `style.aire` est celle de la rue entière.",
   "rang": 4,
   "paquet": {
-    "version": 25,
+    "version": 26,
     "constructeur": "partage",
     "releve": {
       "bbox": [
