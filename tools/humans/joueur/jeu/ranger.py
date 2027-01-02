@@ -206,6 +206,8 @@ def main():
         r.doc['brins'] = r.tableaux(d / f'{n}-poils')['brins']
         for k in '01':
             r.carte('calque' + k, d / f'{n}-calque{k}.ktx2')
+        if (d / f'{n}-blanc.ktx2').exists():
+            r.carte('blanc', d / f'{n}-blanc.ktx2')
         r.ecrire(o.sortie, f'forme-{n}')
     for sorte in ('teinte', 'relief'):
         for x in sorted({q[sorte] for q in gardes}):

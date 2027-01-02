@@ -58,12 +58,12 @@ const famille = { pas: 2, n: 8, large: 1 }, de = (k: string) => Object.fromEntri
 const semis = (k: string) => ({ [k + 'I']: ['u2', 1, [0, ...un(H.n - 1, 1)]], [k + 'P']: ['f4', 9, un(H.n, 0, 0, 0.5, 0, 0, 1, 0, 0, 1.5)], [k + 'D0']: ['u1', 4, un(4, 0, 0, 255, 255)] }) as const;
 const pousse = { par: 0.5, epais: [0.003, 0.004], lg: [1, 1], jit: 0, lift: 0, frise: [0.05, 2], meche: [0, 0, 0] }, poil = { teinte: [0.1, 0.1, 0.1], pointe: [0.1, 0.1, 0.1], brille: 1, epais: 0.5, racine: 1 };
 const joueur = (forme: string, teinte: string, ras?: number) => ({ forme, teinte, relief: 'x', iris: 'x', gain: [0.5, 0.6, 0.7], ton: [0.2, 0.1, 0.05], peau: { diffus: 1, huile: 1, force: 1 }, oeil: { pupille: 0.3, intensite: 1 }, poils: { barbe: poil, cheveux: { ...poil, ras }, cils: poil } });
-const tete = (brins: object, poils: object) => paquet({ globes: [[3, 3, 6, 1.2], [-3, 3, 6, 1.2]], brins },
-  { pos: ['f4', 3, H.pos], coupe: ['f4', 1, un(H.n, 0.1)], libre: ['f4', 3, H.nor], cuit: ['f4', 3, un(H.n, 1, 0, 0)], retI: ['u2', 1, []], retN: ['f4', 3, []], oeilP: ['f4', 3, un(3, 0, 3, 7)], oeilN: ['f4', 3, un(3, 0, 0, 1)], oeilC: ['f4', 2, un(3, 1, 0)], ...poils }, ['calque0', 'calque1']);
+const tete = (brins: object, poils: object, propres: string[] = []) => paquet({ globes: [[3, 3, 6, 1.2], [-3, 3, 6, 1.2]], brins },
+  { pos: ['f4', 3, H.pos], coupe: ['f4', 1, un(H.n, 0.1)], libre: ['f4', 3, H.nor], cuit: ['f4', 3, un(H.n, 1, 0, 0)], retI: ['u2', 1, []], retN: ['f4', 3, []], oeilP: ['f4', 3, un(3, 0, 3, 7)], oeilN: ['f4', 3, un(3, 0, 0, 1)], oeilC: ['f4', 2, un(3, 1, 0)], ...poils }, ['calque0', 'calque1', ...propres]);
 const FICHIERS: Record<string, Uint8Array> = {
   joueurs: paquet({ joueurs: { 2: joueur('q', 'x'), 9: joueur('p', 'x'), 18: joueur('p', 'x', 0.9), 20: joueur('q', 'x'), 21: joueur('p', 'y') } }, {}),
   commun: paquet({ visage: H.ind.length / 2, visageL: H.ind.length / 2 }, { uv: ['f4', 2, H.uv], ind: ['u2', 1, H.ind], indL: ['u2', 1, H.ind], indO: ['u2', 1, H.ind], sommet: ['u1', 1, [0, ...un(H.n - 1, 1)]], oeilI: ['u2', 1, [0, 1, 2]], mPos: ['f4', 3, C.pos], mNor: ['f4', 3, C.nor], mTan: ['f4', 3, C.tan], mUv: ['f4', 2, C.uv], mLibre: ['f4', 3, C.nor], mCuit: ['f4', 3, un(C.n, 1, 0, 0)], mInd: ['u2', 1, C.ind] }, ['blanc', 'maille']),
-  'forme-p': tete({ barbe: famille, cheveux: famille, cheveux2: famille }, { ...de('barbe'), ...de('cheveux'), ...de('cheveux2') }),
+  'forme-p': tete({ barbe: famille, cheveux: famille, cheveux2: famille }, { ...de('barbe'), ...de('cheveux'), ...de('cheveux2') }, ['blanc']),
   'forme-q': tete({ cheveux: { pas: 2, large: 1, ...pousse }, cils: { pas: 2, large: 1, n: 2 } }, { ...semis('cheveux'), cilsR: ['f4', 3, un(2, 3, 3, 7)], cilsP: ['f4', 9, un(2, 0, 0, 0.1, 0, 0, 0.2, 0, 0, 0.3)], cilsN: ['f4', 3, un(2, 0, 0, 1)], cilsG: ['f4', 2, un(2, 1, 0.5)] }),
   'teinte-x': paquet({}, {}, ['teinte0', 'teinte1']), 'teinte-y': paquet({}, {}, ['teinte0', 'teinte1']), 'relief-x': paquet({}, {}, ['relief0', 'relief1']), 'iris-x': paquet({}, {}, ['iris']),
 };
@@ -94,8 +94,8 @@ it('le match remplace des programmes de Paris sans jamais en garder plus ; la t�
   T.coupeTetes(18, true); expect(montree()).toBe(-1);
   // l'entrée d'abord, puis les attaquants ; trois têtes au plus
   await attendre(() => T.etatTetes()!.pretes.length === 3 && T.etatTetes()!.travail < 0); const e = T.etatTetes()!; expect(e.refus).toEqual([]); expect(e.pretes).toEqual([2, 18, 9]);
-  // à la demande, chaque fichier une fois ; les cartes partagées comptées : 2 du commun, 2 par tête, 5 pour les trois
-  expect(faux.demandes).toEqual(['joueurs', 'commun', 'forme-q', 'teinte-x', 'relief-x', 'iris-x', 'forme-p', 'forme-p']); expect(faux.cartes).toBe(2 + 3 * 2 + 5); expect(e.partages).toEqual([['teinte-x', 3], ['relief-x', 3], ['iris-x', 3]]);
+  // à la demande, chaque fichier une fois ; les cartes partagées comptées : 2 du commun, 2 par tête, 5 pour les trois, le blanc propre de 18 et de 9
+  expect(faux.demandes).toEqual(['joueurs', 'commun', 'forme-q', 'teinte-x', 'relief-x', 'iris-x', 'forme-p', 'forme-p']); expect(faux.cartes).toBe(2 + 3 * 2 + 5 + 2); expect(e.partages).toEqual([['teinte-x', 3], ['relief-x', 3], ['iris-x', 3]]);
   for (const g of sousLaMain()) expect(g.visible).toBe(false);
 
   // le plan : la tête, son ombre, puis tout revient

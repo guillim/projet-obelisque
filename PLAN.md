@@ -47,6 +47,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1396–T1403 | **Match PSG–Arsenal au Parc des Princes** | doing | orchestrator | Solo, sans bouton, traits à l'écran. Noms : `docs/personnes-autorisees.md`. B1796–B1811 |
 | T1450–T1460 | Match : 22 têtes, dans le jeu, ressemblantes | doing | builder-visual | B1830–B1855 |
+| T1450–T1460 | Match : 22 têtes, dans le jeu, ressemblantes ; rang 10 : dernière passe rendue (T1460), à relire, cheveux encore faux | doing | builder-visual | B1830–B1849 |
 
 ## Rues en cours
 
