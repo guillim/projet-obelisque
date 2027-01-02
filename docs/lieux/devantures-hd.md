@@ -1736,6 +1736,7 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 
 - **Hors d'atteinte (`mtencrier`, B1847)** : l'outil la pose et tous les essais passent, mais la pièce ne se montre jamais. La boutique est au-delà du bout de l'`aire` où l'on marche ; au plus près on en est à plus de 10 m, et trois vitrines HD plus proches prennent toujours les trois places. Vu sur photo seulement. Avant de croire une pose au bout d'une rue, la photographier de face : si l'ancienne vitrine est là, mesurer la place réelle du joueur (`__game.walker`), que `setWalker` ramène dans l'aire.
 - **Agences et guichets trop légers (B1848)**, triangles obtenus puis voulus par `t995` : `pposte` 3 051 au mieux pour 3 960, `mcopie` 1 927 pour 1 980, `maircimes` 4 503 pour 4 620.
+- **Plafond qui déborde (`plafond`, en mètres, dans `devantures.json`)** : 1 cm derrière les murs pour chaque boutique neuve. Bord à bord, `t1010` voyait le ciel par l'arête (`tisanes`, `clarence`). Cet essai ne lit que `tronchet` : une boutique posée avant, ailleurs, peut avoir le même défaut, invisible à l'œil.
 - **Joue de bout au-dessus du bandeau** : `pres_auto.py` la garde maintenant derrière le nu de la façade. Un nouveau bâti de `mathurins` faisait sortir `mtgreville` de 3 mm, et `t1028` le refusait.
 
 **Ce qui reste, lieux pas encore repassés** (tri du 2 janv., avant `PROCHES`) :
