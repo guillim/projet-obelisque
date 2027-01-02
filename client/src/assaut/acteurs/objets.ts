@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { ObjetId } from '@shared/assaut/types';
 import { ARMES, OBJETS } from './armes';
 import { dessinerCharge } from './armes-petites';
-import { MATIERE, SOMMET, SORTIE, uniformes } from './lumiere';
+import { MATIERE_DURE, SOMMET, SORTIE, uniformes } from './lumiere';
 import { Mailleur } from './mailleur';
 
 export type Objet = ObjetId | 'charge';
@@ -27,7 +27,7 @@ attribute vec2 aPlace; uniform mat4 uM[ ${places} ]; uniform float uJour[ ${plac
 void main() { int k = int( aPlace.x + 0.5 ); vec4 w = uM[ k ] * vec4( position, 1.0 ); habiller( w.xyz, mat3( uM[ k ] ) * normal, uJour[ k ] ); vVoyant = aPlace.y; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
 	#include <fog_vertex>
 }`, fragmentShader: /* glsl */`
-${MATIERE}
+${MATIERE_DURE}
 uniform float uVoyant; varying float vVoyant;
 #include <fog_pars_fragment>
 void main() { vec3 c = matiere( vec3( 0.0 ) ); c += vec3( 1.0, 0.1, 0.04 ) * uVoyant * step( 0.5, vVoyant ); gl_FragColor = vec4( c, 1.0 );

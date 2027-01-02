@@ -5,7 +5,7 @@ import type { Camp, EtatPartie, Evenement, ObjetId, Soldat } from '@shared/assau
 import { ARMES, OBJETS } from './armes';
 import { dessinerCharge } from './armes-petites';
 import { avantBras, mainCoupe, mainDroite, mainPoing, POIGNET_COUPE, POIGNET_D, POIGNET_POING } from './gants';
-import { MATIERE, SOMMET, uniformes } from './lumiere';
+import { MATIERE, MATIERE_DURE, SOMMET, uniformes } from './lumiere';
 import { Mailleur } from './mailleur';
 import { creerFlamme } from './flamme';
 
@@ -17,8 +17,8 @@ void main() {
 	habiller( ( modelMatrix * l ).xyz, mat3( modelMatrix ) * ( mat3( P ) * normal ), uJour ); vVue = v.xyz;
 	gl_Position = uProj * v; gl_Position.z = gl_Position.z * 0.04 - gl_Position.w * 0.955;
 }`;
-const PF = /* glsl */`
-${MATIERE}
+const PF = (matiere: string): string => /* glsl */`
+${matiere}
 uniform vec3 uEclat; uniform float uForce; uniform float uVoyant; varying vec3 vVue;
 void main() {
 	vec3 d = vVue - uEclat; float e = uForce / ( 1.0 + dot( d, d ) * 9.0 );
@@ -37,13 +37,15 @@ export interface Main { groupe: THREE.Group; pas(dt: number, s: Soldat | null, e
 
 export function creerMain(): Main {
   const groupe = new THREE.Group(), proj = { value: new THREE.Matrix4() }, jour = { value: 1 }, eclat = { value: new THREE.Vector3() }, force = { value: 0 }, voyant = { value: 0 };
-  const matiere = (nb: number) => { const p = Array.from({ length: 5 }, () => new THREE.Matrix4()); return { p, nb, mat: new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, uniforms: uniformes({ uPieces: { value: p }, uProj: proj, uJour: jour, uEclat: eclat, uForce: force, uVoyant: voyant }) }) }; };
-  const A = matiere(3), BR = matiere(5), poser = (g: THREE.BufferGeometry, m: THREE.Material, o = -20) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; q.matrixAutoUpdate = false; q.visible = false; groupe.add(q); return q; };
+  const matiere = (glsl: string, defines: Record<string, string> = {}) => { const p = Array.from({ length: 5 }, () => new THREE.Matrix4()); return { p, mat: new THREE.ShaderMaterial({ defines, vertexShader: PV, fragmentShader: PF(glsl), uniforms: uniformes({ uPieces: { value: p }, uProj: proj, uJour: jour, uEclat: eclat, uForce: force, uVoyant: voyant }) }) }; };
+  const A = matiere(MATIERE_DURE), BR = matiere(MATIERE, { FIN: '' }), poser = (g: THREE.BufferGeometry, m: THREE.Material, o = -20) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; q.matrixAutoUpdate = false; q.visible = false; groupe.add(q); return q; };
   const armes = {} as Record<ObjetId | 'charge', THREE.Mesh>;
-  for (const id of OBJETS) { const m = new Mailleur(); ARMES[id].dessin(m); armes[id] = poser(m.geometrie(), A.mat); }
-  { const m = new Mailleur(); dessinerCharge(m); armes.charge = poser(m.geometrie(), A.mat); }
-  const bras = {} as Record<Camp, THREE.Mesh>;
-  for (const camp of ['attaque', 'defense'] as const) { const m = new Mailleur(); m.piece(0); mainDroite(m, camp); m.piece(1); avantBras(m, camp); m.piece(2); mainCoupe(m, camp); m.piece(3); mainPoing(m, camp); m.piece(4); avantBras(m, camp); bras[camp] = poser(m.geometrie(), BR.mat, -21); }
+  for (const id of OBJETS) { const m = new Mailleur(); m.dur = true; ARMES[id].dessin(m); armes[id] = poser(m.geometrie(), A.mat); }
+  { const m = new Mailleur(); m.dur = true; dessinerCharge(m); armes.charge = poser(m.geometrie(), A.mat); }
+  const bras = {} as Record<Camp, THREE.Mesh>, coupures = [0, 0, 0];
+  for (const camp of ['attaque', 'defense'] as const) { // rangées main en coupe, commun, poing : la portée de dessin laisse de côté la main gauche qui ne sert pas
+    const m = new Mailleur(); m.piece(2); mainCoupe(m, camp); const c = m.i.length; m.piece(0); mainDroite(m, camp); m.piece(1); avantBras(m, camp); m.piece(4); avantBras(m, camp, true); const f = m.i.length; m.piece(3); mainPoing(m, camp); bras[camp] = poser(m.geometrie(), BR.mat, -21); coupures[0] = c; coupures[1] = f; coupures[2] = m.i.length;
+  }
   const flamme = creerFlamme(proj); groupe.add(flamme.mesh);
 
   // état
@@ -92,7 +94,7 @@ export function creerMain(): Main {
       const P = arme === 'charge' ? ARMES.explosive : ARMES[arme], lg = P.epaule !== null, gren = arme === 'explosive' || arme === 'fumigene' || arme === 'aveuglante', hi = 1 - vise, et = Math.min(1, Math.max(0.46, cam.aspect / 2.0));
       const mb = allure * (0.35 + 0.65 * hi), bx = Math.cos(marche * 1.0) * 0.011 * mb, by = -Math.abs(Math.sin(marche)) * 0.012 * mb, souffle = Math.sin(temps * 1.55) * 0.0016 * (1 - allure) * (0.25 + hi);
       // repos à la hanche, puis épaulé
-      let px = (lg ? 0.098 : 0.072) * (0.45 + 0.55 * et), py = lg ? -0.142 : -0.125, pz = lg ? -0.27 : -0.40, ax = 0.02, ay = lg ? 0.05 : 0.055, az = lg ? -0.035 : -0.02;
+      let px = (lg ? 0.142 : 0.13) * (0.45 + 0.55 * et), py = lg ? -0.163 : -0.145, pz = lg ? -0.37 : -0.48, ax = lg ? 0.035 : 0.03, ay = lg ? 0.075 : 0.1, az = lg ? -0.05 : -0.04;
       if (arme === 'precision') { py -= 0.022; } if (arme === 'pm') pz -= 0.02;
       px = px * hi; py = py * hi - P.visee[0] * vise; pz = pz * hi - P.visee[1] * vise; ax *= hi; ay *= hi; az *= hi;
       if (gren) { px = 0.13 * et + 0.02; py = -0.095; pz = -0.37; ax = 0.12; ay = 0.5; az = -0.12; } if (arme === 'couteau') { px = 0.14 * et + 0.02; py = -0.13; pz = -0.36; ax = 0.25; ay = 0.62; az = 0.5; }
@@ -134,6 +136,7 @@ export function creerMain(): Main {
       BR.p[0].copy(G); manche(BR.p[1], G, POIGNET_D, 0.27 * et + 0.05, -0.4, 0.06);
       const seul = libre && pose < 0.01; if (arme === 'charge' || pose > 0.5) { matrice(-0.1, -0.165 + Math.sin(temps * 5) * 0.006, -0.42, -0.5, -0.3, -0.3, T); poing = true; } else { T.makeTranslation(gx + dgx, gy + dgy, gzz + dgz); T.premultiply(W); }
       BR.p[2].copy(seul || poing ? cache : T); BR.p[3].copy(seul || !poing ? cache : T); if (seul) BR.p[4].copy(cache); else manche(BR.p[4], T, poing ? POIGNET_POING : POIGNET_COUPE, -0.24 * et - 0.04, -0.42, 0.02);
+      bras[s.camp].geometry.setDrawRange(poing ? coupures[0] : 0, poing ? coupures[2] - coupures[0] : coupures[1]);
       if (lun && vise > 0.75) { bras[s.camp].visible = false; M.visible = false; }
       if (!M.visible && arme !== 'charge' && !gren) bras[s.camp].visible = false;
 
