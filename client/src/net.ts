@@ -11,7 +11,7 @@ interface Snap { at: number; m: number; x: number; y: number; h: number; car: nu
 
 export const net = {
   online: false, id: -1,
-  gp: false, liaisons: 0,   // T764 : le serveur joint tient des courses à plusieurs (champ `gp` de son `welcome`) ; connexions réussies
+  gp: false, assaut: 0, liaisons: 0,   // T764 : le serveur joint tient des courses à plusieurs (champ `gp` de son `welcome`) ; connexions réussies
   zones: false, niveauZones: 0, voies: 0,   // T190 : le serveur joint connaît les zones (champ `z` de son `welcome`)
   roster: new Map<number, { name: string; color: number; pf: number }>(),
   board: [] as [string, number][],
@@ -53,6 +53,8 @@ export const net = {
   onGp: (_m: Record<string, unknown>) => { /* remplacé par le jeu */ },
   onGpTrame: (_t: Uint8Array) => { /* remplacé par le jeu */ },
   onGpLiaison: () => { /* remplacé par le jeu */ },
+  /** L'Assaut en ligne (T1436, jeu/assaut/enligne.ts) ; `assaut` : niveau annoncé par le serveur (0 : aucun). */
+  onAs: (_m: Record<string, unknown>) => { /* remplacé par le jeu */ },
   onEmote: (_from: number, _e: number) => { /* remplacé par le jeu */ },
   onNpc: (_from: number, _i: number, _k: number, _c: number, _r: number, _x: number, _y: number, _h: number) => { /* remplacé par le jeu */ },
   onRixe: (_from: number, _i: number, _j: number, _s: number, _x: number, _y: number, _u: number, _v: number) => { /* remplacé par le jeu */ },
@@ -118,7 +120,7 @@ function open(): void {
         if ((msg.v ?? 0) !== PROTO) { refuser((msg.v ?? 0) > PROTO ? 'recharge' : 'ancien'); break; }
         const revenu = everConnected;
         jeton = msg.jeton ?? '';
-        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg); net.voies = Number(msg.vo) || 0; net.gp = Number(msg.gp) >= 1; net.liaisons++;
+        net.zones = serveurSaitZones(msg); net.niveauZones = niveauZones(msg); net.voies = Number(msg.vo) || 0; net.gp = Number(msg.gp) >= 1; net.assaut = Number(msg.as) || 0; net.liaisons++;
         net.id = msg.id; net.online = true; everConnected = true; attempts = 0; limite = 0; onFail = null; net.onChange();
         if (revenu) net.onAvis('retrouve');
         if (net.gp) net.onGpLiaison();
@@ -130,6 +132,7 @@ function open(): void {
       case 'board': net.board = msg.l; net.onChange(); break;
       case 'rec': net.onRecords(msg.l); break;
       case 'gp': net.onGp(msg); break;
+      case 'as': net.onAs(msg); break;
       case 'hug': net.onHug(msg.from, msg.to, msg); break;
       case 'hit': net.onHit(msg.vx, msg.vy); break;
       case 'punch': net.onPunch(msg.from, msg.to, msg.k ?? 0, msg.dx ?? 0, msg.dy ?? 0, msg.c ?? 0); break;
@@ -267,6 +270,8 @@ export function disconnect(): void {
 function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 export const sendGrimpe = (m: object) => tx(m);
 export const sendState = (o: object) => tx({ t: 'st', ...o });
+/** « Je suis là » : un toucher récent, quand la position annoncée est figée (`jeu/presence.ts`). */
+export const sendIci = () => tx({ t: 'ici' });
 // Tests seulement (window.__game.wire) : message brut, pour vérifier que le serveur refuse les messages forgés
 export const sendRaw = (o: object) => tx(o);
 export const sendRelease = (i: number, x: number, y: number, h: number) => tx({ t: 'release', i, x, y, h });
@@ -295,6 +300,7 @@ export const sendBatte = (i: number, haut: boolean) => tx({ t: 'batte', i, h: ha
 /** La batte porte sur la voiture i, au point (x, y) de sa carrosserie. */
 export const sendCoup = (i: number, x: number, y: number) => tx({ t: 'coup', i, x, y });
 export const sendGp = (o: object) => tx(o);
+export const sendAs = (o: object) => tx(o);
 export const sendEmote = (e: number) => tx({ t: 'emote', e });
 export const sendLap = (time: number) => tx({ t: 'lap', time });
 export function claim(i: number, re = false): Promise<boolean> {
