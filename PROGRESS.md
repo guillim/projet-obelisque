@@ -13414,6 +13414,26 @@ Demande du propriétaire : « Personne n'y joue ».
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
 
+## T1454 : l'intérieur du Quik des Champs-Élysées (2 janv. 2027)
+
+- **Fait** : `vif` (`georgev` v21, 15,4 m) a le dedans de la chaîne `quik`, sans rien en ôter : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, trois tables à gauche, une à droite avec la tablette de vitrine. Recette à la main dans `tools/lieux/georgev/pres.py` ; `au_soleil` et `bandeau` y servent aussi à `macadamsg`, dont le paquet, refait par la nouvelle recette, est identique à l’octet.
+- **Chiffres** : 5 517 triangles sur 6 000 ; 3 appels ; 57 452 octets, métier (191 248) à part ; textures 3,51 Mio sur 4. Lieu : 1 698 076 octets sur 2 097 152, 50 499 triangles, textures 21,657 Mio.
+- **Corrigé sur photo** : le bout de mur après la porte et la retombée étaient en planches beiges, ils sont carrelés ; le bandeau tirait au violet de près ; lettres ramenées au ton de la simple.
+- **Sol corrigé (`t743`, 0,02627 pour 0,02)** : le carreau du métier, à 0,40 de rugosité, passait pour une laque et prenait le soleil sous le plafond. Réglé dans la recette de `vif` seulement : métier et Clichy inchangés. Essayé puis écarté : 0,50 dans le métier, qui assombrit aussi le sol de Clichy (jusqu'à 8 fois dans le rouge).
+- **Défauts** : la photo de loin est un peu plus froide que la pièce ; pas de filet rouge au bas de la retombée au-dessus de la porte ; un montant coupe « RETRAIT » vu de face ; sol gris clair ici, crème à Clichy : les accorder changerait une boutique déjà livrée, à décider.
+- **B1840** : la photo du Quik prend des octets aux 19 boutiques automatiques de `georgev` : leurs photos de loin passent de 19,5 à 13,7 texels/m. Le lieu a 399 076 octets libres sous son plafond, mais les accorder (`octets_en_plus`) est une décision du propriétaire.
+- **B1841** : la vue lointaine de `georgev` dans `elysees` n'est toujours pas recoupée (l'outil le propose, comme en T1396, B1789).
+- **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
+## T1456 : l'intérieur du Quik du 27 boulevard des Italiens (2 janv. 2027)
+
+- **Fait** : `quik27` (devanture `ita27-rapide`, `capucines` v17, 12,6 m) a le dedans de la chaîne `quik` : comptoir et menus à gauche, bornes, salon à droite de la porte. Dehors redessiné d'après `numeros/italiens_027.py` : verrière, bandeau, lettres, drapeau, affiche, néons. Recette dans `tools/lieux/capucines/pres.py`. Métier, Clichy, `georgev` et paquet du McDonald's voisin inchangés.
+- **Chiffres** : 5 871 triangles sur 6 000 ; 3 appels ; 75 584 octets, métier (191 248) à part ; textures 3,99 Mio sur 4. Lieu : 1 913 352 octets sur 2 097 152 (1 895 932 avant), 57 468 triangles (57 514 avant). Photos de loin : 42,0 texels/m, comme avant.
+- **Ôté pour tenir** : le plateau de burgers du comptoir (420 triangles) ; sans cela, 6 547 triangles.
+- **Outil (`simple_pres.py`)** : `peint` accepte une liste, `expose` règle la lumière d'une photo. Les autres lieux ne les portent pas ; rien n'y est refait.
+- **Corrigé sur photo** : lettres rayées et néon gris (palette trop haute), jours au pied des montants, « g » coupé, bronze brun de près et violet de loin, photo de loin deux fois trop claire et jaune, carrés sombres de l'affiche et des néons.
+- **Défauts** : le néon du cornet cache un peu les bornes vu de face ; de loin, l'imposte reste un verre noir, éclairée de près.
+- **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
+
 ## T1452 : première passe des intérieurs, `maubeuge1` à `3`, `fayette`, `peletier` (2 janv. 2027)
 
 - **Résultat** : rien à poser, aucun lieu rebâti, aucun paquet changé. Le tri de l'outil trouve 118 façades possibles sur 198, et ce sont les 118 déjà posées (34, 24, 31, 15, 14). Les cinq relevés ressortent identiques.
@@ -13440,6 +13460,18 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Poids** (limite 2 097 152 octets) : `maubeuge1` v19 1 930 588 ; `maubeuge2` v18 1 587 080 ; `maubeuge3` v19 1 790 424 ; `fayette` v25 1 626 068 ; `peletier` v20 1 672 604 ; `opera` v23, voisin recoupé, 1 848 856.
 - **Durées** (machine partagée) : pose 33, 30, 45, 50 et 31 s ; bâti 445, 285, 322, 1 161 et 357 s (dont environ 13 min pour la seule `cagette`) ; retraits 120, 178 et 90 s ; photos 2 à 4 min par lieu.
 - **À savoir** : `frisquet` et `dentelure` (`peletier`), déjà posées, passent en v2 (une cloison recule de 17 cm).
+- **Pas vérifié** : `t743`, `t995`, `b1108`, `t758`, `lieu.mjs`, fluidité et iPhone ; seules les bornes de `t995` (triangles, poids, copies) ont été recomptées par un script à part.
+
+## T1455 : deuxième passe des intérieurs, `wagram`, `monceau`, `villiers` (2 janv. 2027)
+
+- **Résultat** : 24 boutiques de plus ont une vraie pièce : `wagram` 19, `monceau` 1, `villiers` 4. Le restaurant `wadonard` et son voisin `waburger` gardent leur intérieur, à l'octet près. Tableau et raisons : `docs/lieux/devantures-hd.md`, « Métiers proches ».
+- **Rendues à leur vitrine peinte** : 12 à `wagram` (4 pour le retour du mur, 3 pour du mobilier de rue peint devant la pièce, 2 pour une étoile de soleil, 2 pour la clarté, `wapharmacie` trop étroite), 1 à `monceau` (`mocasa`). Trois autres ne sont pas posées, leur métier serait faux : `wadarti`, `waglace`, `wathai`.
+- **Poids** (limite 2 097 152 octets) : `wagram` v4 1 356 308 (1 364 260 avant) ; `monceau` v6 1 737 040 (1 735 604) ; `villiers` v6 1 801 752 (1 800 524). Voisins recoupés : `etoile` v21 2 007 008, `ternes` v2 1 655 528. `batignolles` n'a pas changé.
+- **Photos de loin** : `wagram` 9,6 → 12,9 texels/m (`serre`, sans perte ; 7,3 sans lui) ; `monceau` 17,9 → 18,5 ; `villiers` 12,9 → 13,6.
+- **`etoile` repassé sous ses bornes** (trouvé par GitHub sur la PR 577) : neuf boutiques de `wagram` percent son mur pour 105 triangles, d'où 67 856 pour 67 752 au plus, et 276 octets de trop. Le sol de son retour, haché pour rien, est refondu sans perte (`fondre.py`, clé `paquet.fondre`) : 67 686 triangles, 2 007 008 octets, aucune boutique ôtée, aucune borne changée. Vérifié en 40 000 points : 1,2 mm d'écart au plus.
+- **`t1372b`, empreinte de `wagram` recopiée** : le mur est taillé pour `waregards` (5 triangles deviennent 17). Comparées une à une entre v3 et v4, les 2 813 croisées ont la même place, la même graine et le même décor.
+- **Essais passés ici**, après reconstruction : `t995` en entier, `t1028` en entier ; `t743`, `b1108` et `t758` (sans ses trois essais de poids) sur les lieux changés ; `lieu-3`, `t1283`, `t620`, `t1372b` ; `lieu.mjs` sur les cinq lieux.
+- **Pas vérifié** : les trois essais de poids de `t758`, la suite complète, la fluidité et l'iPhone.
 - **Vérifié après la correction** : `t553`, `t502`, `t743`, `t995`, `t1028`, `b1108` en entier (2 229 essais, 4 min 16 s), `t758` sans ses essais de poids (12 min ; un essai sur `amsterdam` a dépassé ses 240 s, machine chargée, et passe seul en 218 s), `docs.mjs`, types.
 - **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, `lieu.mjs`, fluidité et iPhone.
 ## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
