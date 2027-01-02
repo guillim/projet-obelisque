@@ -55,8 +55,8 @@ def calque(nom,out):
         def rac(dens,n,lg,lar,al,sens):
             if n<1: return
             x,y=semis(r,int(n),dens*aire,I);ix,iy=x.astype(int),y.astype(int);e=ech[iy,ix];a=sens(x/S*100,y/S*100)+r.normal(0,.35,len(x));traits(poil,x,y,np.cos(a),np.sin(a),(lg*r.uniform(.5,1.3,len(x))*e).astype(np.float32),np.clip(lar*r.uniform(.7,1.25,len(x))*e,.28,4).astype(np.float32),(al*r.uniform(.55,1,len(x))).astype(np.float32))
-        D=H0*(.45+.55*sm(0,.42,fo));rac(D,(aire*D).sum()*(250 if cr else 190),.045 if cr else .13,.0042,.9,(lambda a,b:r.uniform(0,6.28,len(a))) if cr else (lambda a,b:np.full(len(a),np.pi/2)))
-        if C['barbe']: rac(B0,(aire*B0).sum()*(190 if C['barbe'][0]=='courte' else 165),.05,.0043,.9,lambda a,b:np.pi/2+(a-50)*.012)
+        D=H0*(.45+.55*sm(0,.42,fo));rac(D,(aire*D).sum()*(250 if cr else 190)*H.get('racines',1),.045 if cr else .13,.0042,.9,(lambda a,b:r.uniform(0,6.28,len(a))) if cr else (lambda a,b:np.full(len(a),np.pi/2)))
+        if C['barbe']: rac(B0,(aire*B0).sum()*(190 if C['barbe'][0]=='courte' else 165)*H.get('racines',1),.05,.0043,.9,lambda a,b:np.pi/2+(a-50)*.012)
         if m==0: G*=1-np.clip(fl(so,7*q),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*np.array(H.get('ombre_sourcil',(1.,1.,1.)),np.float32)*(.60 if peau[0]<.16 else .34 if TEINTE.get(k)=='blond' else .60)*ds**.5;rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda a,b:np.where(a<50,np.pi,0)+np.where(a<50,1,-1)*.35)
         cp=lambda c:np.minimum(np.array(c)*1.6/peau,.9).astype(np.float32);t=np.array(CHEVEUX[TEINTE.get(k,'noir')][0]);b_=(B0/np.maximum(B0+H0,1e-3))[...,None];G=G*(1-poil[...,None])+(cp(t)*(1-b_)+cp(np.minimum(t,BARBE))*b_)*poil[...,None]
         # rousseurs et grains de beauté, semés par la graine du joueur
@@ -67,7 +67,9 @@ def calque(nom,out):
         # modelé propre au joueur : (azimut et hauteur de carte, rayons, teinte) des deux côtés, irrégulier
         if m==0:
             for n,(x,y,a,b,c) in enumerate(H.get('modele',())): G*=np.power(np.array(c,np.float32),np.clip(u(tache(x,y,a,b))*(1+.55*fbm(Pl,.55,3,k*11+20+n)),0,1.4)[...,None])
-        if m==0 and 'regard' in F: G*=regard.teinte(Pl,F,REGARD[k]);ktx(f'{out}/{nom}-blanc.ktx2',regard.blanc(REGARD[k],F['globes'][0][3]),True,6)
+        # oreilles : teinte propre, la peau fine y rougit trop (T1460)
+        if 'oreilles' in H: G*=np.power(np.array(H['oreilles'],np.float32),np.clip(pavillon(Pl,F),0,1)[...,None]).astype(np.float32)
+        if m==0 and 'regard' in F: G*=regard.teinte(Pl,F,REGARD[k]);ktx(f'{out}/{nom}-blanc.ktx2',regard.blanc(REGARD[k],F['globes'][0][3],REGARD[k].get('carte',256)),True,6)
         G=comble(G,I>=0);ktx(f'{out}/{nom}-calque{m}.ktx2',np.sqrt(np.clip(reduit(G,2)/marge,0,1)),False,8)
 def cv_proche(a,S): k=S//a.shape[0];return a if k==1 else np.repeat(np.repeat(a,k,0),k,1)
 def reglages():

@@ -80,14 +80,17 @@ Repères du détecteur et retouches à l'œil plafonnent : la tête mesure juste
 - `recul` (`sujet`, cm) recule le globe qui perce la paupière basse en dents de scie. Le bord sombre de l'iris se peint (`REGARD`, ci-dessous).
 - Lisière des cheveux : la relever sur le front de face, sur les tempes de trois quarts ; un relevé de face projeté sur le flanc y fait un lobe.
 
-### Le regard (T1459, rang 9)
+### Le regard (T1459, rang 9 ; T1460, rang 10)
 
 Table `REGARD` de `joueurs.py`, lue par `regard.py`. Un rang absent garde ses paupières et le blanc commun. Tout est dans la maille, le calque et une carte `<nom>-blanc.ktx2` propre à la tête : le jeu et la page d'essai montrent la même chose.
 
 - **Paupières** : `couvre` (degrés, la haute descend sur l'iris), `monte` (la basse remonte), `pli` (degrés au-dessus des cils), `fond` (saillie, cm), `etire` et `leve` (coin externe, cm) ; `trait` et `lumiere` peignent le pli et le bombé.
 - **Œil** : `blanc` (teinte), `limbe` (rayon sombre de l'iris, cm), `ombre` et `coins` (ombre de la paupière et des coins). Cette ombre est calculée, pas cuite : l'occultation cuite par sommet faisait les dents de scie contre la paupière basse.
 - **Autre joueur** : 1. caler la silhouette (ci-dessus) ; 2. copier la ligne du rang 9 et relire sur l'image finie ouverture / largeur, iris caché en haut, iris / largeur, à la main sur un gros plan gradué, yeux alignés ; 3. régler `couvre` (ouverture), puis `pli`, puis `etire`, et finir par `blanc` et `limbe` ; 4. sourcils dans `sujet-<rang>.json`, `forme.py`, `cuit.py`, `calque.py`, captures.
-- **Pièges** : le détecteur se trompe de 15 à 70 % sur l'iris caché de face, lire à la main ; un sourcil dont le coin bas atteint le creux sous l'arcade pend vers le nez ; le pli reste trop bas près du nez, où la maille a peu de rangs.
+- **Pièges** : le détecteur se trompe de 15 à 70 % sur l'iris caché de face, lire à la main ; un sourcil dont le coin bas atteint le creux sous l'arcade pend vers le nez ; le pli reste trop bas près du nez, où la maille a peu de rangs ; `trait` au-dessus de 0,7 environ rend une teinte négative (avertissement NaN).
+- **Arcade déjà creuse** (rang 10) : `naturel=1` garde le creux et le pli de la forme ajustée, seul le bord de la paupière descend. Sans lui, `pli` et `bombe` gonflent l'orbite et cassent le sourcil.
+- **Poids** : `carte=128` réduit la carte du blanc (26 → 8 Ko), `racines` (`PEAUX`) réduit les racines peintes sous une barbe et des cheveux denses, où elles ne se voient pas.
+- **Autres clés de T1460** : `penche` (`COIFFES`, coiffure `releve`) incline la masse de côté ; `oreilles` (`PEAUX`) teinte le pavillon seul. Peigner en éventail depuis la racine donne une calotte de champignon : essayé, retiré.
 
 - **Ressemblance : juger le rendu, pas l'argile** : ajustée sur la photo, l'argile arrive toujours première parmi les 22 portraits ; seul le rang de la tête finie, en poils et au repos, renseigne. Après `ajuste`, refaire `ecrit` et `forme.py` avant toute mesure, sinon elle porte sur la forme précédente.
 

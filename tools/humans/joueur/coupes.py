@@ -57,7 +57,7 @@ def sens(C,nom,yg,ov=None):
         X,Y,Z=x.T;k=len(x);tour=1.1*bruit(x*.5,61+g)+.7*bruit(x*1.4,63+g);co=np.c_[X*0,np.full(k,-.95),.40*sm(-5.,0,Z)-.05];o=np.zeros(k);S=np.sign(X)
         if s in('avant','libre'): a,b=X*.35-.3,Z+6.2;d=np.c_[a*np.cos(tour)+b*np.sin(tour),o,b*np.cos(tour)-a*np.sin(tour)]
         elif s in('droite','gauche'): i=-1. if s=='droite' else 1.;d=np.c_[i*(.9+.1*Z*0),o,.55-.12*(6-Z)+.35*tour]
-        elif s=='releve': d=np.c_[.55+.12*tour,1.3*sm(4.,8.,Z),-.45-.55*sm(8.,4.,Z)]
+        elif s=='releve': d=np.c_[C.get('penche',.55)+.12*tour,1.3*sm(4.,8.,Z),-.45-.55*sm(8.,4.,Z)]
         elif s=='vague':
             # masse souple : un départ côté « raie », le devant monte, passe par-dessus et retombe de l'autre côté ; à gauche du départ les cheveux redescendent vers la tempe
             e=np.tanh((X-C['raie'])/1.5);d=np.c_[e*.85,(.55+.5*e)*sm(4.5,8.5,Z)*sm(5.,1.,X)-.25*sm(2.,5.,np.abs(X)),-.30-.35*sm(6.,0.,Z)+.18*tour]

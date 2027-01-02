@@ -13491,3 +13491,14 @@ Rang 10, argile seule : 71 s ; écart des repères, médiane et 90e, en % de l'�
 Distance du descripteur de visage de dlib au portrait (hors dépôt) : autre vraie photo 0,43 ; tête T1457 de face 0,515, de trois quarts 0,572 ; portrait le plus proche d'un autre joueur 0,614. La tête T1457 est donc déjà première sur 22 avec cette mesure : le rang ne départagera pas deux versions, la distance si.
 
 Non fait : portes 2 et 3, planche avant et après de la tête finie. Aucun profil réel disponible ; les deux photos de trois quarts sont la même.
+
+## T1460 : dernière passe sur la tête du rang 10 (2 janvier 2027)
+
+B1854 et B1855. Base : T1459 et T1458 fusionnées. Rang 9 refait avec les outils modifiés : forme et sept fichiers livrés identiques à l'octet. Deux tours après le premier rendu ; le second a raté les cheveux (calotte), remis à ceux du premier tour. Ensuite, poids seulement, sans différence visible.
+
+- **Fait** : paupière basse et iris foncé, sourcils épais, presque droits et plus bas, arête du nez plus étroite (retouche à la main, rien repris d'`ombrage`), barbe brun foncé au bord dégradé, peau plus chaude, oreilles plus petites et moins roses, plus de frange.
+- **Descripteur** (distance au portrait, avant → après) : face 0,515 → 0,514, trois quarts 0,566 → 0,524. Dans l'expression du portrait, bouche fermée (B1848) : 0,521 et 0,533, pas mieux. Autre joueur le plus proche 0,614. Rang 9 actuel : 0,533 de face, 0,524 de trois quarts, mais second : un autre portrait est plus près (0,495 et 0,487).
+- **Repères du détecteur, moins bons** (dix rapports à l'écart des yeux) : dans ±3 %, face 5 → 1, trois quarts 2 → 1. De face presque tout baisse ensemble de 1 à 6 points, sans doute parce que les coins d'yeux sont lus plus écartés (non prouvé).
+- **Coût** : 596,3 Ko en gzip (579,7), 260 718 triangles au compteur de la page (260 459), 12 appels, 5 programmes de la page d'essai, inchangés. Aucun shader ni fichier du jeu touché.
+- **Ne va pas encore** : cheveux (racine en traits raides, dessus en pointes ; B1849 non résolu), bout du nez et narines trop simples, menton trop couvert sous la lèvre, longs poils isolés sous la mâchoire, bouche neutre quand le portrait sourit. De face, la ressemblance est nette mais ne suffit pas sans légende.
+- **Non vérifié** : tête dans le jeu, clignement, temps d'image, mémoire, iPhone.
