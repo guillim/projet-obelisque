@@ -1,11 +1,12 @@
 // L'arme à la première personne (T1434) : deux bras gantés, l'arme, sa flamme. Ajouté à la caméra, mais avec sa propre projection (champ fixe,
 // plans proches) et la profondeur ramenée devant tout : l'arme ne traverse jamais un mur, quel que soit le champ de la caméra (lunette comprise).
 import * as THREE from 'three';
+import { SORTIE_IMAGE } from '../image';
 import type { Camp, EtatPartie, Evenement, ObjetId, Soldat } from '@shared/assaut/types';
 import { ARMES, OBJETS } from './armes';
 import { dessinerCharge } from './armes-petites';
 import { avantBras, mainCoupe, mainDroite, mainPoing, POIGNET_COUPE, POIGNET_D, POIGNET_POING } from './gants';
-import { COURBE, MATIERE, MATIERE_DURE, SOMMET, uniformes } from './lumiere';
+import { MATIERE, MATIERE_DURE, SOMMET, uniformes } from './lumiere';
 import { Mailleur } from './mailleur';
 import { creerFlamme } from './flamme';
 
@@ -24,7 +25,7 @@ void main() {
 	vec3 d = vVue - uEclat; float e = uForce / ( 1.0 + dot( d, d ) * 16.0 );
 	vec3 c = matiere( vec3( 1.0, 0.66, 0.3 ) * e ); c += vec3( 1.0, 0.12, 0.05 ) * uVoyant * step( 0.8, vTeinte.r ) * step( vTeinte.g, 0.1 );
 	gl_FragColor = vec4( c, 1.0 );
-	${COURBE}
+	${SORTIE_IMAGE}
 }`;
 const doux = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** 0 → 1 entre a et b, reste, 1 → 0 entre c et d. */

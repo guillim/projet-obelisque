@@ -2,6 +2,7 @@
 // Un seul jeu de fonctions GLSL, sans lumière de Three.js : soleil de fin d'après-midi, ciel, pierre chaude qui renvoie, reflet calculé.
 // Une seule texture (`detail`) sert à tout : tissu, camouflage, bois, rayures du métal. Contrat : docs/domaines/jeu/assaut.md.
 import * as THREE from 'three';
+import { GLSL_IMAGE, IMAGE, SORTIE_IMAGE } from '../image';
 
 /** Vers le soleil, repère du jeu (x à droite, y vers le Dôme, z en haut), unitaire : le décor prend le même. */
 export const SOLEIL = { x: -0.64, y: -0.44, z: 0.63 };
@@ -89,7 +90,7 @@ void habiller( vec3 monde, vec3 norm, float soleil ) {
 }`;
 
 /** Fragment : couleur éclairée, linéaire. `LOIN` : sans relief ni reflet du ciel (corps éloignés). `FIN` : trame du tissu et grain du cuir, pour les bras de la première personne. */
-export const MATIERE = /* glsl */`
+export const MATIERE = /* glsl */`${GLSL_IMAGE}
 uniform sampler2D uDetail; uniform vec3 uSoleil; uniform vec3 uCouleurSoleil; uniform vec3 uCiel; uniform vec3 uRenvoi;
 #ifdef FIN
 uniform sampler2D uDure;
@@ -123,9 +124,9 @@ vec3 matiere( vec3 eclair ) {
 	vec2 fil = abs( fract( vGrain * 42.0 ) - 0.5 ); base *= ( 0.72 + 0.56 * grain.r ) * ( 1.0 - 0.2 * step( 0.5, plis ) * max( smoothstep( 0.36, 0.5, fil.x ), smoothstep( 0.36, 0.5, fil.y ) ) ) * mix( 0.8, 1.16, maille.g );
 	#endif
 	float ao = vTeinte.a, nl = dot( N, uSoleil ), sol = vSoleil * max( nl, 0.0 ) * min( 1.0, ao * 1.6 );
-	vec3 ambiance = mix( uRenvoi, uCiel, N.y * 0.5 + 0.5 ) + uRenvoi * 0.22 * vSoleil * max( 0.0, 1.0 - abs( N.y ) );
+	vec3 ambiance = mix( uRenvoi, mix( uCiel, vec3( dot( uCiel, vec3( 0.34 ) ) ), 0.5 ), N.y * 0.5 + 0.5 ) + uRenvoi * 0.22 * vSoleil * max( 0.0, 1.0 - abs( N.y ) );
 	float nv = clamp( dot( N, V ), 0.0, 1.0 );
-	vec3 diffus = base * ( 1.0 - metal * 0.85 ) * ( uCouleurSoleil * sol + ambiance * ao * 0.62 + eclair );
+	vec3 diffus = base * ( 1.0 - metal * 0.85 ) * ( uCouleurSoleil * sol + ambiance * ao * mix( 1.75, 0.98, vSoleil ) + eclair );
 	// reflets : soleil (lobe resserré selon la rugosité) et entourage ; le tissu n'a qu'un velours rasant
 	vec3 F0 = mix( vec3( 0.045 ), base * 1.5 + 0.05, metal );
 	float f = pow( 1.0 - nv, 5.0 ); vec3 F = F0 + ( 1.0 - F0 ) * f * ( 1.0 - rug ) * 0.8;
@@ -140,7 +141,7 @@ vec3 matiere( vec3 eclair ) {
 	return diffus + refl + eclair * F * 0.6;
 }`;
 /** Matières dures (T1462) : même appel `matiere()`, pour l'acier, le polymère et le bois des armes. `vMat` : rugosité, métal, usure (1 sur un chant), fil du bois. */
-export const MATIERE_DURE = /* glsl */`
+export const MATIERE_DURE = /* glsl */`${GLSL_IMAGE}
 uniform sampler2D uDure; uniform vec3 uSoleil; uniform vec3 uCouleurSoleil; uniform vec3 uCiel; uniform vec3 uRenvoi;
 varying vec3 vMonde; varying vec3 vNorm; varying vec2 vGrain; varying vec4 vTeinte; varying vec4 vMat; varying float vSoleil;
 // la cour vue dans un reflet : sol clair, pied des caisses dans l'ombre, façades dorées côté soleil, ciel laiteux à l'horizon
@@ -169,7 +170,7 @@ vec3 matiere( vec3 eclair ) {
 	float poudre = smoothstep( 0.35, 0.95, N.y ) * ( 1.0 - vMat.z ) * ( 0.06 + 0.2 * g.r * g.r ); base = mix( base, vec3( 0.34, 0.27, 0.18 ), poudre * 0.55 ); rug = mix( rug, 0.9, poudre );
 	float ao = vTeinte.a, nl = dot( N, uSoleil ), sol = vSoleil * max( nl, 0.0 ) * min( 1.0, ao * 1.5 ), nv = clamp( dot( N, V ), 0.0, 1.0 );
 	vec3 ambiance = mix( uRenvoi * ( 0.5 + 0.5 * vSoleil ), mix( uCiel, vec3( dot( uCiel, vec3( 0.34 ) ) ), 0.35 ), N.y * 0.5 + 0.5 );
-	vec3 diffus = base * ( 1.0 - metal * 0.8 ) * ( uCouleurSoleil * sol + ambiance * ao * 0.6 + eclair );
+	vec3 diffus = base * ( 1.0 - metal * 0.8 ) * ( uCouleurSoleil * sol + ambiance * ao * 0.82 + eclair );
 	vec3 F0 = mix( vec3( 0.04 ), base * 1.15 + 0.045, metal );
 	// réflectance d'entourage selon la rugosité, puis lobe du soleil normalisé
 	float a = rug * rug, a2 = a * a, f = pow( 1.0 - nv, 5.0 ); vec3 H = normalize( V + uSoleil ), F = F0 + ( max( vec3( 1.0 - rug ), F0 ) - F0 ) * f;
@@ -178,8 +179,7 @@ vec3 matiere( vec3 eclair ) {
 	return diffus + refl + eclair * ( F0 + 0.02 ) * 1.4;
 }`;
 /** Fin commune à tous les fragments : courbe de tons et espace de sortie du jeu. */
-/** Courbe de l'image, au même endroit pour les corps, les armes et les effets. */
-export const COURBE = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
-export const SORTIE = COURBE + '\n#include <fog_fragment>';
+/** Fin d'un corps ou d'un objet : courbe de l'image (`../image`), puis brouillard, déjà en couleurs d'écran. */
+export const SORTIE = SORTIE_IMAGE + '\n#include <fog_fragment>';
 /** Uniformes partagés par référence : une valeur changée l'est partout. */
-export const uniformes = (plus: Record<string, THREE.IUniform> = {}): Record<string, THREE.IUniform> => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...LUMIERE, uDetail: uDetail(), uDure: uDure(), ...plus });
+export const uniformes = (plus: Record<string, THREE.IUniform> = {}): Record<string, THREE.IUniform> => ({ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...LUMIERE, ...IMAGE, uDetail: uDetail(), uDure: uDure(), ...plus });

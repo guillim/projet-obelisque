@@ -1,9 +1,10 @@
 // Marques posées sur le décor (T1434) : trous de balle, sang, suie. Un seul dessin, un anneau de places ; chaque marque est coupée au bord de la
 // face qui la porte, elle ne flotte jamais dans le vide. Lumière figée à la pose (soleil ou ombre, orientation de la face).
 import * as THREE from 'three';
+import { GLSL_IMAGE, IMAGE, SORTIE_IMAGE } from '../image';
 import { mondeAssaut, rayon } from '@shared/assaut/collision';
 import { CASE, COTE, uAtlas } from './atlas';
-import { COURBE, LUMIERE, SOLEIL } from './lumiere';
+import { LUMIERE, SOLEIL } from './lumiere';
 
 const N = 180, CH = 16;
 export interface Marques {
@@ -18,7 +19,7 @@ export function creerMarques(): Marques {
   const monde = mondeAssaut(), g = new THREE.InstancedBufferGeometry(), data = new Float32Array(N * CH), ib = new THREE.InstancedInterleavedBuffer(data, CH); ib.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); ['aPos', 'aNorm', 'aTeinte', 'aBord'].forEach((n, k) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, k * 4)));
   // aNorm : axe (0 x, 1 y, 2 z, signé par le rang), angle, image, naissance (négative : pousse lentement)
-  const temps = { value: 0 }, mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, uniforms: { uAtlas: uAtlas(), uT: temps, uSoleil: LUMIERE.uSoleil }, vertexShader: /* glsl */`
+  const temps = { value: 0 }, mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, uniforms: { ...IMAGE, uAtlas: uAtlas(), uT: temps, uSoleil: LUMIERE.uSoleil }, vertexShader: /* glsl */`
 attribute vec4 aPos; attribute vec4 aNorm; attribute vec4 aTeinte; attribute vec4 aBord; uniform float uT; varying vec2 vUv2; varying vec2 vP; varying vec4 vC; varying vec4 vBord; varying float vCase;
 void main() {
 	if ( aPos.w <= 0.0 ) { gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); return; }
@@ -26,13 +27,13 @@ void main() {
 	float s = aPos.w; if ( aNorm.w < 0.0 ) { float u = clamp( ( uT + aNorm.w ) / 9.0, 0.0, 1.0 ); s *= sqrt( u ) * ( 1.25 - 0.25 * u ); }
 	float c = cos( aNorm.y ), q = sin( aNorm.y ); vec2 p = mat2( c, q, - q, c ) * position.xy * s; vP = p; vBord = aBord; vC = aTeinte; vCase = aNorm.z;
 	vUv2 = ( vec2( mod( aNorm.z, ${COTE}.0 ), floor( aNorm.z / ${COTE}.0 ) ) + position.xy * 0.48 + 0.5 ) / ${COTE}.0; gl_Position = projectionMatrix * viewMatrix * vec4( aPos.xyz + T * p.x + B * p.y + n * 0.004, 1.0 );
-}`, fragmentShader: /* glsl */`
+}`, fragmentShader: /* glsl */`${GLSL_IMAGE}
 uniform sampler2D uAtlas; varying vec2 vUv2; varying vec2 vP; varying vec4 vC; varying vec4 vBord; varying float vCase;
 void main() {
 	if ( vP.x < vBord.x || vP.x > vBord.y || vP.y < vBord.z || vP.y > vBord.w ) discard;
 	vec4 t = texture2D( uAtlas, vUv2 ); float a = t.r * vC.a; if ( a < 0.01 ) discard; float trou = step( ${CASE.trou - 0.5}, vCase );
 	vec3 c = vC.rgb * mix( 0.62 + 0.55 * t.g, mix( 0.16, 1.45, t.b ) * ( 0.6 + 0.8 * t.g ), trou ); c += ( 1.0 - trou ) * 0.05 * smoothstep( 0.7, 0.35, t.g ) * vC.a; gl_FragColor = vec4( c, a );
-	${COURBE}
+	${SORTIE_IMAGE}
 }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 0; mesh.visible = false; g.instanceCount = 0; let k = 0, nb = 0, sale0 = N, sale1 = 0; const o = { x: 0, y: 0, z: 0 }, l = new THREE.Color(), S = LUMIERE.uCouleurSoleil.value, C = LUMIERE.uCiel.value, R = LUMIERE.uRenvoi.value;
   const m: Marques = {

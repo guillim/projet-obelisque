@@ -24,6 +24,8 @@ function jouer(v: Vue): EtatPartie {
   const duree = v.duree ?? 1.2, qui = v.qui.map(fait), fin = qui.map(s => ({ x: s.x, y: s.y, recharge: s.recharge })), e = { pas: 0, phase: 'action', restant: 90, manche: 1, score: [0, 0], attaquants: 0, vainqueur: null, soldats: qui, charge: { etat: 'absente', porteur: null, x: 0, y: 0, z: 0, site: null, restant: 0, progression: 0, duree: 0, desamorceur: null }, grenades: [], fumees: [], armesSol: [] } as unknown as EtatPartie;
   for (const [id, x, y] of v.sol ?? []) e.armesSol.push({ num: e.armesSol.length + 1, arme: { id, chargeur: 1, reserve: 1 }, x, y, z: 0 } as never);
   A.vider(); const n = Math.round(duree * 60);
+  // l'œil du décor a le temps de s'habituer à la vue
+  placer(v, 0); for (let i = 0; i < 12; i++) D.pas(0.5, cam);
   for (let i = 0; i <= n; i++) {
     const t = (i - n) / 60, ev: Evenement[] = [], a = (age: number | undefined): boolean => age !== undefined && -age > t - 1 / 60 && -age <= t;
     qui.forEach((s, k) => { const q = v.qui[k]; s.x = fin[k].x + s.vx * t; s.y = fin[k].y + s.vy * t; if (fin[k].recharge) { const r0 = fin[k].recharge - t; s.recharge = r0 > ARMES[s.enMain as 'assaut'].recharge ? 0 : r0; } if (q.mort !== undefined) { if (a(q.mort)) { s.vivant = false; ev.push({ type: 'touche', tireur: 1, cible: k, zone: 'torse', degats: 100, x: s.x, y: s.y, z: 1.3 }, { type: 'mort', tueur: k ? 0 : 1, victime: k, cause: 'assaut', tete: false }); } }
@@ -39,5 +41,10 @@ Object.assign(window, {
   voir(v: Vue) { A.enMain.visible = v.moi !== undefined; const e = jouer(v); r.render(scene, cam); const g = A.groupe.visible; void e; const tout = [r.info.render.calls, r.info.render.triangles]; r.info.reset(); D.groupe.visible = false; r.render(scene, cam); const acteurs = [r.info.render.calls, r.info.render.triangles]; D.groupe.visible = true; r.render(scene, cam); A.groupe.visible = g; return { tout, acteurs, programmes: r.info.programs!.length, textures: r.info.memory.textures }; },
   /** Durée (ms) de n images de la dernière vue, GPU vidé. */
   chrono(n: number) { const gl = r.getContext(), p = new Uint8Array(4), t = performance.now(); for (let i = 0; i < n; i++) { r.render(scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); } return (performance.now() - t) / n; },
+  /** Contraste de chaque soldat de la vue sur ce qu'il cache (écart de clarté sur la plus forte des deux), un par un : [soldat, corps, fond, contraste, part de soleil]. */
+  contraste(v: Vue) { const gl = r.getContext(), L = gl.drawingBufferWidth, H = gl.drawingBufferHeight, lire = (): Uint8Array => { r.render(scene, cam); const p = new Uint8Array(L * H * 4); gl.readPixels(0, 0, L, H, gl.RGBA, gl.UNSIGNED_BYTE, p); return p; }, clair = (p: Uint8Array, i: number) => (p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114) / 255;
+    return v.qui.map((q, k) => { jouer({ ...v, qui: [q] }); const avec = lire(), vus = A.groupe.children.map(c => c.visible); A.groupe.children.forEach((c, i) => { if (i > 1) c.visible = false; }); D.groupe.visible = false; const ciel = scene.background; scene.background = new THREE.Color(1, 0, 0); const a = lire(); scene.background = new THREE.Color(0, 0, 1); const b = lire(); scene.background = ciel; D.groupe.visible = true; A.groupe.visible = false; const sans = lire(); A.groupe.visible = true; A.groupe.children.forEach((c, i) => { c.visible = vus[i]; });
+      let n = 0, c = 0, f = 0; for (let i = 0; i < a.length; i += 4) if (a[i] === b[i] && a[i + 2] === b[i + 2] && (avec[i] !== sans[i] || avec[i + 1] !== sans[i + 1] || avec[i + 2] !== sans[i + 2])) { n++; c += clair(avec, i); f += clair(sans, i); } c /= n; f /= n;
+      const so = (D.groupe.userData.soleil as (x: number, y: number, z: number) => number)(q.x!, q.y!, 1.2); return { k, camp: q.camp, n, corps: +c.toFixed(3), fond: +f.toFixed(3), contraste: +(Math.abs(f - c) / Math.max(f, c)).toFixed(3), soleil: +so.toFixed(2) }; }); },
   pret: true,
 });

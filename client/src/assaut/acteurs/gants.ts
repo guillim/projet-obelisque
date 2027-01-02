@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import type { Fini, Mailleur, V3 } from './mailleur';
 
 export const TENUE = {
-  attaque: { manche: '#6a5843', taches: 0.45, gant: '#4c4336', plaque: '#2b2926', paume: '#1f1c19', veste: '#6f5638', pantalon: '#7e6a4a', echarpe: '#8f7449', gilet: '#5d4a33', botte: '#4a3422' },
-  defense: { manche: '#48505a', taches: 0.5, gant: '#2c3136', plaque: '#191b1e', paume: '#141618', veste: '#4c5661', pantalon: '#474f59', echarpe: '#2b333d', gilet: '#23272d', botte: '#1b1d21' },
+  attaque: { manche: '#51483d', taches: 0.45, gant: '#433c32', plaque: '#292826', paume: '#1e1c1a', veste: '#52493c', pantalon: '#5d5546', echarpe: '#6a604f', gilet: '#423a30', botte: '#41362a' },
+  defense: { manche: '#3f454c', taches: 0.5, gant: '#2b2f33', plaque: '#191b1d', paume: '#141517', veste: '#434950', pantalon: '#3e444b', echarpe: '#2b3036', gilet: '#212428', botte: '#1b1c1f' },
 } as const;
 /** Poignets, par rapport au centre de la prise. */
 export const POIGNET_D: V3 = [0.03, -0.038, 0.098], POIGNET_COUPE: V3 = [-0.066, -0.066, 0.066], POIGNET_POING: V3 = [-0.04, -0.05, 0.1];

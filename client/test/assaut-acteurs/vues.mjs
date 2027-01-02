@@ -10,7 +10,11 @@ const fp = (arme, plus = {}, vue = {}) => ({ cam: [0, -14, 1.65, 90, 3], moi: 0,
 const ARMES = ['assaut', 'carabine', 'pm', 'pompe', 'precision', 'pistolet', 'pistolet_lourd', 'couteau'], DUREE = { assaut: 2.5, carabine: 2.8, pm: 2.2, pompe: 3, precision: 3.4, pistolet: 2.2, pistolet_lourd: 2.2 };
 const lui = (camp, x, y, cap, plus = {}) => ({ camp, x, y, yaw: cap * P, enMain: camp === 'attaque' ? 'assaut' : 'carabine', ...plus });
 const face = (d, plus = {}, c = {}) => ({ cam: [0, -14, 1.65, 90, -3], champ: 58, qui: [lui('attaque', -0.28 * d, -14 + d, -60, plus), lui('defense', 0.28 * d, -14 + d, -120, plus)], ...c });
+const duo = (x, y, e, cap = -90, plus = {}) => [lui('attaque', x - e, y, cap + 30, plus), lui('defense', x + e, y, cap - 30, plus)];
+/** Lisibilité à 40 m : cour au soleil, cour à l'ombre, galerie (mesurées par `contraste` quand MESURE=1). */
+const LISIBLE = [{ cam: [0, -54, 1.65, 90, 0], champ: 20, qui: duo(-0.9, -14, 0.9) }, { cam: [0, -54, 1.65, 95, 0], champ: 20, qui: duo(-4.9, -14, 0.6) }, { cam: [29, -12, 1.65, 90, 0], champ: 20, qui: duo(30, 28, 0.35) }, { cam: [-10, 20, 1.65, 0, 0], champ: 20, qui: [lui('attaque', 29, 20.2, 180), lui('defense', 29, 21.6, 180)] }, { cam: [0, -54, 1.65, 90, 0], champ: 20, qui: [lui('attaque', -0.9, -14, 90, { arme: 'precision' }), lui('defense', 0.9, -14, 0, { z: 0 })] }];
 export const VUES = {
+  lisible: LISIBLE,
   repos: ARMES.map(a => fp(a, a === 'carabine' || a === 'pistolet' ? { camp: 'defense' } : {})), vise: ARMES.slice(0, 7).map(a => fp(a, { vise: true })),
   tir: ARMES.slice(0, 7).map(a => fp(a, { tir: 0 })), recharge: ['assaut', 'carabine', 'pompe', 'pistolet'].flatMap(a => [0.78, 0.5].map(k => fp(a, { recharge: DUREE[a] * k }))),
   // ombre du porche, course, virage
@@ -23,7 +27,7 @@ export const VUES = {
   impacts: [0.03, 0.1, 0.25, 0.6].flatMap(t => [['pierre', 'sable'], ['bois', 'metal']].map(([a, c]) => ({ cam: a === 'pierre' ? [2, -22, 1.65, 0, -4] : [0.5, -26, 1.65, 0, -2], champ: 50, qui: [], duree: t + 0.3, impacts: a === 'pierre' ? [[7, -21.3, 1.5, -1, 0, 0, a, t], [5.4, -22.5, 0, 0, 0, 1, c, t]] : [[4.5, -25.2, 1.2, -1, 0, 0, a, t], [4.5, -26.8, 1.2, -1, 0, 0, c, t]] }))),
   // le pire cas : huit soldats tout près, neuf armes au sol, arme en main, tirs
   plein: [{ cam: [0, -14, 1.65, 90, -3], moi: 0, champ: 58, qui: [moi('carabine', { camp: 'defense' }), ...[0, 1, 2, 3, 4, 5, 6].map(k => lui(k & 1 ? 'defense' : 'attaque', -3.6 + k * 1.2, -8 + k % 3, k & 1 ? -120 : -60, { tir: 0 }))], sol: ['assaut', 'carabine', 'pm', 'pompe', 'precision', 'assaut', 'carabine', 'precision', 'pistolet'].map((a, k) => [a, -2.4 + k * 0.6, -10.6]) }],
-  ombre: [0, 27].map(y => ({ cam: [0, y, 1.65, 90, -4], qui: [lui('attaque', -1, y + 4, -60), lui('defense', 1, y + 4, -120)], sol: [['assaut', -0.3, y + 2.5], ['carabine', 0.6, y + 2.6]] })),
+  ombre: [[0, 27], [30, 2], [29.3, -11]].map(([x, y]) => ({ cam: [x, y, 1.65, 90, -4], qui: [lui('attaque', x - 1, y + 4, -60), lui('defense', x + 1, y + 4, -120)], sol: [['assaut', x - 0.3, y + 2.5], ['carabine', x + 0.6, y + 2.6]] })),
 };
 if (process.argv[1]?.endsWith('vues.mjs') && process.argv[2]) {
   const [L0, H0] = (process.env.TAILLE ?? '900x416').split('x').map(Number), [dossier, ...noms] = process.argv.slice(2), dir = path.resolve(dossier), root = process.env.RACINE ?? path.join(import.meta.dirname, '..', '..'), port = Number(process.env.MULTI_PORT ?? 2600 + 1462); fs.mkdirSync(dir, { recursive: true });
@@ -36,6 +40,7 @@ if (process.argv[1]?.endsWith('vues.mjs') && process.argv[2]) {
         const c = document.createElement('canvas'); c.width = L * col; c.height = H * Math.ceil(l.length / col); const x = c.getContext('2d'), out = [];
         l.forEach((v, i) => { out.push(window.voir(v)); x.drawImage(document.querySelector('canvas'), i % col * L, Math.floor(i / col) * H, L, H); }); window.planche = c.toDataURL('image/jpeg', 0.9); return out;
       }, [l, col, L0, H0]);
+      if (process.env.MESURE) for (const v of l) console.log('contraste', JSON.stringify(await p.evaluate(v => window.contraste(v), v)));
       fs.writeFileSync(path.join(dir, `${n}.jpg`), Buffer.from((await p.evaluate('window.planche')).split(',')[1], 'base64')); console.log(n, info.map(i => `${i.acteurs[0]}/${i.acteurs[1]} (${i.tout[0]}/${i.tout[1]})`).join(' · '), 'programmes', info[0].programmes);
     }
   } finally { await b.close(); await s.close(); }
