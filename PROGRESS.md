@@ -13595,8 +13595,9 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 ## T1482 : l'intérieur « KFD » au 20 boulevard Montmartre (2 janv. 2027)
 
 - **B1854 fait** : `mon20-rapide2` porte l'intérieur du métier `kfd`, posé à la main (clé `kfd20`, `tools/lieux/montmartre/pres.py`) ; façade du même dessin que la devanture simple (porte à droite, auvent rouge, entresol), nom pastiché, affiches inventées.
-- Mesuré : 4 196 triangles, 53 628 octets (plus 181 264 du métier partagé), 3,99 Mio de textures ; `montmartre` v13 : 1 731 040 octets, photo de loin à 40,9 texels par mètre.
-- La fluidité n'est pas vérifiée. Essais passés ici : `t995-pose-automatique` et `docs.mjs` ; le reste est laissé à GitHub.
+- Mesuré : 4 196 triangles, 53 640 octets (plus 181 264 du métier partagé), 3,99 Mio de textures ; `montmartre` v13 : 1 731 036 octets, photo de loin à 40,9 texels par mètre.
+- `t743` rouge sur GitHub, corrigé : les pièces du métier, posées par le moteur, gardaient la normale de la façade, au soleil rasant ; elles lui tournent le dos (`pieces_de_dos`).
+- La fluidité n'est pas vérifiée. Essais passés ici : `t995-pose-automatique` , `t743` sur `montmartre` et `docs.mjs` ; le reste est laissé à GitHub.
 - `crousti` (`havre`) reste à faire (B1853).
 
 ## T1463 : Assaut en ligne, état en trames binaires (2 janv. 2027)

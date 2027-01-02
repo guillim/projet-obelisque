@@ -46,6 +46,16 @@ def entresol(A, L):
     for z, h in ((z0 + 0.015, 0.025), (z0 + 0.31, 0.05)): A.bloc(x0, x1, d + 0.015, d + 0.065, z, z + h, 'c-lisse', 'fhb')
 
 
+def pieces_de_dos(A):
+    """`FM.a_lombre` ne couche que les normales du paquet ; les pièces du métier, posées par le moteur, gardent celle de la façade, que le soleil rase ici : la salle assemblée passait pour ensoleillée et restait en matière éclairée (t743).
+    Chaque pose que le soleil verrait lui tourne donc le dos (sens -1, B1087), une fois les maillages faits ; une pièce de biais qui le lui tourne déjà (l'affiche du mur gauche) reste telle quelle, sinon elle le prendrait."""
+    mailler = A.mailles; (x, y), S = A.n, FM.VERS_SOLEIL
+    def sens(angle): q = np.radians(angle); return -1 if (x * np.cos(q) - y * np.sin(q)) * S[0] - (y * np.cos(q) + x * np.sin(q)) * S[2] > 0 else 1      # la normale de la pièce, comme `assembler` (client/src/zones/pres.ts)
+    def mailles():
+        X = mailler(); A.poses = [(*q[:5], sens(q[4])) for q in A.poses]; return X
+    A.mailles = mailles; return A
+
+
 def kfd20(a, b):
     """Le dehors suit la simple, cote pour cote ; le dedans est celui de la chaîne, rangé pour sa porte, à droite : le comptoir est à gauche. Le soleil rase la façade, la simple est à l'ombre : tout l'est."""
     L = math.dist(a, b); R = M.disposer(L, PORTE); g = L * N.GAUCHE; G, D = N.MONTANTS_KFD, N.DROITE_KFD; p0, p1 = PORTE
@@ -83,7 +93,7 @@ def kfd20(a, b):
     A.bloc(0.02, g, 0.03, d0 + 0.03, z0 - 0.07, z0 + 0.03, 'c-fer', 'fgdhb')          # le coffre, contre le mur
     A.part = 'noms'; FM.mot(A, 'nom', 0.43 * L - 0.65, Z(2.4), 1.3, Z(0.38), d1 + 0.026); FM.mot(A, 'nom2', 0.85 * L - 0.6, Z(2.62), 1.2, Z(0.36), 0.066)
     A.part = 'papiers'; E.pied(A, 0, L)
-    return FM.a_lombre(A, [(*BANNE, 0.02, g)])
+    return pieces_de_dos(FM.a_lombre(A, [(*BANNE, 0.02, g)]))
 
 
 RECETTES = {'kfd20': (kfd20, M.HAUT)}                                                # la recette et le plafond de sa pièce
