@@ -1637,9 +1637,9 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
-| `amsterdam` | 45 / 61 | posée (T1230b) |
+| `amsterdam` | 45 / 61 | posée (T1230b, 37 façades) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
 | `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 41, 33 et 38 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
-| `batignolles` | 32 / 42 | posée (23 façades) : `clichy`, `villiers` |
+| `batignolles` | 23 / 42 | posée (23 façades), neuf laissées de côté par les essais (`ecartee`), rien de plus à poser (T1451) : `clichy`, `villiers` |
 | `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
 | `georgev` | 24 / 43 | posée (T1307, 19 façades) : `elysees`, `etoile` |
@@ -1655,7 +1655,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
 | `havre`, `maubeuge4` | 0 / 3, 0 / 2 | |
-| `clichy` | 31 / 53 | deux posées (`cy-burger`, T1391 ; `cylibrairie`, T1450) ; relevée depuis que l'outil reconnaît les commerces que `clichy.py` ajoute à sa fiche ; les 29 autres restent à poser |
+| `clichy` | 31 / 53 | posée (T1391, T1450, T1451 : 19 façades) : `batignolles` (paquet changé) ; restent possibles au tri mais non posées : `cybraise`, `cyvernis`, `cylotus`, faux métier (`clichy.md`, T1451) |
 | `esplanade`, `notredame` | aucune façade relevée | |
 | `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
 
