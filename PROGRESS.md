@@ -13252,6 +13252,27 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Essais qui comptaient trois boutiques** : `t737` en attend quatre ; les bornes des trois premières ne bougent pas, le 119 a sa boîte (1,6 m de saillie et 4,3 m de haut, pour son store et sa balustrade). `t744` garde les trois voisines et vérifie en plus que le 119, à 117 m, n'est pas chargé. Sortie figée de `t971` refaite : seule l'empreinte de la source change.
 - **Restes** : de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde, comme avant, un jour de quelques pixels contre Beykoz.
 - **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant (comparé sur deux photos à 12,5 m), nuit et pluie.
+
+## T1398 : le McDonard's du 34 boulevard des Italiens a son intérieur HD (1er janv. 2027)
+
+- **Dedans** : celui de la chaîne (T1390), rangé par `disposer` pour la porte de cette façade, rien de redessiné. **Dehors** : redessiné d'après `numeros/italiens_034.py`, mêmes cotes, teintes et dessins : borne noire et sa carte de plats, montants noirs, deux stores verts à deux hauteurs, nom sur le lambrequin, deux tables de la terrasse. Recette : `tools/lieux/capucines/pres.py`, clé `mcdonard34`.
+- **Chiffres** : 4 801 triangles (borne 6 000), 73 536 octets, 3,99 Mio (borne 4). Première HD de `capucines`, v16 : 1 895 932 octets, marge 201 220 (155 452 avant) ; 57 514 triangles (+14, budget 60 000) ; photo de loin à 42,0 texels/m ; feuille `boutiques` libre à 27 % (29 % avant), la place du 27 y reste.
+- **Outil commun**, rien ne change pour qui ne le demande pas : `peint` (la salle de la simple est une image derrière sa glace, sans pièce), `perce` (un flanc d'immeuble rangé avec le décor traversait la salle), une liste de stores pour `FM.a_lombre`, et `plaques` sépare aussi deux images l'une sur l'autre.
+- **Corrigé en route** : mur gris dans la baie de gauche ; décalage de 2,6 cm d'un bout à l'autre (normale mal lue) ; lambrequin plus sombre que la simple ; tête de la borne grise dans la simple ; bouts arrêtés avant le socle de pierre et sous la pierre claire (`b1108`) ; corps noir de la façade simple pris par `t758` pour une carte oubliée derrière la photo : tous deux avancés de 2,2 cm (`AVANCE`), photos revues.
+- **Essai** : `t1398`, 6 essais ; sept sabotages (ligne retirée, lieu d'avant, autre dehors, photo moins fine, trois options de l'outil) le font chacun échouer.
+- **Restes** : dans la simple, les joues des stores restent olive vues de côté et les mots de la carte ne se lisent pas ; le coffre du store gauche dépasse un peu, sombre, à son bout.
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image et les essais de poids de `t758`, laissés à GitHub ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant, nuit et pluie.
+
+## T1399 : le McDonard's des arcades de la rue de Rivoli a son intérieur HD (2 janv. 2027)
+
+- **Lieu** : `rohan`, pas `rivoli` comme le disait la demande (`RANGS[('rohan', 3)]` de `galerie_rivoli.py`). `rivoli` ne change pas.
+- **Dedans** : celui de la chaîne (T1390), rangé par `disposer_large` : quatre bornes, comptoir et quatre menus, un salon à chaque bout ; rien de redessiné. **Dehors** : quatre travées, mêmes cotes que la simple. Arcade, piles et voûte intactes. Recette : `tools/lieux/rohan/pres.py`, clé `macadams`.
+- **Chiffres** : 5 077 triangles (borne 6 000), 57 144 octets, 3,95 Mio (borne 4), 3 appels. `rohan` v8 : 1 308 364 octets (1 341 864 avant, grâce à `serre`, sans perte), 58 366 triangles (-2) ; photo de loin à 35,9 texels/m.
+- **Corrigé en route** : bandeau gris et froid (`a_lombre` de trop) ; nom trop large, puis trop pâle ; embrasure de la porte qui clignotait ; filet de lumière entre pile et pilastre ; retours manquants aux deux bouts, refusés par `b1108` sur GitHub (58 trous).
+- **Essai** : `t1399`, 6 essais.
+- **Restes** : depuis la chaussée, les piles de l'arcade cachent une partie des travées ; un petit jour bleu au bout du bandeau de la simple, qui y était avant.
+- **Sauté à la demande du propriétaire** : la mesure du temps d'image et les essais de poids de `t758`, laissés à GitHub ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant, nuit et pluie.
+
 ## T1389 : du haut de l'Arc, le bout des Champs clignotait (1er janv. 2027)
 
 - **Défaut prouvé par calcul** : dans `etoile-horizon-est`, façades (190, 182, 162) et arbres (112, 128, 98) se recouvraient dans un même plan, à 706 m. Aire commune : huit paires de triangles, 185 m² de chaque côté de l'axe (à l'échelle du dessin).
@@ -13482,3 +13503,11 @@ Présence « ici » (`jeu/presence.ts`), plafond de trafic propre (100 / 200 Mo 
 - Écartés en regardant : explosion jaune citron, halo coupé net au sol, poussière claire invisible sur la pierre pâle, tenues orange sous la nouvelle courbe.
 - Essais ajoutés : triangles de l'arme en main et au sol, chute continue, arme baissée en sprint et revenue en 0,3 s, une seule courbe et trous devant les pochoirs (échoue si le rang de dessin revient à 0).
 - Limites : pas de flou sur l'arrière de l'arme en visée (il faudrait une passe plein écran) ; en milieu de chute, quelques images restent proches d'une pose assise, près du sol. Non lancés : vitest entier, `npm run check`, `regression`, iPhone. `origin/main` non fusionnée.
+## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
+
+- **`clichy` v19** : 17 façades de plus (19 en tout), 1 683 356 octets sur 2 097 152, 47 278 triangles ; `batignolles` recoupé, v6, 1 830 404 octets. Liste des refus : `docs/lieux/clichy.md`.
+- **Posées puis retirées, six** : 23 étaient posées au premier envoi, GitHub en a refusé cinq (`t743` deux, `t758`, `t995`, `t1028`), et la sixième se cachait derrière la première de `t1028`, qui s'arrête à la première faute.
+- **`amsterdam` et `batignolles`** : rien à poser. Tout ce que l'outil accepte y est déjà (37 et 23) ; le reste a été retiré (huit, B1630) ou laissé de côté par les essais (neuf).
+- **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
+- **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
+- **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.

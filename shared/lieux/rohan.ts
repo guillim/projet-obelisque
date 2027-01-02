@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 12, zone: {
   nom: "rohan",
-  version: 7,
+  version: 8,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -20,4 +20,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 12, zone: {
   remplace: ["rivoli-loin", "louvre-loin", "louvre-massifs", "zone-rivoli-loin-rohan", "zone-rivoli-loin-rohan-dos", "zone-rivoli-loin-rohan-fer", "zone-rivoli-loin-rohan-verdure", "zone-rivoli-loin-rohan-sol", "zone-rivoli-loin-rohan-arbres", "zone-louvre-loin-rohan-rue", "zone-louvre-loin-rohan-sol"],
   repli: ["loin-rivoli", "loin-rivoli-dos", "loin-rivoli-fer", "loin-rivoli-verdure", "loin-rivoli-sol", "loin-rivoli-arbres"],
   liens: [{"avec": "louvre", "x": 1067.76, "y": 159.73, "nx": -0.0872, "ny": 0.9962}],
+  pres: [{"cle": "macadams", "version": 1, "x": 926.62466, "y": 190.68516, "nx": -0.0052708699, "ny": -0.9999861, "demi": 7.145, "metier": "mcdonard"}],
 } };
