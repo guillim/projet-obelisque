@@ -13415,3 +13415,32 @@ Outils dans `tools/humans/joueur/` (`ressemble.py`, `reperes.py`, `visages.py`, 
 - **Ne ressemble pas encore** : rang 9, visage trop étroit et trop long à l'œil sous les pommettes, angle de la mâchoire qui ressort au-dessus du cou, barbe de la joue en aplat de trois quarts, ligne des lèvres un peu de travers (arrêté après trois essais), lèvres trop grandes ; rang 10, bord du front encore droit et un peu en peigne, pas de cheveux isolés sur le front, quelques brins en zigzag au sommet, touffe sous la lèvre encore détachée, nez pointu de profil, pas de sourire. Tête baissée, l'iris passe sous la paupière, qui ne suit pas le regard : non tenté, le format n'a pas de paupière mobile. Aucun vrai profil en grand.
 - **Temps d'une tête** : environ 30 s de calcul pour l'ajustement ; le reste est le relevé des contours et trois à six tours de réglage à l'œil.
 - **Non vérifié** : temps d'image, mémoire, iPhone, mouvements du visage, plusieurs têtes à la fois.
+
+## T1457 : la tête du rang 10 reprise, forme et peau (2 janvier 2027)
+
+Rang 10 seul, outils hors jeu (`tools/humans/joueur/`). Rien n'est branché dans le jeu ; aucun pixel de photo n'entre dans la tête.
+
+- **Forme** : `ressemble.py` accepte une `silhouette` (contour dense de la joue, de l'oreille, du crâne, tiré le long de la normale) et des `points` de la maille avec leur poids. Une seule retouche à l'œil reste, le bout du nez.
+- **Peau** : `uni`, `modele`, `marge` et `blanc` retirés ; cartes de la tête validée, teinte seule changée. `creux` gardé, il ne règle que la couleur des orbites. Grain mesuré sur la même joue, même cadrage, en % de la clarté : voir le tableau.
+- **Poils** : `frange`, `lisiere`, `derriere`, `oreille_nue` dans `coupes.py` (sans effet si absents). `remous` à 0,15 ; barbe reliée sous la lèvre.
+
+| Écart à la cible (longueurs rapportées à l'écart des coins des yeux) | Passe 3 | T1457 |
+|---|---|---|
+| Pommettes | +8,2 % | +0,1 % |
+| Ailes du nez | +1,9 % | +0,9 % |
+| Bouche | +5,0 % | -2,8 % |
+| Ouverture de l'œil droit, gauche | -25,5 %, -31,9 % | -5,9 %, -2,3 % |
+| Entre les yeux | +17,8 % | +0,7 % |
+| Œil à base du nez | +3,9 % | +1,3 % |
+| Base du nez à lèvres | +32,4 % | +1,2 % |
+| Lèvres à menton (caché par la barbe) | +6,9 % | +1,7 % |
+| Œil à pointe du nez | +15,2 % | +3,0 % |
+| Sourcil à œil (rendu, détecteur) | +0,1 % | +1,0 % |
+| Largeur des sourcils droit, gauche (idem) | +2,2 %, -0,2 % | +0,6 %, +0,5 % |
+| Bout du nez (idem) | +4,1 % | +3,8 % |
+| Front jusqu'à la lisière (rendu, médiane de 5 colonnes) | +0,4 % | -9,3 % (0 % au centre, mèches sur les côtés) |
+| Grain de la joue, fin et moyen (tête validée : 1,61 et 2,91) | 1,75, 2,72 | 1,50, 2,31 |
+
+**Le test d'identité ne passe pas.** Rang du portrait visé parmi 22, tête finie de face : 4 en passe 3, 9 maintenant (sans la bouche : 2 puis 6) ; de trois quarts : 9 puis 9. L'argile seule, dans l'expression du portrait, est au rang 1 de face avant comme après : ajustée dessus, elle ne prouve rien. Deux tours complets faits, arrêt là. Écarts qui pèsent : bouche au repos contre sourire, joues, sourcils lus trop écartés.
+
+Défauts vus : nez encore un peu court, narines visibles de face ; brins anguleux au sommet de près ; deux brins isolés sur le front ; petite touffe sous le lobe gauche ; menton moins garni qu'en vrai. Coût : 12 appels, 260 459 triangles (passe 3 : 255 768), 5 programmes ; 594 Ko compressés en gzip, 1 619 Ko bruts. Rangs 2 et 9 refaits avec l'ancien et le nouveau `coupes.py` : fichiers identiques octet pour octet.

@@ -26,7 +26,8 @@ def implant(p,nom,C,yg):
     """densité des cheveux, de 0 à 1 : ligne du front irrégulière, tempes, patte devant l'oreille, nuque ; bords étalés sur un centimètre"""
     x,y,z=np.moveaxis(p,-1,0);ax=np.abs(x);bas,haut,av=pe.OREILLE[nom];g=int(nom[1:])*7;b=bruit(p*1.3,77+g)*.30+bruit(p*5,78+g)*.20;d=yg-3.79;mi=bas+(haut-bas)*(.30 if C['barbe'] else .48)
     nuque=np.interp(z,[-8.,-6.,-4.2,-3.,-2.2,av-.9,av],[-5.6,-5.3,-3.6,bas+.4,bas+1.3,bas+1.5,bas+.3]);nuque=sm(-.75,.95,y-nuque+b*1.3)
-    if 'nuque' in C: dr=sm(-1.,-2.5,z);nuque=nuque*(1-dr)+dr*sm(-.05,.45,y-bas-C['nuque']+b*.3);nuque=nuque*(1-sm(-3.7,-3.2,z+b*.3)*sm(-.6,-1.2,z)*sm(haut+.3,haut-.9,y))
+    if 'nuque' in C: dr=sm(-1.,-2.5,z);nuque=nuque*(1-dr)+dr*sm(-.05,.45,y-bas-C['nuque']+b*.3);u,v=C.get('derriere',(-3.2,-1.2));nuque=nuque*(1-sm(u-.5,u,z+b*.3)*sm(v+.6,v,z)*sm(haut+.3,haut-.9,y))
+    if 'lisiere' in C: p=p+(b*C['lisiere']*sm(4.,6.5,z))[...,None]*np.array([0,1.,0])
     if trace(g//7,'cheveux'): return dessin(g//7,'cheveux',p)[0]*nuque*(sm(0,C['peau'],degrade(p,nom,C)) if 'peau' in C else 1)
     front=yg+7.10+C['front']-.013*ax**2-C['pointe']*np.exp(-(x/1.1)**2)+C['golfe']*np.exp(-((ax-4.3)/1.5)**2)*1.3+.22*np.cos(x*1.1+g)+b*.9;f=sm(-.5,.7,y-front)
     zt=np.interp(y,[bas,haut-1.,haut,max(haut+.3,5.4+d),6.4+d,7.2+d,8.2+d,9.2+d,10.2+d,12.+d],[av+1.2,av+1.7,av+2.0,av+2.6,av+3.7,av+4.25,av+4.3,av+4.6,av+5.6,av+8.])-C['golfe']*.5*sm(6.,8.5,y-d)+b*.55
@@ -44,6 +45,11 @@ def longueur(p,n,nom,C):
         bas,haut,a=pe.OREILLE[nom];t=sm(a-1.2,a-.3,p[...,2])*sm(haut+2.2,haut+.2,p[...,1]);return (c+(D-c)*sm(.15,.75,fo))*(1-t)+.42*t
     if C['sens'] in('releve','vague'): h=sm(.45,.95,fo)*sm(.0,.66,n[...,1]);return c*(.45+.55*sm(0,.5,fo))*(1-h)+h*D*(.82+.26*av)*(1+.16*bruit(p*.8,64))
     h=sm(.50,.98,fo)*sm(.22,.76,n[...,1]);return (c+.42*D*fo**1.4)*(1-h)+h*D*(.80+.28*av)*(1+.18*bruit(p*.8,64))
+def frange(C,nom,p):
+    """mèches qui retombent sur le front : part de chute (0 à 1) et longueur en cm ; nées un demi-centimètre en arrière de la lisière, elles tombent tant qu'elles sont au-dessous d'elle"""
+    d=lambda y:dessin(int(nom[1:]),'cheveux',p+[0,y,0])[0];t=np.zeros(len(p));l=np.zeros(len(p));b=sm(.995,.80,d(-.5))*sm(6.,7.,p[:,2])
+    for x,w,k in C['frange']: a=b*np.exp(-((p[:,0]-x)/w)**4);l=np.where(a>t,k,l);t=np.maximum(t,a)
+    return np.maximum(t,sm(.12,.04,d(0))*sm(6.,7.,p[:,2])),l
 def sens(C,nom,yg,ov=None):
     """sens du peigne en un point x du cuir, de normale nq"""
     bas,haut,av=pe.OREILLE[nom];s=C['sens'];g=int(nom[1:])
@@ -62,6 +68,7 @@ def sens(C,nom,yg,ov=None):
         elif s=='cote': d=np.c_[.55+.1*tour,-.2*sm(0,-6,Z),np.full(k,-.85)]
         elif s=='raie': e=np.where(X>3.1,1.,-1.);d=np.c_[e*1.,-.15+o,(.25 if C['genre']=='court' else -.45)+.25*tour]
         elif s=='milieu': d=np.c_[np.where(X>.15,1.,-1.),-.15+o,-.38+.2*tour]
+        if 'frange' in C: t=(sm(.25,.6,frange(C,nom,x)[0])*.97)[:,None];d=nm(d+1e-6)*(1-t)+t*np.c_[.50+.5*tour,np.full(k,-1.),np.full(k,.28)]
         c=sm(.80,.12,nq[:,1])
         if s=='vague': t=sm(av+1.,av+3.2,Z);co=np.c_[X*0,-.9+.75*t,-.2-.2*sm(av,av-2.,Z)-.7*t];c=sm(.62,.10,nq[:,1])
         if s=='releve': co=np.c_[X*0,-.35-.5*sm(haut+1.,haut-1.,Y)+.35*sm(haut+2.,haut+5.,Y),np.full(k,-.75)];c=sm(.62,.05,nq[:,1])
@@ -158,9 +165,11 @@ def main(nom,plein,out,vue=None):
     if ge in('ras','crepu'):
         bas=nm(np.c_[p[:,0]*.1,np.full(len(p),-.6),np.full(len(p),.5)]);k=.25 if ge=='crepu' else .55;G=nm(n+bas*k)[:,None]*(L*(.62 if ge=='crepu' else .85))[:,None,None]*np.array([.34,.7,1.])[None,:,None]
     else:
+        if 'frange' in C: t_,l=frange(C,nom,p);t_=sm(.25,.6,t_)*(l>0);L=L*(1-t_)+t_*l
         plat=sm(.30,1.4,L);haut={'boucle':.30+.22*L,'court':.05+(.16*L*(1-plat)+plat*(.30+.16*L)),'long':.25+.45*sm(.3,.9,n[:,1])}[ge]*C['volume'];leve={'boucle':.72,'court':.34+.30*plat*(1.25 if C['sens'] in('haut','releve') else 1),'long':.42}[ge]*np.ones(len(p));nu=hors_ovale(P,ov)[0]>.1 if ov else np.ones(len(P),bool)
         if C['sens']=='releve': cote=sm(.45,.05,n[:,1]);leve=leve*(1-.6*cote)*(.55+.45*sm(3.,8.,p[:,2]));haut=haut*(1-.55*cote)*(.75+.45*sm(1.,8.,p[:,2]))
         if C['sens']=='vague': cote=sm(.55,.10,n[:,1]);leve=leve*(1-.75*cote)*(.6+.5*sm(3.,8.,p[:,2]));haut=haut*(1-.72*cote)*(.72+.45*sm(1.,8.,p[:,2]))
+        if 'frange' in C: leve=leve*(1-.55*t_);haut=haut*(1-.5*t_)
         if 'nuque' in C: dr=sm(-1.,-2.5,p[:,2]);L=np.minimum(L,np.maximum(p[:,1]-pe.OREILLE[nom][0]-C['nuque'],0)+.9+(1-dr)*9);L=np.where((p[:,2]>-3.5)&(p[:,2]<-.5),np.minimum(L,np.maximum(p[:,1]-pe.OREILLE[nom][1]+.9,0)+.5),L)
         if ov:
             # autour de l'oreille les cheveux sont plus courts et collent au crâne : aucune mèche ne flotte derrière elle
@@ -172,7 +181,7 @@ def main(nom,plein,out,vue=None):
     def texels(m): w=raster(uv,I[:vis] if m==0 else I[vis:],S);T_=I[:vis] if m==0 else I[vis:];v=w[0]>=0;return comble(porte(*w,T_,p),v),comble(porte(*w,T_,n),v)
     for m in(0,1):
         q,_=texels(m);h=implant(q,nom,C,yg)*pav(q);h=sm(*C['net'],h) if 'net' in C else h;h=h*sm(.05,.35,hors_ovale(q,ov)[0]) if ov else h;carte[f'cheveuxD{m}']=reduit8(h,2 if m==0 else 4)
-        if m==0: ba=pose_barbe(nom,C,F,q)*(1 if trace(int(nom[1:]),'barbe') else 1-.4*sm(-3,1,q[...,1]));ba=sm(*C['net'],ba) if 'net' in C else ba;carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov else ba,2);carte['sourcilsD0']=reduit8(np.clip(pose_sourcil(nom,C,q),0,1)**1.3,2)
+        if m==0: ba=pose_barbe(nom,C,F,q)*(1 if trace(int(nom[1:]),'barbe') else 1-.4*sm(-3,1,q[...,1]));ba=sm(*C['net'],ba) if 'net' in C else ba;ba=ba*pav(q) if C.get('oreille_nue') else ba;carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov else ba,2);carte['sourcilsD0']=reduit8(np.clip(pose_sourcil(nom,C,q),0,1)**1.3,2)
     dos=np.zeros(len(p),bool);dos[I[vis:]]=True
     so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
     tang=lambda d:nm(d-n*(d*n).sum(-1,keepdims=True)+1e-9);k=len(p)
