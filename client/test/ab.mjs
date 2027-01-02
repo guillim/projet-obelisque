@@ -93,8 +93,6 @@ const views = { 'oeil-ile': [-6, -34, 1.2], 'oeil-est': [62, -5, 0.06], 'oeil-ou
   // T74 : là où les personnes remplissent le plus l'écran : 6 puis 36 promeneurs tournés vers la caméra de jeu, de 3 à 11 m devant le
   // joueur au départ (6 au niveau proche, les autres au niveau lointain) ; une seule personne de près : `visage`
   'p-6': [24.5, -45, 2.3, 'gens', 6], 'p-36': [24.5, -45, 2.3, 'gens', 36],
-  // T1470 : les passants du modèle h1 (six au plus) de face, à 1,4 m de la caméra : l'essai « ?corps=1 » remplit l'image
-  't1470-h1': [40, -5, 0.06, 'gens', 6, 2.5, 'h1'],
   // T1161 : le héros de dos au cadrage serré, puis de près, puis six joueurs habillés devant la caméra du jeu
   't1161-dos': [40, -5, 0.06, 'dos', 2.85, 2.15], 't1161-pres': [40, -5, 0.06, 'dos', 1.25, 1.62], 't1161-six': [40, -5, 0.06, 'joueurs', 5], 't1231-six': [40, -5, 0.06, 'gens', 6],
   // T1233 : cinq joueuses de dos, serrées, à 1,6 m : les chevelures refaites (corps f1) remplissent l'image
@@ -120,10 +118,8 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
   else if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
   else { const [x, y, yaw, cam, apres, nb, niv = 3] = v; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1);
     if (cam === 'debris') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.render(); if (g.chocFx) for (let k = 0; k < nb; k++) g.chocFx(x + Math.cos(yaw) * 7 - Math.sin(yaw) * (k - (nb - 1) / 2) * 2, y + Math.sin(yaw) * 7 + Math.cos(yaw) * (k - (nb - 1) / 2) * 2, 20, niv); g.clock(t + apres * 1000); fin = t + 120000; }
-    if (cam === 'gens') { // `niv` : nom d'un modèle du paquet, dont on ne prend que les passants
-      const rang = niv === 3 ? -1 : g.proches.etat().modeles.indexOf(niv), qui = g.peds.filter((_, k) => rang < 0 || g.people.proches(k).tenue.startsWith(rang + '/')).slice(0, apres);
-      window.__abG = qui.map(q => [q.st.x, q.st.y, q.st.h]); window.__abQ = qui;
-      qui.forEach((q, k) => { const d = (nb ?? 3) + Math.floor(k / 6) * 1.6, l = (k % 6 - 2.5) * (nb ? 0.5 : 1.1); q.st.x = x + Math.cos(yaw) * d - Math.sin(yaw) * l; q.st.y = y + Math.sin(yaw) * d + Math.cos(yaw) * l; q.st.h = yaw + Math.PI; }); }
+    if (cam === 'gens') { window.__abG = g.peds.slice(0, apres).map(q => [q.st.x, q.st.y, q.st.h]);
+      g.peds.slice(0, apres).forEach((q, k) => { const d = (nb ?? 3) + Math.floor(k / 6) * 1.6, l = (k % 6 - 2.5) * (nb ? 0.5 : 1.1); q.st.x = x + Math.cos(yaw) * d - Math.sin(yaw) * l; q.st.y = y + Math.sin(yaw) * d + Math.cos(yaw) * l; q.st.h = yaw + Math.PI; }); }
     if (cam === 'calin') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.hugged.clear(); g.posing.clear(); g.hugPair.clear();
       window.__abG = g.peds.slice(0, 2 * apres).map(q => [q.st.x, q.st.y, q.st.h]);
       for (let k = 0; k < apres; k++) { const l = (k - (apres - 1) / 2) * 1.4, px = x + Math.cos(yaw) * 3.5 - Math.sin(yaw) * l, py = y + Math.sin(yaw) * 3.5 + Math.cos(yaw) * l;
@@ -140,7 +136,7 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
   const t0 = performance.now(); for (let i = 0; i < 6; i++) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const ms = (performance.now() - t0) / 6;
   if (fin) { window.__abT = fin; g.clock(fin); if (window.__abC) { g.step(1); window.__abC = 0; } g.render(); }
   if (v[3] === 'joueurs' || v[3] === 'joueuses') for (let k = 0; k < v[4]; k++) g.people.hide(43 + k);
-  if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = (window.__abQ ?? g.peds)[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = window.__abQ = null; } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
+  if (window.__abG) { window.__abG.forEach(([px, py, ph], k) => { const q = g.peds[k].st; q.x = px; q.y = py; q.h = ph; }); window.__abG = null; } if (nuit) g.basculerNuit(false); return ms; }, [v, n]);
 // T1322 : entre dans le Grand Prix (une fois par page) ; en mode test les lieux du circuit ne sont pas chargés, les voitures restent sur la grille
 const grille = p => p.evaluate(() => { const g = window.__game; if (window.__abGp) return; window.__abGp = true; let t = 5e6; g.changerMonde('gp');
   for (let i = 0; i < 100; i++) { t += 100; g.clock(t); g.step(6); } g.render(); g.render(); });

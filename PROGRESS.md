@@ -13603,7 +13603,7 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
 
-## T1470 : ombre propre et tissu sur le modèle h1, derrière `?corps=1` (2 janv. 2027)
+## T1470 : ombre propre et tissu sur le modèle h1, essayé puis abandonné (2 janv. 2027)
 
 Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. Règle et réglages : `docs/domaines/lumiere/gens.md`.
 
@@ -13624,6 +13624,12 @@ Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. R�
 - **Essais** : `assaut-trafic` (9 049 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés ; éblouissement mal lu ; borne de taille retirée ; borne des armes retirée.
 - **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
 - **Vu en passant** : B1822 ; B1823, corrigé ici.
+- **Abandonné par le propriétaire** : pas de profit significatif. Environ +4,7 % de temps d'image avec six h1 plein cadre (limite +5 %), pour un écart net seulement à 2 m. Le code est retiré, dernier état au commit 40e1c96c5 ; `proches.ts` et `rendu.ts` sont revenus à ceux de `main`.
+- **Essayé** : ombre propre par dix capsules calculée au sommet, et réponse du tissu (reflet à 0,3, duvet, lumière enveloppante, creux des plis, relief jusqu'à 13,5 m), au seul niveau proche de h1, derrière un drapeau d'adresse.
+- **Vu** sur images fixes, rendu logiciel : avant-bras sur chemise claire lisibles à 2 m, presque rien à 8 m ou sur du bleu nuit ; l'effet disparaît d'un coup hors des six plus proches, joueur compris.
+- **Chiffres**, sans puis avec : 125 et 125 programmes ; 4 229 567 puis 4 235 969 caractères ; visage -0,4 %, six passants +0,2 %, six h1 à 1,4 m environ +4,7 %. Rendu logiciel, pas un iPhone.
+- **Un premier +1,7 % était faux** : `ab.mjs` prend toute vue de sept valeurs pour une caméra brute et ne posait personne (B1870 : `x-brasier` a le même défaut).
+- **Récit complet, réglages et pistes non essayées** : `docs/domaines/lumiere/histoire/gens.md`.
 ## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
 
 - **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.
