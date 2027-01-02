@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 from visages import VISAGES
 from outils import *
 from joueurs import FORMES,REGARD
-import regard
+import regard,nez
 ICT=os.environ.get('ICT','');z=np.load('formes.npz')
 def maille():
     """quadrilatères de peau (visage puis crâne), places de carte comprises"""
@@ -57,7 +57,7 @@ def retouche(P,L):
 def visage(k):
     V=VISAGES[str(k)];B=z['base'].astype(float);P=B+sum(z['identity%03d'%i]*c for i,c in enumerate(V['poids']))+np.tensordot(np.array(V['bosses']),bosses(VISAGES['centres'],B),1)
     for h,w in V['humeur'].items(): P=P+z[h]*w
-    return retouche(ferme(P),V.get('retouches',[]))
+    P=retouche(ferme(P),V.get('retouches',[]));return nez.pose(P,V['nez']) if 'nez' in V else P
 def tirage(s): r=np.random.default_rng(s);return np.array([np.clip(r.normal(),-1.6,1.6)*np.exp(-k/60) for k in range(60)])
 def mesure(R,c,I):
     """T1450 : amène le tirage aux mesures voulues, par la plus petite combinaison de formes d'identité"""

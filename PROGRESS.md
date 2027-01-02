@@ -13576,3 +13576,40 @@ Reste :
 - **B1863** : rang 16, le dessus des cheveux fait encore des pointes de face, et le cuir se voit entre les mèches des tempes ; teinte plus pâle et barbe moins rousse que voulu.
 
 Non fait : le test complet (GitHub), aucune étape de rendu de la suite, aucun essai dans le jeu ni sur iPhone.
+
+## T1468 : le nez et la lèvre haute des têtes d'après photos, rangs 16, 21, 3, et le rang 18 (2 janvier 2027)
+
+Branche `t1468-nez`, hors du jeu : rien n'est rangé pour `client/`. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt.
+
+- **Cause** : les repères du détecteur et les bosses de 8 mm placent le nez sans le dessiner. Aucun réglage par joueur n'y pouvait rien.
+- **Outil** : `nez.py`, appelé par `ecrit` et par `forme.py`. Traits relevés à l'œil → environ 250 ancres → surface la plus lisse qui y passe. Mode d'emploi et pièges : LISEZMOI, « Le nez et les lèvres ». Rangs 9 et 10, sans la clé : forme identique (écart 0).
+- **Réglages** : rang 16 peau plus rose, barbe plus rousse, cheveux plus larges et plus foncés ; rang 21 mèches plus épaisses ; rang 3 lèvre basse plus rouge ; rang 18 neuf (`COIFFES`, `PEAUX`, `REGARD`, `coiffures.json`, `visages.json`).
+
+| Rang | Ko gzip | Plus grand déplacement | `classe.py`, pose du portrait : avant → après | face au stade : avant → après |
+|---|---|---|---|---|
+| 16 | 582,9 | 0,62 cm | 1er 0,45 → 1er 0,42 | 1er 0,40 → 1er 0,37 |
+| 21 | 531,7 | 0,92 cm | 1er 0,39 → 1er 0,37 | 1er 0,54 → 1er 0,51 |
+| 3 | 583,4 | 0,63 cm | 2e 0,42 → 2e 0,47 | 10e 0,76 → 12e 0,74 |
+| 18 | 561,7 | 0,43 cm | 1er 0,40 | 2e 0,51, à égalité avec le rang 16 |
+
+Le classement emploie les portraits qui ont servi à l'ajustement : il ne prouve pas la ressemblance, il dit seulement si l'étape l'abîme. Au rang 3 il ne s'améliore pas.
+
+Porte de ±3 % : lèvre haute du rang 16 à -1,0 % (-4,0 % avant), du rang 3 dans la porte (-9,6 % avant), du rang 21 à +7,8 %, lèvre basse du 21 à +13,9 % ; bouche et ailes du nez du 21 à -4,8 % ; ailes du rang 3 à -7,3 % et +4,1 % (les deux photos se contredisent). Le rang 18 n'a pas les relevés `bords` que lit `mesures.py` : non mesuré.
+
+Oreilles de face, rangs 16 et 21 : leurs bords extérieurs tombent sur ceux des photos à 3 pixels près pour 240 environ d'écart. La forme est juste ; l'impression vient des cheveux qui n'en couvrent pas le haut.
+
+Scène d'essai : 5 programmes, comme avant ; aucun shader touché. Cheveux, barbe, sourcils et cils toujours bornés à 160 000 triangles par `budget`.
+
+Temps machine : 2 à 3 minutes par passage complet, plus 67 s d'`ajuste` pour une tête neuve. Deux à quatre passages rendus par tête.
+
+Bilan du backlog :
+- **B1862** (nez des rangs 16 et 21) : soldé.
+- **B1863** (rang 16) : soldé pour la peau et la barbe, **ouvert pour les cheveux** : plus larges, mais la ligne du front reste un peigne dressé.
+- **B1866, B1867** : nez et lèvre haute tenus sur quatre têtes ; l'avancée du bout reste un réglage à l'œil faute de profil exploitable.
+
+Reste, sans numéro :
+- cheveux des rangs 16, 18 et 21 : implantation trop haute et trop régulière, mèches qui montent au lieu de retomber sur le côté. C'est désormais le premier écart avec les photos ;
+- rang 18 : air plus sévère et plus âgé que la photo, moustache trop discrète, blond trop uni ;
+- rang 3 : peau moins foncée et moins contrastée que la photo, de face peu reconnaissable.
+
+Non fait : le test complet (GitHub), aucune étape de rendu de la suite, aucun essai dans le jeu ni sur iPhone.
