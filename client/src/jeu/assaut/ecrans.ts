@@ -51,7 +51,7 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
   let achetes: ArticleId[] = [], dernier: ArticleId[] = [], etatVu: EtatPartie | null = null, moiVu = 0, cleScores = '';
 
   const acheter = (a: ArticleId): void => { achetes.push(a); ordres.acheter(a); };
-  const rang = (titre: string): HTMLElement => { if (titre) el('p', p, titre); return el('div', p, '', 'as-rang'); };
+  const rang = (titre: string): HTMLElement => { const r = el('div', p, '', 'as-rang'); if (titre) el('span', r, titre); return r; };
   function choix(titre: string, options: readonly [string, boolean, () => void][]): void {
     const r = rang(titre);
     const bs: HTMLButtonElement[] = options.map(([texte, on, fait]) => bouton(r, texte, () => { fait(); bs.forEach(b => b.classList.remove('choisi')); bs[options.findIndex(o => o[0] === texte)].classList.add('choisi'); }, on ? 'choisi' : ''));
@@ -86,8 +86,9 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
 
   function pause(): void {
     el('h2', p, t('asPause'));
+    const sens = rang('');
     for (const [cle, k] of [['asSensibilite', 'sens'], ['asSensViser', 'sensViser']] as const) {
-      const r = rang(''); el('span', r, t(cle));
+      const r = el('div', sens, '', 'as-rang'); el('span', r, t(cle));
       let valeur: HTMLElement;
       const pas = (d: number): void => { ordres.regler({ [k]: Math.round(Math.min(3, Math.max(0.3, ordres.reglages()[k] + d)) * 10) / 10 }); valeur.textContent = `× ${ordres.reglages()[k].toFixed(1)}`; };
       bouton(r, '−', () => pas(-0.1)); valeur = el('b', r, `× ${ordres.reglages()[k].toFixed(1)}`); bouton(r, '+', () => pas(0.1));

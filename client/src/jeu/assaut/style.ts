@@ -67,6 +67,7 @@ ${AS} .plein{position:absolute;inset:0;pointer-events:none}
 .as-ecran[hidden]{display:none}
 .as-panneau{background:rgba(24,20,32,.94);border:1px solid var(--fil);border-radius:16px;padding:12px 14px;max-width:660px;width:100%;max-height:100%;overflow-y:auto;text-align:center}
 .as-panneau h2{margin:0 0 6px;font-size:17px;letter-spacing:.08em;color:var(--gold)}.as-panneau p{margin:3px 0;font-weight:500;font-size:12px;line-height:1.35}
+.as-rang .as-rang{margin:0 8px}.as-rang>span{font-weight:500;font-size:12px}.as-ecran .as-panneau .as-rang .as-rang button{min-width:44px}
 .as-rang{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:7px 0}
 .as-ecran .as-panneau button{position:static;border-radius:10px;min-height:44px;min-width:76px;padding:4px 10px;font-size:12px;flex-direction:column;gap:1px}
 .as-ecran .as-panneau button.choisi{border-color:var(--gold);background:rgba(233,181,72,.35)}
