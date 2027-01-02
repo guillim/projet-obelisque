@@ -7,7 +7,8 @@ import { pageDEssai } from '../essai/greffe';
 import { Mesure, cases } from '../essai/mesure';
 import { MAX, assembler } from '../essai/assembler.mjs';
 import { ORDRE } from '../../shared/match-types';
-import { SORTES } from '../essai/traits';
+import * as detour from '../essai/traits';
+import * as match from '../../shared/match';
 
 const lire = n => fs.readFileSync(new URL(n, import.meta.url), 'utf8');
 const jeu = lire('../index.html'), ecran = lire('../essai/ecran.html');
@@ -29,7 +30,14 @@ describe('la page d\'essai', () => {
     expect(() => pageDEssai(jeu.replace('/src/main.ts', '/src/autre.ts'), ecran)).toThrow(/T1464/);
     expect(jeu).not.toMatch(/essai\/page|id="essai"/);
   });
-  it('a un nom par sorte de trait', () => { expect(SORTES.length).toBe(Object.keys(ORDRE).length); });
+  it('a un nom par sorte de trait', () => { expect(detour.SORTES.length).toBe(Object.keys(ORDRE).length); });
+  it('redonne tout ce que match-traits.ts demande à shared/match', () => {
+    const noms = [...lire('../src/jeu/match-traits.ts').matchAll(/^import \{([^}]*)\} from '@shared\/match';/gm)].flatMap(m => m[1].split(',').map(x => x.trim()).filter(x => x && !x.startsWith('type ')));
+    expect(noms).toContain('jouerTrait');
+    for (const n of noms) expect(detour[n], n).toBeTypeOf('function');
+    // seul jouerTrait est remplacé : le reste est la fonction du jeu elle-même
+    for (const n of noms) if (n !== 'jouerTrait') expect(detour[n], n).toBe(match[n]);
+  });
 });
 
 describe('le réseau fermé', () => {
