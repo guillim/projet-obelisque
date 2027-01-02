@@ -2454,19 +2454,6 @@
         "haut": 2.93
       },
       {
-        "cle": "gamelle",
-        "metier": "rapide",
-        "auto": true,
-        "variante": 0,
-        "version": 1,
-        "x": 835.583,
-        "y": 1812.577,
-        "nx": -0.881403,
-        "ny": 0.472365,
-        "demi": 2.6,
-        "haut": 3.1
-      },
-      {
         "cle": "panier",
         "metier": "epicerie",
         "auto": true,

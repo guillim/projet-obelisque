@@ -19,7 +19,7 @@ PROF, HAUT, BORDS = 3.0, 2.95, 0.05
 # commerce → (métier, ce qu'il vend). Un commerce absent d'ici et des fichiers garde sa vitrine peinte : fleurs, laverie, animaux, billard, bain, auto, garage, sculpture, et `ecran`, qui range pêle-mêle copie, dépannage et musée.
 PROCHES = {
     'epicerie': ('epicerie', 'superette'), 'primeur': ('epicerie', 'primeur'), **dict.fromkeys(('caviar', 'truffe', 'moutarde'), ('epicerie', 'fine')),
-    **dict.fromkeys(('agence', 'emploi', 'voyages'), ('agence', 'agence')), 'envois': ('agence', 'guichets'),          # des bureaux de conseil : rien n'y dit la banque ni la poste
+    **dict.fromkeys(('agence', 'emploi', 'voyages'), ('agence', 'agence')), 'envois': ('agence', 'guichets'),          # des bureaux de conseil : rien n'y dit la banque ni le courrier
     'beignets': ('rapide', 'burger'), 'motos': ('sport', 'velo'),
     'marin': ('vetements', 'maille'), 'huiles': ('beaute', 'savon')}
 

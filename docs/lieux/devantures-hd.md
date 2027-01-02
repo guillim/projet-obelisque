@@ -1638,7 +1638,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b, 37 façades) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
-| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 41, 33 et 38 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
+| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 40, 33 et 37 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
 | `batignolles` | 23 / 42 | posée (23 façades), neuf laissées de côté par les essais (`ecartee`), rien de plus à poser (T1451) : `clichy`, `villiers` |
 | `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
@@ -1646,7 +1646,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
-| `fayette` | 21 / 28 | posée (T1453 : 18 façades), rien de plus à poser : `opera`, `peletier` |
+| `fayette` | 21 / 28 | posée (T1453 : 17 façades), rien de plus à poser : `opera`, `peletier` |
 | `peletier` | 17 / 22 | posée (T1453 : 17 façades), rien de plus à poser : `fayette`, `opera` (paquet changé : `fayette`) |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
@@ -1684,7 +1684,7 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 | `caviar`, `truffe`, `moutarde` | `epicerie`, genre `fine` | pas de produit propre à la maison |
 | `agence`, `emploi`, `voyages` | `agence`, genre `agence` | des bureaux et des affiches neutres ; rien n'y dit la banque ni la poste |
 | `envois` | `agence`, genre `guichets` | |
-| `beignets` | `rapide`, genre `burger` | le panneau du comptoir dit « BURGERS », visible de près chez une crêperie ou un comptoir à açaï |
+| `beignets` | `rapide`, genre `burger` | le panneau du comptoir dit « BURGERS », visible de près chez une crêperie ou un comptoir à açaï ; les trois posées ont été rendues à leur vitrine peinte (clarté, ci-dessous) |
 | `motos` | `sport`, genre `velo` | des vélos, pas de motos |
 | `marin` | `vetements`, genre `maille` | |
 | `huiles` | `beaute`, genre `savon` | |
@@ -1695,13 +1695,15 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 
 | Lieu | Posées en tout | Gardées / possibles | Octets (limite 2 097 152) | Laissées |
 |---|---|---|---|---|
-| `maubeuge1` v19 | 41 | 7 / 10 | 1 929 544 | `cuisine` (coin de rue), `colombage`, `girouette` (garniture trop légère) |
-| `maubeuge2` v18 | 33 | 9 / 13 | 1 587 120 | `m2dentaire` (copie de `m2auguste`), `m2interim`, `m2interim2`, `m2hibou` (trop légère) |
-| `maubeuge3` v19 | 38 | 7 / 9 | 1 790 556 | `orvia`, `technique` (trop légère) |
-| `fayette` v25 | 18 | 3 / 4 | 1 628 560 | `cagette` (primeur : ses cageots se traversent, six essais et leurs reprises) |
+| `maubeuge1` v19 | 40 | 6 / 10 | 1 930 588 | `cuisine` (coin de rue), `colombage`, `girouette` (garniture trop légère), `gamelle` (clarté) |
+| `maubeuge2` v18 | 33 | 9 / 13 | 1 587 080 | `m2dentaire` (copie de `m2auguste`), `m2interim`, `m2interim2`, `m2hibou` (trop légère) |
+| `maubeuge3` v19 | 37 | 6 / 9 | 1 790 424 | `orvia`, `technique` (trop légère), `myrtille` (clarté) |
+| `fayette` v25 | 17 | 2 / 4 | 1 626 068 | `cagette` (primeur : ses cageots se traversent, six essais et leurs reprises), `galettiere` (clarté) |
 | `peletier` v20 | 17 | 3 / 3 | 1 672 604 | aucune ; `fayette` et `maubeuge1` recoupés |
 
 - **« Trop légère »** : `t995` veut plus de 330 triangles par mètre de façade. L'`agence`, selon sa variante, passe dessous sur les façades de 4,40 m et de 6 à 7,60 m : 7 agences sur 24. Une garniture `agence` un peu plus meublée les rendrait.
+- **Clarté** (`t743`, 0,02 permis) : `gamelle` et `myrtille` 0,0391, `galettiere` 0,0386. Le genre `burger` a toujours le bas de ses murs de côté en faïence vernie (`metro`, rugosité 0,2) ; à l'ombre et vue de biais, la lumière du jeu s'y écarte de 4 % du calcul exact. Toutes ses `variante` gardent ces murs : inutile d'en essayer d'autres. Une faïence plus mate les rendrait sans doute, à juger sur photo.
+- **Sommets lus** (`t743`, plus de 300) : `m2emploi` n'en montrait que 288 ; la `variante` 1 passe.
 - **Deux boutiques déjà posées ont bougé** : `frisquet` et `dentelure` (`peletier`) passent en v2. Une vitrine lointaine de `fayette` ne mord plus sur leur salle depuis sa recoupe : l'outil rend à une cloison ses 17 cm et un cadre la suit ; même métier, mêmes objets, 2 triangles de moins. Tout nouveau bâti de `peletier` l'aurait fait.
 - **Temps perdu** : une boutique que la sonde refuse repeint l'atlas de son métier à chaque essai (`recette`, `M.palette()`) ; `cagette` a coûté environ 13 min à elle seule avant d'être laissée de côté.
 

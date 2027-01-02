@@ -13424,12 +13424,13 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 
 ## T1453 : les commerces sans garniture prennent l'intérieur le plus proche (2 janv. 2027)
 
-- **Résultat** : 29 boutiques de plus ont une vraie pièce : `maubeuge1` 7, `maubeuge2` 9, `maubeuge3` 7, `fayette` 3, `peletier` 3. Table `PROCHES` de `garnitures.py`, par commerce ; approximations voulues, accord du propriétaire pour cette passe. Détail et reste à faire : `docs/lieux/devantures-hd.md`, « Métiers proches ».
-- **Rendues à leur vitrine peinte** : 7 agences trop peu meublées pour `t995` (330 triangles par mètre), `m2dentaire` (copie d'une voisine), `cagette` (refusée par la sonde). Fleurs, laverie, animaux, billard, bain, auto, garage, sculpture et écran n'ont aucun intérieur crédible : peints.
-- **Poids** (limite 2 097 152 octets) : `maubeuge1` v19 1 929 544 ; `maubeuge2` v18 1 587 120 ; `maubeuge3` v19 1 790 556 ; `fayette` v25 1 628 560 ; `peletier` v20 1 672 604 ; `opera` v23, voisin recoupé, 1 848 856.
+- **Résultat** : 26 boutiques de plus ont une vraie pièce : `maubeuge1` 6, `maubeuge2` 9, `maubeuge3` 6, `fayette` 2, `peletier` 3. Table `PROCHES` de `garnitures.py`, par commerce ; approximations voulues, accord du propriétaire pour cette passe. Détail et reste à faire : `docs/lieux/devantures-hd.md`, « Métiers proches ».
+- **Rendues à leur vitrine peinte** : 7 agences trop peu meublées pour `t995` (330 triangles par mètre), `m2dentaire` (copie d'une voisine), `cagette` (refusée par la sonde), et après le premier passage de GitHub `gamelle`, `myrtille`, `galettiere` (clarté 0,039 pour 0,02 : la faïence vernie du genre `burger`). `m2emploi` (288 sommets lus pour plus de 300) passe avec sa variante 1. Fleurs, laverie, animaux, billard, bain, auto, garage, sculpture et écran n'ont aucun intérieur crédible : peints.
+- **Poids** (limite 2 097 152 octets) : `maubeuge1` v19 1 930 588 ; `maubeuge2` v18 1 587 080 ; `maubeuge3` v19 1 790 424 ; `fayette` v25 1 626 068 ; `peletier` v20 1 672 604 ; `opera` v23, voisin recoupé, 1 848 856.
 - **Durées** (machine partagée) : pose 33, 30, 45, 50 et 31 s ; bâti 445, 285, 322, 1 161 et 357 s (dont environ 13 min pour la seule `cagette`) ; retraits 120, 178 et 90 s ; photos 2 à 4 min par lieu.
 - **À savoir** : `frisquet` et `dentelure` (`peletier`), déjà posées, passent en v2 (une cloison recule de 17 cm).
-- **Pas vérifié** : `t743`, `t995`, `b1108`, `t758`, `lieu.mjs`, fluidité et iPhone ; seules les bornes de `t995` (triangles, poids, copies) ont été recomptées par un script à part.
+- **Vérifié après la correction** : `t553`, `t502`, `t743`, `t995`, `t1028`, `b1108` en entier (2 229 essais, 4 min 16 s), `t758` sans ses essais de poids (12 min ; un essai sur `amsterdam` a dépassé ses 240 s, machine chargée, et passe seul en 218 s), `docs.mjs`, types.
+- **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, `lieu.mjs`, fluidité et iPhone.
 ## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
 
 - **`clichy` v19** : 17 façades de plus (19 en tout), 1 683 356 octets sur 2 097 152, 47 278 triangles ; `batignolles` recoupé, v6, 1 830 404 octets. Liste des refus : `docs/lieux/clichy.md`.
