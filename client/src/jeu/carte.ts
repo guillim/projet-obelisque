@@ -77,6 +77,7 @@ addEventListener('resize', () => { if (ouverte) { mesurer(); vue = vol?.b ?? vue
 export const planSous = (sx: number, sy: number) => ouverte ? { e: (sx - ox) / vue.k, n: (oy - sy) / vue.k, x: sx - ox, y: sy - oy, k: vue.k, L, poses } : null;
 /** Les doigts posés ne déplacent plus rien. */
 export const lacherDoigts = (): void => { doigts.clear(); };
+export const carteOuverte = (): boolean => ouverte;
 export const aLaFermeture: (() => void)[] = [];
 /** L'épingle du lieu visé (est, nord), ou rien. */
 export function marquer(p: Pt | null): void {

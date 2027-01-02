@@ -16,11 +16,10 @@ import { hauteurPente } from '@shared/pentes';
 import { maPente, pasEnVol, pasPied, reliefDe, solDe, suivreRelief } from './relief';
 import { memeHauteur } from './assiette';
 import { enLAir, entreLooping, looping } from './looping';
-import { COINS, HUG_RANGE, MIN_LAP_S } from '@shared/proto';
+import { HUG_RANGE, MIN_LAP_S } from '@shared/proto';
 import type { Resultat } from './carte-resultat';
 import { noter } from './records';
-import { debut as debutTrace, finir as finirTrace, makeTrace, noter as noterTrace, suivreTour } from '@shared/trace/trace';
-import { piecesCachees } from './partage';
+import { makeTrace, suivreTour } from '@shared/trace/trace';
 import { annoncerGrimpe, escalader, grimpeurs, majEntour, niveauDistant } from './escalade';
 import { memeNiveau } from '@shared/punch';
 import { VOIES } from '@shared/proto';
@@ -41,10 +40,10 @@ import { nearCrowd } from '@shared/concert';
 import { ACT_TAKE } from '../people';
 import { readCarInput, readStick } from '../input';
 import { car as carCfg, carOf } from '../tuning';
-import { ding, honk, thud } from '../audio';
+import { honk, thud } from '../audio';
 import { net, sendHit, sendIci, sendLap, sendState } from '../net';
 import { presence } from './presence';
-import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, TOUR_CLE, walker, world, wPrev, pedVus } from './monde';
+import { ai, AI_N, allCarStates, avoid, balloons, cars, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, TOUR_CLE, walker, world, wPrev, pedVus } from './monde';
 import { etatAbsent, stepGp } from './gp';
 import { enGp } from './gp-etat';
 import { enAssaut } from './assaut/mode';
@@ -75,18 +74,13 @@ import { enTir, stepBiathlon } from './biathlon';
 import { guider, pasStade } from './stade';
 import { figePolice, pasPoliceJeu } from './police';
 
-/** Tour ou collecte qui vient de finir, et les records d'avant ; l'interface le prend et en fait la carte. */
-export interface Fin { jeu: 'tour' | 'etoiles'; score: number; perso: number | null; absolu: Resultat['absolu'] }
+/** Tour qui vient de finir, et les records d'avant ; l'interface le prend et en fait la carte. */
+export interface Fin { score: number; perso: number | null; absolu: Resultat['absolu'] }
 let fin: Fin | null = null;
 export function prendreFin(): Fin | null { const f = fin; fin = null; return f; }
-export let coinCount = 0;
-export let coinT0 = 0;
-const traceTour = makeTrace(), traceEtoiles = makeTrace();
-export let coinDoneAt = 0;
-export let coinBest: number | null = null;
+const traceTour = makeTrace();
 export let camLift = 0;
 export let camBal = 0;
-try { const b = parseFloat(localStorage.getItem('obelisque.coins') ?? ''); if (b > 0) { coinBest = b; } } catch { /* ignoré */ }
 // B421 : les personnes à éviter de chaque pas, un objet par rang gardé d'un pas à l'autre (stepPeds les lit sans les garder)
 const aEviter: Autre[] = [];
 function eviter(x: number, y: number, fast: boolean, gisant: boolean, vx: number, vy: number): void {
@@ -94,11 +88,6 @@ function eviter(x: number, y: number, fast: boolean, gisant: boolean, vx: number
   a.x = x; a.y = y; a.fast = fast; a.gisant = gisant; a.vx = vx; a.vy = vy; avoid.push(a);
 }
 const detour = { x: 0, y: 0 };
-/** T721 : une téléportation annule la chasse aux pièces en cours (jamais terminée ni améliorée par un saut). */
-export function annulerPieces(): void {
-  if (coinDoneAt || !coinCount) return;
-  coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, !piecesCachees.has(i)));
-}
 export function step(): void {
   obstacles.length = 0; folk.length = 0;
   // c.s.z : la hauteur dans le looping, pour que personne au sol ne soit poussé d'en haut (B221)
@@ -223,7 +212,7 @@ export function step(): void {
     if (c.s.hit > 3) setShake(Math.min(1, c.s.hit / 14));
     const persoTour = lap.best; stepLap(lap, c.px, c.py, c.s.x, c.s.y, DT);
     const trTour = suivreTour(traceTour, lap, c.s.x, c.s.y);
-    if (lap.justFinished && lap.last !== null) { sendLap(lap.last); fin = { jeu: 'tour', score: lap.last, perso: persoTour, absolu: noter('tour', lap.last, trTour, true) }; if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
+    if (lap.justFinished && lap.last !== null) { sendLap(lap.last); fin = { score: lap.last, perso: persoTour, absolu: noter('tour', lap.last, trTour, true) }; if (lap.last === lap.best && lap.best >= MIN_LAP_S) try { localStorage.setItem(TOUR_CLE, String(lap.best)); } catch { /* ignoré */ } }
   } else {
     wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h;
     const manege = enManege() >= 0 || skiTient() || arcTient(), st = readStick(), slow = (enTir() || manege || figePolice() ? 0 : lulled() ? 0.12 : 1) * (meBody.tilt > 0.28 ? 0 : 1);   // pas de déplacement avant d'être presque debout (relevé, B15)
@@ -271,7 +260,7 @@ export function step(): void {
     const g = placeProche(walker.x, walker.y, best); if (g.k >= 0) setNearCar(cars.length + AI_N + g.k);
     // en plein geste ou là-haut : pas de portière ; un câlin seulement debout là-haut, avec qui y est aussi (B247)
     if (grimpe) { setNearCar(-1); if (meBody.sur <= 0) { setNearPlayer(-1); setNearSpec(-1); } }
-    if (arcTient()) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); setNearBal(-1); annulerPieces(); }
+    if (arcTient()) { setNearCar(-1); setNearPlayer(-1); setNearSpec(-1); setNearBal(-1); }
   }
   annoncerGrimpe();
   stepElephants(); retenir(); pasGlisse(); stepBiathlon(); pasStade(); pasPoliceJeu(DT);
@@ -279,14 +268,6 @@ export function step(): void {
   stepHugs();                                                                     // câlin face à face de tout corps local (moi, promeneurs), T33b
   pasVieZone();
   const dort = fouleDort(); if (!dort || vieLa()) stepConcert(!dort);   // T193 : au fond d'une zone, personne de la place n'est plus à portée de vue
-  // Pièces d'or
-  if (coinDoneAt) { if (nowMs > coinDoneAt + 6000) { coinDoneAt = 0; coinCount = 0; coinGot.fill(false); COINS.forEach((_, i) => coins.show(i, !piecesCachees.has(i))); } }
-  // T706 : la trace des étoiles suit, à chaque pas, la course commencée à la première
-  else if (coinCount) { const q = mode === 'car' ? cars[driving].s : walker; noterTrace(traceEtoiles, (nowMs - coinT0) / 1000, q.x, q.y); }
-  if (!coinDoneAt && (mode === 'car' || !aloft(meBody.fly))) { const me3 = mode === 'car' ? cars[driving].s : walker, reach = mode === 'car' ? 2.4 : 1.3;
-    for (let i = 0; i < COINS.length; i++) { if (coinGot[i] || piecesCachees.has(i) || Math.abs(COINS[i][0] - me3.x) > reach || Math.abs(COINS[i][1] - me3.y) > reach) continue;
-      coinGot[i] = true; coins.show(i, false); if (!coinCount++) { coinT0 = nowMs; debutTrace(traceEtoiles, me3.x, me3.y); } else noterTrace(traceEtoiles, (nowMs - coinT0) / 1000, me3.x, me3.y, true);
-      if (coinCount === COINS.length) { coinDoneAt = nowMs; const t = (nowMs - coinT0) / 1000; fin = { jeu: 'etoiles', score: t, perso: coinBest, absolu: noter('etoiles', t, finirTrace(traceEtoiles, t, me3.x, me3.y), true) }; if (coinBest === null || t < coinBest) { coinBest = t; try { localStorage.setItem('obelisque.coins', String(t)); } catch { /* ignoré */ } } ding(true); } else ding(); } }
   // pas propre à chaque action, puis ses touches (jeu/actions/)
   pasActions(); touchesActions();
   stepImpacts(); stepDuos(); duoCamStep();

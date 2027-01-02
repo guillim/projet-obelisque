@@ -3,7 +3,7 @@ import type { ZoneCat } from '../zones';
 
 export const lieu: { rang: number; zone: ZoneCat } = { rang: 25, zone: {
   nom: "clichy",
-  version: 17,
+  version: 18,
   octetsMax: 2097152,
   fermeture: "barriere",
   porte: -2,
@@ -18,5 +18,5 @@ export const lieu: { rang: number; zone: ZoneCat } = { rang: 25, zone: {
   parent: "amsterdam",
   sansPlace: 0,
   repli: ["repli-sol", "repli-volumes", "repli-mur", "repli-mur-dos"],
-  pres: [{"cle": "cyburger", "version": 1, "x": -498.596, "y": 2036.663, "nx": 0.733102, "ny": 0.680119, "demi": 2.205, "metier": "quik"}],
+  pres: [{"cle": "cyburger", "version": 1, "x": -498.596, "y": 2036.663, "nx": 0.733102, "ny": 0.680119, "demi": 2.205, "metier": "quik"}, {"cle": "cylibrairie", "version": 1, "x": -495.392, "y": 2033.21, "nx": 0.733102, "ny": 0.680119, "demi": 2.205, "metier": "librairie"}],
 } };

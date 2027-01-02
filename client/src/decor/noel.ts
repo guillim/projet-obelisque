@@ -30,7 +30,7 @@ import { fenetresLoin, FENETRES_NOEL } from './fenetres-nuit';
 export const NOEL: Lumieres & { flocons: number } = {
   expo: 0.74, brume: 0x5f6fa6, pres: 45, loin: 520,
   ...LUMIERE_NOEL, env: 0.42, pano: 0x39456f,
-  seine: { profond: 0x0a1c30, clair: 0x1d3c58, quai: 0x4a5878, ville: [70, 82, 124] }, ombre: [0.52, 0.58, 0.7], piece: 1,
+  seine: { profond: 0x0a1c30, clair: 0x1d3c58, quai: 0x4a5878, ville: [70, 82, 124] }, ombre: [0.52, 0.58, 0.7],
     // (T254) car et camionnette de la fermeture : le kaki du jour tirait sur le vert sous la lumière bleue
   lointain: { feuillage: [13, 12, 130], sol: [2.5, 4.1, 12] },   // massifs givrés, allées et pelouses sous la neige (T170)
   flocons: 1500,

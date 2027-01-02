@@ -96,7 +96,7 @@ beforeEach(() => {
   Object.assign(M, {
     fx: { puff: rien }, npcTrace: {}, parked: [], cfg: DEFAULT_CAR, ai: [], AI_N: 0, avoid: [], balloons: makeBalloons(), fleetModels: [0],
     cars: [{ s: voiture, px: voiture.x, py: voiture.y, ph: 0, touched: 0, remote: false, rvx: 0, rvy: 0, cabre: { a: 0 }, drift: { t: 0 }, patine: { on: false, k: 0, w: 0 }, tour: null, pose: { z: 0 } }],
-    crowd, folk: [], honkAt: [], lap: makeLap(), meBody: me, minds, coinGot: [], coins: { show: rien }, promo: new Int16Array(6).fill(-1), promoCalm: new Float32Array(6), pedOn: new Uint8Array(TOUT), refreshPedOn: rien, shown: () => false,
+    crowd, folk: [], honkAt: [], lap: makeLap(), meBody: me, minds, promo: new Int16Array(6).fill(-1), promoCalm: new Float32Array(6), pedOn: new Uint8Array(TOUT), refreshPedOn: rien, shown: () => false,
     obstacles: [], pedCars: [], pedFlyIn: new Map(), pedGo: peds.map(() => null), peds, pedSt: peds.map(p => p.st), crowdShown: 0, pedVus: 0, cands: [], movers: [], crepes: makeCrepes(N), goals: makeGoals(N),
     people: { silhouette: (k: number) => k, entree: rien }, spontRng: { r: 1, me: 1e9 }, SLOT_ME: 99, SLOT_PED: 0, specPos: Array.from({ length: crowd.n }, (_, i) => ({ x: specX(crowd, i), y: specY(crowd, i) })), TOUCH_MS: 500, walker: me.st, wPrev: { x: 0, y: 0, h: 0 },
   });

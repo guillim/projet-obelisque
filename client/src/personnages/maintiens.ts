@@ -104,7 +104,9 @@ export function creerMaintiens(n: number, mix: Melange, Q: THREE.Quaternion[]) {
       const w = (ga[i] - cible) / Math.max(1e-3, 1 - cible) * vif;
       if (w < 0.004) return;
       poids(i); const it = phase(i, c.t), a = M[de[i]], b = M[vers[i]];
-      for (const k of BRAS) {
+      // à indice : un `for…of` crée un itérateur à chaque image (T1431)
+      for (let n = 0; n < BRAS.length; n++) {
+        const k = BRAS[n];
         qa.set(0, 0, 0, 0); os(b, img(b, tb[i], it), k, wb);
         if (wa > 0) os(a, img(a, ta[i], it), k, wa);
         if (wp > 0) os(PASSE, it / PASSE.dur * PASSE.n, k, wp);

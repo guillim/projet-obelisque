@@ -13199,6 +13199,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - Ce que ce mur cède au voisin reste en fin d'indices, coupé à 5 m de côté au plus (`menues`) ; `etoile` v18 refaite : 2 007 616 octets (+20), 66 160 triangles (+4). Un maillage à part coûtait un appel (80 pour 79), ôter la borne 25 triangles de trop (85 025 pour 85 000). Essai dans `t1300-rue-entiere`.
 - **Pas vérifié** : iPhone, temps d'image.
 
+## T1392 : l'intérieur de la chaîne « Burger Kinq » (1er janv. 2027)
+
+- **Fait** : `metier_kinq.py` et `garnir_kinq.py` sur la base `chaine_rapide.py` : brique, bois foncé, métal noir, orange ; foyer peint au mur, grill allumé en cuisine, lampes d'atelier. La base gagne trois réglages facultatifs ; paquet `mcdonard` identique à l'octet.
+- **Posé** : `wa-burger` (`wagram` v3), 3 105 triangles, 21 148 octets ; lieu 1 364 264 octets, 38 742 triangles, textures +0. `etoile` v20 suit, comme voisin. La photo de loin du lieu passe de 14,7 à 9,6 texels/m, `wa-donard` compris.
+- **Mur d'`etoile` cédé à `wagram`** : avec la seconde boutique, 3 triangles de trop au sol (67 755 pour 67 752, `t1283`). Borne gardée : `au_plus_court` (`pres_auto.py`) découpe ce que cède un mur à borne de hauteur par ses diagonales les plus courtes, 13 triangles au lieu de 17, soit 67 751. `etoile` v20 est la v19 de T1389, mur non coupé de la v17 remis avant la cession : aucun autre maillage ne change.
+- **Refusés** : cinq façades refaites par numéro, absentes du relevé (`marquis`, `marquisangle`, `marquisretour`, `am-marquisam`, `italiens_036`) ; détail dans `devantures-hd.md`.
+- **Pas vérifié** : iPhone, temps d'image ; façade large vue seulement par le banc chiffré.
+- **Sauté à la demande du propriétaire** : la mesure du temps d'image et, après la dernière fusion de `main` (`etoile` v20), les essais de poids de `t758`. Deux essais B1161 de `t758` ont dépassé leur délai (240 et 300 s) sur la machine chargée ; ils passent avec un délai allongé hors dépôt, et l'outil rend `amsterdam` à l'octet comme `main`, en autant de temps.
 ## T1391 : l'intérieur de la chaîne « Quik » (1er janv. 2027)
 
 - **Fait** : `metier_quik.py` sur `chaine_rapide.py` : carrelage blanc, rouge, anthracite, noyer ; cornet rayé peint, globes, coques, banquettes rouges. Cinq réglages facultatifs et le matériau `'mural'` ajoutés à la base ; paquet `mcdonard` identique à l'octet.
@@ -13233,6 +13241,17 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
 - **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
 
+## T1397 : le McDonard's du 119 rue Saint-Lazare a son intérieur HD (1er janv. 2027, réalise B1781)
+
+- **Dedans** : celui de la chaîne (T1390), rangé par `disposer` pour la porte de cette façade, rien de redessiné. **Dehors** : redessiné d'après `numeros/saint_lazare_119.py`, mêmes cotes, teintes et dessins : menuiserie vert-noir, 24 balustres tournés et leur main courante, M en relief, nom, grand store, M en potence.
+- **Chiffres** : 5 899 triangles (borne 6 000), 77 360 octets, 3,92 Mio. Lieu `havre` v32 : 2 055 364 octets, marge 41 788 (2 512 avant) ; 63 772 triangles (64 064 avant) ; photos de loin à 42,0 texels/m comme avant.
+- **Place trouvée sans rien ôter** : `serre` (T1312, mêmes octets une fois ouvert) et, nouveau, `petit: 6` : des morceaux de photo plus courts remplissent la feuille. Sans lui, les trois autres boutiques tombaient à 40,4 texels/m.
+- **Outil commun** : `facade_main.py` (relevé d'une façade dans le paquet en ligne, lettre en relief, grand store, nom peint, ombre sous le store) ; `HD` dans un fichier de numéro ; `plaques`, `flancs` par adresse ; `porte(prises=)`. Rien ne change pour qui ne les demande pas. Recette : `devantures-hd.md`, « Une façade refaite par numéro ».
+- **Corrigé en route** : l'ombre posée sur toute la façade la rendait froide (l'échange se voyait) ; la coupe prenait le nom latéral de Beykoz ; filet clair au-dessus du nom et sous la porte.
+- **Autres boutiques** : paquets de `helmia`, `marceau`, `paulino` et de `wa-donard` identiques.
+- **Essais qui comptaient trois boutiques** : `t737` en attend quatre ; les bornes des trois premières ne bougent pas, le 119 a sa boîte (1,6 m de saillie et 4,3 m de haut, pour son store et sa balustrade). `t744` garde les trois voisines et vérifie en plus que le 119, à 117 m, n'est pas chargé. Sortie figée de `t971` refaite : seule l'empreinte de la source change.
+- **Restes** : de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde, comme avant, un jour de quelques pixels contre Beykoz.
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant (comparé sur deux photos à 12,5 m), nuit et pluie.
 ## T1389 : du haut de l'Arc, le bout des Champs clignotait (1er janv. 2027)
 
 - **Défaut prouvé par calcul** : dans `etoile-horizon-est`, façades (190, 182, 162) et arbres (112, 128, 98) se recouvraient dans un même plan, à 706 m. Aire commune : huit paires de triangles, 185 m² de chaque côté de l'axe (à l'échelle du dessin).
@@ -13283,6 +13302,20 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - **Retour à l'ancien serveur** : un pseudo à deux téléphones ou plus n'en reconnaît aucun jusqu'à ce que l'un retape le code (les autres sortent alors).
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
+
+## T1396 : l'intérieur du McDonard's des Champs-Élysées (1er janv. 2027)
+
+- **Fait** : `macadamsg` (`georgev` v20, 18,7 m) a le dedans de la chaîne : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, cinq tables à droite et deux à gauche. Recette à la main (`tools/lieux/georgev/pres.py`), dehors aux cotes de la devanture simple, photo de loin à 42 texels/m.
+- **Base** : `disposer_large` (`chaine_rapide.py`) range les façades de plus de 14 m, pour toute chaîne ; `disposer` n'a pas changé. Détails et pièges : `devantures-hd.md`, « Posé à la main ».
+- **Chiffres** : 5 973 triangles sur 6 000 ; 76 436 octets, métier (176 716) à part, sur 400 000 ; textures 3,51 Mio sur 4. Lieu : 1 699 488 octets (+2 852 sur v19 ; reste 397 664), 50 595 triangles, textures 21,657 Mio.
+- **Photos des 19 autres boutiques** : 19,5 texels/m, contre 11,2 en v19 (`serre`, sans perte). Leurs paquets proches, celui du métier, `elysees`, `etoile` et la boutique de `wagram` sont identiques à l'octet.
+- **Allégé pour tenir** : ni tablette de vitrine, ni plateau servi sur le comptoir, ni gobelets ; le dessus des lettres n'est pas dessiné.
+- **Défauts** : « COMMANDEZ ICI » coupé par le montant de la porte, vu de face ; porte un peu plus bleue dans la photo de loin.
+- **`t1270` rouge sur la PR 560, deux causes** : (1) l'essai lisait l'image `facade` entière, alors que la v20 en ôte les rangées 1280 à 1568, que personne ne lit ; rangs remis (`otees`), les 10 276 triangles de mur communs lisent le même point qu'en v19. L'essai et l'empreinte suivent, aucun seuil ne bouge. (2) Un vrai défaut du paquet, caché derrière : 11 triangles du relief (socle, piles, panneaux) avaient pris la teinte de la HD et ne s'accordaient plus à leur copie dans `etoile`. Clé `garde` : ils gardent leurs teintes ; écart nul sur 1 415 triangles communs. `clair` et `garde` entrent dans la marque des photos : sans cela, les changer ne refaisait rien.
+- **Fusion avec Burger Kinq (T1392)** : `disposer_large` lit aussi les réglages `salle` de la chaîne (`plafond`, `motif`, `cotes`). Rebâtis après la fusion, `metier-mcdonard`, `metier-kinq`, le lieu `georgev` et le paquet de `macadamsg` sont identiques à l'octet. Aucune façade large n'existe encore pour Kinq : ce cas n'a pas été vu.
+- **B1789** : la vue lointaine de `georgev` dans `elysees` n'est pas recoupée (l'outil le propose ; hors de la tâche).
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image n'a pas été faite ici ; les essais de poids de `t758`, verts avant cette demande, n'ont pas été relancés, même après le changement du paquet. La fluidité n'est donc pas vérifiée ; GitHub passe tous les essais sur la PR.
+- **Pas vérifié** : iPhone, temps d'image, `disposer_large` à 15,4 m en photo.
 
 ## B1820 : page PSEUDO, défauts de la relecture (1er janv. 2027)
 
@@ -13360,3 +13393,55 @@ Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans iso
 - Départs de l'attaque remis face à l'ouverture de la grille (deux étaient le nez contre le mur), ceux de la défense tournés vers l'est ; test : 8 m de vue devant chaque départ.
 - `test/carte.test.ts` : l'essai du doigt qui tremble tolère désormais deux glissements sans retour (un disque de plus à la Concorde).
 - Vu (Chromium logiciel, 844×390, pas d'iPhone) : avant, achats, combat, pose, mort, suivi, carte de fin, sortie, deux entrées de suite. Vite : 5 795,14 ko (2 846,27 gzip) contre 5 521,25 (2 741,08). Temps d’image (logiciel) : cour avec 8 bots 83 ms contre 150 ms au carré de départ, 28 appels, 117 000 triangles. Suite vitest complète non lancée (GitHub).
+## T1430 : rien de créé par image sur l'Arc (1er janv. 2027)
+
+- L'essai « rien de créé par image » d'`arc-dessin` échouait par moments : `chute.ts` créait une fermeture par personne et par image, que V8 n'élimine qu'une fois le code chaud. Seuil inchangé (0,5), mesuré vers 0,41 seul.
+- `arc-pierre.ts` : plus de fermeture ni d'itérateur, recherche élaguée par `surfaceMax` (`shared/arc.ts`). Dessin identique bit à bit sur 743 296 comparaisons ; pas au changement de prise, p99 de 1,65 à 2,7 ms avant, 0,64 ms après (Node).
+- Non vérifié : navigateur, iPhone.
+
+## T1440 : premiers pas d'un joueur neuf (1er janv. 2027)
+
+Demande du propriétaire (1er janv.) : « un onboarding de 30 secondes » qui dise ce que l'on peut faire et comment explorer la carte ; « très
+simple, très rapide ». Deux options montrées : il choisit B, **la téléportation par appui long reste secrète** ; les « ? » de la carte sont
+dits, le joueur trouve seul.
+
+- Quatre lignes, une à la fois (marcher et regarder, MONTER, la carte, les « ? ») ; règles : `docs/domaines/jeu/interface.md`.
+- Choix : la ligne des « ? » n'est dite que carte ouverte ; jamais ouverte, elle attend en silence 120 s de jeu puis renonce. Carte ouverte
+  plus tôt : dite aussitôt, la ligne « ouvre la carte » est sautée. Deux des cinq « ? » ne sont pas des mondes (saut de l'Arc, pigeon) : la
+  phrase dit « des secrets, et même des mondes ».
+- « Déjà joué » : toute clé `obelisque.*` hors réglage de chargement, tableau et rechargement, lue avant la première écriture de la partie.
+- Coût : aucun objet 3D ; page 5 521 788 → 5 528 517 octets (+6,7 ko), gzip 2 723 892 → 2 726 898 (+3,0 ko), contre un build du parent.
+- Vérifié : tsc, `docs.mjs`, vitest ciblé ; sonde d'une page réelle en rendu logiciel à 844 × 390 (fr) et 568 × 320 (fr, hi) : quatre lignes,
+  « Passer », rien au rechargement, aucune erreur de page. Non vérifié : iPhone ; aucun essai de rendu de la suite lancé ; traductions non
+  relues par des locuteurs.
+
+### Suite : l'offre du Grand Prix (commit séparé)
+
+Après les lignes, « Envie d'un Grand Prix sur les Champs-Élysées ? » (J'y vais / Plus tard, 10 s sans réponse = plus tard), seulement si son lieu peut se charger. Accepté : chevrons orange sur la chaussée, ligne avec cap et mètres, jusqu'à la porte de la cabine orange. Route faite à la main (`jeu/guide-plan.ts`, arbre de points enraciné à la porte), trouvée d'abord par une recherche sur grille puis vérifiée contre les vrais paquets : par la voie sud de la porte des Champs-Élysées, le bas de l'avenue au milieu (les voitures garées serrent le bord sud), l'avenue Winston-Churchill, puis à pied autour de la cabine (sa porte tourne le dos à la chaussée). 760 m ; pilote simulé simple : 55 s du départ au stationnement (pas une mesure de joueur). Premiers essais : les chevrons derrière le joueur au départ (d'où le cap dans la ligne) et trop fins vus de la caméra (élargis). Sonde en rendu logiciel, page servie en local avec `?zones=1` (en rendu logiciel la finesse tombe au minimum, qui ne propose rien) : offre, guidage, prise du volant, « Arrêter », aucune erreur ; la sonde n'a pas roulé jusqu'à la cabine. Page : 5 537 673 o (2 730 921 gzip), soit +15 885 o (+7 029) sur le parent pour toute la tâche. Non vu : iPhone, traductions non relues, en ligne.
+## T1431 : le jeu des pièces de la Concorde retiré (1er janv. 2027)
+
+Demande du propriétaire : « Personne n'y joue ».
+
+- Retiré : les 14 pièces (maillage, lueur, effacement vu d'une zone), le ramassage, la pastille « ★ 0/14 », le record local, la carte de fin, l'épreuve `etoiles` (bornes, relecture de trace). La ligne du chrono prend la place de la pastille.
+- Compatibilité : `RETIREES` (`shared/records.ts`). Une page d'avant qui envoie un temps reçoit 200 et rien n'est écrit ; les lignes en base restent, hors du tableau ; un temps resté en file sur un téléphone ne part jamais. Essais : `jeux-classes-serveur.test.mjs` (celui du serveur échoue sans la ligne de `deposer`).
+- Rapport iPhone (T60) : les cinq touchers se font sur `#rapportZone`, invisible, à l'ancienne place de la pastille ; le titre de l'accueil marche toujours.
+- Placements : sans les pièces dans `world.ts`, mobilier et solides sont identiques (96 exports comparés, dont 270 meubles et 374 solides, et la foule au départ puis après 3 600 pas). Sans le disque de `ambiance.ts`, la foule est rebattue (3 356 valeurs) : gardé, nommé `PLACES_LIBRES`.
+- Page : 5 521 846 → 5 516 565 octets (−5 281 ; gzip −2,3 ko).
+- Non vérifié : essais navigateur (`demarrage`, `hud`), Postgres, iPhone. Coup d'œil en rendu logiciel : le jeu démarre sans erreur, cinq touchers ouvrent le rapport.
+
+## T1431 : marge de l'essai de mémoire de l'Arc (1er janv. 2027)
+
+- `maintiens.ts` : boucle à indice à la place d'un `for…of` qui créait un itérateur par image au lâcher d'un maintien. Poses identiques bit à bit sur 11 730 000 valeurs. Ce correctif seul ne change pas le chiffre de l'essai.
+- `arc-dessin`, « rien de créé par image » : fenêtres de 1344 images au lieu de 336, pour diluer les objets du profileur et de V8. Seuil inchangé (0,5) ; lancé seul dix fois, au pire 0,23 au lieu de 0,41. Une allocation par image ajoutée exprès le fait toujours échouer (1,04).
+- Nouvel essai `maintiens-alloc`, rouge sur l'ancien code. Non vérifié : navigateur, iPhone.
+
+## T1450 : la vraie pièce de la « Librairie de Paris », place de Clichy (1er janv. 2027)
+
+- **Fait** : `cylibrairie` (`clichy` v18) porte le métier `librairie`, variante 0, par l'outil automatique, sans une ligne de code : 3 588 triangles, 33 452 octets. Quik voisin : paquet identique à l'octet. Aucun voisin rebâti.
+- **Poids du lieu** : 1 682 340 octets, 47 762 triangles, textures 19,477 Mio (+0). Les photos de loin des deux boutiques passent de 28 à 23,9 texels/m, ce que le poids d'avant les photos permet.
+- **Abandonné** : la photo plate d'une autre librairie dans la vitrine simple. Ce même poids la limitait à 23 texels/m, floue de près ; refusée par le propriétaire, rien n'en reste.
+- **Durées** (machine partagée) : carte 10 s ; relevé et tri 42 s, dont environ 39 à rebâtir le lieu en mémoire ; `--poser` 48 s, qui refait ce relevé ; `--batir` 78 s, dont 2,6 s pour la boutique elle-même et environ 50 pour la coupe du lieu et sa vue de loin.
+- **Pas vérifié** : iPhone, temps d'image, essais de poids de `t758` (sautés à la demande du propriétaire, laissés à GitHub).
+### Suite : défauts relevés à la relecture (seconde PR)
+
+Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.

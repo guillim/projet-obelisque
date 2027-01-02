@@ -3,7 +3,6 @@
 // texture de détail répétée pour la netteté de près, objets répétés instanciés, lointain en volumes simples et plans peints (lointain.ts).
 // Depuis T59d, chaque pièce du décor est une fonction dans `decor/` ; `buildScene` les appelle dans l'ordre de `PIECES`.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OSM_REF } from '@shared/map-data';
 import { riveLoin } from './decor/rive-loin';
 import { vendomeLoin } from './decor/vendome-loin';
@@ -12,7 +11,7 @@ import { buildLointain, CARTES_MASSIFS, MASSIFS_CHAMPS, MASSIFS_JARDIN, MASSIFS_
 import { massifsJardin, massifsLouvre, massifsOuest } from './decor/arbres-loin';
 import { verdureEtMassifs } from './decor/verdure';
 import { OMBRE_CENTRE, SH } from './soleil';
-import { groundAt, type Prop } from '@shared/world';
+import type { Prop } from '@shared/world';
 import { SCULPT } from './ornements';
 import { Decor, type Piece } from './decor/contexte';
 import { ciel, HAZE } from './decor/ciel';
@@ -33,7 +32,6 @@ import { looping } from './decor/looping';
 import { mosaique } from './decor/mosaique';
 import { nuit } from './decor/nuit';
 import { fusion } from './decor/fusion';
-import { listeDeLoin } from './decor/fenetre';
 import { buildLabel, canvasTex } from './decor/outils';
 
 export { OMBRE_CENTRE, SH };   // définis dans soleil.ts
@@ -105,66 +103,7 @@ export function* monterScene(renderer: THREE.WebGLRenderer, essai?: (scene: THRE
   };
 }
 
-// ---------- Pièces, marqueurs ----------
-
-// Pièces d'or : disques qui tournent, 1 draw call.
-/** Profil d'une face de pièce, du centre au bord : [rayon, hauteur au-dessus du plan médian, teinte]. Un listel, un champ en creux
- *  plus sombre, un bouton central bombé : une médaille frappée, sans le dessin d'aucune monnaie réelle (T159). */
-export const PIECE: readonly [number, number, number][] = [[0, 0.082, 1], [0.2, 0.062, 1], [0.235, 0.034, 0.5], [0.475, 0.034, 0.5], [0.51, 0.075, 1], [0.62, 0.075, 1]];
-export const PIECE_COTES = 18;
-/** T432 : quand la plus proche est au-delà de R mètres de la caméra, les pièces n'ont plus que tant de côtés (0,4 pixel de rayon en moins au plus). */
-export const PIECE_LOIN = { R: 40, cotes: 10 } as const;
-/** La pièce, axe z : deux faces en relief et la tranche, couleurs de sommets (teinte du métal), facettes nettes. */
-export function pieceGeo(N = PIECE_COTES): THREE.BufferGeometry {
-  const p: number[] = [], c: number[] = [], tr = (v: number[][]) => { for (const q of v) { p.push(q[0], q[1], q[2]); c.push(q[3], q[3], q[3]); } };
-  for (let k = 0; k < N; k++) { const a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-    for (const f of [1, -1]) for (let i = 0; i + 1 < PIECE.length; i++) { const [r0, z0, t0] = PIECE[i], [r1, z1, t1] = PIECE[i + 1];
-      const A = [r0 * c0, r0 * s0, f * z0, t0], B = [r1 * c0, r1 * s0, f * z1, t1], C = [r1 * c1, r1 * s1, f * z1, t1], D = [r0 * c1, r0 * s1, f * z0, t0];
-      tr(f > 0 ? [A, B, C] : [A, C, B]); if (r0 > 0) tr(f > 0 ? [A, C, D] : [A, D, C]); }
-    const [R, Z] = PIECE[PIECE.length - 1];
-    tr([[R * c0, R * s0, -Z, 0.85], [R * c1, R * s1, -Z, 0.85], [R * c1, R * s1, Z, 0.85], [R * c0, R * s0, -Z, 0.85], [R * c1, R * s1, Z, 0.85], [R * c0, R * s0, Z, 0.85]]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-  g.computeVertexNormals(); return g;
-}
-/** Matière des pièces : or poli qui renvoie le ciel, plus une lueur propre. T159 l'avait baissée de 0,85 à 0,3 (unie, elle
- *  aplatissait tout relief en disque orange), et la pièce était devenue plus sombre que le dallage le jour, brune la nuit (revue
- *  du 24 déc.). T163 : la lueur suit le relief au lieu d'être unie (`PIECE_GLSL` : × la teinte du sommet, donc moitié moins dans
- *  le champ en creux, et × l'orientation de la facette vers la caméra), ce qui permet de la remonter sans rien aplatir. */
-export const PIECE_LUEUR = 0.62;
-export const PIECE_GLSL = `#include <emissivemap_fragment>
-	totalEmissiveRadiance *= vColor.rgb * ( 0.3 + 0.7 * pow( max( dot( normal, normalize( vViewPosition ) ), 0.0 ), 2.0 ) );`;
-export interface Coins { show(i: number, on: boolean): void; update(t: number): void }
-export function pieceMaterial(): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffc93a, metalness: 1, roughness: 0.22, emissive: 0xe2a312, emissiveIntensity: PIECE_LUEUR, vertexColors: true });
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', PIECE_GLSL); };
-  m.customProgramCacheKey = () => 'piece';
-  return m;
-}
-export function buildCoins(scene: THREE.Scene, pts: readonly [number, number][]): Coins {
-  const fine = pieceGeo(), im = new THREE.InstancedMesh(mergeGeometries([fine, pieceGeo(PIECE_LOIN.cotes)])!, pieceMaterial(), pts.length);
-  listeDeLoin(im, fine.attributes.position.count, PIECE_LOIN.R);   // T432
-  im.frustumCulled = false; im.name = 'pieces'; scene.add(im);
-  // Éclat : cœur doux et quatre branches effilées qui s'éteignent avant le bord de l'image (revue de D-5 : les branches peintes
-  // en rectangles pleins se lisaient comme une barre blanche verticale)
-  const glintTex = canvasTex(64, 64, g => { const img = g.createImageData(64, 64);
-    for (let j = 0; j < 64; j++) for (let i = 0; i < 64; i++) { const x = (i - 31.5) / 32, y = (j - 31.5) / 32, rr = Math.hypot(x, y), fade = Math.max(0, 1 - rr) ** 2;
-      const v = Math.min(1, Math.exp(-rr * rr * 60) + 0.55 * (Math.exp(-Math.abs(y) * 40) * Math.exp(-Math.abs(x) * 3.5) + Math.exp(-Math.abs(x) * 40) * Math.exp(-Math.abs(y) * 3.5)) * fade), k = (j * 64 + i) * 4;
-      img.data[k] = 255; img.data[k + 1] = 246; img.data[k + 2] = 210; img.data[k + 3] = Math.round(v * 255); }
-    g.putImageData(img, 0, 0); });
-  const gPos = new Float32Array(pts.length * 3), gCol = new Float32Array(pts.length * 3), gg = new THREE.BufferGeometry();
-  gg.setAttribute('position', new THREE.BufferAttribute(gPos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
-  const glints = new THREE.Points(gg, new THREE.PointsMaterial({ map: glintTex, size: 0.7, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  glints.name = 'pieces-eclats';
-  glints.frustumCulled = false; scene.add(glints);
-  const gs = pts.map(([x, y]) => groundAt(x, y));   // au-dessus du sol réel (dallage surélevé)
-  const on = pts.map(() => true), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
-  return {
-    show(i, v) { on[i] = v; },
-    update(t) { pts.forEach(([x, y], i) => { q.setFromAxisAngle(up, t * 2.4 + i); p.set(x, gs[i] + 1.25 + Math.sin(t * 2 + i) * 0.15, -y); const k = on[i] ? 1 : 0.0001; m4.compose(p, q, sc.set(k, k, k)); im.setMatrixAt(i, m4);
-      const a = (t * 2.4 + i) % Math.PI, gl = on[i] ? Math.pow(Math.max(0, Math.cos(a * 2)), 12) * 0.9 + 0.1 : 0; gPos.set([x + 0.35, p.y + 0.3, -y], i * 3); gCol.set([gl, gl, gl], i * 3); });
-      gg.attributes.position.needsUpdate = true; gg.attributes.color.needsUpdate = true; im.instanceMatrix.needsUpdate = true; },
-  };
-}
+// ---------- Marqueurs ----------
 
 // Marqueur du « chat » : petite couronne flottante au-dessus du joueur.
 export function buildTagMarker(): THREE.Sprite {

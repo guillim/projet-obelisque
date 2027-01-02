@@ -26,3 +26,4 @@ import './pigeon';
 import './assaut';
 import './esquiver';
 import './levriers';
+import './debut';

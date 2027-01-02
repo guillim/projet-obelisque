@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_CAR, makeCar, stepCar, CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
 import { DEFAULT_WALKER, makeWalker, stepWalker, WALKER_R } from '@shared/walker';
 import { makeTraffic, retireAi, stepTraffic } from '@shared/traffic';
-import { CAR_SLOTS, CAR_SPAWNS, COINS, spareHidden, spawnPoint } from '@shared/proto';
+import { CAR_SLOTS, CAR_SPAWNS, spareHidden, spawnPoint } from '@shared/proto';
 import { BALLOON_SPOTS, CLOSURE_BOXES, EDGE, GATE, GATE_LIFT, gateTarget, isClosure, laneDist, LANES, makeProps, PED_ZONES, setGate, STATICS, stepClosures, WORLD } from '@shared/world';
 
 const DT = 1 / 60;
@@ -41,7 +41,7 @@ function drive(dx: number, dy: number, face: number, t: number): { nose: number;
 describe('ouvertures fermées (T33a)', () => {
   it('vingt-quatre volumes fixes et dix lisses, dans les quatre ouvertures et les deux sorties est (T501), loin des files, des zones de promenade et des points de jeu', () => {
     expect(CLOSURE_BOXES.length).toBe(24); expect(closures().length).toBe(34);
-    const pts: [number, number][] = [...CAR_SPAWNS.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawnPoint(i).slice(0, 2) as [number, number]), ...COINS, ...BALLOON_SPOTS];
+    const pts: [number, number][] = [...CAR_SPAWNS.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawnPoint(i).slice(0, 2) as [number, number]), ...BALLOON_SPOTS];
     for (const s of closures()) {
       if (s.kind !== 'box') throw new Error('boîte attendue');
       const arm = s.tag === 'ouv-lisse';

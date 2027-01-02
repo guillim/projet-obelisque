@@ -1,10 +1,10 @@
-// Interface en jeu : chrono, vitesse, pièces, poursuite, état réseau.
+// Interface en jeu : chrono, vitesse, poursuite, état réseau.
 import { hypot } from '@shared/maths';
 import { absolu, envois } from './records';
 import { montrerCarte, type Carte } from './carte-resultat';
-import { coinBest, coinCount, coinDoneAt, coinT0, prendreFin } from './pas';
+import { prendreFin } from './pas';
 import { fmtTime } from '@shared/lap';
-import { COINS, spawnPoint } from '@shared/proto';
+import { spawnPoint } from '@shared/proto';
 import { claim, net, revenir, sendState } from '../net';
 import { body, cars, el, lap, sx0, sy0, walker } from './monde';
 import { noteKlaxon } from './caracteres';
@@ -23,9 +23,9 @@ function phraseCalin(qui: string, n: number): string {
 let spawnedOnline = false;
 let needReclaim = false;
 export const lapBox = el('lap'), lapTime = el('lapTime'), lapBest = el('lapBest'), kmh = el('kmh'), fpsEl = el('fps');
-const lullEl = el('lull'), coinsEl = el('coins'), tagEl = el('tag');
+const lullEl = el('lull'), tagEl = el('tag');
 const netState = el('netState'), boardEl = el('board');
-/** La carte courte d'un tour ou d'une collecte : elle ne retient aucun toucher et s'en va seule.
+/** La carte courte d'un tour : elle ne retient aucun toucher et s'en va seule.
  *  Le pseudo n'est demandé qu'ensuite : sa fiche la couvrirait. */
 const CARTE_MS = 6000, plan = el('carte');
 /** `auVolant` : la carte est venue en voiture ; `dette` : le pseudo reste à demander. */
@@ -42,15 +42,14 @@ function suivreCarte(now: number): void {
   }
   fermerCarte(); carteFin = now + CARTE_MS; auVolant = mode === 'car'; dette = true;
   // en paysage, elle couvre la fin de la ligne du chrono, qui dit les mêmes records
-  if (f.jeu === 'tour') lapBox.style.visibility = 'hidden';
-  const jeu = t(f.jeu === 'tour' ? 'cartePlace' : 'carteEtoiles');
+  lapBox.style.visibility = 'hidden';
+  const jeu = t('cartePlace');
   carte = montrerCarte({ jeu, legende: jeu, mesure: 'temps', sens: 'bas', score: f.score, perso: f.perso, absolu: f.absolu }, { compacte: true });
 }
 export function setHudTick(v: number): void { hudTick = v; }
 export function hud(now: number): void {
   suivreCarte(now);
   if (++hudTick % 3) return;
-  coinsEl.textContent = `★ ${coinCount}/${COINS.length}` + (coinCount ? '  ' + fmtTime(((coinDoneAt || now) - coinT0) / 1000) : coinBest !== null ? `  ${t('record')} ` + fmtTime(coinBest) : '');
   tagEl.classList.toggle('on', net.it !== -1); tagEl.classList.toggle('me', net.it === net.id);
   if (net.it !== -1) tagEl.textContent = net.it === net.id ? t('chatMoi') : t('chatDe', { nom: net.roster.get(net.it)?.name ?? '…' });
   hudActions(now);

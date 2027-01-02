@@ -495,6 +495,10 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 1er janv., builder-gameplay : T1440, suite de la relecture : tracé sans contresens, ligne des « ? » avant l'offre même sans la carte, textes, fin du guide en entrant dans un monde.
+- 1er janv., builder-gameplay : T1440, suite à relire (commit séparé) : l'offre du Grand Prix et ses chevrons après les premiers pas.
+- 1er janv., builder-gameplay : T1440 à relire, premiers pas d'un joueur neuf en quatre lignes ; l'appui long reste secret (choix du propriétaire). Non vu : iPhone.
+- 1 janv. 2027 — builder-gameplay — T1431 : jeu des pièces de la Concorde retiré (à relire et fusionner).
 - 1er janv., B1821 à relire : documentation seule après T1410, T1420 et B1820 (histoire de T1420, limites du code partagé et de la carte « J'ai un code », détail de `b1820.test.mjs`) ; aucun code, essai, texte ni schéma changé.
 - 1er janv., builder-visual : T1372b à relire, la vie par fenêtre sur le boulevard Haussmann, sans rebâtir le paquet. Non vu : un vrai téléphone.
 - 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.
@@ -2442,3 +2446,6 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1420 | Pseudo : 5 téléphones | done | | PR 555 fusionnée le 1er janvier. Le bon code ajoute un téléphone, le sixième retire le premier ajouté ; schéma inchangé. Serveur redéployé le 1er janvier après `multi` vert. Non fait : Neon, iPhone. Limites : `reseau/classement.md` |
 | B1820 | Relecture PSEUDO : cinq défauts de la page | done | | PR 556 fusionnée le 1er janvier. Code incomplet non envoyé, chiffres et lettres d'autres écritures lus, code gardé proposé, annonces en attente. Non fait : navigateur, iPhone. Limites laissées : `jeu/interface.md` (B1821) |
 | T1387 | Arc, suite de T1386 : caméra au départ de l'escalade sous la grande arche | done | builder-gameplay | PR 551 ; relue, rotation et dalles reprises par T1388 |
+| T1383, T1388, T1389 | Arc : grimper sur les sculptures, caméra au départ sous une arche, bout des Champs | done | | PR 554 fusionnée le 1er janvier ; relue, mémoire reprise par T1430 |
+| T1430 | Arc : mémoire du dessin, essai instable | done | builder-gameplay | PR 559 ; relue, marge de l'essai reprise par T1431 |
+| T1440 | Premiers pas d'un joueur neuf, puis guide Grand Prix | done | builder-gameplay | PR 564 et sa suite (relecture). Reste : iPhone, traductions, temps d'image |
