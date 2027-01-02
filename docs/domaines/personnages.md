@@ -15,7 +15,7 @@ Original people drawn at several levels of detail: ten built-in bodies (MakeHuma
 | `people.ts`, `personnages/rendu.ts`, `couche.ts`, `registre.ts`, `raccord.ts`, `materiaux.ts`, `charge.ts`, pose-layer contract and order, levels of detail and their distances, body change and dissolve, `people.hand()` / `os()`, light on bodies | `docs/domaines/personnages/rendu.md` |
 | `maintiens.ts`, `aplomb.ts`: standing stances, weight on one leg, small steps, idle | `docs/domaines/personnages/debout.md` |
 | `attitudes.ts`, `foule-attitudes.ts`, `foule-parole.ts`: arms, feet and heads of the standing crowd, talk and turn-taking | `docs/domaines/personnages/attitudes.md` |
-| `locomotion.ts`, `pieds.ts`, `cap.ts`, `freinage.ts`, `jambe-tenue.ts`, `marche-data.ts`, `tools/anim/`: walk, run, turns, braking, setting off, planted feet, heading | `docs/domaines/personnages/marche.md` |
+| `locomotion.ts`, `pieds.ts`, `cap.ts`, `freinage.ts`, `jambe-tenue.ts`, `marche-data.ts`, `mouvements.ts`, `tools/anim/`: walk, run, turns, braking, setting off, planted feet, heading | `docs/domaines/personnages/marche.md` |
 | `emote.ts`, `regard.ts`, `telephone.ts`, `crepe.ts`, `selfie.ts`, `ballon.ts`, `visage.ts`: one-person gestures, gaze, held things, face | `docs/domaines/personnages/gestes.md` |
 | `calin.ts`, `batte.ts`, `kick.ts`, `poing.ts`, strikes and reactions as poses, hands and fists | `docs/domaines/personnages/contacts.md` |
 | `chute.ts`, `ventre.ts`, `sol.ts`: stagger, falls on each side, lying, getting up, ground hold | `docs/domaines/personnages/chutes.md` |

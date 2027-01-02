@@ -63,7 +63,7 @@ const refus = (): string => { const q = new URLSearchParams(location.search);
     : (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData ? 'économie de données' : ''; };
 // la finesse tenue à la dernière visite (jeu/monde.ts, FINESSE_CLE) est la plus basse : ce téléphone ne chargera sans doute pas le paquet
 const finesseBasse = (): boolean => { try { return parseFloat(localStorage.getItem('obelisque.finesse') ?? '') <= 0.75; } catch { return false; } };
-const adresse = (nom: string): string => { const b0 = new URLSearchParams(location.search).get('hdbase') ?? 'tex/'; return new URL(b0.endsWith('/') ? b0 : b0 + '/', document.baseURI).href + nom; };
+export const adresse = (nom: string): string => { const b0 = new URLSearchParams(location.search).get('hdbase') ?? 'tex/'; return new URL(b0.endsWith('/') ? b0 : b0 + '/', document.baseURI).href + nom; };
 // Les demandes faites à l'ouverture de la page n'ont pas de délai tant que le jeu se construit : il court de la fin du calibrage
 const differes = new Set<() => void>();
 let arme = false;
