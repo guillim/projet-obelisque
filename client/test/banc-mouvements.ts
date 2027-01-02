@@ -11,14 +11,15 @@ const BRAS = new Set([7, 8, 9, 11, 12, 13]);
 /** Une image posée : instant, nom du mouvement, os dans le monde (x, hauteur, z). */
 export interface Posee { t: number; m: string; os: number[][] }
 /** Chemin parcouru au sol (cm) par le point d'appui de chaque pied posé : tant que sa cheville ou l'avant du pied reste à moins de 1 cm de sa
- *  hauteur posée pendant 0,12 s au moins (un pied lancé qui frôle le sol n'est pas un appui) ; les 2 images du bord ne comptent pas. */
-export function glisse(E: Posee[], hz: number): { nb: number; moyen: number; max: number; ou: string } {
-  const os = [16, 17, 20, 21], bas = os.map(q => Math.min(...E.map(e => e.os[q][1]))), v: number[] = []; let ou = '', max = 0;
-  for (const p of [0, 2]) { const pose = E.map(e => [p, p + 1].some(a => e.os[os[a]][1] < bas[a] + 0.01));
+ *  hauteur posée pendant 0,12 s au moins (un pied lancé qui frôle le sol n'est pas un appui) ; les 2 images du bord ne comptent pas.
+ *  `vite` (m/s) : au-delà, le pied n'est pas posé, il passe en rasant le sol. */
+export function glisse(E: Posee[], hz: number, vite = Infinity): { nb: number; moyen: number; max: number; ou: string; /** chaque appui : chemin, où */ tous: [number, string][] } {
+  const os = [16, 17, 20, 21], bas = os.map(q => Math.min(...E.map(e => e.os[q][1]))), v: number[] = [], tous: [number, string][] = []; let ou = '', max = 0;
+  for (const p of [0, 2]) { const pose = E.map((e, k) => [p, p + 1].some(a => e.os[os[a]][1] < bas[a] + 0.01 && (!k || Math.hypot(e.os[os[a]][0] - E[k - 1].os[os[a]][0], e.os[os[a]][2] - E[k - 1].os[os[a]][2]) * hz < vite)));
     for (let k = 0; k < E.length; k++) { if (!pose[k]) continue; let z = k; while (z + 1 < E.length && pose[z + 1]) z++;
-      if (z - k >= 0.12 * hz) { let m = 0; for (let j = k + 3; j < z - 1; j++) m += 100 * Math.min(...[p, p + 1].map(a => Math.hypot(E[j].os[os[a]][0] - E[j - 1].os[os[a]][0], E[j].os[os[a]][2] - E[j - 1].os[os[a]][2]))); v.push(m); if (m > max) { max = m; ou = `${E[k].m} ${E[k].t.toFixed(2)} a ${E[z].t.toFixed(2)}`; } }
+      if (z - k >= 0.12 * hz) { let m = 0; for (let j = k + 3; j < z - 1; j++) m += 100 * Math.min(...[p, p + 1].map(a => Math.hypot(E[j].os[os[a]][0] - E[j - 1].os[os[a]][0], E[j].os[os[a]][2] - E[j - 1].os[os[a]][2]))); const la = `${E[k].m} ${E[k].t.toFixed(2)} a ${E[z].t.toFixed(2)}`; v.push(m); tous.push([m, la]); if (m > max) { max = m; ou = la; } }
       k = z; } }
-  return { nb: v.length, moyen: v.reduce((a, x) => a + x, 0) / v.length, max, ou };
+  return { nb: v.length, moyen: v.reduce((a, x) => a + x, 0) / v.length, max, ou, tous };
 }
 /** Pour la personne i : combien (cm) sa main et son avant-bras gauches, puis les droits, entrent dans son corps, à la pose qu'on vient de poser (sonde b.J). */
 export function brasDans(b: Banc, i: number): () => number[] {
