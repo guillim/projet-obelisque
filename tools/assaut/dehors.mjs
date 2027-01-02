@@ -108,7 +108,9 @@ function cours(S, { pose, B, C, F, MP }) {
   }
   // chevet de l'église, côté Dôme
   // pan nu face au départ de la défense : la lettre peinte s'y lit d'un coup
-  pose(MP, [13, 70], [5, 70]); pose(C, [5, 70], [-13, 70], 0, 4.5); q.mat('taille'); q.quad([6, 69, 5], [-6, 69, 5], [-6, 69, 9.5], [6, 69, 9.5]); q.poly([[6, 69, 9.5], [-6, 69, 9.5], [0, 69, 12]]);
+  pose(MP, [13, 70], [5, 70]); pose(C, [5, 70], [-13, 70]); q.mat('taille'); q.quad([7, 69, 5], [-7, 69, 5], [-7, 69, 9.5], [7, 69, 9.5]); q.poly([[7, 69, 9.5], [-7, 69, 9.5], [0, 69, 12.2]]);
+  // bas-côtés : sans ces pans, on verrait le ciel sous leurs toits depuis le pied du Dôme
+  for (const s of [-1, 1]) { const P = [[13, 69, 5], [7, 69, 5], [7, 69, 8.5], [13, 69, 6.66]].map(([x, y, z]) => [s * x, y, z]); q.quad(...(s > 0 ? P : P.reverse())); }
   // le pied du Dôme lui-même est dans dome.mjs ; de part et d'autre, la clôture
   pose(C, [-31, 83], [-17, 83]); pose(C, [17, 83], [31, 83]);
 }

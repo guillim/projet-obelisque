@@ -26,7 +26,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 |-|-|-|-|-|
 | T1431 | **L'Assaut des Invalides** (propriétaire, 1er janv.) : carte solide, types communs, parcours des bots | review | builder-gameplay | Socle dans `shared/assaut/` ; carte refaite en grandes masses (cour 52 × 72 m, atelier, dépôt, brèche ; 200 boîtes). Rien de dessiné ni joué, équilibre non éprouvé |
 | T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | review | builder-gameplay | PROGRESS T1432. Non joué, ni navigateur ni iPhone. |
-| T1433 | Assaut : décor de la cour, du Dôme et du chantier | todo | builder-visual | Après T1431 |
+| T1433 | Assaut : décor (cour, chantier) | review | builder-visual | PROGRESS T1433, à mesurer |
 | T1434 | Assaut : soldats, armes en main, sang, effets, sons | review | builder-visual | PROGRESS T1434. Non branché ni mesuré |
 | T1435 | Assaut : côté client | review | builder-gameplay | Branché ; iPhone et temps d’image non vus |
 | T1436 | Assaut en ligne : serveur et téléphone | review | builder-gameplay | Après T1432, T1435 |

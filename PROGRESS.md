@@ -13329,6 +13329,17 @@ Demande du propriétaire : la documentation seule. Aucun code, essai, texte du j
 - Non fait : mesure du temps d'image (monde pas encore branché), iPhone, essais de rendu du dépôt, vitest entier.
 Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans isolés, était illisible et trop grande) : cour 52 × 72 m, trois lignes entre l'atelier et le dépôt, mur de la brèche, échafaudage ; 200 boîtes. Délais : attaque A 13,4–14 s, B 20,2–20,8 s ; défense A 10,1–10,7 s, B 7,1–7,9 s. Vues de plus de 60 m hors ligne du tireur : 0,47 % des paires, 98 m au plus. `droit` (lissage) vérifie désormais l'appui réel du corps : un bot coupait un escalier par le côté. Les chiffres de carte du paragraphe ci-dessus valent pour l'ancienne.
 
+## T1433 : Assaut, décor de la cour, du Dôme et du chantier
+
+- Choix : tout redessiner depuis `BOITES` plutôt que de réduire le lieu existant. Un maillage réduit de l'ancien aurait gardé des cotes qui ne tombent pas sur les boîtes, donc des murs qui arrêtent une balle dans le vide.
+- Cuisson sur la machine (~3 min 30) : lancer de rayons maison en plusieurs fils, chaque feuille de chaque pose a son rectangle. Soleil et rebond séparés : le rebond supporte une carte deux fois plus lâche, l'ombre non.
+- Dix images successives. Ce que l'œil a fait corriger : taches noires au sol (débordement 8 bits du soleil × usure), canons et sacs de sable retournés donc noirs, portail de l'église jamais posé (`S.modeles.at(-1)` prenait le jumeau fin), liserés clairs dans les renfoncements (feuilles dégénérées lues sur leur bord), jour de ciel sous la voûte du porche, ciel trop chargé qui avalait le Dôme, joints trop contrastés de près, mots du dépôt coupés par les poteaux.
+- Soleil : celui des soldats (`acteurs/lumiere.ts`), 39°, ouest-sud-ouest. Il convient : il éclaire le portail et la façade est, et laisse des ombres de 5 m environ pour un mur de 4 m.
+- Budget : le portail posé a fait dépasser 75 000 triangles ; seuils ramenés à 28 m (détail) et 45 m (voûtes), moins de côtés sur les bronzes et colonnes. Baisser encore les seuils ne gagne plus rien : la pire vue (porche d'attaque) est au détail plein parce que tout y est près.
+- Essais de la preuve : seuil porté à 45 m, marge mise à 0, marge des galeries mise à 0, chacun fait échouer `assaut-decor.test.mjs`.
+- Propositions pour la carte, non faites : départs de la défense à 1–3 m d'un mur aveugle ; étage plein jusqu'au nu de la façade alors que ses baies sont en creux ; statues voilées sur les piles non solides.
+- Non fait : temps d'image (monde non branché ici), iPhone, essais de rendu du dépôt, vitest entier ; l'ensoleillement par point (`userData.soleil`) n'est pas relié aux soldats.
+
 ## T1432 : l'Assaut des Invalides, armes, manches, argent et bots
 
 - API et décisions : `docs/domaines/jeu/assaut.md`, « Partie and bots ».
