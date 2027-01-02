@@ -1,5 +1,5 @@
-// T1436 : l'Assaut sur le vrai serveur (dist), salle pleine de huit téléphones plus une page d'avant : octets par seconde et par
-// téléphone, processeur du serveur, plus long silence du relais à la chauffe. Serveur lancé et arrêté par son PID, port libre.
+// T1436, T1463 : l'Assaut sur le vrai serveur (dist), salle pleine sans compression, une page d'avant dedans : octets par seconde et
+// par téléphone, processeur du serveur, plus long silence du relais à la chauffe. Serveur lancé et arrêté par son PID, port libre.
 // T1435 : la présence (« ici ») face à la coupure des absents, sur un second serveur à horloge commandée (banc de lien-outils.mjs).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
@@ -9,6 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { PROTO, VOIES } from '@shared/proto';
 import { ASSAUT_PROTO, ecrireEntree, lirePositions } from '@shared/assaut/enligne';
+import { lecteurAssaut, TRAME_AS } from '@shared/assaut/trame';
 import { utiliser } from './verrou-dist.mjs';
 import { banc, jusqua, st } from './lien-outils.mjs';
 
@@ -19,14 +20,25 @@ let port = 0, srv = null, rendre = null;
 const B = banc('assaut-serveur-test');
 
 class Tel {
-  recu = []; bas = 0; haut = 0; s = -1; g = 0; p = null;
+  recu = []; bas = 0; haut = 0; s = -1; g = 0; p = null; trames = 0; textes = 0; lire = lecteurAssaut();
+  constructor(binaire = true) { this.binaire = binaire; }
   async ouvrir(nom) {
-    this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+    // sans compression, comme à travers le relais de Render
+    this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { perMessageDeflate: false });
     this.ws.on('message', (d, binaire) => {
-      if (binaire) return;
-      const texte = String(d), m = JSON.parse(texte);
-      if (m.t !== 'as') { this.recu.push(m); return; }
-      this.bas += texte.length;
+      let m;
+      if (binaire) {
+        // les instantanés de la place ne sont pas comptés ici
+        if (d[0] !== TRAME_AS) return;
+        m = this.lire(new Uint8Array(d));
+        if (!m) throw new Error('trame illisible');
+        this.trames++;
+      } else {
+        m = JSON.parse(String(d));
+        if (m.t !== 'as') { this.recu.push(m); return; }
+        if (m.e === 's') this.textes++;
+      }
+      this.bas += d.length + (d.length < 126 ? 2 : 4);
       if (m.e !== 's') this.recu.push(m);
       if (m.e === 'bienvenue') this.s = m.s;
       if (m.moi && m.moi[0] !== this.g) { this.g = m.moi[0]; this.p = lirePositions(m.p)[this.s]; }
@@ -62,32 +74,37 @@ afterAll(() => { B.ranger(); srv?.kill(); rendre?.(); });
 
 describe('Assaut sur le vrai serveur', () => {
   it('annoncé à part ; chauffe sans arrêter le relais ; salle pleine dans les budgets ; une page d’avant ne reçoit rien', async () => {
-    const vieux = await new Tel().ouvrir('Avant');
+    const vieux = await new Tel(false).ouvrir('Avant');
     const welcome = vieux.recu.find(m => m.t === 'welcome');
     expect(welcome).toMatchObject({ v: PROTO, as: ASSAUT_PROTO });
     const tels = [];
-    for (let i = 0; i < 8; i++) tels.push(await new Tel().ouvrir('T' + i));
+    // la huitième est une page d'avant : même salle, en JSON
+    for (let i = 0; i < 8; i++) tels.push(await new Tel(i < 7).ouvrir('T' + i));
     // l'écho du relais pendant la chauffe : le plus long aller-retour d'un ping
     let pire = 0, sonde = true;
     const pings = (async () => { while (sonde) { const t0 = performance.now(); await new Promise(r => { vieux.ws.once('pong', r); vieux.ws.ping(); }); pire = Math.max(pire, performance.now() - t0); await sleep(2); } })();
     const t0 = performance.now();
-    for (const t of tels) t.dire({ t: 'as', a: 'entre', p: ASSAUT_PROTO, niv: 'difficile' });
+    for (const t of tels) t.dire({ t: 'as', a: 'entre', p: ASSAUT_PROTO, niv: 'difficile', ...(t.binaire && { b: 1 }) });
     for (const t of tels) await t.attendre(m => m.e === 'bienvenue');
     const chauffe = performance.now() - t0;
     sonde = false; await pings;
     expect(tels.map(t => t.s).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     // des messages faux de toutes sortes : le serveur reste debout
     for (const m of ['x', '{', '{"t":"as"}', '{"t":"as","a":"c","p":[1e999,0,0]}', JSON.stringify({ t: 'as', a: 'c', x: 'x'.repeat(5000) })]) tels[0].ws.send(m);
-    for (const t of tels) { t.bas = t.haut = 0; t.lus = t.ws._socket.bytesRead; }
+    for (const t of tels) { t.bas = t.haut = t.trames = t.textes = 0; t.lus = t.ws._socket.bytesRead; }
     const cpu0 = tempsCpu(srv.pid), d0 = Date.now();
     for (let k = 0; Date.now() - d0 < 20_000; k++) { for (const t of tels) t.jouer(k); await sleep(1000 / 15); }
     const s = (Date.now() - d0) / 1000, cpu = (tempsCpu(srv.pid) - cpu0) / s / 10;
-    // sur le fil : compressé, bien qu'une page compacte reçoive le reste sans compression
+    expect(tels[0].ws.extensions).toBe('');
+    // la première a envoyé un message trop gros : le serveur l'a fermée
+    const binaires = tels.slice(1, 7), ancien = tels[7];
+    const bas = Math.max(...binaires.map(t => t.bas / s / 1000)), vieuxBas = ancien.bas / s / 1000, haut = Math.max(...tels.map(t => t.haut / s / 1000));
     const fil = Math.max(...tels.map(t => (t.ws._socket.bytesRead - t.lus) / s / 1000));
-    const bas = Math.max(...tels.map(t => t.bas / s / 1000)), haut = Math.max(...tels.map(t => t.haut / s / 1000));
-    process.stdout.write(`ASSAUT salle pleine : descend ${bas.toFixed(1)} ko/s de texte, ${fil.toFixed(1)} ko/s sur le fil, monte ${haut.toFixed(2)} ko/s par téléphone ; processeur du serveur ${cpu.toFixed(1)} % ; chauffe ${chauffe.toFixed(0)} ms, ping au pire ${pire.toFixed(0)} ms\n`);
-    expect(bas).toBeLessThan(12);
-    expect(fil).toBeLessThan(bas * 0.25);
+    process.stdout.write(`ASSAUT salle pleine sans compression : ${bas.toFixed(2)} ko/s en trames, ${vieuxBas.toFixed(1)} ko/s pour la page d'avant (JSON), tout compris ${fil.toFixed(1)} ko/s au plus ; monte ${haut.toFixed(2)} ko/s par téléphone ; processeur du serveur ${cpu.toFixed(1)} % ; chauffe ${chauffe.toFixed(0)} ms, ping au pire ${pire.toFixed(0)} ms\n`);
+    for (const t of binaires) { expect(t.trames).toBeGreaterThan(s * 10); expect(t.textes).toBe(0); }
+    expect(ancien.trames).toBe(0);
+    expect(ancien.textes).toBeGreaterThan(s * 10);
+    expect(bas).toBeLessThan(1);
     expect(haut).toBeLessThan(4);
     expect(srv.exitCode).toBeNull();
     expect(vieux.bas).toBe(0);

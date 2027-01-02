@@ -58,7 +58,8 @@ export const REGLES = {
    *  T288 : 150 m (230 avant : le bord ouest de la place est à 211,8 m de la grille, le jardin ne fermait presque jamais et coûtait 4 à
    *  19 appels et 28 000 à 54 000 triangles sur la place). C'est la distance de « en vue » (VUE_M) ; elle rouvre à PRES : 90 m d'écart. */ FERME_D: 150, FERME_S: 20,
   /** Ligne de veille : à VEILLE m au-delà de la porte on est « dedans » ; on en ressort à VEILLE - MARGE. */ VEILLE: 30, MARGE: 2.5,
-  /** Signe à la porte d'une zone retenue : SIGNE_S s au plus, puis lisse immobile (un téléphone qui reste à la finesse minimale n'ouvrira pas). */ SIGNE_S: 20,
+  /** Signe à la porte d'une zone retenue : SIGNE_S s au plus, puis lisse immobile. */ SIGNE_S: 20,
+  /** T1401 : retenue par la finesse minimale, une zone se charge quand même après PATIENCE s devant sa porte. */ PATIENCE: 3,
   /** Après un échec, nouvel essai au bout de REESSAI s ; à ECHECS échecs de suite, un seul essai toutes les REESSAI + REPRISE s (T441 :
    *  la porte ne se ferme jamais pour de bon). */ REESSAI: 30, ECHECS: 3, REPRISE: 120, /** T735 */ INSISTE: 4,
   /** T441 : un chargement échoue après ARRET s sans rien recevoir ni décoder, ou LONG s en tout, comptées en temps de jeu : la page en

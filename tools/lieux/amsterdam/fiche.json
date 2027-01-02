@@ -2,7 +2,7 @@
   "//": "Rue d'Amsterdam, du bout de la gare Saint-Lazare à la rue de Liège (T616, docs/details-amsterdam.md). Repère : y le long de la rue vers la place de Clichy (cap 114,3°), x vers le côté pair ; les cotes de `style` y sont. Raccordée à `clichy` (T664, `voisin`) ; pas encore à `havre`.",
   "rang": 24,
   "paquet": {
-    "version": 24,
+    "version": 25,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -1290,7 +1290,7 @@
         "metier": "hotel",
         "auto": true,
         "variante": 4,
-        "version": 1,
+        "version": 2,
         "x": -152.218,
         "y": 1298.685,
         "nx": -0.911955,
@@ -1355,7 +1355,7 @@
         "metier": "restaurant",
         "auto": true,
         "variante": 4,
-        "version": 1,
+        "version": 2,
         "x": -288.522,
         "y": 1600.455,
         "nx": -0.911264,
@@ -1368,7 +1368,7 @@
         "metier": "boulangerie",
         "auto": true,
         "variante": 0,
-        "version": 1,
+        "version": 2,
         "x": -286.689,
         "y": 1596.4,
         "nx": -0.911255,
@@ -1394,7 +1394,7 @@
         "metier": "vetements",
         "auto": true,
         "variante": 1,
-        "version": 1,
+        "version": 2,
         "x": -283.22,
         "y": 1588.722,
         "nx": -0.911267,
@@ -1407,7 +1407,7 @@
         "metier": "vetements",
         "auto": true,
         "variante": 2,
-        "version": 1,
+        "version": 2,
         "x": -262.196,
         "y": 1542.202,
         "nx": -0.911261,
@@ -1661,6 +1661,19 @@
         "ny": -0.520941,
         "demi": 4.0,
         "haut": 3.1
+      },
+      {
+        "cle": "ammarche",
+        "metier": "epicerie",
+        "auto": true,
+        "variante": 0,
+        "version": 1,
+        "x": -201.834,
+        "y": 1379.255,
+        "nx": 0.911275,
+        "ny": 0.411799,
+        "demi": 3.25,
+        "haut": 2.989
       }
     ],
     "pres_coupe": {

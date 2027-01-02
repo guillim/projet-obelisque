@@ -71,6 +71,8 @@ export const EXPLOSIVE = { degats: 98, rayon: 8, perce: 0.6 };
 export const FUMEE = { rayon: 3.6, duree: 15 };
 export const ECLAIR = { duree: 3.5, portee: 35 };
 
+/** Armes au sol au plus (en ligne, la page n'en lit pas davantage) : au-delà, la plus ancienne disparaît. */
+export const ARMES_SOL_MAX = 64;
 export const ARMURE_PRIX = 650, CASQUE_PRIX = 350, KIT_PRIX = 400;
 export function prixArticle(q: ArticleId): number {
   if (q === 'armure') return ARMURE_PRIX;

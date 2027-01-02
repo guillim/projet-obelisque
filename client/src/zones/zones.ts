@@ -682,6 +682,8 @@ const close = (i: number) => (manque(PORTES[i].a, i) && ici !== PORTES[i].b) || 
 /** La barrière de chaque porte entre deux zones, de 0 (dressée) à 1 (enfoncée), et ses deux dessins (paquets de `a` et de `b`). */
 const BARRIERES: { lien: number; a: THREE.Mesh | null; b: THREE.Mesh | null }[] = PORTES.map(() => ({ lien: 0, a: null, b: null }));
 const barriere = (k: number, n: string) => zones[k].mailles.find(o => o.name === `zone-${ZONES[k].nom}-${n}`) ?? null;
+/** T1401 : depuis combien de temps (s) la porte la plus patiente attend, voulue mais retenue ; 0 sinon. */
+export function porteAttendue(t: number): number { let s = 0; for (const a of zones) if (a.retenue >= 0 && t - a.retenue > s) s = t - a.retenue; return s; }
 /** La zone charge, ou est voulue mais retenue (SIGNE_S s au plus) : ses portes font signe. */
 const faitSigne = (a: Active, t: number) => a.cycle.etat === 'charge' || a.cycle.etat === 'chantier' || (a.cycle.etat === 'repos' && a.retenue >= 0 && t - a.retenue < REGLES.SIGNE_S);
 /** Les barrières entre deux zones : un seul dessin des deux, du côté où est mon joueur, enfoncé de la part `lien`. */
@@ -886,7 +888,7 @@ export function oublierEchecs(rangs: readonly number[]): void {
 }
 /** `mobiles` : les zones ouvertes où quelque chose de mobile (hors mon joueur) se trouve au-delà du bord de la place, une case par
  *  rang dans `ZONES`, 1 si oui (jeu/zones-mobiles.ts ; tableau vide : rien nulle part). */
-export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: ArrayLike<number>, niveau = Infinity, roule = false, pied = false): void {
+export function pasZones(t: number, x: number, y: number, vx: number, vy: number, peutCharger: boolean, doitFermer: boolean, mobiles: ArrayLike<number>, niveau = Infinity, roule = false, pied = false, peine = false): void {
   if (!hote) return;
   const dt = Math.min(0.1, Math.max(0, t - E.t));
   joueurX = x; joueurY = y; if (CHAINE) {
@@ -895,7 +897,7 @@ export function pasZones(t: number, x: number, y: number, vx: number, vy: number
     if (ici !== avant) venue = porteEntre(ici, avant) >= ZONES.length ? avant : -1;
     if (vise >= 0) ici = vise;
   }
-  presPermis = peutCharger && !doitFermer; presPeine = !peutCharger && !doitFermer; presDt += dt; aPied = pied; E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.roule = roule; E.doitFermer = doitFermer;
+  presPermis = peutCharger && !doitFermer && !peine; presPeine = (!peutCharger || peine) && !doitFermer; presDt += dt; aPied = pied; E.t = t; E.x = x; E.y = y; E.vx = vx; E.vy = vy; E.roule = roule; E.doitFermer = doitFermer;
   if (CHAINE) { if (vise < 0) choisirCarrefour(); else carrefour = -1; }
   repartir(niveau, peutCharger, mobiles);
   // la place et une zone à la fois : tant qu'une zone n'est pas au repos, les autres n'ont pas le droit de charger. T280 : sauf une zone

@@ -13133,6 +13133,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Défilement au doigt** : `input.ts` annule tout glissé sur la page, donc aucune liste de carte ne défilait. La liste qui déborde garde maintenant son `touchmove`. Vérifié au doigt simulé : 65 px, gardés quand la seconde change, aucun nœud recréé (liste forcée à 130 px : avec cinq paris elle ne déborde à aucune taille essayée).
 - **Captures** (Chrome logiciel, page construite, serveur local, accord du propriétaire pour ces seules captures) : 844 × 390 record battu, sous le record, perdu, arabe ; 568 × 320 gagné, perdu ; 568 × 270 ; portrait 390 × 844 (le panneau « Tourne ton téléphone » couvre tout le jeu, carte comprise).
 
+## T1374 : les tribunes du cynodrome (1er janvier)
+
+- **Demande (propriétaire)** : « Faudra rajouter une tribune après, un truc bien bien énervé. »
+- **Fait** : trois tribunes le long des deux lignes droites (58 m et six rangs aux boîtes ; 27 et 18 m, quatre rangs, avant et après l'arrivée), environ 640 personnes qui lèvent les bras, sautent et font une ola qui passe d'une tribune à l'autre ; drapeaux, banderoles sur les chiens, tifo de 30 m déployé à la fermeture des paris (plan `tribune`), fumigènes, flammes au départ, au passage de la meute et à l'arrivée, tambour et corne.
+- **Coût** : trois foules, 100 000 triangles en tout, mues par la carte graphique (quatre nombres par image). Première mesure : + 12,5 % de temps d'image dans l'allée, au-dessus des 5 % permis ; à plus de 32 m de l'œil, chaque tribune montre donc un public simplifié (48 triangles par personne, mêmes gestes). En course : 62 appels de dessin et 279 000 triangles au plus (57 et 173 000 avant).
+- **Erreurs en route** : écriture des banderoles à l'envers ; fumigènes en boules, remplacés par des bouffées tournées vers l'œil ; une tribune posée sur le virage, vue par l'essai « les solides ne barrent pas la piste ».
+- **Corrigé au passage** : à 568 × 270, « Jean-Michel Virage » débordait de sa case au guichet.
+- **Non vérifié** : iPhone.
 
 ## T1313 : place de la Madeleine (`madeleine`), 12 intérieurs posés par l'outil (1er janvier)
 
@@ -13201,6 +13209,11 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Écran noir, trouvé par les tests profonds** : `p.x-` suivi de `-127.` donnait `--127.`, que la carte graphique refuse ; `tsc`, vitest et la construction passaient. Corrigé, avec un essai sur le texte du nuanceur.
 - **Temps d'image** (rendu logiciel, `ab-zones`, rue d'Amsterdam) : bas de la rue +4,6 %, milieu +7,4 % [+7,0 ; +10,1], au-dessus des 5 % permis ; pas mesuré sur téléphone. Avenue de Wagram, ligne corrigée : −67,5 % vers le nord, −23,3 % vers le sud.
 - **Limites** : les bouts d'un immeuble de plus de 40 m penchent encore un peu ; la caméra ignore la pente, donc un mur en contrebas l'arrête comme à plat. Pas vérifié sur iPhone.
+## T1401 : la barrière s'ouvre aussi quand le téléphone peine (1er janv. 2027)
+
+- **Vu** sur l'iPhone d'un joueur, jeu en ligne : en voiture devant la barrière des Champs, qui reste fermée. Serveur à jour (niveau 29), paquets servis. Sur sa capture, un pixel du jeu fait exactement 4 pixels d'écran de large : finesse 0,75, le minimum (`PR_MIN`), où rien ne se chargeait.
+- **Règle** (accord du 24 déc. revu) : au minimum, une zone se charge après 3 s devant sa porte (`REGLES.PATIENCE`) ; tant qu'une zone est ouverte, les suivantes n'attendent plus. En passant, toujours rien. Les devantures fines attendent toujours que la finesse remonte.
+- **Essai** : `teleport-zones.test.mjs`, échoue sur le code d'avant. Pas vérifié sur iPhone ; pourquoi ce téléphone était au minimum n'est pas établi.
 
 ## T1390, étape 1 : l'intérieur de la chaîne « McDonard's » (1er janv. 2027)
 
@@ -13549,6 +13562,40 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1481 : passe express des intérieurs, rue Vignon (2 janv. 2027)
+
+- **Résultat** : 60 façades de `vignon` ont une vraie pièce, posées d'un coup par l'outil (96 possibles sur 132 au tri) ; la boutique `marmite`, faite à la main, n'est pas touchée. Aucune garniture essayée, aucune retouche.
+- **Laissées de côté, 36** (vitrine peinte, raison sous `ecartee` dans `devantures.json`) : 20 pour une étoile de soleil annoncée au bâti (`aldara`, `assiette`, `caprice`, `cedre`, `ceruleen`, `choisi`, `commeavant`, `facettes`, `fleurdelune`, `graine`, `jonas`, `logis`, `noisette`, `phare`, `pho`, `reinette`, `titi`, `toque`, `toutfrais`, `vignes` : B1885) ; 6 par `t995` : `nonna`, `romanciere` (trop peu de pièces), `poste` (2 291 triangles pour plus de 2 640), `cuticules`, `poivresel`, `azur` (façade de 4 m à un arrondi près, B1884) ; 10 après le premier envoi, refusées par GitHub (B1890) : par `t743`, `vents` (240 sommets de salle lus pour plus de 300), `clairiere` (283), `consigne` (244), `cuir` (289), `bimbam` (clarté 0,086 pour 0,02), `paindodu` (0,068), `billot` (0,039), `braises` (0,027) ; pour `t758`, `marbre` et `pagode`, dont la coupe coûtait le plus (924 et 416 octets, une fois les huit autres parties).
+- **Cause du rouge de `t758`** : la référence `avant.octets` n'était pas périmée ; elle pèse le lieu **après** la coupe de ses boutiques, l'essai recompresse la source **avant** la coupe, et l'écart grandit avec le nombre de boutiques : 0,31 % à `tronchet` (42 boutiques), 0,73 % à `amsterdam` (39), 1,12 % ici à 71 (`marmite` comprise), limite 1 %. Les huit de `t743` parties, 1,06 % ; `marbre` aussi, 1,005 % ; `pagode` aussi, 0,98 % (16 372 octets). Reste 328 octets de marge : une boutique de plus dans cette rue peut repasser au-dessus.
+- **Poids** (limite 2 097 152 octets) : `vignon` v23 1 686 096 (1 670 156 avant). Voisins recoupés : `haussmann` v26 1 964 892, `havre` v33 2 055 376, `madeleine` v15 2 049 312, `royale` v34 1 629 544, `tronchet` v40 1 905 080.
+- **Durées** (machine partagée) : tri 47 s, relevé compris ; pose et bâti 23 min 25 s (bâti : métiers 125 s, paquets 409 s, coupes du lieu et des voisins 808 s) ; `t995` 5 min 52 s ; retrait des 26 : 1 min 30 s environ ; coût de la coupe boutique par boutique : 4 min 47 s ; retrait des 10 : 1 min 27 s ; `t743` et `t758` sur `vignon` : 21 s ; photos : environ 8 min en deux fois.
+- **De loin** : la vitrine reste peinte, les photos des pièces ne sont pas posées (`pres_coupe.autos`).
+- **Vérifié** : `t995` passé une fois sur les 96 (5 essais rouges ; `poivresel` et `azur` n'y sont pas nommées pour la largeur, le même calcul refait à part les donne), pas repassé après les retraits ; après le second retrait, `t743` et `t758` sur `vignon` seulement : 66 essais verts ; `docs.mjs`. Photos de face des 60 pièces, prises avant le second retrait (il ne change pas leurs paquets) et relues en planches : toutes montrent leur pièce ; seul défaut noté, B1886.
+- **Pas vérifié** : `b1108`, types, `lieu.mjs`, `check`, vitest entier (laissés à GitHub), vue de côté, bascule à 12 m, voisins recoupés en photo, fluidité et iPhone. Les voisins restent coupés pour les 36 boutiques retirées (B1883).
+## T1480 : passe express des intérieurs, tour de l'Opéra Garnier (2 janv. 2027)
+
+- **Résultat** : 13 boutiques sur 23 ont une vraie pièce dans `garnier` : `cacaoyer`, `amandino`, `banque`, `banque2`, `raconte`, `tictoc`, `campagnol`, `lancelot`, `carolombe`, `zarabelle`, `pharmacieg`, `lorgnon`, `nectarino`.
+- **Laissées de côté, dix** : `troiscoups` et `rideau`, dont l'enseigne est le vrai nom du commerce (B1880) ; `lindemont`, `entente`, `entente2`, `sephirineg`, `fragolin`, où l'outil n'éteint pas une étoile de soleil (B1881) ; après le premier envoi, refusées par GitHub : `intimella` et `reinette` (`t743`, clarté 0,0339 et 0,0251 pour 0,02), `malounian` (`t715`, B1883). Aucune autre garniture essayée, à la demande de la passe.
+- **Poids** (limite 2 097 152 octets) : `garnier` v13 1 772 184 puis v14 1 774 600 ; `capucines` v18 1 915 112 ; `opera` v24 1 848 864. `fayette` reste en v25. Aucune photo de loin dans `garnier`.
+- **Empreinte de `capucines` recopiée** dans `RELEVES` (`t1372b`), paquet rebâti : les cinq compteurs (343, 2305, 0, 210, 25) n'ont pas bougé.
+- **Vu sur photo** (les 13, de face, rendu logiciel, avant le second bâti) : toutes montrent leur pièce ; `nectarino` et `amandino` ont un intérieur qui ne va pas avec leur enseigne (B1882). De biais et à la distance d'échange : pas regardé.
+- **Durées** : carte et tri 1 min ; pose 41 s ; bâti 7 min 45 s ; `t995` 4 min 53 s ; retrait 53 s ; photos 2 min ; second bâti, 13 boutiques, 5 min 9 s avec le retrait de deux.
+- **Vérifié** : `t715`, `t1372b`, `t743` (519 essais) et `docs.mjs` sur l'état livré ; `t995` (1 005 essais) sur le premier bâti seulement.
+- **Pas vérifié ici** : `t758`, `lieu.mjs`, `check`, vitest entier (laissés à GitHub) ; fluidité, iPhone.
+
+## T1458 : fin de la première passe des intérieurs, seconde passe à Clichy, Batignolles, Amsterdam (2 janv. 2027)
+
+- **Résultat** : 10 boutiques de plus ont une vraie pièce : `batignolles` 6, `clichy` 3, `amsterdam` 1. Rien à garder dans `georgev`, rien à poser dans `elysees` et `rondpoint`. Tableau, refus et netteté : `docs/lieux/devantures-hd.md`, « Posées par T1458 ».
+- **Poids** (limite 2 097 152 octets) : `batignolles` v7 1 829 424 ; `clichy` v20 1 684 348 ; `amsterdam` v25 1 682 688. `havre`, `vignon` et `villiers` n'ont pas bougé ; Quik et McDonald's non plus.
+- **Posées puis retirées** : `louisvoyageurb` (`georgev`, 3 390 triangles pour plus de 4 620, `t995`) ; `cydonuts2` (`clichy`, clarté 0,117 pour 0,02, `t743`). `georgev`, `elysees` et `rondpoint` sont revenus à leur paquet d'avant.
+- **Paquets déjà posés qui ont changé**, rebâtis par l'outil : `amestuaire`, `amleonce`, `amseigle`, `amgriffes`, `ampoucinet` (`amsterdam`) v2.
+- **Photos de loin** : 13,4 puis 12,2 texels/m à `batignolles`, 14,4 puis 13,3 à `clichy`, 9,5 puis 11,0 à `amsterdam`.
+- **`garnitures-metiers` réparé** (« l'outil refuse une boutique faite à la main… ») : il comptait sur une boutique restant à poser rue Tronchet, complète depuis T1457 (`IndexError`). Il part maintenant d'une fiche dont `clairiere` est ôtée en mémoire, et vérifie en plus que l'outil ne remet qu'elle. Aucune attente ôtée. Il échoue si `prise` ne voit plus les boutiques à la main, et `remises` et `ajoutees` changent si l'outil accepte `temple` ou `colonnade`.
+- **Fusion de T1457** (`a02267ced`, plafond qui déborde) : les dix boutiques étaient déjà bâties et n'ont pas ce débord ; pas refaites, leurs essais passent.
+- **Défauts vus sur photo** : des tables de vitrine nues dans les trois supérettes larges de `batignolles` (B1852).
+- **Vérifié**, après la fusion : types, `docs.mjs` ; `t743`, `t995`, `t1028`, `b1108`, `t553`, `t502` en entier (2 473 essais) ; `t1372b`, `t1283`, `t620`, `t1010`, `garnitures` (161) ; `t758` sans ses essais de poids (98) ; `lieu.mjs` sur les trois lieux.
+- **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, fluidité et iPhone.
+
 ## T1457 : première passe des intérieurs, du boulevard de la Madeleine à Malesherbes (2 janv. 2027)
 
 - **Résultat** : 14 boutiques de plus ont une vraie pièce : `tronchet` 10, `madeleine` 2, `pepiniere` 1, `malesherbes` 1. Rien à poser dans `royale` et `mathurins`. Tableau, refus et netteté des photos : `docs/lieux/devantures-hd.md`, « Posées par T1457 ».
@@ -13592,3 +13639,33 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
+
+## T1482 : l'intérieur « KFD » au 20 boulevard Montmartre (2 janv. 2027)
+
+- **B1854 fait** : `mon20-rapide2` porte l'intérieur du métier `kfd`, posé à la main (clé `kfd20`, `tools/lieux/montmartre/pres.py`) ; façade du même dessin que la devanture simple (porte à droite, auvent rouge, entresol), nom pastiché, affiches inventées.
+- Mesuré : 4 196 triangles, 53 640 octets (plus 181 264 du métier partagé), 3,99 Mio de textures ; `montmartre` v13 : 1 731 036 octets, photo de loin à 40,9 texels par mètre.
+- `t743` rouge sur GitHub, corrigé : les pièces du métier, posées par le moteur, gardaient la normale de la façade, au soleil rasant ; elles lui tournent le dos (`pieces_de_dos`).
+- La fluidité n'est pas vérifiée. Essais passés ici : `t995-pose-automatique` , `t743` sur `montmartre` et `docs.mjs` ; le reste est laissé à GitHub.
+- `crousti` (`havre`) reste à faire (B1853).
+
+## T1463 : Assaut en ligne, état en trames binaires (2 janv. 2027)
+
+- **Cause** : le relais de Render retire `permessage-deflate` (T162) ; T1436 avait chiffré l'Assaut compressé (`RAPPORT = 0.25`). En vrai, le JSON part tel quel.
+- **Fait** : `shared/assaut/trame.ts` (trame `0x41`), demandée par `entre.b`. Corps commun à la salle, écrit une fois : écarts sur le précédent, positions prévues par la vitesse, événements relatifs à leur soldat. Arrivant : trame entière. Sans `b` (page d'avant) ou sans serveur à jour : JSON comme avant. Ni `PROTO` ni `ASSAUT_PROTO` touchés. Trame fausse : la partie est perdue, la suivante demande le JSON. Le compte du mode est celui des octets envoyés.
+- **Mesure** (`assaut-trafic`, « salle pleine sur dix minutes » : huit téléphones, bots « normal », 600 s, charge et en-têtes, sans compression) : en combat 643 o/s par téléphone (19 Mo/h la salle) contre 5 782 en JSON (167 Mo/h) ; toutes phases 501 contre 5 356. La graine des bots vient de l'heure d'entrée : sans `navigation()` prêt avant, la chauffe d'un processus froid la décale, et le même essai seul donnait 670 et 511 (chiffres de la relecture ; un banc jeté, aux entrées groupées, 603 et 469). Processeur d'un banc dans le processus (avant les corrections de relecture) : 2,09 s puis 2,32 à 2,45 s pour 600 s de jeu. Les 15 envois par seconde sont gardés.
+- **Relecture** : armes au sol bornées à `ARMES_SOL_MAX` (64, B1823) dans `poser`, constante commune à `lireEtat` et à la trame ; essais de `moi` (ébloui) et de la trame trop grosse refaits pour pouvoir échouer.
+- **Essais** : `assaut-trafic` (9 049 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés ; éblouissement mal lu ; borne de taille retirée ; borne des armes retirée.
+- **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
+- **Vu en passant** : B1822 ; B1823, corrigé ici.
+## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
+
+- **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.
+- **Aucun restaurant posé** : `pres_auto.py` trouve 3 devantures simples dans `havre` (aucune possible) et 2 dans `montmartre` ; `crousti` et `mon20-rapide2` n'y sont pas, leur façade est refaite par numéro (`saint_lazare_117.py`, `montmartre_boulevard_020.py`). Aucun lieu, aucune photo de loin ne change. Pas d'autre KFD dans un lieu bâti ; un restaurant relevé vers (2607, 1535), `commerces.md`, n'a pas de lieu.
+- **Mesuré au banc** : 4,8 m, 3 174 triangles ; 10,6 m, 4 900 sur 6 000 ; textures 3,41 Mio sur 4 avec un dehors neutre ; métier 181 264 octets.
+- **B1853** : poser `crousti` à la main, selon T1397. `havre` v32 pèse 2 055 364 octets, il en reste 41 788 : la photo de loin est le risque.
+- **B1854** : poser `mon20-rapide2` à la main. `montmartre` v12 pèse 1 754 920 octets, il en reste 342 232 : le plus simple des deux.
+- **Banc photo** (B1782) : il marche si la copie est construite (`vite build`) au lieu d'être servie en développement ; fait ici hors dépôt, `banc-metier.mjs` n'est pas corrigé.
+- **Taches bleu-gris sur les planches** : reflets peints dans la glace (`E.voiles`, les fenêtres d'en face), pas la pièce. Même pose, même heure : sans reflet de glace, plus une tache ; le Burger Kinq a les mêmes, aux mêmes endroits. Le banc les double : sa devanture neutre pose deux glaces l'une sur l'autre (`E.cadre` en pose déjà une, puis `E.glace`). Rien changé.
+- **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
+- **Essai « T995 : l'outil refuse une boutique… »** : rouge au premier passage, et déjà sur la base (T1457 avait tout posé rue Tronchet, `poser` n'y écrivait plus rien) ; réparé par la PR 580, il passe ici après la fusion de `main`.
+- **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
