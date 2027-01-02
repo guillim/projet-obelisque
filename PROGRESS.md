@@ -13655,6 +13655,18 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Panneaux (propriétaire)** : en solo « Jouer en ligne » restait, `display:flex` l'emportait sur `hidden` ; même défaut au clavier pour la pause et les achats. Ligne du but (`asBut`) retirée en dix langues ; « Niveau des bots » n'est plus écrit, au départ ni en pause (même rang de boutons), il reste en `aria-label`.
 - **Essais** : `t1464-toilettes`, `assaut-style` (cascade de la vraie feuille, panneaux lus sur une fausse page), `t761` (aller et retour). Vérifiés en échec : feuille d'avant ; solides non posés ; gel d'avant.
 - **Pas vérifié** : les toilettes et le panneau dans le jeu affiché. Deux ouvertures sans résultat : en `#test` le marcheur reste sur la place ; départ depuis les Invalides, page pas prête en 120 s en rendu logiciel. Forme et emplacement jugés sur un tracé des vrais maillages, sans matériaux du jeu. Ni temps d'image, ni iPhone, ni vitest entier.
+## T1465 : l'arc-en-ciel à la Playa seule, une couleur et une fonte par jeu (2 janv. 2027)
+
+- **Cause** : le dégradé arc-en-ciel était la règle commune de `#passage b` ; le pigeon et l'Assaut en héritaient. La règle commune est blanche, sans dégradé ; `CARTES` (`jeu/passage.ts`, typé par monde : un monde oublié ne compile pas) donne à chacun sa classe.
+- **Playa** : même arc-en-ciel, lettres rondes (`ui-rounded`, Arial Rounded) ; sous-titre sable clair. **Glace** : même givre, Didot. **Grand Prix** : italique étroite (Avenir Next Condensed), rouge `#ff3b30` au lieu de blanc, damier et feux inchangés. **Pigeon** : vert du cou `#6fdcae`, Marker Felt. **Assaut** : sable `#c9b26b`, DIN Condensed, plus grand, coupé d'un pont horizontal de pochoir (3,5 % de la hauteur de ligne, dans le dégradé).
+- **Replis** : aucun commun à deux jeux, sauf `sans-serif` en dernier (Playa, Grand Prix). Alias visés sur Android : `system-ui`, `serif`, `sans-serif-condensed`, `casual`, `monospace`. Aucun fichier de fonte.
+- **Retour à Paris** : mêmes couleur, fonte et fond qu'avant.
+- **Cabines** : la lueur et l'autocollant arc-en-ciel étaient aussi le repli d'une cabine de passage ; ils sont à la Playa seule, blanc et sans marque sinon. Lueur du pigeon : verte, sans le violet. Seules des couleurs de sommets changent : ni appel, ni texture, ni triangle.
+- **Autres écrans cherchés** (salon et fin du Grand Prix, panneaux du pigeon, de l'Assaut et du stade, carte de résultat, entrées de la carte) : aucun arc-en-ciel, rien changé.
+- **Largeur** : calculée en dix langues à 844 × 390 (encoches de 47 px) et 667 × 375, avec des chasses majorées d'après des fontes libres ; marge de 12 px de chaque côté en plus des encoches.
+- **Page** : 5 845 479 octets avant, 5 846 581 après (+1 102), deux constructions locales.
+- **Essais** : `jeu-couleurs.test.ts`, vu en échec avec : l'arc-en-ciel au pigeon, à la règle commune ou à la lueur du pigeon ; une couleur, une fonte ou une classe partagées.
+- **Pas vérifié** : aucun titre vu affiché (pas de navigateur sans accord) ; ni la présence réelle de ces fontes sur un iPhone ou un Android, ni la place du pont de pochoir dans les lettres, ni vitest entier.
 ## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
 
 - **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.
