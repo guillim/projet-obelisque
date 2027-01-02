@@ -66,7 +66,7 @@ function depot(S, B) {
     for (const [t, u, l, mat] of txt) { const r = { A: 1, B: 1, haut: 1, fleche: 2, lot: 2, pierres: 4.2, fragile: 3.1, depot: 2 }[t]; pochoir(W, t, u, h * 0.56, l, l / r, 0.0135, mat ?? 'peintureB'); }
   };
   const [a, b] = B, O = (q, u0, u1, h, t) => pal(new Mur(m, [q.x0, q.y1], [0, -1]), u0, u1, h, t), E = (q, u0, u1, h, t) => pal(new Mur(m, [q.x1, q.y0], [0, 1]), u0, u1, h, t);
-  O(a, 3.4, 10.5, 2.35, [['pierres', 5.1, 2.9], ['A', 8.5, 1.15, 'peintureR']]); O(b, 0, 5.2, 2.35, [['depot', 2.6, 2.2]]); E(b, 5.2, 10.5, 2.35, [['A', 7, 1.2, 'peintureR'], ['fleche', 8.9, 1.3, 'peintureR']]); E(a, 0, 5.2, 2.35, [['pierres', 2.6, 2.9]]);
+  O(a, 3.4, 10.5, 2.35, [['pierres', 5.1, 2.9], ['A', 7.82, 1.15, 'peintureR']]); O(b, 0, 5.2, 2.35, [['depot', 2.6, 1.45]]); E(b, 5.2, 10.5, 2.35, [['A', 7.85, 1.2, 'peintureR'], ['fleche', 9.58, 1.3, 'peintureR']]); E(a, 0, 5.2, 2.35, [['pierres', 2.6, 2.9]]);
 }
 /** La grande statue : caisse à claire-voie de 4 m, sangles et câbles ; le marbre dépasse du couvercle ouvert. */
 function grandeStatue(S, b, statue) {

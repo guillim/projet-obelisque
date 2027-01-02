@@ -87,6 +87,10 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - Cost, measured with 8 soldiers firing, 4 weapons on the ground, one cloud, one explosion and the weapon in hand, shadow image included: 13 calls, 63 286 triangles, 12 programs; with 9 weapons on the ground 67 555, over the 65 000 budget; textures about 2.8 MiB (computed).
 - Traps: the scene must have a `THREE.Fog` and the final tone mapping before `creerActeurs`, otherwise programs compile again in play; the scenery takes its sun from `SOLEIL` (`acteurs/lumiere.ts`); no `...` spread in per-frame code (it allocates); never call `clearUpdateRanges` before a draw (two steps without a draw would lose particles); `vider()` at each round start; `moi` is hidden from the scene and drawn by `enMain`.
 
+## Scenery (T1433)
+
+`client/src/assaut/decor/` draws the court from `BOITES`, baked by `tools/assaut/`: see `docs/domaines/jeu/assaut-decor.md`. After any change of `carte.ts`, bake again.
+
 ## Checks
 
 - `test/assaut-acteurs.test.ts`: triangles, planted feet (bone drawn, 1.5 to 5 m/s), detail margin, allocations, finite values for every weapon and material, a 150 s match between bots (each dropped weapon drawn where the game puts it), sounds (level, end, one colour per weapon, beep).

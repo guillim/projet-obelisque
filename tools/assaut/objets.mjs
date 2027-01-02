@@ -85,7 +85,7 @@ export function muret(m, b) {
 export function sacs(S, m, b) {
   if (!S._sac) {
     const s = S._sac = S.modele('sac', 0.9); s.mat('sac'); const n = 6, P = [];
-    for (const [x, k] of [[-0.335, 0.5], [0, 1], [0.335, 0.5]]) P.push(Array.from({ length: n + 1 }, (_, i) => { const w = -i / n * 2 * Math.PI, c = Math.cos(w), d = Math.sin(w), q = v => Math.sign(v) * Math.abs(v) ** 0.7; return [x, q(c) * 0.205 * (0.5 + 0.5 * k), q(d) * 0.115 * k]; }));
+    for (const [x, k] of [[-0.335, 0.5], [0, 1], [0.335, 0.5]]) P.push(Array.from({ length: n + 1 }, (_, i) => { const w = i / n * 2 * Math.PI, c = Math.cos(w), d = Math.sin(w), q = v => Math.sign(v) * Math.abs(v) ** 0.7; return [x, q(c) * 0.205 * (0.5 + 0.5 * k), q(d) * 0.115 * k]; }));
     s.grille(P, { ferme: true, rot: true });
   }
   const L = b.x1 - b.x0, l = b.y1 - b.y0, h = hasard(Math.round(b.x0 * 13 + b.y0) + 300), q = Math.round(L / 0.6), pas = L / q;

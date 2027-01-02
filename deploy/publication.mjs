@@ -14,7 +14,9 @@ const chaines = t => [...t.matchAll(/'([^']+)'/g)].map(m => m[1]);
 // nouvelle doit être ajoutée ici et à la liste plus bas, sinon rien n'est publié
 // T1070 : les feuilles fines des platanes, un nom entier écrit dans zones.ts ; relu là, il suit un changement de numéro
 const feuilles = trouve(src('zones/zones.ts'), /fetch\('(tex\/feuilles-\d+\.txt)'/, 'tex/feuilles-<n>.txt');
-const FORMES = [feuilles, '${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}', '${TENUE_VERSION}-${m.nom}-tenue.txt',
+// T1433 : le décor de l'Assaut, un seul paquet, son nom relu dans le code
+const assaut = trouve(src('assaut/decor/lecture.ts'), /PAQUET = '(zones\/assaut-decor-v\d+\.txt)'/, 'zones/assaut-decor-v<n>.txt');
+const FORMES = [feuilles, assaut, '${HD_VERSION}-${mat}-${carte}${EXT}', '${CIEL_VERSION}-ciel.jpg', '${PROCHES_VERSION}-manifeste.txt', '${prefixe(m)}-${m.nom}-${s}', '${TENUE_VERSION}-${m.nom}-tenue.txt',
   // T1230, T1231 : les têtes sculptées (`tetes`, plus bas)
   '${TETE_HEROS}-${m.nom}', '${TETE_HEROS_FORME}-${m.nom}-tete.txt', '${TETES_GENS}-gens', '${TETES_GENS_FORME}-gens-tete.txt', "${TETES_GENS}-${m.nom === HEROS ? 'p1' : m.nom}", '${TETES_GENS}-${t.visages[v].nom}', '${nom}-tete-${s}.ktx2.txt'];
 // suffixes et extensions, pas des noms entiers
@@ -58,7 +60,7 @@ const zones = fs.readdirSync(LIEUX).filter(n => fs.existsSync(path.join(LIEUX, n
 if (!zones.length) { console.error('publication : aucune fiche de lieu dans tools/lieux'); process.exit(1); }
 // T317 : version.txt accompagne toujours la page, avec la même version qu'elle
 // T1261 : la page légère à partager et l'image de l'aperçu ; ni le jeu ni son code ne les demandent (partage.test.mjs les compare aux balises)
-const liste = ['index.html', 'version.txt', 'jouer.html', 'partage-v1.jpg', ...photos, ciel, feuilles, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, ...tetes, 'tex/LICENCE-Rocketbox-MIT.txt', 'tex/LICENCE-ICT-FaceKit-MIT.txt', ...zones, ...metiers];
+const liste = ['index.html', 'version.txt', 'jouer.html', 'partage-v1.jpg', ...photos, ciel, feuilles, manifeste, ...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, ...tetes, 'tex/LICENCE-Rocketbox-MIT.txt', 'tex/LICENCE-ICT-FaceKit-MIT.txt', ...zones, ...metiers, assaut];
 
 const cites = [...src(EMPREINTES).matchAll(/^\s*'([^']+)':/gm)].map(m => `tex/${m[1]}`), personnes = [...modeles.flatMap(m => suffixes.map(s => `tex/${m}-${s}`)), ...tenues, ...tetes];
 const ecart = [...cites.filter(f => !personnes.includes(f)), ...personnes.filter(f => !cites.includes(f))];

@@ -29,6 +29,14 @@ while (faits < nb) {
 const total = [...faux.values()].reduce((a, v) => a + v[0], 0); console.log(`rayons : ${total} écarts de plus de 25 cm sur ${nb}, soit ${(total / nb * 100).toFixed(2)} %`);
 for (const [k, a] of [...faux].sort((p, q) => q[1][0] - p[1][0]).slice(0, 22)) console.log(`  ${a[0]} × ${k}, au pire ${a[1].toFixed(2)} m en ${a[2]}`);
 
+// faces à l'envers : dans toutes les directions, la première feuille touchée doit montrer son endroit
+const envers = new Map(); for (let k = 0; k < nb; ) {
+  const x = EMPRISE.x0 + h() * (EMPRISE.x1 - EMPRISE.x0), y = EMPRISE.y0 + h() * (EMPRISE.y1 - EMPRISE.y0), z = 1 + 0.8 * h(); if (dans(x, y, z) || dans(x, y, 0.5)) continue; k++;
+  const w = h() * 2 * Math.PI, s = h() * 1.6 - 0.8, c = Math.sqrt(1 - s * s), dx = Math.cos(w) * c, dy = Math.sin(w) * c, t = L.coup(x, y, z, dx, dy, s, 400, false); if (t < 0 || !L.dos) continue;
+  const a = envers.get(noms[L.t]) ?? [0, [x, y, z], [x + dx * t, y + dy * t, z + s * t]]; a[0]++; envers.set(noms[L.t], a);
+}
+console.log('faces à l’envers vues : ' + ([...envers].sort((p, q) => q[1][0] - p[1][0]).slice(0, 12).map(([k, [n, a, b]]) => `\n  ${n} × ${k}, de ${a.map(v => v.toFixed(1)).join(' ')} vu en ${b.map(v => v.toFixed(1)).join(' ')}`).join('') || 'aucune'));
+
 // pire vue : la liste cuite est relue dans le paquet
 const o = Buffer.from(readFileSync(new URL('../../client/public/zones/assaut-decor-v1.txt', import.meta.url), 'utf8'), 'base64'), brut = inflateSync(o.subarray(4)), n = brut.readUInt32LE(0), tete = JSON.parse(brut.subarray(4, 4 + n).toString()), [deb, lon] = tete.sections.vis, vis = new Uint32Array(new Uint8Array(brut.subarray(4 + n + deb, 4 + n + deb + lon)).buffer), [CASE, NX, NY, X0, Y0] = tete.cases;
 // mêmes distances que le client
