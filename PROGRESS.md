@@ -13133,6 +13133,14 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Défilement au doigt** : `input.ts` annule tout glissé sur la page, donc aucune liste de carte ne défilait. La liste qui déborde garde maintenant son `touchmove`. Vérifié au doigt simulé : 65 px, gardés quand la seconde change, aucun nœud recréé (liste forcée à 130 px : avec cinq paris elle ne déborde à aucune taille essayée).
 - **Captures** (Chrome logiciel, page construite, serveur local, accord du propriétaire pour ces seules captures) : 844 × 390 record battu, sous le record, perdu, arabe ; 568 × 320 gagné, perdu ; 568 × 270 ; portrait 390 × 844 (le panneau « Tourne ton téléphone » couvre tout le jeu, carte comprise).
 
+## T1374 : les tribunes du cynodrome (1er janvier)
+
+- **Demande (propriétaire)** : « Faudra rajouter une tribune après, un truc bien bien énervé. »
+- **Fait** : trois tribunes le long des deux lignes droites (58 m et six rangs aux boîtes ; 27 et 18 m, quatre rangs, avant et après l'arrivée), environ 640 personnes qui lèvent les bras, sautent et font une ola qui passe d'une tribune à l'autre ; drapeaux, banderoles sur les chiens, tifo de 30 m déployé à la fermeture des paris (plan `tribune`), fumigènes, flammes au départ, au passage de la meute et à l'arrivée, tambour et corne.
+- **Coût** : trois foules, 100 000 triangles en tout, mues par la carte graphique (quatre nombres par image). Première mesure : + 12,5 % de temps d'image dans l'allée, au-dessus des 5 % permis ; à plus de 32 m de l'œil, chaque tribune montre donc un public simplifié (48 triangles par personne, mêmes gestes). En course : 62 appels de dessin et 279 000 triangles au plus (57 et 173 000 avant).
+- **Erreurs en route** : écriture des banderoles à l'envers ; fumigènes en boules, remplacés par des bouffées tournées vers l'œil ; une tribune posée sur le virage, vue par l'essai « les solides ne barrent pas la piste ».
+- **Corrigé au passage** : à 568 × 270, « Jean-Michel Virage » débordait de sa case au guichet.
+- **Non vérifié** : iPhone.
 
 ## T1313 : place de la Madeleine (`madeleine`), 12 intérieurs posés par l'outil (1er janvier)
 

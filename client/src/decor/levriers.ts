@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ANNEAU, BOITES, CHENIL, ECURIE, GUICHET, LICE_DEDANS, LICE_DEHORS, ligneBoite, N_CHIENS, surAnneau, surPiste, TABLEAU, TOUR, versJeu, type Partant } from '@shared/levriers';
 import { CASAQUES, creerMeute, SABLE, type Meute } from './levrier';
+import { monterTribune, type Tribune } from './tribune';
 import { ball, box, colored, cyl, vcFlat, vcSmooth, type Part } from './outils';
 
 /** Hauteur de la pelouse, et du sable posé dessus. */
@@ -18,7 +19,7 @@ export function repere(): THREE.Matrix4 {
   return new THREE.Matrix4().makeBasis(new THREE.Vector3(a.x - o.x, 0, -(a.y - o.y)), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-(b.x - o.x), 0, b.y - o.y)).setPosition(o.x, 0, -o.y);
 }
 /** Une forme tournée de l'angle de la piste puis posée au point `s`, `lat` : sa longueur (x) suit la course, son z va vers le dehors. */
-const surLaPiste = (g: THREE.BufferGeometry, s: number, lat: number, h = 0): THREE.BufferGeometry => { surAnneau(s, lat, p0); return g.rotateY(Math.PI / 2 + p0.h).translate(p0.x, h, -p0.y); };
+export const surLaPiste = (g: THREE.BufferGeometry, s: number, lat: number, h = 0): THREE.BufferGeometry => { surAnneau(s, lat, p0); return g.rotateY(Math.PI / 2 + p0.h).translate(p0.x, h, -p0.y); };
 
 function sable(): THREE.BufferGeometry {
   const p: number[] = [], n: number[] = [], c: number[] = [], ix: number[] = [], col = new THREE.Color(), LATS = [LICE_DEDANS - 0.25, 0.1, 1.6, 3.2, 4.8, 6.4, LICE_DEHORS + 0.25], K = 132;
@@ -151,7 +152,7 @@ function rideau(): THREE.BufferGeometry {
   return colored(l);
 }
 
-export interface Cynodrome { meute: Meute; rideau: THREE.Mesh; boites: THREE.Mesh; portes: THREE.Mesh; grains: THREE.InstancedMesh; ecrire(numero: number, l: readonly Partant[], quoi: 'ouvert' | 'ferme' | 'course' | 'fini', ordre: readonly number[]): void; /** `mobiles`, aussi dans `mailles` : leur vue est réglée par jeu/levriers.ts. */ mailles: THREE.Mesh[]; mobiles: THREE.Mesh[] }
+export interface Cynodrome { meute: Meute; tribune: Tribune; rideau: THREE.Mesh; boites: THREE.Mesh; portes: THREE.Mesh; grains: THREE.InstancedMesh; ecrire(numero: number, l: readonly Partant[], quoi: 'ouvert' | 'ferme' | 'course' | 'fini', ordre: readonly number[]): void; /** `mobiles`, aussi dans `mailles` : leur vue est réglée par jeu/levriers.ts. */ mailles: THREE.Mesh[]; mobiles: THREE.Mesh[] }
 export const GRAINS = 90;
 let toile: { cv: HTMLCanvasElement; tex: THREE.CanvasTexture; mat: THREE.MeshBasicMaterial } | null = null;
 export function* monterCynodrome(): Generator<void, Cynodrome> {
@@ -169,11 +170,12 @@ export function* monterCynodrome(): Generator<void, Cynodrome> {
   const large = LICE_DEHORS - LICE_DEDANS + 0.3; for (const c of [-1, 1]) e.push(surLaPiste(panneau(Z.arrivee, c * 0.16, 0, 0, large, 1.06, c < 0), 0, ANNEAU.l / 2, 4.2), surLaPiste(panneau(Z.chenil, c * 0.1, 0, 0, 3, 0.72, c < 0), CHENIL.s + c * CHENIL.l / 2, ANNEAU.l / 2, HERBE + 3.45));
   e.push(panneau(Z.paris, GUICHET.x + GUICHET.hx + 0.09, HERBE + 2.98, -GUICHET.y, 2.6, 0.62)); pose(new THREE.Mesh(mergeGeometries(e)!.applyMatrix4(M), toile.mat), 'enseignes'); yield;
   const b = boites(), bo = pose(new THREE.Mesh(b.fixe, vcFlat), 'boites', true), po = pose(new THREE.Mesh(b.portes, vcFlat), 'portes', true), ri = pose(new THREE.Mesh(rideau().applyMatrix4(M), vcFlat), 'rideau', true); yield;
+  const tribune = yield* monterTribune(pose); yield;
   const meute = creerMeute(); mailles.push(meute.maille); mobiles.push(meute.maille); yield;
   const grain = new THREE.IcosahedronGeometry(1, 0); grain.setAttribute('color', new THREE.BufferAttribute(new Float32Array(grain.attributes.position.count * 3).fill(1), 3));
   const grains = pose(new THREE.InstancedMesh(grain, vcSmooth, GRAINS), 'grains', true); grains.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < GRAINS; i++) grains.setColorAt(i, new THREE.Color(SABLE)); grains.instanceColor!.setUsage(THREE.DynamicDrawUsage); grains.frustumCulled = false; grains.count = 0;
   const { cv, tex } = toile;
-  return { meute, rideau: ri, boites: bo, portes: po, grains, mailles, mobiles, ecrire(numero, l, quoi, ordre) { peindreTableau(cv.getContext('2d')!, numero, l, quoi, ordre); tex.needsUpdate = true; } };
+  return { meute, tribune, rideau: ri, boites: bo, portes: po, grains, mailles, mobiles, ecrire(numero, l, quoi, ordre) { peindreTableau(cv.getContext('2d')!, numero, l, quoi, ordre); tex.needsUpdate = true; } };
 }
 const B = { x: 0, y: 0, h: 0 }, HAUT = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), V = new THREE.Vector3(), UN = new THREE.Vector3(1, 1, 1);
 /** Place les boîtes : `k` 0 en travers de la piste, 1 rangées dans l'anneau ; `ouverture` 0 à 1 : les portes montent. */
