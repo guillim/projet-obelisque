@@ -804,6 +804,8 @@ body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size
 #debut{position:fixed;left:50%;top:calc(56px + var(--st));transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:4px;width:max-content;max-width:min(66vw,470px);box-sizing:border-box;padding:2px 4px 2px 14px;border-radius:18px;background:var(--verre);border:1px solid var(--fil);color:#fff;font-size:13px;font-weight:700;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
 #debut.on{display:flex;animation:carte .18s}
 #debut.secrets{top:auto;bottom:calc(44px + var(--sb));background:var(--ink)}
+/* la plaque du looping (jeu/looping.ts) prend le haut : la ligne passe dessous */
+body:has(#boucle.on) #debut:not(.secrets){top:calc(100px + var(--st))}
 #debut span{padding:5px 0}
 #debutOui{display:none;flex:none;min-height:40px;padding:0 14px;border:0;border-radius:14px;background:var(--gold);color:#221603;font:inherit;text-shadow:none;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 #debut.offre #debutOui{display:block}

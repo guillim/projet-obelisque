@@ -76,8 +76,8 @@ def soubassement(A, s0, s1, z1, mat, d=0.08, caissons=0, appui=None, use=None):
 def pied(A, s0, s1, d=0.1, large=0.42):
     """L'ombre de contact au pied du mur, sur le trottoir."""
     A.voile([(s0, d, SOL + 0.012), (s1, d, SOL + 0.012), (s1, d + large, SOL + 0.012), (s0, d + large, SOL + 0.012)], 'ombre', (0.1, 1.0, 0.9, 0.0))
-def porte(A, s0, s1, z1, mat, metal, d=-0.05, soub=0.32, poignee='barre', tapis=None, vantaux=1, horaires=True, imposte=2.25):
-    """Une porte vitrée dans son embrasure : dormant, imposte, vantaux à montants moulurés, poignée, seuil de pierre, papillon d'horaires."""
+def porte(A, s0, s1, z1, mat, metal, d=-0.05, soub=0.32, poignee='barre', tapis=None, vantaux=1, horaires=True, imposte=2.25, prises=None):
+    """Une porte vitrée dans son embrasure : dormant, imposte, vantaux à montants moulurés, poignée, seuil de pierre, papillon d'horaires. `prises` (T1397) : où est la barre de chaque vantail, prise sur sa glace."""
     e = 0.09; A.bloc(s0, s1, -0.14, 0.1, SOL - 0.02, SOL + 0.022, 'seuil', 'fh'); z0 = SOL + 0.03
     for a, g in ((s0, 1), (s1, -1)): A.joue(a, d - 0.09, 0.05, z0, z1, mat, g)
     A.plat(s0, s1, d - 0.09, 0.05, z1, mat, False); A.moulure(s0, s1, [(d - 0.03, imposte), (d + 0.035, imposte), (d + 0.045, imposte + 0.03), (d + 0.035, imposte + 0.07), (d - 0.03, imposte + 0.07)], mat)
@@ -87,9 +87,10 @@ def porte(A, s0, s1, z1, mat, metal, d=-0.05, soub=0.32, poignee='barre', tapis=
         for x in (a, c - e): A.moulure(z0, imposte, [(x, d - 0.02), (x, d + 0.03 - b), (x + b, d + 0.03), (x + e - b, d + 0.03), (x + e, d + 0.03 - b), (x + e, d - 0.02)], mat, 'z')
         A.pan(a + e, c - e, imposte - e, imposte, d + 0.03, mat); A.plat(a + e, c - e, d - 0.02, d + 0.03, imposte - e, mat, False); panneau(A, a + e, c - e, z0, z0 + soub, d + 0.03, mat, 0.016, 0.05); A.plat(a + e, c - e, d - 0.02, d + 0.03, z0 + soub, mat); glace(A, a + e, c - e, z0 + soub, imposte - e, d, 0.2 * k)
         x = c - e / 2 if k == 0 and vantaux == 1 or k == 0 else a + e / 2
+        if prises: x = prises[k]
         if poignee == 'barre':
             A.tour(x, d + 0.085, 0.85, [(0.016, 0), (0.016, 0.75)], metal, 6)
-            for z in (0.92, 1.5): A.bloc(x - 0.012, x + 0.012, d + 0.03, d + 0.085, z, z + 0.024, metal, 'gdhb')
+            for z in (0.92, 1.5): A.bloc(x - 0.012, x + 0.012, d + 0.03 * (not prises), d + 0.085, z, z + 0.024, metal, 'gdhb')
         else: A.bloc(x - 0.025, x + 0.025, d + 0.03, d + 0.038, 0.98, 1.22, metal, 'fgdh'); A.bloc(x - 0.07, x + 0.014, d + 0.07, d + 0.09, 1.12, 1.142, metal, 'fghbd'); A.bloc(x - 0.008, x + 0.012, d + 0.03, d + 0.08, 1.122, 1.14, metal, 'gdhb')
     if horaires: A.face([(s0 + e + 0.05, d + 0.008, 1.38), (s0 + e + 0.27, d + 0.008, 1.38), (s0 + e + 0.27, d + 0.008, 1.68), (s0 + e + 0.05, d + 0.008, 1.68)], ('horaires', (0, 0, 1, 1)), (0, 1, 0))
 def affiche(A, nom, s0, z0, l, h, d=0.008): A.face([(s0, d, z0), (s0 + l, d, z0), (s0 + l, d, z0 + h), (s0, d, z0 + h)], (nom, (0, 0, 1, 1)), (0, 1, 0))

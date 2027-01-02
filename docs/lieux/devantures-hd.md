@@ -49,7 +49,7 @@ Largeurs : « 2,4 à 14 m » est la plage des façades relevées et essayées à
 Cette section suffit à garnir une rue avec les métiers du tableau. Toutes les commandes partent de la racine du dépôt.
 
 **Avant de commencer**
-- La rue a ses devantures simples (bâties par `Devanture.boutique`). Une façade redessinée à son numéro (`commun/numeros/`) n'est pas relevée : elle se fait à la main.
+- La rue a ses devantures simples (bâties par `Devanture.boutique`). Une façade redessinée à son numéro (`commun/numeros/`) n'est pas relevée : elle se fait à la main. Marche à suivre : « Une façade refaite par numéro » (T1397).
 - `git fetch origin` (l'outil monte de lui-même les versions déjà en ligne) et `npm ci` dans `client/` (photos des vitrines) et `server/` (`check` s'arrête sans lui).
 - De la marge dans le budget du lieu : l'outil imprime les triangles ajoutés (`+70` aux Mathurins pour deux boutiques) ; `npm run check -- --lieu` refuse un lieu au-dessus de ses bornes. `ATTENTION` à l'écran se lit et se traite.
 - Rien à écrire dans la fiche : `--poser` ajoute lui-même `pres`, `pres_coupe` et `tools/lieux/<lieu>/pres.py` s'ils manquent.
@@ -157,7 +157,7 @@ Précisions du contrat, posées par le moteur :
 
 **Refaire** : `python3 tools/lieux/lieu.py havre --pres` (paquets proches, puis coupe du paquet du lieu ; même fichier à chaque fois). `--annexes` et la construction entière refont la coupe à leur suite.
 
-**Une autre boutique** : une recette dans `tools/lieux/<nom>/pres.py` ; une ligne de `paquet.pres` (`cle`, `version`, `x`, `y`, `nx`, `ny`, `demi`, `haut` : plafond de la pièce ; `devant`, facultatif, 1,3 m par défaut : jusqu'où la devanture simple s'efface côté rue, 1,6 au Café Madeleine pour son store et sa terrasse, 2,9 au Village Madeleine et au Week-end ; `drapeau`, facultatif : hauteur jusqu'où elle s'efface en avant du mur, T971) ; les maillages qui cèdent dans `paquet.pres_coupe` : `entiers` (triangle par triangle), `tailles` (murs coupés aux côtés et au plafond), `fonds` (toile cachée derrière ces murs, sur toute sa hauteur). Le lieu change de version.
+**Une autre boutique** : une recette dans `tools/lieux/<nom>/pres.py` ; une ligne de `paquet.pres` (`cle`, `version`, `x`, `y`, `nx`, `ny`, `demi`, `haut` : plafond de la pièce ; `devant`, facultatif, 1,3 m par défaut : jusqu'où la devanture simple s'efface côté rue, 1,6 au Café Madeleine pour son store et sa terrasse, 2,9 au Village Madeleine et au Week-end ; `drapeau`, facultatif : hauteur jusqu'où elle s'efface en avant du mur, T971 ; `perce`, `clair` et `garde`, facultatifs, T1396 : voir « Posé à la main ») ; les maillages qui cèdent dans `paquet.pres_coupe` : `entiers` (triangle par triangle), `tailles` (murs coupés aux côtés et au plafond), `fonds` (toile cachée derrière ces murs, sur toute sa hauteur). Le lieu change de version.
 
 **Les bouts et la teinte (B1108)**, à vérifier à chaque adresse :
 - **Le retour de chaque bout entre de 3 cm dans la pierre voisine**, du sol au haut du bandeau. La pierre n'est pas partout au même fond : à zéro rue du Havre, rue Vignon et boulevard Malesherbes, à 6 ou 7 cm derrière la façade rue d'Amsterdam (`PIERRE`), où des retours arrêtés à 3 cm laissaient voir le ciel. Le bout des moulures se ferme aussi (`A.face`). Essai : `b1108-retours.test.mjs` lit toutes les adresses de `pres`, une nouvelle y entre seule ; il ne voit ni les moulures ni un jour de moins de 5 cm de haut.
@@ -191,6 +191,7 @@ Précisions du contrat, posées par le moteur :
 | Étame, rue Tronchet (T991, T1010) | 5 813 | 167 284, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
 | Aubaine, rue Tronchet (T991, T1010) | 4 098 | 153 468, plus le métier (370 892) | 3,97 Mio, dont métier 2,31 | 3 |
 | Sophie-flore, rue Tronchet (T991, T1010) | 5 940 | 194 252, plus le métier (370 892) | 3,84 Mio, dont métier 2,31 | 3 |
+| McDonard's, Champs-Élysées (T1396) | 5 973 | 76 436, plus le métier (176 716) | 3,51 Mio, dont métier 2,43 | 3 |
 | **Posées toutes seules** (T995), rue Tronchet, quatorze | 1 331 à 5 897 | 13 880 à 26 428, plus le métier (370 892 ou 246 932) | celles du métier : 2,31 ou 1,95 Mio | 2 |
 
 `havre` v22 : 2 017 708 octets (v21 : 2 015 724). **Éteintes, 80 triangles de plus qu'avant** (59 867 au pire endroit, 59 787 en v21) : les murs et la toile qui passent d'une boutique à l'autre sont partagés au bord de chaque pièce. L'image éteinte est celle de `origin/main` aux cinq poses : seuls passants, voitures, ombres et personnage diffèrent, comme entre deux photos de `main`.
@@ -946,6 +947,7 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 - **Réglages** : `couleurs`, `matieres` ; `cuisine` et `salon` (un dessin de `MOTIFS` et ses teintes) ; `menus` (fond, encre, titre, plats de `PLATS`), `borne`, `affiche`, `panneaux` ; `bas` et `comptoir` (matière) ; `chaises`, `tabouret`, `lampe`. Un autre mur se dessine dans `MOTIFS`, un autre plat dans `PLATS`.
 - **Chaîne suivante** : `metier_<nom>.py`, `garnir_<nom>.py` (ses clés dans `BOUTIQUES`, ôtées de `garnir_rapide.py`), une ligne dans `metiers.json`, puis `lieu.py --metier <nom>` et `pres_auto.py <lieu> --poser <clé>`.
 - **`disposer(L, porte)`** range toute façade de 3,5 à 14 m : comptoir du côté le plus large, bornes face à la porte, salon de l'autre côté ; les pièces les moins utiles partent les premières quand les triangles manquent.
+- **`disposer_large(M, L, porte, sans=())`** (T1396), au-delà de 14 m : quatre bornes en face de la porte, un comptoir de 5,7 m à côté avec les quatre menus et la hotte, le salon au bout, un second de l'autre côté de la porte s'il y a la place d'une table. `sans` : les pièces dont l'adresse se passe. Il faut environ 1,5 m de mur de plus que bornes et comptoir ; sinon il le dit. Essayé à 18,7 et 15,4 m, McDonard's et Quik ; seul 18,7 m McDonard's a été vu en jeu.
 - **Pas de pièce tournée de 90 ou 180 degrés** : à l'ombre elle sort orangée. `face_a` la dessine déjà tournée (chaises, `tri-droite`, `tri-gauche`).
 
 | Pièce | Triangles | Taille (m) |
@@ -962,9 +964,18 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 
 **Mesuré** : paquet du métier 176 716 octets, atlas 704 × 640 (2,43 Mio) ; bancs de 4,8 et 10,6 m : 3 305 et 4 967 triangles sur 6 000.
 
-**Posé** : `wa-donard` (`wagram`, 9 m, paquet d'adresse 21 400 octets). **Les autres** : `macadams-g` (`georgev`) fait 18,7 m pour 14 au plus ; `mcdonard` (`havre`) et `ita34-rapide` (`capucines`, parcelle `italiens_034`) ont une façade refaite par numéro, absente du relevé des devantures simples, et `havre` n'a plus que 2 512 octets de marge ; `macadams` (`rivoli`) est sous les arcades, bâti par `galerie_rivoli.py`, sans devanture simple.
+**Posé** : `wa-donard` (`wagram`, 9 m, paquet d'adresse 21 400 octets) ; `macadams-g` (`georgev`, 18,7 m, clé `macadamsg`, T1396, à la main : plus bas) ; `mcdonard` (`havre`, 119 rue Saint-Lazare, 9 m, T1397, à la main : « Une façade refaite par numéro »). **Les autres** : `ita34-rapide` (`capucines`, parcelle `italiens_034`) a une façade refaite par numéro : même marche à suivre ; `macadams` (`rivoli`) est sous les arcades, bâti par `galerie_rivoli.py`, sans devanture simple.
 
-**Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue.
+**Posé à la main : `macadamsg` (T1396).** Au-delà de 14 m la pose automatique refuse, et son essai (`t995`) demande 330 triangles par mètre : 6 171 pour 18,7 m, plus que la borne. Une recette dans `tools/lieux/<lieu>/pres.py` : dehors aux cotes du relevé (`devantures.json`), dedans par `disposer_large`. Ce qu'il a fallu :
+- **`"perce": true`** sur la ligne de la boutique : le mur de l'immeuble et celui d'un voisin passaient dans la salle ; ils sont ouverts comme pour une `auto` (il faut son relevé).
+- **Façade au soleil rasant** : le gain d'ombre de l'atelier donnait une pierre orange. Le gain du dehors est réglé sur la devanture simple, à la même pose ; la salle, ses pièces et le bandeau tournent le dos au soleil, comme la carte d'enseigne de la simple. **`"clair": [r, v, b]`** : ce que le soleil ajoute aux faces du dehors, pour que la porte photographiée ait leur teinte.
+- **`"garde": true`** : le relief du dehors garde ses teintes d'origine, au lieu de prendre celles de la HD. Il le faut quand un lieu voisin dessine aussi cette devanture (`etoile`, sa copie de loin) : sinon 11 triangles communs changent de teinte d'un seul côté (T1341, `t1270`). C'est alors à la HD de suivre la simple.
+- **Enseigne écrite deux fois** : la photo prenait les deux noms d'un bloc dans la carte d'un seul (quatre noms serrés). `une_seule` (`simple_pres.py`) n'en photographie qu'une ; toutes la montrent.
+- **Joues de baie au-delà de 17,7 m** : le bout de la salle passait derrière l'œil et rayait la photo de noir et blanc ; ces faces sont écartées.
+- **Reflet de la glace** : `E.voiles(ciel=, fenetre=)` plus sourds, sinon la retombée de bois sort grise et les fenêtres d'en face font des taches carrées.
+- **Les photos des voisines** : la sienne prenait leurs octets (11,2 texels/m tombés à 10,1). `serre` les rend, sans perte.
+
+**Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue. À `macadamsg` : le montant de la porte coupe « COMMANDEZ ICI » vu de face ; la porte de la photo est un peu plus bleue que la vraie.
 
 #### « Quik » (T1391)
 
@@ -982,7 +993,7 @@ Friterie de burgers : carrelage blanc en relief sur le comptoir, les murs et der
 
 Les autres pièces sont celles de la base. **Mesuré** : paquet du métier 191 248 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 249 et 4 949 triangles sur 6 000.
 
-**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. **Refusés** : `vif` (`georgev`) fait 15,4 m pour 14 au plus ; `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro, aucune devanture simple relevée dans ce lieu. Leurs clés sont déjà dans `garnir_quik.py`.
+**Posé** : `cy-burger` (`clichy`, place de Clichy, 4,4 m) : 2 567 triangles, paquet d'adresse 20 052 octets. **Refusés** : `vif` (`georgev`) fait 15,4 m pour 14 au plus ; `ita27-rapide` (`capucines`, parcelle `italiens_027`) : façade refaite par numéro, aucune devanture simple relevée dans ce lieu. Marche à suivre : section suivante. Leurs clés sont déjà dans `garnir_quik.py`.
 
 **Défauts** : aucune façade large posée, celle de 10,6 m n'a été que mesurée ; le globe passe devant le cornet peint de face ; un montant coupe le titre du menu ; le sol carrelé sort crème sous les lampes ; photo de loin floue.
 
@@ -997,6 +1008,32 @@ Un grill à l'américaine : brique apparente, bois foncé, métal noir, cuir cog
 - **Mesuré** : paquet du métier 194 220 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 287 et 4 973 triangles sur 6 000 (dedans 4 495 sur 4 500 : toute pièce ajoutée en retire une autre).
 - **Posé** : `wa-burger` (`wagram`, 5,8 m) : 3 105 triangles, 21 148 octets. **Refusés** : `marquis`, `marquisangle`, `marquisretour` (`havre`), `am-marquisam` (`amsterdam`) et le 36 bd des Italiens (`italiens_036`, `capucines`) ont une façade refaite par numéro, absente du relevé des devantures simples : l'outil n'a pas de place où poser.
 - **Défauts** : à 5,8 m un seul menu, et le grill allumé est à demi caché par la fontaine et la vitrine ; un montant coupe le rond peint de face ; la photo de loin est floue (9,6 texels/m, budget du lieu ; celle de McDonard's passe de 14,7 à 9,6, les deux se partagent les octets).
+
+### Une façade refaite par numéro (T1397)
+
+Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py`. Son dehors se redessine en HD à la main, d'après ce fichier ; le dedans est celui du métier, sans une ligne nouvelle. Modèle : `mcdonard` de `tools/lieux/havre/pres.py`. Outils : `tools/lieux/commun/facade_main.py`.
+
+1. **Mesurer** : `python3 tools/lieux/commun/facade_main.py <lieu> <x> <y> <nx> <ny> <demi>` donne, dans le paquet en ligne, le nu des murs aux deux bouts, et la saillie et la hauteur de chaque partie. Le milieu et la normale se lisent dans la parcelle du fichier de numéro.
+2. **Photographier l'avant** aux mêmes poses que l'après, avant toute cuisson : 12,5 m, 3 m, biais, les deux bouts.
+3. **Ligne de `fiche.json`** (`paquet.pres`), une seule fois :
+   - `haut` au-dessus de la balustrade, `devant` au-delà du store, `drapeau` au-dessus de l'enseigne en potence : ce qui reste dehors se voit en double ;
+   - `plaques: true` si le fichier pose plusieurs images au même plan (un M, puis un mot) : sans lui, « enseigne retournée » ; une image répétée ne compte qu'une fois (`une_seule`, T1396) ;
+   - `flancs: true` si la voisine a un caisson ou un flanc sur le joint : sans lui, son côté disparaît (le nom latéral de Beykoz). Même règle que `style.flancs`, pour une seule adresse.
+4. **Déclarer `HD = ('<clé>',)`** dans le fichier de numéro, sinon rebâtir le lieu s'arrête (« a une devanture HD »).
+5. **Recette** : `M.disposer(L, porte)` avec la porte de la simple, puis `FM.salle`. Teintes et dessins importés du fichier de numéro (`N119.CADRE`, `N119.mot`), jamais recopiés. Montants, porte et poignées aux mêmes `s` que la simple (`porte(prises=...)`) : ils restent dans la simple, un écart saute à l'échange.
+   - `FM.trait` : une lettre en relief ; `FM.store` : un grand store ; `FM.mot` : un nom peint, rogné d'un texel (sans lui, un filet clair au-dessus) ;
+   - `FM.a_lombre(A, (d0, z0, d1, z1))` : l'ombre sous le store seulement. Sur toute la façade, elle la rendait froide et sombre, l'échange se voyait ;
+   - un pan sombre derrière le bas de la porte, un autre dans le jour contre la voisine.
+6. **Cuire** : `python3 tools/lieux/lieu.py <lieu> --pres`, et lire la ligne « photos à … texels/m ». **Sous la valeur d'avant (`simple.json`, `densite`), les photos de toutes les autres boutiques perdent en finesse.** Dans l'ordre, dans `pres_coupe` :
+   - trop d'octets : `"serre": true` (mêmes octets une fois ouvert ; `havre` passait le plafond sans lui, 2 104 244) ;
+   - plus de place dans la feuille : `"petit": 6`, le plus petit côté d'un morceau de photo (12 d'ordinaire). `havre` est revenu de 40,4 à 42,0 texels/m.
+7. **Vérifier** : `simple.json` garde les mêmes `hd`, `baies` et `joues` pour les autres clés, et leurs paquets ne changent pas.
+
+**Mesuré (`mcdonard`)** : 5 899 triangles sur 6 000, 77 360 octets, 3,92 Mio ; lieu 2 055 364 octets sur 2 097 152 (marge 41 788, 2 512 avant), 42,0 texels/m.
+
+**Pour `capucines` (`ita34-rapide`, `ita27-rapide`)** : le lieu n'a encore aucune HD (`pres` et `simple.json` à créer) et son constructeur, `boutiques_capucines.py`, n'appelle pas `inscrire` : `HD` n'y sert à rien, rien n'y refuse non plus. Non vérifié : la place qui reste dans sa feuille, et la coupe de ses murs.
+
+**Défauts** : vus de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde un jour de quelques pixels contre Beykoz, comme avant ; un montant coupe un menu selon l'angle.
 
 ### Cinq commerces de passage (T1062, lot A)
 
