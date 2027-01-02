@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 20,
+  "version": 21,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -1085,6 +1085,24 @@
     "haut": 4.7
    },
    {
+    "cle": "vif",
+    "metier": "quik",
+    "perce": true,
+    "garde": true,
+    "clair": [
+     2.9,
+     2.6,
+     2.1
+    ],
+    "version": 1,
+    "x": -1724.6,
+    "y": 32.5406,
+    "nx": 0.004948,
+    "ny": -0.999988,
+    "demi": 7.7,
+    "haut": 4.7
+   },
+   {
     "cle": "florenord",
     "metier": "restaurant",
     "auto": true,
@@ -1336,10 +1354,11 @@
    ]
   }
  },
- "sha256": "7ea8241add061c4fb0fce7189d7dca762d36037d376e726126c0d6fa1ba8ef00",
+ "sha256": "8c5f11173ba5a9c42153d6068b6c86c8bb1287894aa856bc5d93df0a613cec2e",
  "pres": {
   "georgev-pres-pandorine-v1.txt": "7733941d530ce4daa3cbac9988f5f08ca84a6e58719cb9ad32df2b575887aaf0",
   "georgev-pres-macadamsg-v1.txt": "a37a3d13d695b696c2655614cf141b0c2bddf005b91e23df5bca5792d8dae2ba",
+  "georgev-pres-vif-v1.txt": "36bdbd71f248956de82d371200019cf04fe177a96412ff90686b71bef977238f",
   "georgev-pres-florenord-v1.txt": "daf79715a7cccdd9ea850e694f1ddb61e6a50e92db4e77e61055c19416e9dc71",
   "georgev-pres-tactheure-v1.txt": "b59deeb16a42e754f02940cace7ca5e42a64964cc097a128f6cc4440c86cefba",
   "georgev-pres-menubazar-v1.txt": "44879cd49bf6308d954b0c89546783d654d2eec1a9e0a393f409a98f4fe4271d",

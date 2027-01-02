@@ -13403,3 +13403,13 @@ Demande du propriétaire : « Personne n'y joue ».
 ### Suite : défauts relevés à la relecture (seconde PR)
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
+
+## T1454 : l'intérieur du Quik des Champs-Élysées (2 janv. 2027)
+
+- **Fait** : `vif` (`georgev` v21, 15,4 m) a le dedans de la chaîne `quik`, sans rien en ôter : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, trois tables à gauche, une à droite avec la tablette de vitrine. Recette à la main dans `tools/lieux/georgev/pres.py` ; `au_soleil` et `bandeau` y servent aussi à `macadamsg`, dont le paquet, refait par la nouvelle recette, est identique à l’octet.
+- **Chiffres** : 5 517 triangles sur 6 000 ; 3 appels ; 57 480 octets, métier (191 248) à part ; textures 3,51 Mio sur 4. Lieu : 1 698 076 octets sur 2 097 152, 50 499 triangles, textures 21,657 Mio.
+- **Corrigé sur photo** : le bout de mur après la porte et la retombée étaient en planches beiges, ils sont carrelés ; le bandeau tirait au violet de près ; lettres ramenées au ton de la simple.
+- **Défauts** : la photo de loin est un peu plus froide que la pièce ; pas de filet rouge au bas de la retombée au-dessus de la porte ; un montant coupe « RETRAIT » vu de face.
+- **B1840** : la photo du Quik prend des octets aux 19 boutiques automatiques de `georgev` : leurs photos de loin passent de 19,5 à 13,7 texels/m. Le lieu a 399 076 octets libres sous son plafond, mais les accorder (`octets_en_plus`) est une décision du propriétaire.
+- **B1841** : la vue lointaine de `georgev` dans `elysees` n'est toujours pas recoupée (l'outil le propose, comme en T1396, B1789).
+- **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
