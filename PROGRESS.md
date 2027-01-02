@@ -13424,3 +13424,11 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **B1840** : la photo du Quik prend des octets aux 19 boutiques automatiques de `georgev` : leurs photos de loin passent de 19,5 à 13,7 texels/m. Le lieu a 399 076 octets libres sous son plafond, mais les accorder (`octets_en_plus`) est une décision du propriétaire.
 - **B1841** : la vue lointaine de `georgev` dans `elysees` n'est toujours pas recoupée (l'outil le propose, comme en T1396, B1789).
 - **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
+## T1451 : première passe des intérieurs, Clichy, Amsterdam, Batignolles (2 janv. 2027)
+
+- **`clichy` v19** : 17 façades de plus (19 en tout), 1 683 356 octets sur 2 097 152, 47 278 triangles ; `batignolles` recoupé, v6, 1 830 404 octets. Liste des refus : `docs/lieux/clichy.md`.
+- **Posées puis retirées, six** : 23 étaient posées au premier envoi, GitHub en a refusé cinq (`t743` deux, `t758`, `t995`, `t1028`), et la sixième se cachait derrière la première de `t1028`, qui s'arrête à la première faute.
+- **`amsterdam` et `batignolles`** : rien à poser. Tout ce que l'outil accepte y est déjà (37 et 23) ; le reste a été retiré (huit, B1630) ou laissé de côté par les essais (neuf).
+- **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
+- **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
+- **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
