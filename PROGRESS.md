@@ -13655,3 +13655,22 @@ Branche `t1492-courts`, hors du jeu. Photos pour l'œil et les mesures seulement
 - **B1895** : rang 19, et un peu le 14 : vraies boucles serrées sur le dessus à la place des brins ondulés.
 
 Non fait : le test complet (GitHub), aucune étape de rendu de la suite, triangles des poils non comptés à part (bornés par `budget`), aucun essai dans le jeu ni sur iPhone.
+
+## T1497 : cheveux très courts d'après photos, rang 5 neuf, rangs 9 et 4 repris (2 janvier 2027)
+
+Branche `t1497-courts`, hors du jeu. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt. Recettes : LISEZMOI, « Photo de biais ou menton levé, afro sur peau claire ».
+
+| Rang | Ko gzip | Ressemblance, à l'œil, sur le rendu à 1,45 m |
+|---|---|---|
+| 5 | 595,9 | reconnaissable ; pointes dans l'afro au lieu de boucles, regard un peu dur |
+| 9 | 597,7 | reconnaissable ; yeux un peu trop ouverts |
+| 4 | 576,5 | plus proche et plus adulte, bouche fermée et symétrique ; reconnaissable surtout de trois quarts, lèvre haute encore pâle |
+
+- **Outil** : deux clés facultatives dans `nez.py`, sans effet quand elles manquent : `symetrie` (un seul côté relevé) et `bouche` (lèvres dessinées en cm, sans relevé).
+- **Cause de la bouche du rang 4 (B1894)** : lèvres relevées menton levé, et sommets du haut et du bas confondus par le miroir sur des lèvres closes. Les moitiés se lisent maintenant sur la maille neutre, pour `bouche` seulement.
+- **B1852 et B1853** : rang 9 repris (ligne des cheveux, mâchoire, bouc, moustache, creux sous le sourcil, coin de l'œil). Restent de petits points clairs sur le front, dans le reflet.
+- **Inchangés** : dans `joueurs.py` et `visages.json`, seuls les rangs 4, 5 et 9 diffèrent ; `coiffures.json`, `coupes.py` et `coiffure.py` ne sont pas touchés. Les autres têtes n'ont pas été recuites.
+- **B1900** : rang 5, vraies boucles serrées à la place des brins ondulés (comme B1895).
+- **B1901** : rang 4, portrait de face, tête droite, bouche fermée, pour relever lèvres et nez au lieu de les dessiner.
+
+Non fait : le test complet (GitHub), aucune étape de rendu de la suite, triangles des poils non comptés à part (bornés par `budget`), aucun essai dans le jeu ni sur iPhone.

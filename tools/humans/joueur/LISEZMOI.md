@@ -17,7 +17,7 @@ Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier>/page/
 
 ## Les 22 joueurs (T1450)
 
-`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, les vingt et un autres `j00` à `j21` (le 14 a quitté la tête `a` en T1492). **Visages inventés**, sauf les rangs 3, 4, 9, 10, 13, 14, 16, 18, 19 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, les vingt et un autres `j00` à `j21` (le 14 a quitté la tête `a` en T1492). **Visages inventés**, sauf les rangs 3, 4, 5, 9, 10, 13, 14, 16, 18, 19 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
 
 Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
 
@@ -187,6 +187,17 @@ Pièges : le nez se relève sur **une seule** vue, la plus nette ; deux vues don
 - **Peau foncée** : `clarte` ne descend pas sous 0,30, c'est `sombre` qui fonce (0,38 à 0,70) ; nuance rouge 1,15 à 1,27, bleu 0,66 à 0,80. `huile` multiplie la rugosité : plus bas, plus luisant ; 1,15 pour des reflets larges. Plus foncée, la peau partagée montre ses poils peints en blanc : `uni` vers 0,75 les éteint, mais pèse 25 à 40 Ko (rang 3 : 581,8 Ko sans, 615,0 avec).
 - **Narine percée** : garder une vingtaine de pixels de la photo agrandie entre le contour de la narine et le bord de l'aile, et en abaisser le haut.
 - **Tête levée** : l'inclinaison et la longueur du visage se compensent. `penche` (radians, négatif menton levé) et `tenue` (écart-type du logarithme de la distance, 0,35 par défaut) tiennent la pose d'une vue ; `relectures` (4 par défaut) limite les corrections du détecteur quand une vue diverge. Trop d'inclinaison fait tomber le bout du nez ; trop peu raccourcit le visage.
+
+### Photo de biais ou menton levé, afro sur peau claire (T1497 ; rangs 4, 5 et 9)
+
+- **Un seul côté bien visible** : ne relever que celui-là (`narines=[contour, None]`, `ailes=[point, None]`), avec `symetrie` (0 à 1) dans la clé `nez` à la racine : chaque ancre et sa jumelle se rejoignent à mi-chemin. La faire précéder d'une retouche `miroir` ; les retouches `miroir` passent avant les autres, qui exigent toutes `fois`.
+- **Aucune photo de face bouche fermée** : ne pas relever les lèvres. Menton levé, la hauteur s'échange avec la profondeur : coins qui tombent, lèvres pincées, air boudeur. Clé `bouche` : `y` et `demi` (cm), puis `haut`, `fente`, `bas`, du milieu (0) au coin (1), en écart à `y`. Symétrique et fermée par construction. Ordre de grandeur pour des lèvres pleines : 1,15 au-dessus, 1,5 au-dessous, demi-largeur 2,6.
+- **Joues creuses, pommettes, menton** : petites retouches de chaque côté (2 à 6 mm) ; elles ôtent l'air d'adolescent mieux que l'âge de la peau.
+- **Vue qui diverge** (lacet absurde, tête trop large) : `tenue` 0,03 à 0,05, sans `iris` ni contour `crane` sur cette vue, `poids` 1,5.
+- **Ligne des cheveux et bouc nets** : contour symétrique écrit en degrés (`pts` vide, points dans `bas`) plutôt que relevé sur une photo de biais.
+- **Afro de 3 cm sur peau claire** : le cuir se voit entre les poils ; `fond` 1,4 et `cuir` (0,97, 0,975, 0,98) l'assombrissent.
+- **Poids** : rang 9, calque du visage 283,6 Ko avec `uni` (0,3, 0,6), `age` 0,05 et `racines` 0,4, 269,5 Ko avec `uni` 0,9, `age` 0 et `racines` 0,25. Sur une peau foncée, un `uni` fort allège donc, à l'inverse du rang 3.
+- **Un seul ajustement à la fois** : deux `a` en même temps s'écrasent dans `tour/`.
 
 ## Un visage d'après photos (T1452)
 
