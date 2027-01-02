@@ -19,10 +19,6 @@ const V_FREIN = 2.2, V_ARRET = 0.5, V_REPART = 0.7, T_FREIN = 0.3;
 // jamais sous LEVE_MIN de la levée : à 3 cm le pied quitte franchement le sol, plus bas le pas se lit comme un pied qui glisse).
 const V_ECART = 0.7, V_OUVRE = 3, H_BAS = 0.015, H_HAUT = 0.05, LEVE_D = 0.1, LEVE_MIN = 0.5;
 
-// T1471 : un mouvement capturé pose ses pieds sans glisser ; il suffit que le pied avance à 1 m/s (1,5 + SP_MVT) pour qu'il soit parti. À la
-// vitesse de la marche (2,5 à 2,9 m/s), le pied lent d'un départ ou d'un dernier pas restait tenu, puis rattrapait tout en une image.
-const SP_MVT = -0.5;
-
 export const pieds: FabriqueCouche = k => {
   const { n, Q, P } = k;
   // T50 : appui des pieds. Pendant l'appui (cheville à sa hauteur de repos), la cheville reste à sa place dans le monde (deux os de la jambe
@@ -117,7 +113,7 @@ export const pieds: FabriqueCouche = k => {
       if (c.fresh || !on || q.speed > V_REPART) fr[i] = 0;
       else if (q.speed < V_ARRET && (c.sp > V_FREIN || q.hug && c.calin > 0.93 && c.move > 0.15)) fr[i] = 1;
       else if (c.move < 0.15 && fSt[i * 2] < 0 && fSt[i * 2 + 1] < 0) fr[i] = 0;
-      pieds(i, R, q, c.rh, c.dt, c.fresh, on, c.move < 0.15 || fr[i] === 1, q.mvt ? SP_MVT : c.sp, c.large, fr[i] === 1, c.ex, q.speed > V_ARRET ? q.delie ?? 0 : 0, c.pas, c.ecart, c.ouvG, c.ouvD);
+      pieds(i, R, q, c.rh, c.dt, c.fresh, on, c.move < 0.15 || fr[i] === 1, c.sp, c.large, fr[i] === 1, c.ex, q.speed > V_ARRET ? q.delie ?? 0 : 0, c.pas, c.ecart, c.ouvG, c.ouvD);
     } }],
   };
 };
