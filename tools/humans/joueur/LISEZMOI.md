@@ -81,7 +81,7 @@ Pièges :
 - Pointes qui s'écartent du cou : guide de derrière l'oreille long de 15, `haut` 3,2, dernier point ramené vers l'avant (azimut 82).
 - Des cheveux clairs montrent le cuir entre les mèches : régler `cuir`, un rouge s'y voit tout de suite.
 - Poids : les guides et la densité de la barbe d'un rang coiffé sont livrés plus gros (argument `pas` de `guides`, 14 niveaux), sans différence vue au rendu. Le reste se gagne sur la surface de cuir teinté (`lisiere`, `nuque`).
-- Ne convient pas aux boucles (section suivante), aux cheveux crépus (garder `crepu`), ni aux cheveux attachés ou au bandeau : un guide finit libre sur le crâne.
+- Ne convient pas aux boucles (section suivante) ni aux cheveux crépus (garder `crepu`). Cheveux attachés ou bandeau : « Attacher, mettre un bandeau ».
 - Des pointes vraiment ondulées ne tiennent pas dans le budget : un tour de plus demanderait environ le double de segments (estimé, pas essayé).
 
 ### L'implantation du front (T1491 ; rangs 16, 18 et 21)
@@ -153,6 +153,28 @@ Pièges :
 - Trop de boucles blondes se confondent : il faut voir le sombre entre elles (`semis` plus large, `ras` plus long, `racine` basse) ; `ras` au-delà d'environ 2 cm sort en brins droits sur la silhouette.
 - Étoiles de brins sur la peau : `boucle` petite mais non nulle dans le dégradé. `boucles` ignore la ligne `nuque` : mettre 0 sur les guides qui la touchent.
 - `budget` compte mal les taches et retire un peu trop de brins : de 132 000 à 145 000 triangles livrés pour 160 000 permis.
+
+### Attacher, mettre un bandeau (T1469 ; rangs 0 et 6)
+
+`attaches.py`, lu par `coiffure.py`, `coupes.py` et `calque.py` ; trois clés de plus dans l'entrée du rang. Format livré, page, jeu, `pousse` et shaders inchangés, pas un appel de dessin de plus :
+
+- **Chignon et cheveux fous** : sorte `cheveux2` livrée en brins explicites (`cheveux2F`, `W`, `P`, `N`, `G`), chemin qui servait déjà aux têtes `a` et `b` ; elle prend la couleur de `cheveux`.
+- **Élastique et bandeau** : brins larges rangés avec les `cils`, dont la couleur devient presque noire. `poils.cils.gros` passe à 5 et le rayon des vrais cils est divisé d'autant ; `cilsP` est livré en `i2`. Le clignement ne les bouge pas (nul loin des yeux). Ils ont donc forcément la teinte sombre des cils : un bandeau clair demanderait autre chose.
+
+| Clé | Rôle |
+|---|---|
+| `raie` | `x` (cm) : chaque brin n'écoute que les guides de son côté ; `large`, `creux` : trait de peau ; `fin` : jusqu'où il va vers l'arrière (z) |
+| `attache` | `point` [azimut, hauteur] du nœud, `haut` au-dessus du crâne, `rayon` du nœud, `prise` (loin, près, en cm) : où le brin quitte le guide pour filer au nœud, où il s'arrête |
+| `attache.chignon` | `brins`, `tour` et `gros` (rayons du tore), `plat`, `torons`, `pointes` qui dépassent et leur `long` |
+| `attache.folles` | `brins`, `long` : petits cheveux à la lisière |
+| `bandeau` | `ligne` [abs(azimut), hauteur], `haut` [abs(azimut), cm au-dessus du crâne], `large`, `pli`, `epais` ; `tenu` [abs(azimut), 0 à 1] : 1 où il passe par-dessus les cheveux et les écrase, 0 où ils tombent devant lui. L'ombre sur le front vient avec |
+| `barbe` | contours de la barbe, même format que `visages.json`, pour un rang qui n'y a pas encore de visage : le contour de `visages.json` l'emporte dès qu'il existe |
+
+Pièges :
+- `cuir` est la part d'ombre, pas une teinte : 1 = noir, 0 = peau. Des cheveux bruns épais veulent 0,96 à 0,98 avec `fond` 1,9 ; le baisser pour assombrir fait l'inverse.
+- Cheveux épais qui paraissent rares : lire `par` dans `jNN-poils.json`. Une barbe à deux pas et des sourcils trop denses (second nombre de `dense`) mangent le plafond ; il reste 11 brins longs par cm² au rang 6, 20 au rang 0. Au rang 6, c'est le cuir sombre qui fait la masse.
+- Joints de tissu alignés d'un rang à l'autre : le ruban se raye de tirets. Ils sont décalés comme des briques.
+- Mèches isolées dessinées sur le front : essayées au rang 6, elles se lisaient comme des griffures ; retirées.
 
 ## Une tête de bout en bout : `tete.sh` (T1466)
 
