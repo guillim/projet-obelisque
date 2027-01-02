@@ -8,6 +8,7 @@ import peau as pe
 from leger import Paquet,tetes,ecrit_tete
 from joueurs import COIFFES
 from visages import trace,dessin
+from coiffure import coiffure
 from scipy.spatial import cKDTree
 def reperes(F,nom):
     """bas, haut et bord avant de l'oreille, comme ceux mesurés sur les têtes a et b"""
@@ -22,12 +23,13 @@ def hors_ovale(p,ov):
     """distance (cm) au contour de l'oreille vu de profil, négative dedans, et sens qui s'en éloigne (y, z)"""
     c,l=(a[(p[...,0]<0).astype(int)] for a in ov);q=(p[...,1:]-c)/l;r=np.linalg.norm(q,axis=-1)+1e-6;d=np.linalg.norm(p[...,1:]-c,axis=-1)*(1-1/r);return np.where(np.abs(p[...,0])>4.5,d,9.),nm(q/l+1e-9)
 def degrade(p,nom,C): return np.clip(pe.fondu(p,nom)*1.-C['deg']/6.6,0,1)
-def implant(p,nom,C,yg):
+def implant(p,nom,C,yg,peigne=True,cuir=False):
     """densité des cheveux, de 0 à 1 : ligne du front irrégulière, tempes, patte devant l'oreille, nuque ; bords étalés sur un centimètre"""
     x,y,z=np.moveaxis(p,-1,0);ax=np.abs(x);bas,haut,av=pe.OREILLE[nom];g=int(nom[1:])*7;b=bruit(p*1.3,77+g)*.30+bruit(p*5,78+g)*.20;d=yg-3.79;mi=bas+(haut-bas)*(.30 if C['barbe'] else .48)
     nuque=np.interp(z,[-8.,-6.,-4.2,-3.,-2.2,av-.9,av],[-5.6,-5.3,-3.6,bas+.4,bas+1.3,bas+1.5,bas+.3]);nuque=sm(-.75,.95,y-nuque+b*1.3)
     if 'nuque' in C: dr=sm(-1.,-2.5,z);nuque=nuque*(1-dr)+dr*sm(-.05,.45,y-bas-C['nuque']+b*.3);u,v=C.get('derriere',(-3.2,-1.2));nuque=nuque*(1-sm(u-.5,u,z+b*.3)*sm(v+.6,v,z)*sm(haut+.3,haut-.9,y))
     if 'lisiere' in C: p=p+(b*C['lisiere']*sm(4.,6.5,z))[...,None]*np.array([0,1.,0])
+    if peigne and coiffure(nom): return coiffure(nom).densite(p,cuir)*nuque
     if trace(g//7,'cheveux'): return dessin(g//7,'cheveux',p)[0]*nuque*(sm(0,C['peau'],degrade(p,nom,C)) if 'peau' in C else 1)
     front=yg+7.10+C['front']-.013*ax**2-C['pointe']*np.exp(-(x/1.1)**2)+C['golfe']*np.exp(-((ax-4.3)/1.5)**2)*1.3+.22*np.cos(x*1.1+g)+b*.9;f=sm(-.5,.7,y-front)
     zt=np.interp(y,[bas,haut-1.,haut,max(haut+.3,5.4+d),6.4+d,7.2+d,8.2+d,9.2+d,10.2+d,12.+d],[av+1.2,av+1.7,av+2.0,av+2.6,av+3.7,av+4.25,av+4.3,av+4.6,av+5.6,av+8.])-C['golfe']*.5*sm(6.,8.5,y-d)+b*.55
@@ -144,24 +146,24 @@ def sortes(C):
     for k,v in C.get('brins',{}).items(): o[k].update(v)
     return o
 PLAFOND=160000
-def budget(so,I,p,D,L):
-    """ramène poils et cils sous PLAFOND triangles : la sorte la plus chère (brins à plusieurs pas) s'éclaircit et s'élargit, le duvet court reste"""
+def budget(so,I,p,D,L,plafond=PLAFOND):
+    """ramène poils et cils sous plafond triangles : la sorte la plus chère (brins à plusieurs pas) s'éclaircit et s'élargit, le duvet court reste"""
     q=p[I];aire=.5*np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1);l=L[I].mean(1);tr={}
     for k,c in so.items(): d=D[k.replace('2','')];ok=(l>=c.get('min',0))*(l<c.get('max',1e9)) if k[:7]=='cheveux' else 1;tr[k]=float((aire*d[I].mean(1)*ok).sum()*c['par']*(2*c['pas']-1))
-    k='cheveux';reste=PLAFOND-3500-sum(v for a,v in tr.items() if a!=k)
-    if reste<.25*PLAFOND: f=(PLAFOND*.97-3500-tr['barbe']-tr['sourcils'] if 'barbe' in so else PLAFOND*.97-3500-tr['sourcils'])/(tr[k]+tr['cheveux2']);qui=('cheveux','cheveux2')
+    k='cheveux';reste=plafond-3500-sum(v for a,v in tr.items() if a!=k)
+    if reste<.25*plafond: f=(plafond*.97-3500-tr['barbe']-tr['sourcils'] if 'barbe' in so else plafond*.97-3500-tr['sourcils'])/(tr[k]+tr['cheveux2']);qui=('cheveux','cheveux2')
     else: f=reste/max(tr[k],1);qui=(k,)
     if f<1:
         for a in qui: so[a]['par']=round(so[a]['par']*f,1);so[a]['large']=round(so[a]['large']*min(f**-.5,1.5),2)
 def place(a,q): return a[np.clip((1-q[:,1])*len(a),0,len(a)-1).astype(int),np.clip(q[:,0]*len(a),0,len(a)-1).astype(int)]/255.
-def guides(U,I,cle,g,dens):
+def guides(U,I,cle,g,dens,pas=1):
     """un poil guide à chaque sommet des triangles où il pousse quelque chose, et à leurs voisins"""
     ok=dens>.01
     for _ in range(2): t=ok[I].any(1);ok[I[t]]=True
-    i=np.flatnonzero(ok);e=np.abs(g[i]).max()/127;U.met(cle+'I',np.diff(i,prepend=0),'u2');U.met(cle+'P',g[i].reshape(-1,9),'i1',float(e))
+    i=np.flatnonzero(ok);e=np.abs(g[i]).max()/127;U.met(cle+'I',np.diff(i,prepend=0),'u2');U.met(cle+'P',np.rint(g[i].reshape(-1,9)/e/pas)*pas*e,'i1',float(e))
 def main(nom,plein,out,vue=None):
     os.makedirs(out,exist_ok=True);C=COIFFES[int(nom[1:])];r=np.random.default_rng(int(nom[1:])+300);F,j,d,p,n,tg,uv,libre,cuit,I,visage,org=tetes(nom,plein);yg=reperes(F,nom);P,N=F['P'],F['N'];arbre=cKDTree(P);pav=lambda q:1-pavillon(q,F)
-    L=longueur(p,n,nom,C);ge=C['genre'];L=L*np.minimum(1+.45*C['remous']*(bruit(p*1.3,81)+.6*bruit(p*3.1,83)),1.08)*(.42+.58*sm(.05,.75,implant(p,nom,C,yg))) if 'remous' in C else L;ov=ovale(F) if C.get('contourne') else None;se=sens(C,nom,yg,ov)
+    K=coiffure(nom);L=K.longueur(p) if K else longueur(p,n,nom,C);ge=C['genre'];L=L*np.minimum(1+.45*C['remous']*(bruit(p*1.3,81)+.6*bruit(p*3.1,83)),1.08)*(.42+.58*sm(.05,.75,implant(p,nom,C,yg))) if 'remous' in C and not K else L;ov=ovale(F) if C.get('contourne') else None;se=sens(C,nom,yg,ov)
     if ge in('ras','crepu'):
         bas=nm(np.c_[p[:,0]*.1,np.full(len(p),-.6),np.full(len(p),.5)]);k=.25 if ge=='crepu' else .55;G=nm(n+bas*k)[:,None]*(L*(.62 if ge=='crepu' else .85))[:,None,None]*np.array([.34,.7,1.])[None,:,None]
     else:
@@ -170,25 +172,26 @@ def main(nom,plein,out,vue=None):
         if C['sens']=='releve': cote=sm(.45,.05,n[:,1]);leve=leve*(1-.6*cote)*(.55+.45*sm(3.,8.,p[:,2]));haut=haut*(1-.55*cote)*(.75+.45*sm(1.,8.,p[:,2]))
         if C['sens']=='vague': cote=sm(.55,.10,n[:,1]);leve=leve*(1-.75*cote)*(.6+.5*sm(3.,8.,p[:,2]));haut=haut*(1-.72*cote)*(.72+.45*sm(1.,8.,p[:,2]))
         if 'frange' in C: leve=leve*(1-.55*t_);haut=haut*(1-.5*t_)
-        if 'nuque' in C: dr=sm(-1.,-2.5,p[:,2]);L=np.minimum(L,np.maximum(p[:,1]-pe.OREILLE[nom][0]-C['nuque'],0)+.9+(1-dr)*9);L=np.where((p[:,2]>-3.5)&(p[:,2]<-.5),np.minimum(L,np.maximum(p[:,1]-pe.OREILLE[nom][1]+.9,0)+.5),L)
-        if ov:
+        if 'nuque' in C:
+            dr=sm(-1.,-2.5,p[:,2]);L=np.minimum(L,np.maximum(p[:,1]-pe.OREILLE[nom][0]-C['nuque'],0)+.9+(1-dr)*9);L=np.where((p[:,2]>-3.5)&(p[:,2]<-.5),np.minimum(L,np.maximum(p[:,1]-pe.OREILLE[nom][1]+.9,0)+.5),L)
+        if ov and not K:
             # autour de l'oreille les cheveux sont plus courts et collent au crâne : aucune mèche ne flotte derrière elle
             pres=sm(1.9,.3,hors_ovale(p,ov)[0]);L=L*(1-.5*pres*sm(1.,2.,L));haut=haut*(1-.85*pres)
-        G=couche(p,n,se,L,haut,cKDTree(P[nu]),P[nu],N[nu],leve=leve,mou=C.get('mou',.34))
+        G=K.peigne(p,n,L,cKDTree(P[nu]),P[nu],N[nu]) if K else couche(p,n,se,L,haut,cKDTree(P[nu]),P[nu],N[nu],leve=leve,mou=C.get('mou',.34))
         if ov: G=coupe_oreille(G,p,ov,se(p,n))
     # cartes de densité et places
     U=Paquet();S=1024;carte={};vis=visage//3
     def texels(m): w=raster(uv,I[:vis] if m==0 else I[vis:],S);T_=I[:vis] if m==0 else I[vis:];v=w[0]>=0;return comble(porte(*w,T_,p),v),comble(porte(*w,T_,n),v)
     for m in(0,1):
-        q,_=texels(m);h=implant(q,nom,C,yg)*pav(q);h=sm(*C['net'],h) if 'net' in C else h;h=h*sm(.05,.35,hors_ovale(q,ov)[0]) if ov else h;carte[f'cheveuxD{m}']=reduit8(h,2 if m==0 else 4)
+        q,_=texels(m);h=implant(q,nom,C,yg)*pav(q);h=h*K.sillons(q) if K else sm(*C['net'],h) if 'net' in C else h;h=h*sm(.05,.35,hors_ovale(q,ov)[0]) if ov else h;carte[f'cheveuxD{m}']=reduit8(h,2 if m==0 else 4,14 if K else 42)
         if m==0: ba=pose_barbe(nom,C,F,q)*(1 if trace(int(nom[1:]),'barbe') else 1-.4*sm(-3,1,q[...,1]));ba=sm(*C['net'],ba) if 'net' in C else ba;ba=ba*pav(q) if C.get('oreille_nue') else ba;carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov else ba,2);carte['sourcilsD0']=reduit8(np.clip(pose_sourcil(nom,C,q),0,1)**1.3,2)
     dos=np.zeros(len(p),bool);dos[I[vis:]]=True
-    so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
+    so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh,3 if K else 1);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
     tang=lambda d:nm(d-n*(d*n).sum(-1,keepdims=True)+1e-9);k=len(p)
     if 'barbe' in so:
-        men=sm(-5.5,-7.5,p[:,1])*sm(3.5,1.5,np.abs(p[:,0]));l=(C['barbe'][2]*(.75+.55*men*(C['barbe'][0]=='courte')) if not trace(int(nom[1:]),'barbe') else dessin(int(nom[1:]),'barbe',p)[1])[:,None];b=nm(np.c_[p[:,0]*.05,np.full(k,-1.),np.full(k,.12)]);e=nm(tang(b)*.78+n*C.get('barbe_leve',.55));g=np.stack([nm(n+e)*l*.33,e*l*.70,e*l*.95-n*l*.10],1);guides(U,I,'barbe',g,np.where(dos,0,place(carte['barbeD0'],uv)));U.met('barbeD0',carte['barbeD0']/255.,'u1',1/255)
+        men=sm(-5.5,-7.5,p[:,1])*sm(3.5,1.5,np.abs(p[:,0]));l=(C['barbe'][2]*(.75+.55*men*(C['barbe'][0]=='courte')) if not trace(int(nom[1:]),'barbe') else dessin(int(nom[1:]),'barbe',p)[1]*(1-C.get('sous_menton',0)*sm(0,-.5,n[:,1])*np.maximum(sm(.95,.6,place(carte['barbeD0'],uv)),sm(1.5,3.2,np.abs(p[:,0])))))[:,None];b=nm(np.c_[p[:,0]*.05,np.full(k,-1.),np.full(k,.12)]);e=nm(tang(b)*.78+n*C.get('barbe_leve',.55));g=np.stack([nm(n+e)*l*.33,e*l*.70,e*l*.95-n*l*.10],1);guides(U,I,'barbe',g,np.where(dos,0,place(carte['barbeD0'],uv)));U.met('barbeD0',carte['barbeD0']/255.,'u1',1/255)
     ls,le,mo=C.get('poil_sourcil',(.52,.10,.62));s=np.sign(p[:,0]);t=np.clip((np.abs(p[:,0])-1.4)/3.6,0,1);e=tang(np.c_[s*(.55+t*.9),mo-1.0*t,-.25*t]);l=(ls*(1-.45*t)*(.6+.4*sm(0,.3,t)))[:,None];g=np.stack([nm(n*.5+e)*l*.33,(e+n*le)*l*.68,(e+n*(le-.085))*l+[0,-.02,0]],1);guides(U,I,'sourcils',g,np.where(dos,0,place(carte['sourcilsD0'],uv)));U.met('sourcilsD0',carte['sourcilsD0']/255.,'u1',1/255)
-    budget(so,I,p,dict(cheveux=dh,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1))
+    budget(so,I,p,dict(cheveux=dh,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1),PLAFOND-(1500 if K else 0))
     c=cils(nom,F['globes'],r,*C.get('cils',(1.,1.)));U.met('cilsR',c[:,:3],'i2',.001);U.met('cilsP',c[:,3:12],'i1',.006);U.met('cilsN',c[:,12:15],'i1',1/127);U.met('cilsG',np.c_[c[:,15]/.01,c[:,16]],'u1',1/255);so['cils']=dict(pas=4,large=1.1,n=len(c))
     U.ecrit(f'{out}/{nom}-poils',brins=so)
     # hauteur de la coupe, pour l'ombre : celle des guides là où il pousse des cheveux
@@ -197,5 +200,5 @@ def main(nom,plein,out,vue=None):
         from PIL import Image
         Co=np.ones((len(P),3))*[.8,.68,.6];D=implant(P,nom,C,yg)*pav(P);l=longueur(P,N,nom,C);a=D[:,None];Co=Co*(1-a)+a*(np.array([.5,.25,.08])*(1-np.clip(l/C['dessus'],0,1))[:,None]+np.array([.03,.03,.10])*np.clip(l/C['dessus'],0,1)[:,None]);T=tri(F['Q']);cy=float(P[:,1].max())-13
         Image.fromarray(np.hstack([rendu(P,T,y,0,500,28,(0,cy,0),N=N,C=Co) for y in(0,-38,-90)])).save(vue,quality=88)
-def reduit8(a,k): h=a.shape[0]//k;a=np.clip(a.reshape(h,k,h,k).mean((1,3)),0,1);return (np.rint(a*42)*6).astype(np.uint8)
+def reduit8(a,k,n=42): h=a.shape[0]//k;a=np.clip(a.reshape(h,k,h,k).mean((1,3)),0,1);return (np.rint(a*n)*(252//n)).astype(np.uint8)
 if __name__=='__main__': main(*sys.argv[1:])

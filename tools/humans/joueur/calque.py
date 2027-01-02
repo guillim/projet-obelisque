@@ -27,11 +27,13 @@ def places(F,i):
     """places de carte (pour-cent) des repères i du visage"""
     m=F['M']==0;s=np.full(len(F['P']),-1);s[F['Q'][m].ravel()]=F['QT'][m].ravel();q=F['V'][s[F['rang'][i]]];return np.c_[q[:,0],1-q[:,1]]*100
 def calque(nom,out):
+    from coiffure import coiffure
     from coupes import implant,pavillon,reperes,degrade,pose_barbe,pose_sourcil
     k=int(nom[1:]);C,H=COIFFES[k],PEAUX[k];marge=H.get('marge',MARGE);F=np.load(f'{nom}-forme.npz');yg=reperes(F,nom);r=np.random.default_rng(k+900);T,TV=tri(F['Q']),tri(F['QT']);M=np.concatenate([F['M'],F['M'][F['Q'][:,2]!=F['Q'][:,3]]]);peau,_=gain(k);cr=C['genre'] in('ras','crepu','boucle');db,ds=C.get('dense',(1,1))
     for m,S in((0,2048),(1,1024)):
         i1,w1=raster(F['V'],TV[M==m],1024);p1=comble(porte(i1,w1,T[M==m],F['P']),i1>=0);Pl=np.stack([fl(up(p1[...,i],S),1.3) for i in range(3)],-1);I=cv_proche(i1,S);e_=np.linalg.norm(np.gradient(Pl,axis=1),axis=-1);f_=np.linalg.norm(np.gradient(Pl,axis=0),axis=-1);pas=np.sqrt(np.maximum(e_*f_,1e-9));aire=pas**2*(I>=0);ech=1/np.maximum(pas,1e-4);q=S/4096
-        H0=(implant(Pl,nom,C,yg)*(1-pavillon(Pl,F))).astype(np.float32);fo=degrade(Pl,nom,C);B0=np.zeros((S,S),np.float32);so=B0;G=np.zeros((S,S,3),np.float32)+1.
+        # Hp : implantation d'avant la coiffure dessinée ; elle seule mène le tirage de la peau, pour que recoiffer ne déplace ni grain de beauté ni poil de barbe
+        pv=1-pavillon(Pl,F);H0=(implant(Pl,nom,C,yg,cuir=True)*pv).astype(np.float32);Hp=(implant(Pl,nom,C,yg,False)*pv).astype(np.float32) if coiffure(nom) else H0;fo=degrade(Pl,nom,C);B0=np.zeros((S,S),np.float32);so=B0;G=np.zeros((S,S,3),np.float32)+1.
         u=lambda a:up(a,S)
         if m==0:
             so=pose_sourcil(nom,C,Pl).astype(np.float32);B0=np.clip(pose_barbe(nom,C,F,Pl),0,1).astype(np.float32);j=r.uniform(.7,1.3,8)
@@ -51,16 +53,18 @@ def calque(nom,out):
             a,b=H['uni'] if isinstance(H['uni'],tuple) else (H['uni'],)*2;e=(a+(b-a)*np.clip(u(tache(36,27,9,7)),0,1))*(1-u(pe.zone(pe.levres(F,1.05),.3,mir=False))) if m==0 else a;G*=np.power(uni(k,m,out,S),(e*np.ones((S,S),np.float32))[...,None])
         # ombre des cheveux et de la barbe sous la peau, puis racines une à une
         ge=C['genre'];force={'ras':.66,'crepu':.66,'boucle':.80,'court':.72 if TEINTE.get(k,'fonce')!='fonce' else .90,'long':.66}[ge]*(1. if k not in TEINTE or TEINTE[k]!='blond' else .55);sous=np.clip(fl(H0,(26 if cr else 18)*q)*force*(.50+.50*sm(0,.6,fo))+B0*(0 if not C['barbe'] else .26 if C['barbe'][0]=='naissante' else .34*(db**.8))*(1.35 if cr else .9),0,.9)
-        sous=np.maximum(sous,np.clip(fl(H0,(26 if cr else 18)*q)*H.get('fond',0)*(.4+.6*sm(0,.6,fo)),0,1));G*=1-sous[...,None]*np.array(H.get('ombre',(1.,.95,.90)),np.float32);poil=np.zeros((S,S),np.float32)
-        def rac(dens,n,lg,lar,al,sens):
+        sous=np.maximum(sous,np.clip(fl(H0,(26 if cr else 18)*q)*H.get('fond',0)*(.4+.6*sm(0,.6,fo)),0,1));om=np.array(H.get('ombre',(1.,.95,.90)),np.float32);G*=1-sous[...,None]*(om+(np.array(H['cuir'],np.float32)-om)*np.clip(H0,0,1)[...,None] if 'cuir' in H else om);poil=np.zeros((S,S),np.float32)
+        def rac(dens,n,lg,lar,al,sens,r=r,poil=poil):
             if n<1: return
             x,y=semis(r,int(n),dens*aire,I);ix,iy=x.astype(int),y.astype(int);e=ech[iy,ix];a=sens(x/S*100,y/S*100)+r.normal(0,.35,len(x));traits(poil,x,y,np.cos(a),np.sin(a),(lg*r.uniform(.5,1.3,len(x))*e).astype(np.float32),np.clip(lar*r.uniform(.7,1.25,len(x))*e,.28,4).astype(np.float32),(al*r.uniform(.55,1,len(x))).astype(np.float32))
-        D=H0*(.45+.55*sm(0,.42,fo));rac(D,(aire*D).sum()*(250 if cr else 190)*H.get('racines',1),.045 if cr else .13,.0042,.9,(lambda a,b:r.uniform(0,6.28,len(a))) if cr else (lambda a,b:np.full(len(a),np.pi/2)))
+        def racines(Z,*a): D=Z*(.45+.55*sm(0,.42,fo));rac(D,(aire*D).sum()*(250 if cr else 190)*H.get('racines',1),.045 if cr else .13,.0042,.9,(lambda a,b:r.uniform(0,6.28,len(a))) if cr else (lambda a,b:np.full(len(a),np.pi/2)),*a)
+        if coiffure(nom): racines(Hp,r,np.zeros((S,S),np.float32));racines(H0,np.random.default_rng(k+970+m))
+        else: racines(H0)
         if C['barbe']: rac(B0,(aire*B0).sum()*(190 if C['barbe'][0]=='courte' else 165)*H.get('racines',1),.05,.0043,.9,lambda a,b:np.pi/2+(a-50)*.012)
         if m==0: G*=1-np.clip(fl(so,7*q),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*np.array(H.get('ombre_sourcil',(1.,1.,1.)),np.float32)*(.60 if peau[0]<.16 else .34 if TEINTE.get(k)=='blond' else .60)*ds**.5;rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda a,b:np.where(a<50,np.pi,0)+np.where(a<50,1,-1)*.35)
         cp=lambda c:np.minimum(np.array(c)*1.6/peau,.9).astype(np.float32);t=np.array(CHEVEUX[TEINTE.get(k,'noir')][0]);b_=(B0/np.maximum(B0+H0,1e-3))[...,None];G=G*(1-poil[...,None])+(cp(t)*(1-b_)+cp(np.minimum(t,BARBE))*b_)*poil[...,None]
         # rousseurs et grains de beauté, semés par la graine du joueur
-        libre_=aire*(1-np.clip(H0+B0+so,0,1));ta=np.zeros((S,S),np.float32);nr=H['rousseurs']//(1 if m==0 else 5)
+        libre_=aire*(1-np.clip(Hp+B0+so,0,1));ta=np.zeros((S,S),np.float32);nr=H['rousseurs']//(1 if m==0 else 5)
         if nr: x,y=semis(r,nr,libre_*(u(tache(38,38,12,7)+tache(50,36,8,8)+.25) if m==0 else 1),I);e=ech[y.astype(int),x.astype(int)];trous(ta,x,y,(r.uniform(.022,.058,nr)*e).astype(np.float32),r.uniform(.08,.34,nr).astype(np.float32),1)
         ng=max(H['grains']//(2 if m==0 else 3),1);x,y=semis(r,ng,libre_,I);e=ech[y.astype(int),x.astype(int)];gb=np.zeros((S,S),np.float32);trous(gb,x,y,(r.uniform(.030,.072,ng)*e).astype(np.float32),np.full(ng,1.5,np.float32),1);gb=np.clip(gb,0,1)*.68
         G*=(1-ta[...,None]*np.array([.35,.55,.65],np.float32))*(1-gb[...,None]*np.array([.62,.76,.82],np.float32))
