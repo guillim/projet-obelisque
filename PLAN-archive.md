@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 2 janv. : même artifact, version 2 (décor, armes et soldats refaits, T1461 et T1462), construction `81c620e2d` : page, `version.txt` et `assaut/decor-v2.txt` envoyés, l'ancien paquet de décor retiré. Manche rejouée dans le navigateur avant l'envoi. Non vu : un vrai téléphone.
 - 2 janv. : livraison à la main de l'Assaut des Invalides, version 1 (PR 571, pas encore sur `main`), construction `f46f0e49a`, sur un artifact neuf et privé « L'Assaut des Invalides » : 67 fichiers sur 575 (page, `tex/`, décor de l'Assaut, neuf lieux proches) ; les autres lieux y manquent. Seul contre des bots : l'hébergeur bloque le jeu en ligne. Page rejouée avant l'envoi derrière un serveur à cookie. Non vu : un vrai téléphone.
 - 2 janv. : archivage de rangées déjà sur `main` : T1280 (PR 480), T1254 et T1321.
 - 1er janv. : T1410 (PR 553), page PSEUDO à l'accueil : changer de pseudo, code à copier, « J'ai un code » ; T1420 (PR 555), un pseudo réservé tient sur cinq téléphones, le bon code ajoute au lieu de déplacer ; B1820 (PR 556), cinq défauts de la relecture de la page. Serveur redéployé le 1er janvier pour T1420, après `multi` vert (91 contrôles). Limites laissées : `docs/domaines/reseau/classement.md`, `docs/domaines/jeu/interface.md`. Non fait : deuxième téléphone ajouté sur la base Neon, un vrai téléphone.
