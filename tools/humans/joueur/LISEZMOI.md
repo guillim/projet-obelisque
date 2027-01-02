@@ -52,10 +52,10 @@ Réglages nés ici, **tous par joueur** et sans effet quand ils manquent :
 
 | Où | Réglage |
 |---|---|
-| `PEAUX`, peau | `uni` (éteint taches et poils peints de la peau partagée), `marge` (place du calque pour éclaircir), `ombre`, `ombre_sourcil` et `fond` (teinte et force de l'ombre sous les poils), `paupieres` (racines des cils), `levres` |
+| `PEAUX`, peau | `uni` (éteint taches et poils peints de la peau partagée ; deux valeurs : visage, tour des yeux), `sombre` (facteur de clarté sous le plancher de `clarte`), `modele` (liste de taches `(x, y, rayon x, rayon y, (r, v, b))` en % de la carte du visage, posées des deux côtés avec un bord irrégulier : reflets, creux, rougeurs), `marge` (place du calque pour éclaircir), `ombre`, `ombre_sourcil` et `fond` (teinte et force de l'ombre sous les poils), `paupieres` (racines des cils), `levres` |
 | `PEAUX`, page | `ecart` (ouvre chaque iris vers la tempe : 0 louche), `blanc` (clarté du blanc de l'œil), `creux` (1 : l'ombre des orbites et sous le nez prend la teinte de la peau) ; écrits dans `joueurs.json`, lus par `page/leger.js` |
-| `COIFFES` | peignes `releve` et `vague` (masse souple, avec `raie`, `mou`), `net` (bord du front), `nuque` (bord droit et peau nue derrière l'oreille), `cils` (haut, bas), `poil_sourcil` et `barbe_leve` (poils couchés), `peau`, `dense`, `brins.<sorte>` |
-| `sujet-<rang>.json` | points relevés à l'œil, plus forts que le détecteur : `iris`, `narine`, `aile_bas`, `aile_bord`, `sous_nez`, `machoire`, `reperes` ; `retouches` (centre, rayons, fois, glisse) |
+| `COIFFES` | peignes `releve` et `vague` (masse souple, avec `raie`, `mou`), `remous` (mèches de sens et de longueurs inégaux ; au-delà de 0,3 les brins font des zigzags), `net` (bord du front), `nuque` (bord droit et peau nue derrière l'oreille), `cils` (haut, bas), `poil_sourcil` et `barbe_leve` (poils couchés), `peau`, `dense`, `brins.<sorte>` |
+| `sujet-<rang>.json` | points relevés à l'œil, plus forts que le détecteur : `iris`, `narine`, `aile_bas`, `aile_bord`, `sous_nez`, `machoire`, `reperes` ; `retouches` (centre, rayons, fois, glisse ; `miroir` rend une zone symétrique, à mettre en tête de liste) |
 
 Lumière de comparaison : `studio: 1` dans une vue de la maquette (`rend`), face douce, deux contre-jours, fond gris ; `joueurs.json` et les cartes n'en savent rien.
 

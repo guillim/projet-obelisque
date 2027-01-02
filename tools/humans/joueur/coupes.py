@@ -55,6 +55,8 @@ def sens(C,nom,yg,ov=None):
         elif s=='vague':
             # masse souple : un départ côté « raie », le devant monte, passe par-dessus et retombe de l'autre côté ; à gauche du départ les cheveux redescendent vers la tempe
             e=np.tanh((X-C['raie'])/1.5);d=np.c_[e*.85,(.55+.5*e)*sm(4.5,8.5,Z)*sm(5.,1.,X)-.25*sm(2.,5.,np.abs(X)),-.30-.35*sm(6.,0.,Z)+.18*tour]
+            # remous : mèches qui ne partent pas toutes dans le même sens
+            if 'remous' in C: d=d+C['remous']*np.c_[.8*bruit(x*1.1,71+g)+.5*bruit(x*2.7,73+g),.5*bruit(x*1.3,75+g),.6*bruit(x*1.9,77+g)]
         elif s=='haut': d=np.c_[X*.12+.5*tour,1.6*sm(3,8,Z),.9*sm(7.5,5,Z)-1.5*sm(6.2,8,Z)-.25]
         elif s=='arriere': d=np.c_[X*.07+.15*tour,-.3*sm(0,-6,Z)-.05,np.full(k,-1.)]
         elif s=='cote': d=np.c_[.55+.1*tour,-.2*sm(0,-6,Z),np.full(k,-.85)]
@@ -152,7 +154,7 @@ def guides(U,I,cle,g,dens):
     i=np.flatnonzero(ok);e=np.abs(g[i]).max()/127;U.met(cle+'I',np.diff(i,prepend=0),'u2');U.met(cle+'P',g[i].reshape(-1,9),'i1',float(e))
 def main(nom,plein,out,vue=None):
     os.makedirs(out,exist_ok=True);C=COIFFES[int(nom[1:])];r=np.random.default_rng(int(nom[1:])+300);F,j,d,p,n,tg,uv,libre,cuit,I,visage,org=tetes(nom,plein);yg=reperes(F,nom);P,N=F['P'],F['N'];arbre=cKDTree(P);pav=lambda q:1-pavillon(q,F)
-    L=longueur(p,n,nom,C);ge=C['genre'];ov=ovale(F) if C.get('contourne') else None;se=sens(C,nom,yg,ov)
+    L=longueur(p,n,nom,C);ge=C['genre'];L=L*np.minimum(1+.45*C['remous']*(bruit(p*1.3,81)+.6*bruit(p*3.1,83)),1.08)*(.42+.58*sm(.05,.75,implant(p,nom,C,yg))) if 'remous' in C else L;ov=ovale(F) if C.get('contourne') else None;se=sens(C,nom,yg,ov)
     if ge in('ras','crepu'):
         bas=nm(np.c_[p[:,0]*.1,np.full(len(p),-.6),np.full(len(p),.5)]);k=.25 if ge=='crepu' else .55;G=nm(n+bas*k)[:,None]*(L*(.62 if ge=='crepu' else .85))[:,None,None]*np.array([.34,.7,1.])[None,:,None]
     else:

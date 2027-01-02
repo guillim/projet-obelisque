@@ -18,7 +18,7 @@ def ton(c):
     """clarté de la table -> couleur médiane, par les deux têtes validées (.48 et .98)"""
     c=max(c,.30);return np.array([.128*(c/.48)**1.348,.066*(c/.48)**1.421,.043*(c/.48)**1.438])
 def base(k): c=PEAUX[k]['clarte'];return 'a' if c<.55 else 'm' if c<.86 else 'b'
-def gain(k): t=ton(PEAUX[k]['clarte'])*[PEAUX[k]['nuance'][0],1.,PEAUX[k]['nuance'][1]];return t,t/np.array(pe.TON[base(k)]['cible'])
+def gain(k): t=ton(PEAUX[k]['clarte'])*[PEAUX[k]['nuance'][0],1.,PEAUX[k]['nuance'][1]]*PEAUX[k].get('sombre',1.);return t,t/np.array(pe.TON[base(k)]['cible'])
 def uni(k,m,out,S):
     """rapport qui ramène les grandes taches de la peau partagée (paupières brûlées, joues roses, ombre de barbe, sourcils peints) à son teint moyen et éteint les poils peints, blancs ou noirs ; le grain reste"""
     c=np.array(pe.TON[base(k)]['cible'],np.float32);a=lin(lit(f'{out}/{base(k)}-teinte{m}.ktx2',6,True,1)).astype(np.float32);v=a[...,1];w=fl(v,len(a)*.0025);pic=np.clip(w/np.maximum(v,1e-3),.4,1.5);pic=np.where(np.abs(pic-1)>.07,pic,1.);a=np.stack([fl(a[...,i],len(a)*.007) for i in range(3)],-1);return up(np.clip(c/np.maximum(a,1e-3),.3,4.)*pic[...,None].astype(np.float32),S)
@@ -45,7 +45,9 @@ def calque(nom,out):
                 G*=1-u(l)[...,None]*H['paupieres']
         else: G*=(1-.05*fbm(Pl,1.5,3,k*11+3))[...,None]
         G*=(1+.045*fbm(Pl,.45,2,k*11+4))[...,None]
-        if 'uni' in H: G*=np.power(uni(k,m,out,S),(H['uni']*(1-(u(pe.zone(pe.levres(F,1.05),.3,mir=False)) if m==0 else 0))*np.ones((S,S),np.float32))[...,None])
+        if 'uni' in H: 
+            # uni : part des grandes taches effacée ; en paire, sur le visage puis autour des yeux
+            a,b=H['uni'] if isinstance(H['uni'],tuple) else (H['uni'],)*2;e=(a+(b-a)*np.clip(u(tache(36,27,9,7)),0,1))*(1-u(pe.zone(pe.levres(F,1.05),.3,mir=False))) if m==0 else a;G*=np.power(uni(k,m,out,S),(e*np.ones((S,S),np.float32))[...,None])
         # ombre des cheveux et de la barbe sous la peau, puis racines une à une
         ge=C['genre'];force={'ras':.66,'crepu':.66,'boucle':.80,'court':.72 if TEINTE.get(k,'fonce')!='fonce' else .90,'long':.66}[ge]*(1. if k not in TEINTE or TEINTE[k]!='blond' else .55);sous=np.clip(fl(H0,(26 if cr else 18)*q)*force*(.50+.50*sm(0,.6,fo))+B0*(0 if not C['barbe'] else .26 if C['barbe'][0]=='naissante' else .34*(db**.8))*(1.35 if cr else .9),0,.9)
         sous=np.maximum(sous,np.clip(fl(H0,(26 if cr else 18)*q)*H.get('fond',0)*(.4+.6*sm(0,.6,fo)),0,1));G*=1-sous[...,None]*np.array(H.get('ombre',(1.,.95,.90)),np.float32);poil=np.zeros((S,S),np.float32)
@@ -61,6 +63,9 @@ def calque(nom,out):
         if nr: x,y=semis(r,nr,libre_*(u(tache(38,38,12,7)+tache(50,36,8,8)+.25) if m==0 else 1),I);e=ech[y.astype(int),x.astype(int)];trous(ta,x,y,(r.uniform(.022,.058,nr)*e).astype(np.float32),r.uniform(.08,.34,nr).astype(np.float32),1)
         ng=max(H['grains']//(2 if m==0 else 3),1);x,y=semis(r,ng,libre_,I);e=ech[y.astype(int),x.astype(int)];gb=np.zeros((S,S),np.float32);trous(gb,x,y,(r.uniform(.030,.072,ng)*e).astype(np.float32),np.full(ng,1.5,np.float32),1);gb=np.clip(gb,0,1)*.68
         G*=(1-ta[...,None]*np.array([.35,.55,.65],np.float32))*(1-gb[...,None]*np.array([.62,.76,.82],np.float32))
+        # modelé propre au joueur : (azimut et hauteur de carte, rayons, teinte) des deux côtés, irrégulier
+        if m==0:
+            for n,(x,y,a,b,c) in enumerate(H.get('modele',())): G*=np.power(np.array(c,np.float32),np.clip(u(tache(x,y,a,b))*(1+.55*fbm(Pl,.55,3,k*11+20+n)),0,1.4)[...,None])
         G=comble(G,I>=0);ktx(f'{out}/{nom}-calque{m}.ktx2',np.sqrt(np.clip(reduit(G,2)/marge,0,1)),False,8)
 def cv_proche(a,S): k=S//a.shape[0];return a if k==1 else np.repeat(np.repeat(a,k,0),k,1)
 def reglages():

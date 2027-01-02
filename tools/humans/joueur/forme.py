@@ -2,6 +2,7 @@
 Usage, dans le dossier de travail (formes.npz et topo.npz de tete/charge.py) : ICT=<copie> python forme.py <nom>. Sort <nom>-forme.npz."""
 import os,sys,json
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from scipy.spatial import cKDTree
 from visages import VISAGES
 from outils import *
 from joueurs import FORMES
@@ -45,10 +46,11 @@ def ferme(P):
     f=lambda A: A[[L68[i] for i in(61,62,63)],1].mean()-A[[L68[i] for i in(67,66,65)],1].mean()
     return P-z['jawOpen']*((f(P)-.07)/f(z['jawOpen']))
 def retouche(P,L):
-    """retouches à l'œil : (centre, rayons, agrandissement, glissement) ; cote -1 ou 1 : seulement sous le centre, ou au-dessus"""
+    """retouches à l'œil : (centre, rayons, agrandissement, glissement) ; cote -1 ou 1 : seulement sous le centre, ou au-dessus ; miroir : part rendue symétrique"""
     for R in L:
         q=P-R['centre'];w=np.exp(-.5*((q/R['rayons'])**2).sum(1))
         if 'cote' in R: w=w*(q[:,1]*R['cote']>0)
+        if 'miroir' in R: m=cKDTree(z['base']).query(z['base']*[-1,1,1])[1];P=P+(w*R['miroir'])[:,None]*((P[m]*[-1,1,1]-P)/2);continue
         P=P+w[:,None]*(q*(np.array(R['fois'])-1)+R.get('glisse',0))
     return P
 def visage(k):
