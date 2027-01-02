@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
-import { brasDans, glisse, type Posee } from './banc-mouvements';
+import { brasDans, enchainer, glisse, poserSequence, suivre, type Posee, type Sequence, type Trace } from './banc-mouvements';
 import type { Pose } from '../src/personnages/couche';
 import { FS } from '../src/personnages/squelette';
-import { enchainer, lireBanque, lireMouvement, PAS, poserSequence, suivre, type Banque, type Mouvement, type Sequence, type Trace } from '../src/personnages/mouvements';
+import { lireBanque, lireMouvement, PAS, type Banque, type Mouvement } from '../src/personnages/mouvements';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
 const MESURE = !!process.env.T1494_MESURE, dire = (...a: unknown[]) => { if (MESURE) process.stderr.write('T1494 ' + a.join(' ') + '\n'); };

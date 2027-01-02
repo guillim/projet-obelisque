@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { banc, type Banc } from './banc-pose';
 import { chargerPaquet } from './banc-tenue';
 import type { Pose } from '../src/personnages/couche';
-import { brasDans, glisse } from './banc-mouvements';
-import { lireBanque, poserSequence, sequence, suivre, type Banque, type Bout, type Mouvement, type Sequence } from '../src/personnages/mouvements';
+import { brasDans, glisse, poserSequence, sequence, suivre, type Bout, type Sequence } from './banc-mouvements';
+import { lireBanque, type Banque, type Mouvement } from '../src/personnages/mouvements';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
 const MESURE = !!process.env.T1471_MESURE, dire = (...a: unknown[]) => { if (MESURE) process.stderr.write('T1471 ' + a.join(' ') + '\n'); };
