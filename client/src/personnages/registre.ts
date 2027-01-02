@@ -34,6 +34,8 @@ import { poing } from './poing';
 import { selle } from './selle';
 import { trottinette } from './trottinette';
 import { menottes } from './menottes';
+import { mouvements } from './mouvements';
+import { choix } from './choix';
 
 export const COUCHES: FabriqueCouche[] = [
   locomotion,
@@ -64,4 +66,5 @@ export const COUCHES: FabriqueCouche[] = [
   poing,
   trottinette, selle,
   menottes,
+  mouvements, choix,
 ];

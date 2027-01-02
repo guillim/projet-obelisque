@@ -10,14 +10,16 @@ const DUREE = 0.24;
 
 export const raccord: FabriqueCouche = k => {
   const { n, Q, P } = k, N4 = NB * 4;
+  // la clé compte le rang du mouvement capturé (`mvt`) par 4096 : au-delà de sept clips elle déborde de 16 bits, et le raccord repartirait à chaque image ;
+  // 2^20 : sa marche à lui (`marche`, T1495)
   // par personne : pose affichée à l'image précédente (rotations, bassin), écart en cours, temps restant, geste et instant du geste précédents
   const prev = new Float32Array(n * N4), ecart = new Float32Array(n * N4), pp = new Float32Array(n * 3), pe = new Float32Array(n * 3);
-  const reste = new Float32Array(n), cle = new Int16Array(n).fill(-1), at = new Float32Array(n);
+  const reste = new Float32Array(n), cle = new Float32Array(n).fill(-1), at = new Float32Array(n);
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
   return {
     etat: [prev, ecart, pp, pe, reste, cle, at],
     etapes: [{ ordre: ORDRE.RACCORD, run(c) {
-      const { i, q } = c, o = i * N4, pel = P[B.pelvis], a = q.act !== undefined && q.act >= 0 ? q.act : -1, t = q.actT ?? 0, key = a + 64 * ((q.loop ?? -1) + 1);
+      const { i, q } = c, o = i * N4, pel = P[B.pelvis], a = q.act !== undefined && q.act >= 0 ? q.act : -1, t = q.actT ?? 0, key = a + 64 * ((q.loop ?? -1) + 1) + 4096 * ((q.mvt?.rang ?? -1) + 1) + (q.marche ? 1048576 : 0);
       if (c.fresh) reste[i] = 0;
       else if (key !== cle[i] || a >= 0 && t < at[i] - 0.05) {
         for (let b = 0; b < NB; b++) {

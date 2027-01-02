@@ -345,6 +345,8 @@ export function render(alpha: number, dt: number): void {
     q.sert = i === pren || (i === VENDOR && serviceTendu(crepes) > 0); q.selfie = sf; q.huddle = hd; q.parle = parle;
     if (danse) { const t = concertClock() / BAR + (i % 3 === 0 ? i * 0.37 : i % 3 === 1 ? (i % 4) / 4 : (i % 2) / 2); q.loop = i % 3; q.loopT = t - Math.floor(t); }
     poseCaractere(i, q); posePolice(i, q);
+    // T1495 : ses mouvements capturés (personnages/choix.ts) ; contre moi, son corps est là où la simulation le tient
+    if (!p.enf) q.choix = THREE.MathUtils.smoothstep(hypot(p.st.x - walker.x, p.st.y - walker.y), 0.8, 2.2);
     people.pose(SLOT_PED + i, poseReaction(i, poseRasseoir(i, poseLever(i, poseEmote(PEDK(i), SLOT_PED + i, poseGlisse(i, duoPose(i, poseBouscule(q, peds[i].bo))))))), nowMs / 1000);
   }
   if (mode === 'car') { if (enNoel()) poseScooter(vueS.x, vueS.y, vueS.h, cars[driving].roll); else people.hide(SLOT_ME); }

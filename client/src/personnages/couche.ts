@@ -4,8 +4,9 @@
 // Ajouter une pose : un fichier qui exporte une FabriqueCouche, et une ligne dans registre.ts (voir docs/domaines/personnages.md, « Pose layers »).
 import type * as THREE from 'three';
 import type { Tole } from '@shared/escalade';
-import type { Melange } from './squelette';
+import type { Clip, Melange } from './squelette';
 import type { VueArc } from './grimpeur';
+import type { Mouvement } from './mouvements';
 import type { VueGrimpe } from '@shared/escalade';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
@@ -71,7 +72,11 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** Endroit de la boucle du maintien imposé (0..1, B197) : celui du corps de foule que la personne quitte ou rejoint ; absent : l'horloge de la pose. */
   maintienT?: number;
   /** Plaquage au sol à deux (ACT_DUO_*, T28) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip ; aw : poids du geste (élan manqué), absent : 1. */
-  ax?: number; ay?: number; ah?: number; aw?: number }
+  ax?: number; ay?: number; ah?: number; aw?: number;
+  /** T1471 (mouvements.ts) : mouvement capturé joué à la place de l'allure, et secondes depuis son début ; x, y, h suivent alors la trace de la capture. */
+  mvt?: Mouvement; mvtT?: number;
+  /** T1495 (choix.ts) : il choisit ses mouvements capturés ; part (0 à 1) du retard que son corps peut prendre sur la simulation ; absent : l'allure d'aujourd'hui. */
+  choix?: number; /** écrits par choix.ts : sa marche à lui ; l'endroit de la foulée imposé par le clip joué */ marche?: Clip; pas?: number }
 
 /** Ce que le cœur partage avec les couches : pose de repos et correction par profil, os de la pose en cours (Q rotations, P positions,
  *  repère du modèle), mélange de clips, et l'état de rendu lu par le regard et écrit pour le nuanceur (expressions, regard). */
@@ -126,6 +131,8 @@ export interface Ctx {
   lean: number; pitch: number; rk: number;
   /** appui (APPUI) : part « posé au sol » ; cap rendu de la racine (cap.ts dès LISSAGE, T99 ; chute.ts à CAP) */
   gs: number; rh: number;
+  /** endroit de la foulée (0 à 1) de la personne, dès ALLURE (locomotion.ts) */
+  foulee: number;
 }
 export interface Etape { ordre: number; run(c: Ctx): void }
 /** Un tableau d'état d'une couche, rangé par personne (même nombre de cases pour chacune). */
@@ -143,7 +150,7 @@ export type FabriqueCouche = (k: Noyau) => Couche;
  *  ETREINTE vient après APPUI, PIEDS et CAP : les bras du câlin visent un point du monde depuis l'épaule telle qu'elle sera affichée ;
  *  ESCALADE aussi : mains et pieds sont posés dans le monde, T56c). */
 export const ORDRE = {
-  LISSAGE: 10, LECTURE: 15, VISAGE: 20, ALLURE: 30, CHUTE: 40,
+  CHOIX: 5, LISSAGE: 10, LECTURE: 15, VISAGE: 20, ALLURE: 30, CHUTE: 40,
   REMISE: 49, BASE: 50, BASE_BERCE: 52, BASE_CHUTE: 54, NORMALISE: 59, BRAS: 65, DEMARCHE: 67,
   PRISE: 70, GESTE: 72, REPOS: 80,
   CALIN: 90, TENUE: 92, BALLON: 96, VIRAGE: 100, RACCORD: 105,

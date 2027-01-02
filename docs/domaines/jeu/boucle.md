@@ -72,6 +72,7 @@ How `client/src/jeu/` is organised, how to add a player action, what every step 
 - `jeu/attente-lieu.ts` (T531: which zones the remembered place reopens and how long that takes, pure; rules in `performance.md`)
 - `jeu/rapport-lignes.ts` (T472: loading lines of that report and its 4,000-character bound, pure)
 - `jeu/banc.ts` and `jeu/banc-parcours.ts` (T60: guided measurement bench, `?bench` or from the report; rules in `performance.md`; it imposes its camera through `imposerVue` of `jeu/rendu.ts`)
+- `jeu/mouvements.ts` (T1495: loads the captured movements; rules in `personnages/marche.md`)
 - `jeu/ecran-charge.ts` (T458: loading screen; a new action worth a tip goes in the `astuce` line of `client/index.html`; rules in `performance.md`)
 - `jeu/remise.ts` (T63: `__game.remise()`, reset between the scenes of the warm-browser check)
 - `jeu/crochets.ts` (`window.__game` test hooks, one key per line, plus each action's hooks, and start-up)

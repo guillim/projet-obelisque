@@ -35,7 +35,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1465 | Arc-en-ciel à la Playa seule, une couleur et une fonte par jeu | review | builder | PROGRESS T1465. Pas vu affiché |
 | B1822 | Couper les instantanés de la place envoyés à un téléphone dans l'Assaut | todo | | Banc T1463 : ~0,4 ko/s, place vide |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
-| T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik faits | doing | builder-interieur | 4 McDonard's, Kinq, KFD, Five Gars |
 | T1390–T1394, T1396–T1399 | Fast-foods ; Wagram, Quik, Kinq, McDo Champs-Élysées et rue Saint-Lazare faits | doing | builder-interieur | 2 McDonard's, KFD, Five Gars |
 | T1297 | Bd de Courcelles, Ternes, av. de Wagram jusqu'à l'Étoile (T1298, T1299) | review | | `docs/lieux/{courcelles,ternes,wagram}.md` |
 | T821 | Louvre to Notre-Dame (owner, 29 Dec): five chained places, by car along the quay, on foot from the cour Carrée | doing | orchestrator | In the game; `rue:` rows in `PLAN-archive.md`. `ZONES_PROTO` 21 needed, so closed online until the server is redeployed by hand |
@@ -49,9 +48,10 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | B1005 | Place Vendôme, what is left: `docs/lieux/vendome.md`; on the map its name flips twice at scale 0.09 | todo | | Owner decides |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
+| T1470, T1471 | Personnages, clips capturés : essai | review | builder-visual | PR 583 |
+| T1494, T1495 | Clips capturés : banque, puis choix | review | builder-visual | |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
-| T1383, T1388, T1389 | Arc : sculptures, départ sous une arche, bout des Champs | review | | PR 554 |
 | T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : B1663, B1664 ; i/s et iPhone non mesurés. `docs/details-butte.md`, `PROGRESS.md` |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), i/s, iPhone |
 | T1253 | Butte : la descente à ski sur bosses, branchée au jeu (B1661) | review | builder-gameplay | `docs/domaines/jeu/bosses.md`. Reste : i/s, sons, iPhone, joueur distant, partie jouée par une personne |
@@ -220,6 +220,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1636 | Le joueur peut empoigner à son tour, avec le même code pour tous ; bouton ou geste à choisir avec le propriétaire. |
 | B1629 | (T1204) Si le choix des essais échoue dans un seul lot d'une PR (erreur passagère de Git), ce lot partage « tout » quand les autres partagent le choix : des essais choisis peuvent ne tourner nulle part, sans rouge. Lu dans `selection.mjs` et `check.mjs`, jamais observé |
 | B1640 | (T1230) Tête sculptée de près : mèches qui bougent au vent et à la course. |
+| B1870 | `ab.mjs` : `x-brasier` (7 valeurs) passe pour un `shot` brut. |
 
 ## For later: multiplayer and server deployment
 

@@ -10,3 +10,5 @@ import './jeu/crochets';
 import './jeu/remise';
 // T60 : banc de mesure guidé (« ?bench »)
 import './jeu/banc';
+// T1495 : mouvements capturés des promeneurs (« ?mouvements=actuel » : sans eux)
+import './jeu/mouvements';

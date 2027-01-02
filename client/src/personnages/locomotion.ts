@@ -86,13 +86,16 @@ export const locomotion: FabriqueCouche = k => {
         // en accélérant, on ne change pas d'allure en moins de ALLURE_T s : un départ au sprint passait des bras de la marche à ceux de la course en trois images
         const u1 = a1[i] = Math.max(a1[i] - bas, Math.min(sstep(1.55 * vW, 0.74 * vJ, sp), a1[i] + lim)), u2 = a2[i] = Math.max(a2[i] - bas, Math.min(sstep(1.3 * vJ, 0.86 * vR, sp), a2[i] + lim));
         wW = 1 - u1; wJ = u1 * (1 - u2); wR = u1 * u2; // T220 (B300) : à l'échelle du corps dessiné dans le sens de la marche (ex) ; sans tirage pour quelqu'un des foules (son corps de foule n'en a pas)
-        const stride = (vW * dW * wW * (1 - COURT * np * Math.max(0, 1 - sp / vW)) + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex * (sp > vR * 1.1 ? Math.pow(sp / (vR * 1.1), 0.55) : 1);   // au sprint, la foulée s'allonge autant que la cadence monte
+        const M = q.marche, vM = M ? M.speed * hipH : vW;   // T1495 : sa marche à lui change la foulée, pas les vitesses où l'on change d'allure
+        const stride = (vM * (M ? M.dur : dW) * wW * (1 - COURT * np * Math.max(0, 1 - sp / vM)) + vJ * JOG.dur * wJ + vR * RUN.dur * wR) * c.ex * (sp > vR * 1.1 ? Math.pow(sp / (vR * 1.1), 0.55) : 1);   // au sprint, la foulée s'allonge autant que la cadence monte
         const av = cyc[i] + dist / (stride * (1 + (q.propre === undefined ? PAS * dem[i * 6] * wW : 0))), tr = Math.floor(av);
         cyc[i] = av - tr; if (tr) tour[i] = ((tour[i] + tr) % FOULEES + FOULEES) % FOULEES;
         const k = q.hug ? sstep(0.85, 0.95, c.calin) : 0, move = c.move = mv[i] = Math.max(c.fresh ? 0 : mv[i] - dt / (MOVE_BAS + (MOVE_CALIN - MOVE_BAS) * k), sstep(0.08, 0.5 * vW, sp - Math.max(0, sp - q.speed) * k));
         // Arrêt : le pas en cours se termine jusqu'aux pieds côte à côte (phases STEP_REST du cycle) au lieu de glisser vers l'attente,
         // et le départ suivant part de là, d'un vrai premier pas. Seulement en ralentissant ou à l'arrêt, sous l'allure de marche.
         if (move < 1 && q.speed < sp - 0.02 || q.speed < 0.05) { const cc = cyc[i], tg = cc <= STEP_REST[0] ? STEP_REST[0] : cc <= STEP_REST[1] ? STEP_REST[1] : STEP_REST[0] + 1; const f = cc + Math.min(tg - cc, dt * (RATT + (RATT_ARRET - RATT) * Math.max(k, 1 - move))); cyc[i] = f % 1; if (f >= 1) tour[i] = (tour[i] + 1) % FOULEES; }
+        if (q.pas !== undefined) cyc[i] = q.pas - Math.floor(q.pas);
+        c.foulee = cyc[i];
       } },
       { ordre: ORDRE.BASE, run(c) {
         const { i, q, sol, move } = c;
@@ -101,7 +104,8 @@ export const locomotion: FabriqueCouche = k => {
         maintiens.base(c, w0, !!lp);
         const W = MARCHES[femme[c.pf] ? 1 : 0], np = vr[i];
         mix.add(WALK, cyc[i] * WALK.n, live * move * wW * (1 - np));
-        mix.add(W, (tour[i] + cyc[i]) * W.n / FOULEES, live * move * wW * np);
+        if (q.marche) mix.add(q.marche, cyc[i] * q.marche.n, live * move * wW * np);
+        else mix.add(W, (tour[i] + cyc[i]) * W.n / FOULEES, live * move * wW * np);
         mix.add(JOG, cyc[i] * JOG.n, live * move * wJ);
         mix.add(RUN, cyc[i] * RUN.n, live * move * wR);
       } },
