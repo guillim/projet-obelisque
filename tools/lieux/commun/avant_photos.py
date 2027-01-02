@@ -20,12 +20,15 @@ def empreinte(doc, b): return hashlib.sha256(texte(doc) + bytes(b)).hexdigest()
 
 def morceaux(doc):
     """{clé: (place, octets)} de tous les tableaux d'un paquet."""
-    r = {}
+    return dict(tous(doc))
+def tous(doc):
+    """[(clé, (place, octets))] : `haussmann` porte deux fois l'image `vitrine` (T1483) ; un dictionnaire perdait la première."""
+    r = []
     for m in doc['mailles']:
-        for k, (o, n, _) in m['att'].items(): r['maille/%s/%s' % (m['nom'], k)] = (o, 4 * n)
-        r['maille/%s/idx' % m['nom']] = (m['idx'][0], (4 if m['u32'] else 2) * m['idx'][1])
-    for t in doc['tex']: r['tex/' + t['nom']] = tuple(t['o'])
-    for i in doc.get('inst', []): r['inst/' + i['nom']] = (i['poses'][0], 4 * i['poses'][1])
+        for k, (o, n, _) in m['att'].items(): r.append(('maille/%s/%s' % (m['nom'], k), (o, 4 * n)))
+        r.append(('maille/%s/idx' % m['nom'], (m['idx'][0], (4 if m['u32'] else 2) * m['idx'][1])))
+    for t in doc['tex']: r.append(('tex/' + t['nom'], tuple(t['o'])))
+    for i in doc.get('inst', []): r.append(('inst/' + i['nom'], (i['poses'][0], 4 * i['poses'][1])))
     return r
 
 
@@ -43,7 +46,7 @@ def lire(nom, chemin):
     brut = zlib.decompress(open(f, 'rb').read()); n = struct.unpack('<I', brut[4:8])[0]; s, o = json.loads(brut[8:8 + n]), 8 + n; gardes = {}
     for k, l in s['gardes']: gardes[k] = brut[o:o + l]; o += l
     ici, avant = morceaux(doc), bytearray(s['long'])
-    for k, (p, l) in morceaux(s['doc']).items():
+    for k, (p, l) in tous(s['doc']):
         v = gardes[k] if k in gardes else bytes(b[ici[k][0]:sum(ici[k])]) if k in ici else b''
         if len(v) == l: avant[p:p + l] = v
     autres = [k for k in {**doc, **s['doc']} if k not in ('version', 'simple', 'tex', 'mailles', 'inst') and (sans_grain(doc) if k == 'mats' else doc.get(k)) != (sans_grain(s['doc']) if k == 'mats' else s['doc'].get(k))]      # ce que les photos ne touchent pas : retouché dans le paquet, il serait perdu
