@@ -2,6 +2,7 @@
 Même format que cartes.py (racine du rapport, 1024 devant, 512 derrière) ; il est divisé par MARGE, rendue par uGain, pour pouvoir aussi éclaircir.
 Usage : python calque.py <jNN> <sortie> ; python calque.py partage <nu> <sortie> (teinte moyenne, iris) ; python calque.py reglages <sortie> (joueurs.json)."""
 import os,sys,json
+import cv2
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from outils import *
 import peau as pe
@@ -19,8 +20,8 @@ def ton(c):
 def base(k): c=PEAUX[k]['clarte'];return 'a' if c<.55 else 'm' if c<.86 else 'b'
 def gain(k): t=ton(PEAUX[k]['clarte'])*[PEAUX[k]['nuance'][0],1.,PEAUX[k]['nuance'][1]];return t,t/np.array(pe.TON[base(k)]['cible'])
 def uni(k,m,out,S):
-    """rapport qui ramène les grandes taches de la peau partagée (paupières brûlées, joues roses, ombre de barbe, sourcils peints) à son teint moyen ; le grain reste"""
-    c=np.array(pe.TON[base(k)]['cible'],np.float32);a=lin(lit(f'{out}/{base(k)}-teinte{m}.ktx2',6,True,1)).astype(np.float32);a=np.stack([fl(a[...,i],len(a)*.007) for i in range(3)],-1);return up(np.clip(c/np.maximum(a,1e-3),.3,4.),S)
+    """rapport qui ramène les grandes taches de la peau partagée (paupières brûlées, joues roses, ombre de barbe, sourcils peints) à son teint moyen et éteint les poils peints, blancs ou noirs ; le grain reste"""
+    c=np.array(pe.TON[base(k)]['cible'],np.float32);a=lin(lit(f'{out}/{base(k)}-teinte{m}.ktx2',6,True,1)).astype(np.float32);v=a[...,1];w=fl(v,len(a)*.0025);pic=np.clip(w/np.maximum(v,1e-3),.4,1.5);pic=np.where(np.abs(pic-1)>.07,pic,1.);a=np.stack([fl(a[...,i],len(a)*.007) for i in range(3)],-1);return up(np.clip(c/np.maximum(a,1e-3),.3,4.)*pic[...,None].astype(np.float32),S)
 def places(F,i):
     """places de carte (pour-cent) des repères i du visage"""
     m=F['M']==0;s=np.full(len(F['P']),-1);s[F['Q'][m].ravel()]=F['QT'][m].ravel();q=F['V'][s[F['rang'][i]]];return np.c_[q[:,0],1-q[:,1]]*100
@@ -37,18 +38,23 @@ def calque(nom,out):
             sang=u(j[0]*tache(50,42,4.5,5)*.7+j[1]*tache(30,43,8,7)+.4*j[2]*tache(50,70,8,4)+.3*j[3]*tache(50,12,16,6))*(1+.5*fbm(Pl,.9,3,k*11+1));sang=sang*H['sang']+.10*fbm(Pl,.7,3,k*11+2);G*=np.power(np.array([1.03,.72,.72],np.float32),sang[...,None])
             omb=H['cernes']*u(tache(35.8,32.6,4.6,1.7)+.5*tache(41.5,30.6,2,2.))+H['age']*u(.22*tache(34,25.5,6.5,2.2)+.18*tache(50,66.6,6,1.5)+.20*tache(37.2,48.5,1.6,5.))+.05*fbm(Pl,1.5,3,k*11+3);G*=np.power(np.array([.66,.58,.55] if peau[0]>.16 else [.6,.54,.5],np.float32),omb[...,None])
             for c,i in zip(H.get('levres',()),([*range(48,55),64,63,62,61,60],[48,60,67,66,65,64,*range(54,60)])): G*=1+u(pe.zone(places(F,i),.22,mir=False))[...,None]*(np.array(c,np.float32)-1)
+            if 'paupieres' in H:
+                # racines des cils : un trait sombre et doux au bord de la paupière haute, plus léger en bas
+                l=np.zeros((1024,1024),np.float32)
+                for i,v in(([36,37,38,39],1.),([42,43,44,45],1.),([36,41,40,39],.45),([42,47,46,45],.45)): a=np.zeros_like(l);cv2.polylines(a,[np.round((places(F,i)+[0,-.5 if v==1 else .45])*10.24*16).astype(np.int32)],False,1.,13,cv2.LINE_AA,4);l=np.maximum(l,fl(a,2.5)*v)
+                G*=1-u(l)[...,None]*H['paupieres']
         else: G*=(1-.05*fbm(Pl,1.5,3,k*11+3))[...,None]
         G*=(1+.045*fbm(Pl,.45,2,k*11+4))[...,None]
         if 'uni' in H: G*=np.power(uni(k,m,out,S),(H['uni']*(1-(u(pe.zone(pe.levres(F,1.05),.3,mir=False)) if m==0 else 0))*np.ones((S,S),np.float32))[...,None])
         # ombre des cheveux et de la barbe sous la peau, puis racines une à une
         ge=C['genre'];force={'ras':.66,'crepu':.66,'boucle':.80,'court':.72 if TEINTE.get(k,'fonce')!='fonce' else .90,'long':.66}[ge]*(1. if k not in TEINTE or TEINTE[k]!='blond' else .55);sous=np.clip(fl(H0,(26 if cr else 18)*q)*force*(.50+.50*sm(0,.6,fo))+B0*(0 if not C['barbe'] else .26 if C['barbe'][0]=='naissante' else .34*(db**.8))*(1.35 if cr else .9),0,.9)
-        G*=1-sous[...,None]*np.array(H.get('ombre',(1.,.95,.90)),np.float32);poil=np.zeros((S,S),np.float32)
+        sous=np.maximum(sous,np.clip(fl(H0,(26 if cr else 18)*q)*H.get('fond',0)*(.4+.6*sm(0,.6,fo)),0,1));G*=1-sous[...,None]*np.array(H.get('ombre',(1.,.95,.90)),np.float32);poil=np.zeros((S,S),np.float32)
         def rac(dens,n,lg,lar,al,sens):
             if n<1: return
             x,y=semis(r,int(n),dens*aire,I);ix,iy=x.astype(int),y.astype(int);e=ech[iy,ix];a=sens(x/S*100,y/S*100)+r.normal(0,.35,len(x));traits(poil,x,y,np.cos(a),np.sin(a),(lg*r.uniform(.5,1.3,len(x))*e).astype(np.float32),np.clip(lar*r.uniform(.7,1.25,len(x))*e,.28,4).astype(np.float32),(al*r.uniform(.55,1,len(x))).astype(np.float32))
         D=H0*(.45+.55*sm(0,.42,fo));rac(D,(aire*D).sum()*(250 if cr else 190),.045 if cr else .13,.0042,.9,(lambda a,b:r.uniform(0,6.28,len(a))) if cr else (lambda a,b:np.full(len(a),np.pi/2)))
         if C['barbe']: rac(B0,(aire*B0).sum()*(190 if C['barbe'][0]=='courte' else 165),.05,.0043,.9,lambda a,b:np.pi/2+(a-50)*.012)
-        if m==0: G*=1-np.clip(fl(so,7*q),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*(.60 if peau[0]<.16 else .34 if TEINTE.get(k)=='blond' else .60)*ds**.5;rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda a,b:np.where(a<50,np.pi,0)+np.where(a<50,1,-1)*.35)
+        if m==0: G*=1-np.clip(fl(so,7*q),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*np.array(H.get('ombre_sourcil',(1.,1.,1.)),np.float32)*(.60 if peau[0]<.16 else .34 if TEINTE.get(k)=='blond' else .60)*ds**.5;rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda a,b:np.where(a<50,np.pi,0)+np.where(a<50,1,-1)*.35)
         cp=lambda c:np.minimum(np.array(c)*1.6/peau,.9).astype(np.float32);t=np.array(CHEVEUX[TEINTE.get(k,'noir')][0]);b_=(B0/np.maximum(B0+H0,1e-3))[...,None];G=G*(1-poil[...,None])+(cp(t)*(1-b_)+cp(np.minimum(t,BARBE))*b_)*poil[...,None]
         # rousseurs et grains de beauté, semés par la graine du joueur
         libre_=aire*(1-np.clip(H0+B0+so,0,1));ta=np.zeros((S,S),np.float32);nr=H['rousseurs']//(1 if m==0 else 5)
@@ -67,7 +73,7 @@ def reglages():
         if k in VALIDEES: o['j%02d'%k]=dict(nom=VALIDEES[k],**maillot);continue
         H,C=PEAUX[k],COIFFES[k];cr=C['genre'] in('ras','crepu','boucle');t,p=(np.array(x) for x in CHEVEUX[TEINTE.get(k,'noir')]);f=gain(k)[0][0]<.16;l=lambda a:[round(float(x),5) for x in a]
         gros={'ras':2.2,'crepu':2.7,'boucle':2.3,'court':2.1,'long':2.3}[C['genre']]
-        o['j%02d'%k]=dict(nom='j%02d'%k,teinte=base(k),relief='a' if base(k)=='a' else 'b',oeil=H['oeil'][0],iris=H['oeil'][1],pupille=.38 if f else .35,diffus=.75 if f else .9,huile=H['huile'],force=H['force'],**{a:H[a] for a in('ecart','blanc') if a in H},gain=l(gain(k)[1]*H.get('marge',MARGE)),
+        o['j%02d'%k]=dict(nom='j%02d'%k,teinte=base(k),relief='a' if base(k)=='a' else 'b',oeil=H['oeil'][0],iris=H['oeil'][1],pupille=.38 if f else .35,diffus=.75 if f else .9,huile=H['huile'],force=H['force'],**{a:H[a] for a in('ecart','blanc','creux') if a in H},gain=l(gain(k)[1]*H.get('marge',MARGE)),
             poils=dict(cheveux=dict(**(dict(ras=.9) if C['genre']=='ras' else {}),teinte=l(t),pointe=l(p),brille={'ras':.35,'court':1.,'long':1.}.get(C['genre'],.8),epais=.9 if cr else .5,racine=.45,gros=gros),barbe=dict(teinte=l(t*1.6 if cr else np.minimum(t*1.5,np.array(BARBE)*1.3)),pointe=l(p*1.7 if cr else np.minimum(p*1.3,np.array(BARBE)*2.4)),brille=.75,epais=.65,racine=.7,gros=1.45),sourcils=dict(teinte=l(t*(1. if f or 'dense' in C else 1.6)),pointe=l(p*(1. if f or 'dense' in C else 1.4)),brille=.2 if 'dense' in C else .5,epais=.32,racine=.7,gros=1.15),cils=dict(teinte=l(np.minimum(t,.018)),pointe=l(np.minimum(p,.03)),brille=.45,epais=.2,racine=.8,gros=1)),**maillot)
         for s,v in H.get('poils',{}).items(): o['j%02d'%k]['poils'][s].update(v)
     return o

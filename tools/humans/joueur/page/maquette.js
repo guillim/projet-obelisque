@@ -54,9 +54,9 @@ async function monte(nom) {
  etat.tete = nom;
 }
 /** Lumière de studio pour comparer à un portrait : face douce, deux contre-jours, fond gris ; elle tourne avec l'objectif. Mêmes nuances, autres valeurs. */
-const LOBES = [[.20, .36, 220, 130], [.95, .75, 5, 1.3], [-1.1, .15, 4, .3], [2.2, .30, 10, 6.5], [-2.2, .30, 10, 6.5], [0, -.9, 2, .15]], FAUX = {};
+const LOBES = [[.20, .36, 220, 130], [.95, .75, 5, .95], [-1.1, .15, 4, .3], [2.2, .30, 10, 6.5], [-2.2, .30, 10, 6.5], [0, -.9, 2, .06]], FAUX = {};
 function studio(A) {
- const L = LOBES.map(([a, e, k, f]) => [Math.sin(a + A) * Math.cos(e), Math.sin(e), Math.cos(a + A) * Math.cos(e), k, f]), lum = (x, y, z, r) => L.reduce((t, [a, b, c, k, f]) => { const q = 1 / (1 / k + 2.5 * r * r); return t + f * q / k * Math.exp(q * (a * x + b * y + c * z - 1)); }, .05);
+ const L = LOBES.map(([a, e, k, f]) => [Math.sin(a + A) * Math.cos(e), Math.sin(e), Math.cos(a + A) * Math.cos(e), k, f]), lum = (x, y, z, r) => L.reduce((t, [a, b, c, k, f]) => { const q = 1 / (1 / k + 2.5 * r * r); return t + f * q / k * Math.exp(q * (a * x + b * y + c * z - 1)); }, .025);
  const Y = (x, y, z) => [.282095, .488603 * y, .488603 * z, .488603 * x, 1.092548 * x * y, 1.092548 * y * z, .315392 * (3 * z * z - 1), 1.092548 * x * z, .546274 * (x * x - y * y)], h = new Float64Array(9), N = 4000, d = new Uint16Array(128 * 384 * 4);
  for (let i = 0; i < N; i++) { const y = 1 - (2 * i + 1) / N, s = Math.sqrt(1 - y * y), p = i * 2.3999632, b = Y(Math.sin(p) * s, y, Math.cos(p) * s), l = lum(Math.sin(p) * s, y, Math.cos(p) * s, 0); for (let k = 0; k < 9; k++) h[k] += l * b[k] * 12.566371 / N * (k ? k < 4 ? 2 / 3 : .25 : 1); }
  for (let m = 0; m < 6; m++) for (let j = 0; j < 64; j++) for (let i = 0; i < 128; i++) { const t = (j + .5) / 64 * Math.PI, p = ((i + .5) / 128 - .5) * 2 * Math.PI, v = T.DataUtils.toHalfFloat(lum(Math.sin(p) * Math.sin(t), Math.cos(t), Math.cos(p) * Math.sin(t), .03 + m * .16)), o = ((m * 64 + j) * 128 + i) * 4; d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 15360; }

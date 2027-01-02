@@ -41,8 +41,8 @@ COIFFES={
  6:C('court','haut',2.9,.5,.5,.25,.1,.3,1.,('naissante','legere',.10),(.95,.15,.1)),
  7:C('court','avant',3.0,.9,-.5,-.35,.0,.0,1.15,None,(.9,.0,.2)),
  8:C('boucle','libre',3.6,.45,.3,-.1,.0,.0,1.25,None,(.95,.0,.1)),
- 9:C('crepu','libre',.78,.06,2.5,peau=.55,barbe=('courte','pleine',.2),dense=(2.8,3.),cils=(.75,.4),poil_sourcil=(.50,.24,.35),brins=dict(sourcils=dict(par=900,large=1.,epais=(.0018,.0027),jit=.10))),
- 10:C('court','vague',6.,1.5,-.6,volume=1.6,raie=-2.,mou=.6,net=(.25,.8),cils=(.75,.5),nuque=-.4,barbe=('courte','pleine',.6),barbe_leve=.24,dense=(2.6,1.9),poil_sourcil=(.62,.24,.30),brins=dict(sourcils=dict(par=1000,large=1.,epais=(.0020,.0030),jit=.08),barbe=dict(jit=.15,frise=(.03,.5),meche=(14,.1,.4)),cheveux=dict(pas=4,large=1.7,jit=.02,lg=(.88,1.04),lift=.08,meche=(40,.2,.6)))),
+ 9:C('crepu','libre',.48,.10,1.3,peau=.42,barbe=('courte','pleine',.2),dense=(3.2,4.5),cils=(.75,.12),poil_sourcil=(.50,.24,.35),brins=dict(cheveux=dict(large=1.6),cheveux2=dict(large=1.9),barbe=dict(epais=(.0034,.0050),frise=(.01,2.)),sourcils=dict(pas=2,par=1400,large=1.3,epais=(.0018,.0028),jit=.10))),
+ 10:C('court','vague',5.2,1.3,-.6,volume=1.35,raie=-9.,mou=.6,net=(.25,.8),cils=(.75,.12),nuque=-.4,barbe=('courte','pleine',.6),barbe_leve=.24,dense=(2.6,4.),poil_sourcil=(.62,.24,.30),brins=dict(sourcils=dict(pas=2,par=1300,large=1.2,epais=(.0018,.0028),jit=.08),barbe=dict(jit=.15,frise=(.03,.5),meche=(14,.1,.4)),cheveux2=dict(large=2.4,lift=0,par=230,jit=.06),cheveux=dict(pas=4,large=2.3,jit=.02,lg=(.88,1.04),lift=.08,meche=(40,.2,.6)))),
  11:C('court','raie',3.6,.7,.0,.1,.0,.35,.9,('courte','pleine',.26),(1.,.1,.0)),
  13:C('ras','libre',.13,.07,.6,.45,.0,.4,1.,('courte','pleine',.24),(1.,.0,.05)),
  15:C('long','milieu',9.5,5.,-1.5,.0,.0,.1,1.,('naissante','pleine',.12),(1.,-.05,.0),contourne=1),
@@ -52,7 +52,7 @@ COIFFES={
  19:C('crepu','libre',1.9,.12,1.5,.05,.0,.0,1.,('naissante','bouc',.14),(1.,.1,.1)),
  20:C('long','raie',8.,3.6,-.7,.2,.0,.4,1.,('naissante','legere',.11),(1.,-.1,.05),contourne=1),
  21:C('court','haut',1.9,.4,.4,.05,.0,.15,1.05,('naissante','bouc',.11),(1.02,.15,.0))}
-# ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif ; blanc : clarté du blanc de l'œil, 1 par défaut (T1452).
+# ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif ; blanc : clarté du blanc de l'œil, 1 par défaut ; creux : 1 rend la teinte de la peau à l'ombre des orbites, que la pelouse verdit (T1452).
 # levres : couleur de la lèvre du haut et de celle du bas, en multiple de la peau (T1452).
 # Peau : clarté de la table d'allures, puis nuance (rouge, bleu), âge, rousseurs, grains de beauté, sang aux joues, cernes, force du relief (pores et rides), brillance, œil (carte, intensité)
 def S(clarte,nuance,age,rousseurs,grains,sang,cernes,force,huile,oeil,**k): return dict(clarte=clarte,nuance=nuance,age=age,rousseurs=rousseurs,grains=grains,sang=sang,cernes=cernes,force=force,huile=huile,oeil=oeil,**k)
@@ -66,8 +66,8 @@ PEAUX={
  6:S(.90,(.98,1.03),.35,160,18,.20,.25,1.30,1.10,('c',.6)),
  7:S(.94,(1.03,.95),.1,420,12,.40,.10,1.15,1.06,('c',.7)),
  8:S(.42,(1.02,.95),.05,0,5,.08,.08,.95,.95,('a',.42)),
- 9:S(.30,(1.30,.74),.4,0,5,.0,.10,1.20,1.7,('a',.13),levres=((.50,.48,.52),(1.35,1.08,1.32)),ecart=5,blanc=.72,uni=.8,marge=3.,ombre=(1.,1.03,1.06)),
- 10:S(.95,(1.06,.95),.35,25,6,.0,.10,1.40,1.08,('a',.62),levres=((.92,.72,.72),(1.,.80,.80)),ecart=5,blanc=.8,uni=.75,marge=2.2,poils=dict(barbe=dict(teinte=[.014,.0078,.0046],pointe=[.055,.030,.0150]),cheveux=dict(teinte=[.014,.0086,.0055],pointe=[.030,.0178,.0112],brille=1.5))),
+ 9:S(.088,(1.40,.64),.4,0,5,.0,.10,1.20,.86,('a',.07),levres=((.31,.28,.34),(1.16,.84,1.22)),paupieres=.75,fond=.93,ecart=5,blanc=.76,uni=.8,marge=3.,ombre=(1.,1.10,1.25),ombre_sourcil=(1.05,1.22,1.40),creux=1.,poils=dict(sourcils=dict(brille=.15),barbe=dict(brille=.15))),
+ 10:S(.93,(1.10,.82),.35,25,6,.0,.10,1.40,1.0,('a',.36),levres=((.92,.72,.72),(1.,.80,.80)),paupieres=.55,fond=.99,ombre=(1.,1.005,1.01),creux=1.,ecart=5,blanc=.78,uni=.75,marge=3.2,poils=dict(sourcils=dict(teinte=[.012,.0075,.005],pointe=[.022,.0135,.009],brille=.4),barbe=dict(teinte=[.0095,.0056,.0036],pointe=[.045,.0225,.011],brille=.6),cheveux=dict(teinte=[.0085,.0052,.0036],pointe=[.018,.0108,.0071],brille=1.2))),
  11:S(.88,(.99,.98),.65,40,16,.20,.35,1.60,1.05,('a',.6)),
  13:S(.36,(1.05,.97),.35,0,6,.05,.15,1.15,.90,('a',.36)),
  15:S(.92,(1.02,.94),.25,110,13,.30,.15,1.25,1.02,('c',.65)),
