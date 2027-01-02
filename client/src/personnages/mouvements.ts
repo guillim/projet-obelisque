@@ -82,6 +82,9 @@ export function lireMouvement(m: Mouvement, t: number, de: number, a: number, ou
   }
 }
 
+// de la cheville à la ligne médiane du corps, au moins, en attente (m)
+const ECART = 0.065;
+
 export const mouvements: FabriqueCouche = k => {
   const { mix, Q } = k, lu = new Float32Array(PAS);
   return {
@@ -95,8 +98,10 @@ export const mouvements: FabriqueCouche = k => {
         for (let j = NB * 4; j < FS; j++) mix.acc[j] = lu[j];
         c.move = 0;
       } },
-      // l'inclinaison du virage ne vient pas s'ajouter à celle de la capture ; en mouvement, les pieds vont au clip sans petits pas de rattrapage ; en attente, ils en font (un virage les laissait croisés)
-      { ordre: ORDRE.VIRAGE + 0.5, run(c) { if (c.q.mvt) { c.lean = c.pitch = c.rk = 0; c.move = c.q.mvt.famille === 'attente' ? 0 : 1; } } },
+      // l'inclinaison du virage ne vient pas s'ajouter à celle de la capture ; en mouvement, les pieds vont au clip sans petits pas de rattrapage
+      { ordre: ORDRE.VIRAGE + 0.5, run(c) { if (c.q.mvt) { c.lean = c.pitch = c.rk = 0; c.move = 1; } } },
+      // en attente, ils en font (un virage les laissait croisés ou serrés) ; après APLOMB, qui repencherait un corps déjà d'aplomb dans la capture
+      { ordre: ORDRE.APLOMB + 0.5, run(c) { if (c.q.mvt?.famille === 'attente') { c.move = 0; c.ecart = ECART * c.ex; c.pas = 0.015 * c.ex; } } },
     ],
   };
 };
