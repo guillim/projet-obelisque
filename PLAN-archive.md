@@ -2349,6 +2349,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1372 | Lévriers : la carte de résultat commune | done | builder | Avec un pari : gain de la course face à mon meilleur gain d'une course, arrivée et paris dans la liste ; sans pari, panneau inchangé. Les listes de carte défilent au doigt (tous les jeux). Vu en Chrome logiciel à 844 × 390 et 568 × 320. Reste : iPhone réel. |
 | T1320 | Lévriers | review | | `jeu/levriers.md` |
 | T1373 | Lévriers : retour au chenil, cadrage, cotes au tiercé, six scénarios de course | review | | `jeu/levriers.md` |
+| T1374 | Lévriers : trois tribunes, public qui saute, ola, tifo, fumigènes, flammes, tambour | review | | `jeu/levriers.md` |
 | T1326 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) | review | | `docs/details-capucines.md` |
 | T1295 | Foire : monter les marches du grand huit | review | | `docs/lieux/tuileries-foire.md` |
 | T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |
@@ -2439,6 +2440,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 |---|---|---|---|---|
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | dropped | builder-visual | Essai presque invisible à la caméra de jeu ; le propriétaire : « il faut les retirer, ça n'apporte rien ». Retiré par T1361 |
 | B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire | dropped | | Sans objet : l'essai est retiré. Ne pas le refaire sans qu'il le demande |
+| T1401 | Barrière fermée pour de bon sur un téléphone à la finesse minimale | review | | `docs/domaines/zones.md` |
 | T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | done | builder-gameplay | PR 540, relue ; suites : T1385, B1780. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
 
 ## Tâches archivées : T1372b (1er janv., PR 535)

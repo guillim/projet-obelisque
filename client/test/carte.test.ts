@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ZONES, type ZoneCat } from '@shared/zones';
 import * as Lieux from '@shared/lieux';
-import { ARRET, CABINES, devantPorte, GIVREE, ASSAUT, SECRETE } from '@shared/passage';
+import { ARRET, CABINES, devantPorte, GIVREE, ASSAUT, SECRETE, TOUTES_CABINES } from '@shared/passage';
 import { BORDS, cadrer, champLibre, coins, corps, dansChamp, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Nom, type Pt, type Vue } from '../src/jeu/carte-plan';
 import { REPERES } from '../src/jeu/carte-data';
 
@@ -105,9 +105,9 @@ describe('les lieux viennent du catalogue', () => {
     expect(SIGNES.playa).not.toBe(SIGNES.patin); expect(TEINTES.playa).not.toBe(TEINTES.patin);
     const tout = [...noms.filter(n => !entrees.includes(n)).map(n => n.t), ...REPERES.map(r => r[0])].join(' ');
     expect(tout).not.toMatch(/cabine|toilette|passage|secret|nuit|no[ëe]l|festival|mosa[ïi]que|cube|glace|playa|on ice/i);
-    const portes = [SECRETE, GIVREE, ASSAUT].map(i => versNord(devantPorte(CABINES[i], ARRET).x, devantPorte(CABINES[i], ARRET).y));
+    const portes = [SECRETE, GIVREE, ASSAUT].map(i => versNord(devantPorte(TOUTES_CABINES[i], ARRET).x, devantPorte(TOUTES_CABINES[i], ARRET).y));
     entrees.forEach((n, i) => expect(Math.hypot(n.p[0] - portes[i][0], n.p[1] - portes[i][1]), n.t).toBeLessThan(0.01));
-    for (const n of noms) if (!entrees.includes(n)) for (const c of CABINES) { const q = versNord(c.x, c.y); expect(Math.hypot(n.p[0] - q[0], n.p[1] - q[1]), n.t).toBeGreaterThan(8); }
+    for (const n of noms) if (!entrees.includes(n)) for (const c of [...CABINES, TOUTES_CABINES[ASSAUT]]) { const q = versNord(c.x, c.y); expect(Math.hypot(n.p[0] - q[0], n.p[1] - q[1]), n.t).toBeGreaterThan(8); }
   });
   it.each(ECRANS)('les trois entrées se lisent à l\'ouverture (%i × %i) : un rond et un nom chacune, sans se toucher', (w, h) => {
     const { L, v } = ouverture(ZONES, w, h), P = placer(tri(L), v, large, new Map(), (e, n) => surLieu(L, e, n), [[0, 0, FLECHE]], false, champLibre(v, w, h));

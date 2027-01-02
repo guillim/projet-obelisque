@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 14,
+  "version": 15,
   "constructeur": "zones_madeleine",
   "style": {
    "debouches": [
@@ -576,7 +576,7 @@
    "autos": true
   }
  },
- "sha256": "80e6e15d4d77638ee63520b8ea74add6f3bb09bc80aa45689fb66080afb786ad",
+ "sha256": "4cb63997541bb87cd9b8752610e38e754510926e6093811a3a6a593efbd7bd4e",
  "annexes": {
   "madeleine-malesherbes-v6.txt": "4eafafdad6700f26122c1857f28d3b86590a121515d8ff7a60d23d66521922b8",
   "madeleine-vignon-v3.txt": "ca7c85b3a56640a7e8a31c56493255a6529d7aee079d9224c43f824139c08e26"

@@ -27,7 +27,7 @@ vi.mock('../src/jeu/monde', () => ({
 vi.mock('../src/jeu/voiture', () => ({ driving: -1, mode: 'foot' }));
 vi.mock('../src/jeu/pas', () => ({ netSend: () => {}, step: () => {} }));
 vi.mock('../src/jeu/hud', () => ({ fpsEl: {}, hud: () => {}, setHudTick: () => {} }));
-vi.mock('../src/jeu/etat', () => ({ get started() { return m.parti; }, setStarted: (v: boolean) => { m.parti = v; }, setNowMs: () => {}, nowMs: 0, footYaw: 0, setFootYaw: () => {}, setAbri: () => {}, setVerrou: () => {} }));
+vi.mock('../src/jeu/etat', () => ({ get started() { return m.parti; }, setStarted: (v: boolean) => { m.parti = v; }, setNowMs: () => {}, nowMs: 0, abri: false, footYaw: 0, setFootYaw: () => {}, setAbri: () => {}, setVerrou: () => {} }));
 vi.mock('../src/jeu/reseau', () => ({ syncNet: () => {} }));
 vi.mock('../src/jeu/foule', () => ({ concertClock: () => 0 }));
 // comme le rendu et l'interface : les sons des corps (T116) montent, dès l'import, des domaines qui construisent leurs objets dans la scène

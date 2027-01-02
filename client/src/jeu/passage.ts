@@ -38,6 +38,8 @@ let ici = PORTES_[0];
 const vers = (): Monde => { const m = ici.n === GIVREE ? 'noel' : ici.n === COURSE ? 'gp' : ici.n === PIGEON ? 'pigeon' : ici.n === ASSAUT ? 'assaut' : 'nuit'; return monde === m ? 'jour' : m; };
 // T761 : « jour » est la carte du retour, la même quel que soit le monde quitté
 const TITRES: Record<Monde, [string, string]> = { jour: [texte('retourParis'), 'PLACE DE LA CONCORDE'], nuit: ['CONCORDE PLAYA', 'WELCOME TO THE PLAYA'], noel: ['CONCORDE ON ICE', texte('joyeuxNoel')], gp: ['GRAND PRIX', texte('gpSousTitre')], pigeon: ['PIGEON PARISIEN', texte('pigeonSousTitre')], assaut: ['ASSAUT', texte('asTitre')] };
+/** T1465 : la classe de #passage propre à chaque monde, qui porte sa couleur et sa fonte (client/index.html) ; l'arc-en-ciel est à la Playa seule. */
+const CARTES: Record<Monde, string> = { jour: 'retour', nuit: 'playa', noel: 'givre', gp: 'gp', pigeon: 'pigeon', assaut: 'assaut' };
 const rang = (e: Etape) => ETAPES.findIndex(s => s[0] === e);
 const AVANT_NOIR = ETAPES.slice(0, rang('noir')).reduce((a, e) => a + e[1], 0);
 const ecran = el('passage');
@@ -56,23 +58,23 @@ export function dedans(): boolean { const s = t >= 0 ? etapeA(t) : null; return 
 /** Cap vers lequel la caméra se tourne pendant le passage, null sinon : elle regarde la porte, puis, le monde changé sous l'écran noir,
  *  le long des cabines vers le cœur de la place (T433 : la première image du festival ou de Noël n'est plus une rangée de cabines, et
  *  le joystick poussé droit devant y mène au lieu de ramener à la porte). */
-// T737b : à la cabine du Grand Prix, vers la façade du Petit Palais
-const ARRIVEE = 1.35, ARRIVEE_GP = 2;
-export const passageCam = (): number | null => t < 0 ? null : bascule ? ici.vers + (ici.n === COURSE ? ARRIVEE_GP : ARRIVEE) : ici.vers;
+// T737b : à la cabine du Grand Prix, vers la façade du Petit Palais ; T1464 : aux toilettes des Invalides, de l'autre côté, vers le porche
+const ARRIVEE = 1.35, ARRIVEE_GP = 2, ARRIVEE_INVALIDES = -1;
+export const passageCam = (): number | null => t < 0 ? null : bascule ? ici.vers + (ici.n === COURSE ? ARRIVEE_GP : ici.n === ASSAUT ? ARRIVEE_INVALIDES : ARRIVEE) : ici.vers;
 
 function commencer(): void {
   t = attendu = 0; bascule = titre = sonne = false; pret = false;
   depart = { x: walker.x, y: walker.y, h: walker.h };
   body.classList.add('passage'); setVerrou(true);
   // le titre n'est écrit dans la page qu'au passage : rien ne le trahit avant d'avoir franchi la porte
-  const but = vers(), [a, b] = TITRES[but]; ecran.firstElementChild!.textContent = a; ecran.children[1].textContent = but === 'jour' && ici.n === PIGEON ? 'RUE DE MAUBEUGE' : b;
-  ecran.classList.toggle('givre', but === 'noel'); ecran.classList.toggle('gp', but === 'gp'); ecran.classList.toggle('retour', but === 'jour');
+  const but = vers(), [a, b] = TITRES[but]; ecran.firstElementChild!.textContent = a; ecran.children[1].textContent = but !== 'jour' ? b : ici.n === PIGEON ? 'RUE DE MAUBEUGE' : ici.n === ASSAUT ? 'HÔTEL DES INVALIDES' : b;
+  for (const m in CARTES) ecran.classList.toggle(CARTES[m as Monde], m === but);
 }
 // T733 : « Quitter » touché pendant la course, à pied devant la cabine
 brancherGp(() => { ici = PORTES_[2]; commencer(); });
 // T1323 : « Quitter » touché sur la branche ; mon corps n'a pas bougé de la cabine, l'écran s'éteint tout de suite
 brancherPigeon(() => { if (t >= 0) return; ici = PORTES_[3]; commencer(); t = AVANT_NOIR; figerPigeon(); });
-// T1435 : « Quitter » touché dans l'Assaut, ou son chargement manqué ; le retour sort de la même cabine
+// T1435 : « Quitter » touché dans l'Assaut, ou son chargement manqué ; le retour sort des mêmes toilettes
 brancherAssaut(() => { if (t >= 0) return; ici = PORTES_[4]; commencer(); t = AVANT_NOIR + ETAPES[rang('noir')][1]; });
 function finir(): void {
   // T1331 : arrivé sur la branche, mon corps reste à l'abri dans la cabine et les commandes tenues, sans un pas de trou
@@ -103,7 +105,8 @@ function place(x: number, y: number, h: number): void {
 export function stepPassage(): boolean {
   // T190 : aucune zone ne charge ni ne reste ouverte pendant un passage ou dans un autre monde que la place de jour
   // T1323 : la cabine du pigeon ne mène pas ailleurs que dans sa rue, qui reste montée
-  GEL.ailleurs = monde !== 'gp' && ici.n !== PIGEON && (t >= 0 || monde !== 'jour');
+  // T1464 : celle de l'Assaut non plus pendant le passage, que l'on voit depuis les Invalides : ils restent montés
+  GEL.ailleurs = monde !== 'gp' && ici.n !== PIGEON && (t >= 0 ? ici.n !== ASSAUT : monde !== 'jour');
   if (t >= 0 && mode !== 'foot') finir();
   vuePassage?.pres(camera.position.x, -camera.position.z); pasFeuilles(monde === 'jour');
   // T1323 : pendant le jeu du pigeon mon corps attend dans la cabine, commandes tenues, hors d'atteinte ; la branche a les siennes
@@ -169,7 +172,8 @@ export function changerMonde(m: Monde): void {
   if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); lampesNuit(false); }
   if (monde === 'gp' && m !== 'gp') sortirGp();
   if (monde === 'pigeon' && m !== 'pigeon') sortirPigeon();
-  if (monde === 'assaut' && m !== 'assaut') sortirAssaut();
+  // T1464 : ouvert, le lieu des toilettes n'a pas bougé ; fermé (pages de test), il se charge écran noir, `finir` le relâche
+  if (monde === 'assaut' && m !== 'assaut') { sortirAssaut(); garderZones([ici.cab.hote!.lieu]); }
   if (monde !== m) apaiser();
   if (m !== 'jour') trouver(ACTIVITE_DE[m]);
   body.classList.toggle('ailleurs', m !== 'jour');   // T471 : ni carte ni bouton de carte hors de Paris

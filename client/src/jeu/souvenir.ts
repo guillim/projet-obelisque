@@ -6,7 +6,7 @@ import { GEL } from '../zones/cycle';
 import { allCarStates, cars, el, sx0, sy0, sh0, TEST, walker, wPrev } from './monde';
 import { driving, mode } from './voiture';
 import { hypot } from '@shared/maths';
-import { setCamH, setFootYaw } from './etat';
+import { abri, setCamH, setFootYaw } from './etat';
 import { noteCoupe } from './caracteres';
 import { chargerZonesDe } from './zones';
 import { CLE_LIEU as CLE, type ZoneAttendue } from './attente-lieu';
@@ -39,7 +39,8 @@ export function reprendreLieu(): void {
 export function noterLieu(dt: number): void {
   if (!carnet) return;
   const s = mode === 'car' ? cars[driving].s : walker;
-  ecrire(carnet.noter(dt, s.x, s.y, s.h, GEL.ailleurs || enGp()));
+  // T1464 : dans une cabine (`abri`) non plus, un corps y est dans un solide : la partie reprendrait au départ
+  ecrire(carnet.noter(dt, s.x, s.y, s.h, GEL.ailleurs || enGp() || abri));
 }
 // iOS ferme les pages sans prévenir : on écrit aussi dès que la page s'en va ou passe en arrière-plan
 const partir = (): void => { if (carnet) ecrire(carnet.vider()); };

@@ -1662,7 +1662,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 
 | Lieu | Possibles | Voisins |
 |---|---|---|
-| `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
+| `vignon` | 96 / 132 | posée (T1481 : 60 façades), 36 laissées de côté (`ecartee` : 20 pour une étoile de soleil annoncée au bâti, 6 par `t995`, 8 par `t743`, 2 pour le poids de la coupe, B1890) ; vue de loin encore peinte (`pres_coupe.autos` absent) : `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades ; T1457, 37) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300 ; T1457, 29) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b, 37 façades ; T1458, 38) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
@@ -1852,3 +1852,7 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1881: (T1480) the big café of the place de l'Opéra (`entente`, `entente2`) keeps its painted window: with `variante` 2 of `restaurant`, its `epices` keep a sun star. No other `variante` tried
 - B1882: (T1480, seen on photos) two `garnier` rooms do not match their sign: `nectarino` (a coffee house, filed under `the`) shows a tea shop, `amandino` (an ice cream parlour, filed under `cafe`) a coffee bar with a bare side wall
 - B1883: (T1480) `--retirer` leaves the neighbours cut for the shop it removes: put them back as on `main` (`tools/lieux`, `shared/lieux`, packs), then `--batir`. Why it mattered: a pane of `fayette-murs` crossing the room of `malounian` came out as two triangles on one line, and `t715` counted it twice (319 → 337) with no new wall
+- B1884 : (T1481) a front of exactly 4 m can measure 3.99992 m in `devantures.json` while its `demi` rounds to 2.0: `t995` (T1230b) then reads it both as a small and as a normal front and refuses it whatever the goods. Three shops of `vignon` lost only for this (`cuticules`, `poivresel`, `azur`): same rounding on both sides, then `--poser` them
+- B1885 : (T1481) 20 shops of `vignon` refused for a sun star the tool announces (`ATTENTION … étoile de soleil`), list in `tools/lieux/vignon/devantures.json`: no other `variante` tried. Trying them (`--rue`, or `--poser <clé>`) could bring most of them back
+- B1886 : (T1481, seen on photos) `creche` (rue Vignon, sign « CRÈCHE ») shows a clothes shop with a dress in the window: no goods of its trade exist. Same family as B1882
+- B1890 : (T1481) `t758` weighs the cut of the place against its source before the cut, with a 1 % limit: the gap grows with the number of shops (`tronchet` 42 shops 0.31 %, `amsterdam` 39 shops 0.73 %, `vignon` 71 shops 1.12 %, 18 788 bytes). `vignon` is down to 61 shops and 0.98 %, 328 bytes left: no room for more there until the cut costs fewer bytes (`couper`, `pres_paquets.py`; what costs, order of triangles or `coupes` lists, not measured). Given back to their painted window: `marbre` and `pagode` for this; `vents`, `clairiere`, `consigne`, `cuir` (fewer than 300 room vertices) and `bimbam`, `paindodu`, `billot`, `braises` (brightness off by more than 0.02) for `t743`
