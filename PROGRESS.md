@@ -13438,3 +13438,56 @@ Outils : `regard.py` et la table `REGARD` (`tools/humans/joueur/`, méthode dans
 - **Coût** : 591 Ko en gzip (556), dont 27,6 pour le blanc ; +373 triangles (+0,15 % au compteur de la page) ; 11 appels et 5 programmes, inchangés. Dans `joueurs.json`, seul le rang 9 change ; forme et calques du rang 10 refaits avec l'ancien et le nouvel outil, identiques.
 - **Ne va pas encore** : pli trop faible et trop bas, creux sombre sous la tête du sourcil près du nez, coin externe un peu rond, blanc trop uni, reste de gris au coin externe, bord des sourcils encore pointillé, filet clair sur la paupière basse. Le creux et le pli demandent de redessiner l'arcade dans la maille. Traits blancs du front et coins de la lisière : pas commencés. `ecart` n'est pas lu par le jeu.
 - **Non vérifié** : tête dans le jeu, clignement avec les nouvelles paupières, temps d'image, mémoire, iPhone.
+## T1457 : la tête du rang 10 reprise, forme et peau (2 janvier 2027)
+
+Rang 10 seul, outils hors jeu (`tools/humans/joueur/`). Rien n'est branché dans le jeu ; aucun pixel de photo n'entre dans la tête.
+
+- **Forme** : `ressemble.py` accepte une `silhouette` (contour dense de la joue, de l'oreille, du crâne, tiré le long de la normale) et des `points` de la maille avec leur poids. Une seule retouche à l'œil reste, le bout du nez.
+- **Peau** : `uni`, `modele`, `marge` et `blanc` retirés ; cartes de la tête validée, teinte seule changée. `creux` gardé, il ne règle que la couleur des orbites. Grain mesuré sur la même joue, même cadrage, en % de la clarté : voir le tableau.
+- **Poils** : `frange`, `lisiere`, `derriere`, `oreille_nue` dans `coupes.py` (sans effet si absents). `remous` à 0,15 ; barbe reliée sous la lèvre.
+
+| Écart à la cible (longueurs rapportées à l'écart des coins des yeux) | Passe 3 | T1457 |
+|---|---|---|
+| Pommettes | +8,2 % | +0,1 % |
+| Ailes du nez | +1,9 % | +0,9 % |
+| Bouche | +5,0 % | -2,8 % |
+| Ouverture de l'œil droit, gauche | -25,5 %, -31,9 % | -5,9 %, -2,3 % |
+| Entre les yeux | +17,8 % | +0,7 % |
+| Œil à base du nez | +3,9 % | +1,3 % |
+| Base du nez à lèvres | +32,4 % | +1,2 % |
+| Lèvres à menton (caché par la barbe) | +6,9 % | +1,7 % |
+| Œil à pointe du nez | +15,2 % | +3,0 % |
+| Sourcil à œil (rendu, détecteur) | +0,1 % | +1,0 % |
+| Largeur des sourcils droit, gauche (idem) | +2,2 %, -0,2 % | +0,6 %, +0,5 % |
+| Bout du nez (idem) | +4,1 % | +3,8 % |
+| Front jusqu'à la lisière (rendu, médiane de 5 colonnes) | +0,4 % | -9,3 % (0 % au centre, mèches sur les côtés) |
+| Grain de la joue, fin et moyen (tête validée : 1,61 et 2,91) | 1,75, 2,72 | 1,50, 2,31 |
+
+**Le test d'identité ne passe pas.** Rang du portrait visé parmi 22, tête finie de face : 4 en passe 3, 9 maintenant (sans la bouche : 2 puis 6) ; de trois quarts : 9 puis 9. L'argile seule, dans l'expression du portrait, est au rang 1 de face avant comme après : ajustée dessus, elle ne prouve rien. Deux tours complets faits, arrêt là. Écarts qui pèsent : bouche au repos contre sourire, joues, sourcils lus trop écartés.
+
+Défauts vus : nez encore un peu court, narines visibles de face ; brins anguleux au sommet de près ; deux brins isolés sur le front ; petite touffe sous le lobe gauche ; menton moins garni qu'en vrai. Coût : 12 appels, 260 459 triangles (passe 3 : 255 768), 5 programmes ; 594 Ko compressés en gzip, 1 619 Ko bruts. Rangs 2 et 9 refaits avec l'ancien et le nouveau `coupes.py` : fichiers identiques octet pour octet.
+
+## T1458 : la forme lue dans les ombres, essai non concluant (2 janvier 2027)
+
+B1850 et B1851. **Arrêt à la porte 1** : la tête du rang 10 n'est pas refaite, `visages.json` ne change pas. La commande `ressemble.py ombrage <rang>` existe (`tools/humans/joueur/ombrage.py`), mais `ecrit` ne lit pas son résultat.
+
+Méthode : clarté de la peau = teinte par zone × (harmoniques d'ordre 3 filtrées par le ciel vu, plus un rebond), lumière et teintes éliminées à chaque pas, 96 puis 192 puis 384 px ; 100 identités et 432 bosses ; repères, silhouette et régularisation gardés. Le canal (1,6 ; 0 ; -1) efface le reflet de la peau.
+
+Essai à blanc : neuf têtes de forme connue, deux vues chacune, photos fabriquées sous une lumière que le modèle ne sait pas écrire (boîtes, ombres portées, reflet, teinte variée, bruit), vrai détecteur. Cinq têtes ont servi à régler ; réglages et critère gelés, puis quatre têtes neuves. Erreur après recalage, moyenne :
+
+| | Repères seuls | Avec les ombres | Gain, têtes neuves | Gain, têtes de réglage |
+|---|---|---|---|---|
+| Arête du nez | 2,50 mm | 1,57 mm | 37 % | 59 % |
+| Orbites | 2,25 mm | 1,76 mm | 22 % | 24 % |
+| Joues | 2,46 mm | 2,29 mm | 7 % | 31 % |
+| Somme | 7,21 mm | 5,62 mm | **22 %** (33 voulus) | 39 % |
+
+En angle des normales, le gain des têtes neuves est de 51, 36 et 24 % ; la mesure demandée était en millimètres. Une tête neuve sur quatre ne gagne rien (arête 12 %, orbites -3 %, joues -42 %).
+
+Cause : la base sait représenter ces têtes (0,26 à 0,69 mm), mais un ajustement parti de la forme vraie finit aussi loin (arête 1,49, orbites 1,53, joues 1,97 mm). Les repères seuls, partis du vrai, éloignent de 2,46, 2,06 et 2,30 mm. Régularisation divisée par 10 : 2,07, 2,03, 2,22 ; par 100 : 3,50, 2,41, 3,28. Essayé aussi : dérivée de l'occultation (347 s au lieu de 42, pas mieux sur la tête essayée, retirée), ombres trois fois plus lourdes (arête perdue).
+
+Rang 10, argile seule : 71 s ; écart des repères, médiane et 90e, en % de l'écart des yeux : face 1,49 et 3,13, trois quarts 2,52 et 5,67. Le nez s'allonge et les joues s'aplatissent, mais les orbites perdent leur creux et le bout du nez devient carré.
+
+Distance du descripteur de visage de dlib au portrait (hors dépôt) : autre vraie photo 0,43 ; tête T1457 de face 0,515, de trois quarts 0,572 ; portrait le plus proche d'un autre joueur 0,614. La tête T1457 est donc déjà première sur 22 avec cette mesure : le rang ne départagera pas deux versions, la distance si.
+
+Non fait : portes 2 et 3, planche avant et après de la tête finie. Aucun profil réel disponible ; les deux photos de trois quarts sont la même.

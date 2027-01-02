@@ -1,4 +1,4 @@
-# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456, T1459)
+# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456 à T1460)
 
 Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (deux dernières sections) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
 Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless`, `npm ci` dans `client/`, et environ 6 Go de mémoire libre : **une seule tête à la fois**, deux `peau.py` ensemble sont tués.
@@ -56,8 +56,8 @@ Réglages nés ici, **tous par joueur** et sans effet quand ils manquent :
 |---|---|
 | `PEAUX`, peau | `uni` (éteint taches et poils peints de la peau partagée ; deux valeurs : visage, tour des yeux), `sombre` (facteur de clarté sous le plancher de `clarte`), `modele` (liste de taches `(x, y, rayon x, rayon y, (r, v, b))` en % de la carte du visage, posées des deux côtés avec un bord irrégulier : reflets, creux, rougeurs), `marge` (place du calque pour éclaircir), `ombre`, `ombre_sourcil` et `fond` (teinte et force de l'ombre sous les poils), `paupieres` (racines des cils), `levres` |
 | `PEAUX`, page | `ecart` (ouvre chaque iris vers la tempe : 0 louche), `blanc` (clarté du blanc de l'œil), `creux` (1 : l'ombre des orbites et sous le nez prend la teinte de la peau) ; écrits dans `joueurs.json`, lus par `page/leger.js` |
-| `COIFFES` | peignes `releve` et `vague` (masse souple, avec `raie`, `mou`), `remous` (mèches de sens et de longueurs inégaux ; au-delà de 0,3 les brins font des zigzags), `net` (bord du front), `nuque` (bord droit et peau nue derrière l'oreille), `cils` (haut, bas), `poil_sourcil` et `barbe_leve` (poils couchés), `peau`, `dense`, `brins.<sorte>` |
-| `sujet-<rang>.json` | points relevés à l'œil, plus forts que le détecteur : `iris`, `narine`, `aile_bas`, `aile_bord`, `sous_nez`, `machoire`, `reperes` ; `retouches` (centre, rayons, fois, glisse ; `miroir` rend une zone symétrique, à mettre en tête de liste) |
+| `COIFFES` | peignes `releve` et `vague` (masse souple, avec `raie`, `mou`), `remous` (mèches de sens et de longueurs inégaux ; au-delà de 0,3 les brins font des zigzags), `net` (bord du front), `nuque` (bord droit et peau nue derrière l'oreille), `cils` (haut, bas), `poil_sourcil` et `barbe_leve` (poils couchés), `peau`, `dense`, `brins.<sorte>` ; `lisiere` (irrégularité du front), `frange` (mèches qui retombent : x, largeur, longueur en cm), `derriere` (bornes du vide derrière l'oreille), `oreille_nue` |
+| `sujet-<rang>.json` | points relevés à l'œil, plus forts que le détecteur : `points` (repère de la maille, x ou y, poids), `silhouette` (contour dense, dehors à main gauche), `iris`, `narine`, `aile_bas`, `aile_bord`, `sous_nez`, `machoire`, `reperes` ; `retouches` (centre, rayons, fois, glisse ; `miroir` rend une zone symétrique, à mettre en tête de liste) |
 
 Lumière de comparaison : `studio: 1` dans une vue de la maquette (`rend`), face douce, deux contre-jours, fond gris ; `joueurs.json` et les cartes n'en savent rien.
 
@@ -88,3 +88,13 @@ Table `REGARD` de `joueurs.py`, lue par `regard.py`. Un rang absent garde ses pa
 - **Œil** : `blanc` (teinte), `limbe` (rayon sombre de l'iris, cm), `ombre` et `coins` (ombre de la paupière et des coins). Cette ombre est calculée, pas cuite : l'occultation cuite par sommet faisait les dents de scie contre la paupière basse.
 - **Autre joueur** : 1. caler la silhouette (ci-dessus) ; 2. copier la ligne du rang 9 et relire sur l'image finie ouverture / largeur, iris caché en haut, iris / largeur, à la main sur un gros plan gradué, yeux alignés ; 3. régler `couvre` (ouverture), puis `pli`, puis `etire`, et finir par `blanc` et `limbe` ; 4. sourcils dans `sujet-<rang>.json`, `forme.py`, `cuit.py`, `calque.py`, captures.
 - **Pièges** : le détecteur se trompe de 15 à 70 % sur l'iris caché de face, lire à la main ; un sourcil dont le coin bas atteint le creux sous l'arcade pend vers le nez ; le pli reste trop bas près du nez, où la maille a peu de rangs.
+
+- **Ressemblance : juger le rendu, pas l'argile** : ajustée sur la photo, l'argile arrive toujours première parmi les 22 portraits ; seul le rang de la tête finie, en poils et au repos, renseigne. Après `ajuste`, refaire `ecrit` et `forme.py` avant toute mesure, sinon elle porte sur la forme précédente.
+
+### Essai : la forme lue dans les ombres (T1458), non retenu
+
+`ressemble.py ombrage <rang>`, après `ajuste` : clarté de la peau = teinte par zone × lumière inconnue × ciel vu par chaque point ; l'écart à la photo entre dans la même somme que les repères et la silhouette (`ombrage.py`). 71 s pour deux vues. Il écrit `fit-<rang>-ombres.npz` et `ombrage-<rang>.jpg` (photo, argile des repères, argile des ombres) ; **`ecrit` ne lit pas ce résultat**.
+
+- **Pourquoi non retenu** : sur quatre têtes connues, gardées hors des réglages, l'erreur sur l'arête, les orbites et les joues baisse de 22 % (il en fallait 33). L'arête gagne 37 %, les orbites 22 %, les joues 7 %. Une tête sur quatre ne gagne rien, et rien ne le signale.
+- **Ce n'est pas la recherche** : partie de la forme vraie, elle finit aussi loin. Relâcher la régularisation ne gagne presque rien, puis aggrave. Une forme fausse explique déjà la clarté de la peau à 3 ou 4 % près.
+- **Ne pas y revenir sans une information nouvelle** : un vrai profil, ou plusieurs photos sous des lumières différentes (non essayé).

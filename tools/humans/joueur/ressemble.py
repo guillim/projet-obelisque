@@ -3,15 +3,18 @@ Les photos servent à mesurer : aucun de leurs pixels, aucune de leurs couleurs 
 À lancer dans le dossier de travail (formes.npz et topo.npz de forme.py) ; PHOTOS = dossier des photos ; RESSEMBLE_OUTIL = Python qui a le détecteur.
   etalon          où le détecteur pose chaque repère sur la maille (une fois pour toutes) → etalon.npz
   ajuste <rang>   sujet-<rang>.json → fit-<rang>.npz, argile-<rang>.jpg et l'écart des repères, en % de la distance des coins des yeux
+  ombrage <rang>  essai (T1458), après ajuste : reprend la forme sur les ombres de la peau → fit-<rang>-ombres.npz et ombrage-<rang>.jpg ; ecrit ne lit pas ce résultat (ombrage.py)
   ecrit <rang>    poids, bosses, expression de repos et retouches → visages.json ; puis forme.py
   trace <rang>    contours dessinés sur photo → azimut et hauteur sur la tête → visages.json ; puis cuit.py, coupes.py, calque.py
 sujet-<rang>.json (pixels de la photo) :
   vues : {nom: {img, dist (cm, départ), menton (y), oD / oG (oreille : haut, bas, bord), cheveux (épaisseur aux tempes, au sommet, sur fond uni), barbe (poids du contour de mâchoire), close (1 : lèvres jointes, 2 : bouche au repos), poids}}
     relevés à l'œil sur la photo, plus forts que le détecteur : iris [[x, y] deux yeux], narine [y du haut de l'ouverture], aile_bas [y], aile_bord [x], sous_nez y, machoire [[x, y] le long du bas du visage], reperes {numéro du détecteur: [x ou null, y ou null]} ; toujours l'œil ou le côté gauche de l'image d'abord
-    silhouette (T1456), relevée à la main sur la photo : contour {os, joue… : [[x, y] dense]} (la maille vient s'y poser, seuls les bords apparents comptent), points {indice des 68 : [x, y]}, bords [[indices des 68], [[x, y] …], poids] (paupières, lèvres), main (poids de ces relevés face au détecteur), trait (poids du contour, 1,3), poils (épaisseur de barbe, cm)
+    silhouette (T1456), relevée à la main sur la photo : contour {os, joue… : [[x, y] dense]} (la maille vient s'y poser, seuls les bords apparents comptent), points {indice des 68 : [x ou null, y ou null, poids]}, bords [[indices des 68], [[x, y] …], poids] (paupières, lèvres), main (poids de ces relevés face au détecteur), trait (poids du contour, 1,3), poils (épaisseur de barbe, cm)
   retenue : {lam, bosse, fond, lisse (contre les marches d'une joue), globe, taille} ; recul (cm) : recul du globe quand il perce la paupière basse
+    silhouette [{pts : contour d'oreille, de joue ou de crâne, le dehors à main gauche quand on suit le trait ; poids ; sous (cm de poils à ôter) ; pres (cm, portée)}] (T1457)
   ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif (4 à 6 chez l'homme ; 0 louche)
-  neutre : vue dont l'expression des paupières et des sourcils reste ; bouche : 1 garde aussi celle de sa bouche (photo au repos) ; humeur : ces réglages corrigés à l'œil ; retouches : voir forme.retouche
+  neutre : vue dont l'expression des paupières et des sourcils reste ; bouche : 1 garde aussi celle de sa bouche (photo au repos) ; humeur : ces réglages corrigés à l'œil ; retouches : voir forme.retouche ; miroir : 1 dans une zone de poils la copie de l'autre côté du visage
+    pour ombrage : masque [contours fermés à ne pas lire : mèche, ombre de cheveux, faux bord], canal [poids de r, v, b dans la clarté], ombres (poids de la vue, 1 par défaut)
   cheveux, barbe, sourcils : [{vue, pts, flou (cm), dens, long (cm), bas (azimut, hauteur : ce que la photo ne montre pas)}]"""
 import os,sys,json,subprocess,numpy as np
 from PIL import Image
@@ -80,11 +83,14 @@ def photo(V): return Image.open(PHOTOS+'/'+V['img']).convert('RGB')
 def crane(V):
     """droites qui touchent le haut du crâne, sur un fond uni"""
     im=np.array(photo(V)).astype(int);m=(np.abs(im-150).max(2)>6)&(im.max(2)>4);m[int(min(V[k]['haut'][1] for k in('oD','oG') if k in V))-3:]=0;y,x=np.nonzero(m);A=np.radians([8,25,45,65,90,115,135,155,172]);return [(np.array([np.cos(a),-np.sin(a)]),np.sort(x*np.cos(a)-y*np.sin(a))[-12],np.sin(a)) for a in A]
+def trait(P,pas=6.):
+    """courbe relevée à la main, le dehors à main gauche : points tous les pas pixels, normale vers le dehors"""
+    P=np.array(P,float);l=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];s=np.linspace(0,l[-1],max(int(l[-1]/pas),3));q=np.stack([np.interp(s,l,P[:,i]) for i in(0,1)],1);t=np.gradient(q,axis=0);return q,nm(np.c_[t[:,1],-t[:,0]]),None
 def charge(S):
     os.makedirs('vues',exist_ok=True);o=[]
     for n,V in S['vues'].items():
         if not os.path.exists(f'vues/{n}.json'): Image.open(PHOTOS+'/'+V['img']).save(f'vues/{n}.png');detecte('vues')
-        R=lis(f'vues/{n}.json');V=dict(V,nom=n,ecart=S.get('ecart',0),q=np.array(R['p'])[:,:2],e=R['e'],c=(R['taille'][1]/2,R['taille'][0]/2));V.update(io=np.hypot(*(V['q'][33]-V['q'][263])),cib=V['q'].copy(),sup=crane(V) if 'cheveux' in V else []);o.append(V)
+        R=lis(f'vues/{n}.json');V=dict(V,nom=n,ecart=S.get('ecart',0),q=np.array(R['p'])[:,:2],e=R['e'],c=(R['taille'][1]/2,R['taille'][0]/2));[Z.update(trait=trait(Z['pts'])) for Z in V.get('silhouette',())];V.update(io=np.hypot(*(V['q'][33]-V['q'][263])),cib=V['q'].copy(),sup=crane(V) if 'cheveux' in V else []);o.append(V)
     return o
 COU=-7.6-1.6*np.clip((B[:,2]-1)/7,0,1);_o=np.zeros(len(B),bool);_o[np.concatenate([*OREILLE.values()])]=True;_f=np.zeros(len(B),bool);_f[u]=True
 ZONE=dict(visage=_f&~_o&(B[:,1]>-6)&(B[:,2]>-1),machoire=_f&~_o&(B[:,1]<1)&(B[:,1]>COU)&(B[:,2]>.5),oreille=_o,crane=_f&~_o&(B[:,1]>2));ARETE=np.unique(np.sort(np.concatenate([TV[:,[0,1]],TV[:,[1,2]],TV[:,[2,0]]]),1),axis=0)
@@ -133,7 +139,7 @@ def lignes(V,x,tout):
     if 'sous_nez' in V: g([L68[33]],[[0,V['sous_nez']]],max(8.,2*V.get('main',0)),[[0,1]])
     for k,c in V.get('points',{}).items():
         for s in(0,1):
-            if c[s] is not None: g([L68[int(k)]],[[c[s]]*2],V.get('main',8.),np.eye(2)[[s]])
+            if c[s] is not None: g([L68[int(k)]],[[c[s]]*2],c[2] if len(c)>2 else V.get('main',8.),np.eye(2)[[s]])
     for I,c,*k in V.get('bords',()): I=[L68[i] for i in I];c=np.array(c,float);g(I,np.c_[uv[I,0],np.interp(uv[I,0],*c.T)],V.get('main',8.)*(k or [1])[0],np.tile([0,1],(len(I),1)))
     for k,c in V.get('reperes',{}).items():
         for s in(0,1):
@@ -142,6 +148,13 @@ def lignes(V,x,tout):
         m=np.array(V['machoire'],float);I=[];c=[];D_=[]
         for a in np.radians([8,20,35,50,65,80,100,115,130,145,160,172]): d=np.array([np.cos(a),np.sin(a)]);i=JOUE[(uv[JOUE]@d).argmax()];I.append(i);c.append(uv[i]+d*((m@d).max()-uv[i]@d));D_.append(d)
         g(I,c,4.,D_)
+    for Z in V.get('silhouette',()):
+        # contour dense : chaque point relevé tire à lui le bord de la maille le plus proche tourné du même côté, le long de la normale seulement
+        m,d,re=Z['trait'];ok=np.flatnonzero(np.abs(V['rive'][:,2])<.35);ok=ok[Z.get('z',[-99,99])[0]<B[u[ok],2]];O=u[ok];q=uv[O];n2=V['rive'][ok,:2]*[1,-1];n2=n2/(np.linalg.norm(n2,axis=1,keepdims=True)+1e-6);I=[];c=[];D_=[]
+        for a,b in zip(m,d):
+            e=np.hypot(*(q-a).T)*Dm/f+9*((n2@b)<.75);i=e.argmin()
+            if e[i]<Z.get('pres',1.2): I.append(O[i]);c.append(a-b*Z.get('sous',0)*f/Dm);D_.append(b)
+        if I: g(I,c,Z.get('poids',2.),D_)
     for i,c in enumerate(V.get('iris',())):
         # l'iris tourne avec l'œil : vers l'objectif, ouvert vers la tempe de l'angle voulu
         o,b=tout[IRIS[i]].mean(0),tout[BLANC[i]];ce_=(b.min(0)+b.max(0))/2;v=regard(R,V['ecart'],i);de=ce_+v*np.linalg.norm(o-ce_)-o;L.append(bloc(BAS[:,IRIS[i]].mean(1)[:,None],(o+de)[None],np.array([c],float),np.full(1,6.)))
@@ -156,7 +169,7 @@ def lissage():
             for a,b in zip(I[i],I[j]):
                 for p,q in zip(a,b): K[p,p]+=1;K[q,q]+=1;K[p,q]-=1;K[q,p]-=1
     return K
-def ajuste(VV,tours,lam=.3,x=None,lisse=0,globe=0,taille=0,bosse=1,fond=1):
+def ajuste(VV,tours,lam=.3,x=None,lisse=0,globe=0,taille=0,bosse=1,fond=1,plus=None):
     K=lisse*lissage() if lisse else 0
     # retenue : les bosses plus que les identités, et plus encore en profondeur, que des vues de face ne montrent pas
     ret=np.full(nI,float(lam));o=100
@@ -174,7 +187,7 @@ def ajuste(VV,tours,lam=.3,x=None,lisse=0,globe=0,taille=0,bosse=1,fond=1):
     for it in range(tours):
         A=np.diag(np.r_[ret,np.zeros(N-nI)])+np.eye(N)*1e-3;b=np.r_[-ret*x,np.zeros(N-nI)];A[:nI,:nI]+=K;b[:nI]-=np.dot(K,x);A[:nI,:nI]+=h@h.T;b[:nI]+=h@(ecart_-h.T@x)
         for k,V in enumerate(VV):
-            tout=B+np.tensordot(np.r_[x,V['w']],BAS,1);V['N']=normales(tout,TV);V['n']=((V['N']@rot(V['p'][:3]).T)[idx]*wt[...,None]).sum(1)[:,2];r,J=lignes(V,x,tout);o=nI+k*nV;c=np.r_[np.arange(nI),np.arange(o,o+nV)];A[np.ix_(c,c)]+=J.T@J;b[c]+=J.T@r
+            tout=B+np.tensordot(np.r_[x,V['w']],BAS,1);V['N']=normales(tout,TV);nv=V['N']@rot(V['p'][:3]).T;V['rive']=nv[u];V['n']=(nv[idx]*wt[...,None]).sum(1)[:,2];r,J=lignes(V,x,tout);(r,J)=(r,J) if plus is None else [np.concatenate(a) for a in zip((r,J),plus(V,x,tout,it))];o=nI+k*nV;c=np.r_[np.arange(nI),np.arange(o,o+nV)];A[np.ix_(c,c)]+=J.T@J;b[c]+=J.T@r
             j=np.arange(o+7,o+nV);A[j,j]+=lam/V['sE']**2;b[j]-=lam*(V['w']-V['pri'])/V['sE']**2;A[o+5,o+5]+=1/.35**2;b[o+5]-=(V['p'][5]-np.log(V['dist']))/.35**2
         d=np.linalg.solve(A,b);pas=1. if it>3 else .6;x=x+pas*d[:nI];m=.5 if it<9 else 2
         for k,V in enumerate(VV): o=nI+k*nV;V['p']=V['p']+pas*np.clip(d[o:o+6],-m,m);V['f']*=np.exp(pas*np.clip(d[o+5]+d[o+6],-.5,.5));V['w']=np.clip(V['w']+pas*d[o+7:o+nV],-.35,1.)
@@ -216,9 +229,10 @@ def trace(rang,S,O):
             if v not in vues: I,w=_z(proj(B+np.tensordot(np.r_[d['x'],d[v+'_w']],BAS,1),d[v+'_p'],d[v+'_f'],VV[v]['c'])*[2,2,1],TV.astype(np.int64),int(max(VV[v]['c'])*4));y,x=np.nonzero(I>=0);vues[v]=I,w,np.c_[x,y]
             I,w,px=vues[v];o=[]
             for a in Z['pts']: x,y=px[((px-np.array(a)*2)**2).sum(1).argmin()];q=w[y,x]@P0[TV[I[y,x]]]-CENTRE;o.append([round(float(np.degrees(v)),1) for v in(np.arctan2(q[0],q[2]),np.arctan2(q[1],np.hypot(q[0],q[2])))])
-            O[rang].setdefault(quoi,[]).append({'pts':o+Z.get('bas',[]),**{a:Z[a] for a in('flou','dens','long') if a in Z}})
+            for m in((1,-1) if Z.get('miroir') else (1,)): O[rang].setdefault(quoi,[]).append({'pts':[[q[0]*m,q[1]] for q in o]+Z.get('bas',[]),**{a:Z[a] for a in('flou','dens','long') if a in Z}})
 if __name__=='__main__':
     if sys.argv[1]=='etalon': etalon();sys.exit()
     rang=sys.argv[2];S=lis(f'sujet-{rang}.json');prepare()
     if sys.argv[1]=='ajuste': visage(rang,S)
+    elif sys.argv[1]=='ombrage': import ombrage;ombrage.ombrage(sys.modules['__main__'],rang,S)
     else: O=lis(SORTIE) if os.path.exists(SORTIE) else {};dict(ecrit=ecrit,trace=trace)[sys.argv[1]](rang,S,O);json.dump(O,open(SORTIE,'w'),separators=(',',':'))
