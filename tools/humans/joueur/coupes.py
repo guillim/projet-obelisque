@@ -9,6 +9,7 @@ from leger import Paquet,tetes,ecrit_tete
 from joueurs import COIFFES
 from visages import trace,dessin
 from coiffure import coiffure
+import attaches
 from scipy.spatial import cKDTree
 def reperes(F,nom):
     """bas, haut et bord avant de l'oreille, comme ceux mesurés sur les têtes a et b"""
@@ -189,7 +190,7 @@ def main(nom,plein,out,vue=None):
     for m in(0,1):
         q,_=texels(m);h=implant(q,nom,C,yg)*pav(q);h=h*(1 if K.B else K.sillons(q)) if K else sm(*C['net'],h) if 'net' in C else h;h=h*sm(.05,.35,hors_ovale(q,ov)[0]) if ov else h;carte[f'cheveuxD{m}']=reduit8(h,2 if m==0 else 4,14 if K else 42)
         if K and K.B: carte[f'duvetD{m}']=carte[f'cheveuxD{m}'];carte[f'cheveuxD{m}']=reduit8(K.part_boucles(q,P)*pav(q),2 if m==0 else 4,14)
-        if m==0: ba=pose_barbe(nom,C,F,q)*(1 if trace(int(nom[1:]),'barbe') else 1-.4*sm(-3,1,q[...,1]));ba=sm(*C['net'],ba) if 'net' in C else ba;ba=ba*pav(q) if C.get('oreille_nue') else ba;carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov else ba,2,14 if K else 42);carte['sourcilsD0']=reduit8(np.clip(pose_sourcil(nom,C,q),0,1)**1.3,2)
+        if m==0: ba=pose_barbe(nom,C,F,q)*(1 if trace(int(nom[1:]),'barbe') else 1-.4*sm(-3,1,q[...,1]));ba=sm(*C['net'],ba) if 'net' in C else ba;ba=ba*pav(q) if C.get('oreille_nue') else ba;carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov and C.get('patte',1) else ba,2,14 if K else 42);carte['sourcilsD0']=reduit8(np.clip(pose_sourcil(nom,C,q),0,1)**1.3,2)
     dos=np.zeros(len(p),bool);dos[I[vis:]]=True
     so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh,2 if K else 1);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
     if K and K.B: dd=np.where(dos,place(carte['duvetD1'],uv),place(carte['duvetD0'],uv));guides(U,I,'duvet',K.duvet(p,n),dd,3);U.met('duvetD0',carte['duvetD0']/255.,'u1',1/255);U.met('duvetD1',carte['duvetD1']/255.,'u1',1/255)
@@ -197,8 +198,16 @@ def main(nom,plein,out,vue=None):
     if 'barbe' in so:
         men=sm(-5.5,-7.5,p[:,1])*sm(3.5,1.5,np.abs(p[:,0]));l=(C['barbe'][2]*(.75+.55*men*(C['barbe'][0]=='courte')) if not trace(int(nom[1:]),'barbe') else dessin(int(nom[1:]),'barbe',p)[1]*(1-C.get('sous_menton',0)*sm(0,-.5,n[:,1])*np.maximum(sm(.95,.6,place(carte['barbeD0'],uv)),sm(1.5,3.2,np.abs(p[:,0])))))[:,None];b=nm(np.c_[p[:,0]*.05,np.full(k,-1.),np.full(k,.12)]);e=nm(tang(b)*.78+n*C.get('barbe_leve',.55));g=np.stack([nm(n+e)*l*.33,e*l*.70,e*l*.95-n*l*.10],1);guides(U,I,'barbe',g,np.where(dos,0,place(carte['barbeD0'],uv)),(7 if l.max()<.3 else 3) if K else 1);U.met('barbeD0',carte['barbeD0']/255.,'u1',1/255)
     ls,le,mo=C.get('poil_sourcil',(.52,.10,.62));s=np.sign(p[:,0]);t=np.clip((np.abs(p[:,0])-1.4)/3.6,0,1);e=tang(np.c_[s*(.55+t*.9),mo-1.0*t,-.25*t]);l=(ls*(1-.45*t)*(.6+.4*sm(0,.3,t)))[:,None];g=np.stack([nm(n*.5+e)*l*.33,(e+n*le)*l*.68,(e+n*(le-.085))*l+[0,-.02,0]],1);guides(U,I,'sourcils',g,np.where(dos,0,place(carte['sourcilsD0'],uv)),3 if K else 1);U.met('sourcilsD0',carte['sourcilsD0']/255.,'u1',1/255)
-    budget(so,I,p,dict(cheveux=dh,duvet=dd if K and K.B else None,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1),PLAFOND-(1500 if K else 0))
-    c=cils(nom,F['globes'],r,*C.get('cils',(1.,1.)));U.met('cilsR',c[:,:3],'i2',.001);U.met('cilsP',c[:,3:12],'i1',.006);U.met('cilsN',c[:,12:15],'i1',1/127);U.met('cilsG',np.c_[c[:,15]/.01,c[:,16]],'u1',1/255);so['cils']=dict(pas=4,large=1.1,n=len(c))
+    at=K.K.get('attache') if K else None;tenu=at or (K and K.K.get('bandeau'));pris=0;gr=int(nom[1:])*7
+    if at:
+        # le chignon et les cheveux fous prennent la place du duvet long : pas un appel de dessin de plus
+        b=[attaches.chignon(K.K,P,N,gr),attaches.folles(K,G,p,n,dh,gr)];del so['cheveux2'];B_=[np.concatenate(v) for v in zip(*[a for a in b if a is not None])];extra={};pris=attaches.range_cheveux(U,extra,*B_,p,n,tg,I,gr)
+    budget(so,I,p,dict(cheveux=dh,duvet=dd if K and K.B else None,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1),PLAFOND-(1500 if K else 0)-pris-(6000 if tenu else 0))
+    if at: so.update(extra)
+    c=cils(nom,F['globes'],r,*C.get('cils',(1.,1.)))
+    # un tissu est rangé avec les cils, déjà sombres : brins larges, et cils d'autant plus fins
+    if tenu: c[:,15]/=attaches.GROS;c=np.concatenate([c]+([attaches.elastique(K.K,P,N,gr)] if at else [])+([attaches.bandeau(K.K,P,N,gr)] if 'bandeau' in K.K else []))
+    U.met('cilsR',c[:,:3],'i2',.001);U.met('cilsP',c[:,3:12],*(('i2',.0005) if tenu else ('i1',.006)));U.met('cilsN',c[:,12:15],'i1',1/127);U.met('cilsG',np.c_[c[:,15]/.01,c[:,16]],'u1',1/255);so['cils']=dict(pas=4,large=1.1,n=len(c))
     U.ecrit(f'{out}/{nom}-poils',brins=so)
     # hauteur de la coupe, pour l'ombre : celle des guides là où il pousse des cheveux
     if K and K.B: t=np.linspace(0,1,9);h=np.einsum('kt,nk->nt',np.stack([3*(1-t)**2*t,3*(1-t)*t*t,t**3]),np.einsum('nkj,nj->nk',G,n)).max(1)*sm(.15,.7,dh)*K.B.get('ombre',.6)

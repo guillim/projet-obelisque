@@ -32,13 +32,13 @@ FORMES={
 # contourne : les cheveux longs passent autour de l'oreille, jamais devant, et la patte rejoint la barbe ; barbe : (genre, forme, longueur en cm) ; sourcil : (épaisseur, arc, écart au nez), 1, 0, 0 : ceux de la tête b.
 def C(genre,sens,dessus,cotes,deg=0.,front=0.,pointe=0.,golfe=0.,volume=1.,barbe=None,sourcil=(1.,0.,0.),**k): return dict(genre=genre,sens=sens,dessus=dessus,cotes=cotes,deg=deg,front=front,pointe=pointe,golfe=golfe,volume=volume,barbe=barbe,sourcil=sourcil,**k)
 COIFFES={
- 0:C('court','droite',2.9,.55,.2,.2,.0,.35,1.,('naissante','pleine',.11),(.95,.1,.1)),
+ 0:C('long','arriere',11.,8.,-1.5,.0,.0,.1,1.,contourne=1,patte=0,cils=(.8,.15),barbe=('courte','bouc',.5),barbe_leve=.34,sous_menton=.3,dense=(3.2,1.),sourcil=(.95,.1,.1),brins=dict(cheveux=dict(pas=6,large=1.35,par=150,min=.5,epais=(.0014,.0040),jit=.012,lg=(.90,1.05),lift=.02,frise=(0,0),meche=(22,.30,.80)),barbe=dict(pas=2,lg=(.6,1.1),jit=.22,epais=(.0022,.0036),meche=(7,.1,.4)))),
  1:C('boucle','libre',2.6,.18,1.3,.0,.0,.0,1.,('naissante','bouc',.12),(1.,.2,.1),brins=dict(duvet=dict(par=80,large=2),cheveux=dict(pas=10,large=2.4,par=100,min=0,epais=(.0026,.0050),lg=(.88,1.06),jit=.10,lift=.10,frise=(.46,.26),meche=(8,1.,1.07)))),
  2:C('court','arriere',2.1,.35,.6,.35,.15,.55,.9,('courte','pleine',.30),(1.05,-.1,-.1)),
  3:C('ras','libre',.28,.10,.3,.2,.0,.1,1.,barbe=('courte','pleine',.2),dense=(4.5,4.5),cils=(.75,.12),poil_sourcil=(.36,.16,.35),brins=dict(cheveux=dict(par=170,large=2.2,jit=.25),barbe=dict(pas=2,large=1.4,epais=(.0036,.0052),frise=(.02,2.6)),sourcils=dict(pas=2,par=1000,large=1.3,epais=(.0018,.0028),jit=.14))),
  4:C('boucle','libre',1.9,.14,1.0,.1,.0,.1,.9,('naissante','collier',.12),(.95,-.1,.1)),
  5:C('crepu','libre',1.1,.09,1.9,-.1,.0,.0,1.,None,(1.,.2,.0)),
- 6:C('court','haut',2.9,.5,.5,.25,.1,.3,1.,('naissante','legere',.10),(.95,.15,.1)),
+ 6:C('long','milieu',9.,6.,-1.5,.0,.0,.1,1.,contourne=1,cils=(.9,.2),barbe=('courte','pleine',.6),barbe_leve=.34,sous_menton=.3,dense=(5.6,2.3),sourcil=(1.15,.15,.1),brins=dict(cheveux=dict(pas=8,large=1.6,par=120,min=2.2,epais=(.0018,.0052),jit=.03,lg=(.80,1.08),lift=.06,frise=(.42,.095),meche=(34,.55,.95)),cheveux2=dict(pas=1,large=1.35,par=38,max=99,lift=.02,jit=.25,lg=(.6,1.15),meche=(9,0,.6),court=1.5),barbe=dict(pas=1,lg=(.6,1.1),jit=.24,epais=(.0026,.0042),meche=(7,.1,.4)))),
  7:C('court','avant',3.0,.9,-.5,-.35,.0,.0,1.15,None,(.9,.0,.2)),
  8:C('boucle','libre',3.6,.45,.3,-.1,.0,.0,1.25,None,(.95,.0,.1),brins=dict(duvet=dict(par=100,large=1.9),cheveux=dict(pas=10,large=1.9,par=150,min=0,epais=(.0026,.0050),lg=(.92,1.04),jit=.09,lift=.05,frise=(.37,.37),meche=(9,1.,1.07)))),
  9:C('crepu','libre',.62,.07,2.1,peau=.60,barbe=('courte','pleine',.2),dense=(5.,4.5),cils=(.75,.12),poil_sourcil=(.36,.16,.35),brins=dict(cheveux=dict(par=120,jit=.30),cheveux2=dict(par=330),barbe=dict(pas=2,large=1.5,epais=(.0040,.0058),frise=(.02,2.6)),sourcils=dict(pas=2,par=1000,large=1.3,epais=(.0018,.0028),jit=.14))),
@@ -64,13 +64,13 @@ REGARD={9:dict(couvre=3.4,etire=.17,leve=.0,pli=15.,fond=.30,trait=.82,lumiere=.
 # Peau : clarté de la table d'allures, puis nuance (rouge, bleu), âge, rousseurs, grains de beauté, sang aux joues, cernes, force du relief (pores et rides), brillance, œil (carte, intensité)
 def S(clarte,nuance,age,rousseurs,grains,sang,cernes,force,huile,oeil,**k): return dict(clarte=clarte,nuance=nuance,age=age,rousseurs=rousseurs,grains=grains,sang=sang,cernes=cernes,force=force,huile=huile,oeil=oeil,**k)
 PEAUX={
- 0:S(1.00,(1.02,.97),.5,90,9,.35,.20,1.45,1.08,('c',.75)),
+ 0:S(1.00,(1.02,.97),.5,90,9,.35,.20,1.45,1.08,('c',.75),racines=.4,cuir=(.80,.84,.88),ombre_sourcil=(.8,.85,.9),poils=dict(cheveux=dict(teinte=[.050,.0305,.0155],pointe=[.165,.106,.053],brille=1.,racine=.55),barbe=dict(teinte=[.105,.050,.021],pointe=[.225,.118,.052],brille=.3),sourcils=dict(teinte=[.085,.050,.024],pointe=[.150,.092,.046],brille=.3))),
  1:S(.62,(1.00,1.02),.35,0,7,.10,.25,1.15,1.00,('a',.45)),
  2:S(.78,(1.02,.96),.75,30,14,.15,.40,1.55,1.05,('a',.5)),
  3:S(.27,(1.14,.86),.15,0,6,.06,.14,1.20,1.10,('a',.10),racines=2.5,levres=((.92,.62,.66),(1.65,.74,.80)),paupieres=.30,ecart=5,ombre_sourcil=(1.10,1.16,1.22),poils=dict(barbe=dict(brille=.25,teinte=[.0055,.0040,.0034],pointe=[.0090,.0066,.0055]),sourcils=dict(brille=.25),cheveux=dict(brille=.45,teinte=[.0050,.0038,.0033],pointe=[.0075,.0057,.0050]))),
  4:S(.34,(1.04,.98),.3,0,8,.05,.20,1.10,.95,('a',.36)),
  5:S(.36,(1.00,1.00),.05,0,3,.05,.05,.95,.98,('a',.38)),
- 6:S(.90,(.98,1.03),.35,160,18,.20,.25,1.30,1.10,('c',.6)),
+ 6:S(.90,(.98,1.03),.35,160,18,.20,.25,1.30,1.10,('c',.6),racines=.8,fond=1.9,cuir=(.965,.972,.977),poils=dict(cheveux=dict(teinte=[.0072,.0046,.0033],pointe=[.0215,.0132,.0088],brille=.6,racine=.5),barbe=dict(teinte=[.0120,.0066,.0042],pointe=[.036,.0185,.0095],brille=.3),sourcils=dict(teinte=[.0100,.0062,.0042],pointe=[.0180,.0110,.0074],brille=.15))),
  7:S(.94,(1.03,.95),.1,420,12,.40,.10,1.15,1.06,('c',.7)),
  8:S(.42,(1.02,.95),.05,0,5,.08,.08,.95,.95,('a',.42),poils=dict(cheveux=dict(teinte=[.012,.008,.005],pointe=[.62,.42,.20],brille=.8,racine=.12))),
  9:S(.30,(1.22,.68),.30,0,6,.04,.12,1.25,1.25,('a',.045),sombre=.50,levres=((.76,.66,.72),(1.95,1.22,1.32)),paupieres=.35,ecart=5,uni=(0.,.80),modele=((36,28,8,6,(1.16,.98,.78)),),ombre=(1.,1.05,1.09),ombre_sourcil=(1.25,1.36,1.46),poils=dict(barbe=dict(brille=.25,teinte=[.0060,.0042,.0034],pointe=[.010,.0070,.0055]),sourcils=dict(brille=.3),cheveux=dict(brille=1.4))),
