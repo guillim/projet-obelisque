@@ -8,7 +8,8 @@ from outils import *
 import peau as pe
 from peau import up,fl,semis,traits,trous,tache
 from cartes import ktx,lit,reduit,lin,ouvre
-from joueurs import COIFFES,PEAUX,VALIDEES
+from joueurs import COIFFES,PEAUX,REGARD,VALIDEES
+import regard
 MARGE=1.15
 CHEVEUX=dict(noir=((.0055,.0042,.0038),(.010,.0072,.006)),brun=((.017,.0100,.0062),(.034,.0200,.0120)),fonce=((.0100,.0062,.0042),(.0200,.0122,.0078)),chatain=((.040,.0235,.0128),(.080,.0470,.0260)),blond=((.150,.0900,.0380),(.330,.2100,.0950)))
 # une barbe naissante reste plus sombre que les cheveux clairs
@@ -66,6 +67,7 @@ def calque(nom,out):
         # modelé propre au joueur : (azimut et hauteur de carte, rayons, teinte) des deux côtés, irrégulier
         if m==0:
             for n,(x,y,a,b,c) in enumerate(H.get('modele',())): G*=np.power(np.array(c,np.float32),np.clip(u(tache(x,y,a,b))*(1+.55*fbm(Pl,.55,3,k*11+20+n)),0,1.4)[...,None])
+        if m==0 and 'regard' in F: G*=regard.teinte(Pl,F,REGARD[k]);ktx(f'{out}/{nom}-blanc.ktx2',regard.blanc(REGARD[k],F['globes'][0][3]),True,6)
         G=comble(G,I>=0);ktx(f'{out}/{nom}-calque{m}.ktx2',np.sqrt(np.clip(reduit(G,2)/marge,0,1)),False,8)
 def cv_proche(a,S): k=S//a.shape[0];return a if k==1 else np.repeat(np.repeat(a,k,0),k,1)
 def reglages():
@@ -78,7 +80,7 @@ def reglages():
         if k in VALIDEES: o['j%02d'%k]=dict(nom=VALIDEES[k],**maillot);continue
         H,C=PEAUX[k],COIFFES[k];cr=C['genre'] in('ras','crepu','boucle');t,p=(np.array(x) for x in CHEVEUX[TEINTE.get(k,'noir')]);f=gain(k)[0][0]<.16;l=lambda a:[round(float(x),5) for x in a]
         gros={'ras':2.2,'crepu':2.7,'boucle':2.3,'court':2.1,'long':2.3}[C['genre']]
-        o['j%02d'%k]=dict(nom='j%02d'%k,teinte=base(k),relief='a' if base(k)=='a' else 'b',oeil=H['oeil'][0],iris=H['oeil'][1],pupille=.38 if f else .35,diffus=.75 if f else .9,huile=H['huile'],force=H['force'],**{a:H[a] for a in('ecart','blanc','creux','limbe') if a in H},gain=l(gain(k)[1]*H.get('marge',MARGE)),
+        o['j%02d'%k]=dict(nom='j%02d'%k,teinte=base(k),relief='a' if base(k)=='a' else 'b',oeil=H['oeil'][0],iris=H['oeil'][1],pupille=.38 if f else .35,diffus=.75 if f else .9,huile=H['huile'],force=H['force'],**{a:H[a] for a in('ecart','blanc','creux') if a in H},**({'propre':1} if k in REGARD else {}),gain=l(gain(k)[1]*H.get('marge',MARGE)),
             poils=dict(cheveux=dict(**(dict(ras=.9) if C['genre']=='ras' else {}),teinte=l(t),pointe=l(p),brille={'ras':.35,'court':1.,'long':1.}.get(C['genre'],.8),epais=.9 if cr else .5,racine=.45,gros=gros),barbe=dict(teinte=l(t*1.6 if cr else np.minimum(t*1.5,np.array(BARBE)*1.3)),pointe=l(p*1.7 if cr else np.minimum(p*1.3,np.array(BARBE)*2.4)),brille=.75,epais=.65,racine=.7,gros=1.45),sourcils=dict(teinte=l(t*(1. if f or 'dense' in C else 1.6)),pointe=l(p*(1. if f or 'dense' in C else 1.4)),brille=.2 if 'dense' in C else .5,epais=.32,racine=.7,gros=1.15),cils=dict(teinte=l(np.minimum(t,.018)),pointe=l(np.minimum(p,.03)),brille=.45,epais=.2,racine=.8,gros=1)),**maillot)
         for s,v in H.get('poils',{}).items(): o['j%02d'%k]['poils'][s].update(v)
     return o

@@ -3,6 +3,8 @@ Usage : ICT=<copie> python cuit.py <nom> <sortie> ; lit <nom>-forme.npz ; écrit
 import os,sys,json
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from outils import *
+from joueurs import REGARD
+import regard
 class Paquet:
     """tableaux mis bout à bout dans un seul fichier, décrits par un petit JSON"""
     def __init__(s): s.l={};s.o=b''
@@ -56,6 +58,6 @@ if __name__=='__main__':
     # devant des globes : grille polaire, creux des paupières cuits
     n,mm=56,96;i,j=np.meshgrid(np.arange(n+1)/n,np.arange(mm)/mm*2*np.pi,indexing='ij');h=i*1.35;D=np.stack([np.sin(h)*np.cos(j),np.sin(h)*np.sin(j),np.cos(h)],-1).reshape(-1,3);k=np.arange(n*mm);a=k;b=k//mm*mm+(k+1)%mm;f=np.concatenate([np.stack([a,a+mm,b+mm],1),np.stack([a,b+mm,b],1)])
     st=decor((P,T));dd,ct,ff=[],[],[]
-    for q,g in enumerate(G): ao_,_=ciel(st,g[:3]+D*(g[3]+.03),D,128,3.5,.01);dd.append(D);ct.append(np.stack([np.full(len(D),q),ao_],1));ff.append(f+q*len(D))
+    for q,g in enumerate(G): ao_,_=ciel(st,g[:3]+D*(g[3]+.03),D,128,3.5,.01);ao_=regard.ombre(D,q,F,REGARD[int(nom[1:])]) if 'regard' in F else ao_;dd.append(D);ct.append(np.stack([np.full(len(D),q),ao_],1));ff.append(f+q*len(D))
     p.met('oeilD',np.concatenate(dd));p.met('oeilC',np.concatenate(ct));p.met('oeilI',np.concatenate(ff),np.uint32)
     p.ecrit(f'{sortie}/{nom}-tete',globes=G.tolist(),iris=np.array(iris).tolist(),visage=int((M==0).sum()*3),total=int(len(M)*3))

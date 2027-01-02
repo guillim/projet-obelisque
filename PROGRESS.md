@@ -13427,3 +13427,14 @@ Outils dans `tools/humans/joueur/` (`ressemble.py`, `mesures.py`, `classe.py`, r
 - **Mesuré, coût** : 208 580 triangles (208 144 en passe 3, même compteur), 556 Ko en gzip (648, même commande), 11 appels, aucun programme ajouté. Dans `joueurs.json`, seul le rang 9 change ; l'ajustement du rang 10 refait avec l'ancien et le nouvel outil est identique.
 - **Ne va pas encore** : regard trop fixe de face, pas de pli de paupière haute, petits traits blancs au front, reflets plus faibles que sur la photo, coins de la lisière trop arrondis, bouche neutre un peu boudeuse, côtés des cheveux trop longs et trop peu dégradés.
 - **Non vérifié** : temps d'image, mémoire, iPhone, mouvements du visage, tête dans le jeu.
+
+## T1459 — les yeux de la tête du rang 9 (2 janvier 2027)
+
+Outils : `regard.py` et la table `REGARD` (`tools/humans/joueur/`, méthode dans `LISEZMOI.md`, « Le regard »). Jeu : `match/tetes.ts` lit une carte `blanc` facultative par tête ; aucun shader touché. Deux tours, pas davantage.
+
+- **Fait** : paupière haute descendue et bombée, pli, coin externe étiré, blanc crème, bord sombre de l'iris peint (`limbe` ôté de la page d'essai), ombre de l'œil calculée, sourcils redessinés, peau des orbites réchauffée.
+- **Image finie, relevé à la main** (deux vues, deux yeux, ±3 points ; photo / avant / après) : ouverture sur largeur 0,37 / 0,40 / 0,36 ; iris sur largeur 0,38 / 0,435 / 0,39 ; iris caché en haut 14 / 13 / 16 %. Pli : environ 30 % trop bas, il n'existait pas.
+- **Le détecteur ne confirme pas tout** (écart à la photo, avant → après, trois vues) : ouverture +14 → +18, +8 → +2, +3 → +3 % ; iris caché −72 → −65, −16 → +22, −12 → +30 % ; iris sur largeur +1 → 0, +1 → 0, +6 → +5 % ; sourcil-paupière −8 → −8, +9 → +8, +6 → +8 %. Les ±5 % ne sont donc pas tenus partout.
+- **Coût** : 591 Ko en gzip (556), dont 27,6 pour le blanc ; +373 triangles (+0,15 % au compteur de la page) ; 11 appels et 5 programmes, inchangés. Dans `joueurs.json`, seul le rang 9 change ; forme et calques du rang 10 refaits avec l'ancien et le nouvel outil, identiques.
+- **Ne va pas encore** : pli trop faible et trop bas, creux sombre sous la tête du sourcil près du nez, coin externe un peu rond, blanc trop uni, reste de gris au coin externe, bord des sourcils encore pointillé, filet clair sur la paupière basse. Le creux et le pli demandent de redessiner l'arcade dans la maille. Traits blancs du front et coins de la lisière : pas commencés. `ecart` n'est pas lu par le jeu.
+- **Non vérifié** : tête dans le jeu, clignement avec les nouvelles paupières, temps d'image, mémoire, iPhone.

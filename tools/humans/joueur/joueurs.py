@@ -52,6 +52,9 @@ COIFFES={
  19:C('crepu','libre',1.9,.12,1.5,.05,.0,.0,1.,('naissante','bouc',.14),(1.,.1,.1)),
  20:C('long','raie',8.,3.6,-.7,.2,.0,.4,1.,('naissante','legere',.11),(1.,-.1,.05),contourne=1),
  21:C('court','haut',1.9,.4,.4,.05,.0,.15,1.05,('naissante','bouc',.11),(1.02,.15,.0))}
+# Regard (T1459), lu par regard.py ; un rang absent garde les paupières de sa forme et le blanc commun. En degrés autour du globe : couvre (la paupière haute descend), monte (la basse remonte), pli (hauteur du pli au-dessus des cils) ; en cm : etire et leve (coin externe),
+# fond (saillie de la paupière au pli), limbe (rayon de l'iris sombre) ; puis trait et lumiere (pli et bombé peints), ombre et coins (sur l'œil), blanc (teinte et clarté, 1 = blanc commun).
+REGARD={9:dict(couvre=3.4,etire=.17,leve=.0,pli=15.,fond=.30,trait=.82,lumiere=.30,ombre=.45,coins=.35,blanc=(.52,.46,.36),limbe=.58)}
 # ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif ; blanc : clarté du blanc de l'œil, 1 par défaut ; creux : 1 rend la teinte de la peau à l'ombre des orbites, que la pelouse verdit (T1452).
 # levres : couleur de la lèvre du haut et de celle du bas, en multiple de la peau (T1452).
 # Peau : clarté de la table d'allures, puis nuance (rouge, bleu), âge, rousseurs, grains de beauté, sang aux joues, cernes, force du relief (pores et rides), brillance, œil (carte, intensité)
@@ -66,7 +69,7 @@ PEAUX={
  6:S(.90,(.98,1.03),.35,160,18,.20,.25,1.30,1.10,('c',.6)),
  7:S(.94,(1.03,.95),.1,420,12,.40,.10,1.15,1.06,('c',.7)),
  8:S(.42,(1.02,.95),.05,0,5,.08,.08,.95,.95,('a',.42)),
- 9:S(.30,(1.22,.68),.30,0,6,.04,.12,1.25,1.25,('a',.08),sombre=.50,levres=((.76,.66,.72),(1.95,1.22,1.32)),paupieres=.35,ecart=5,blanc=.36,limbe=.14,ombre=(1.,1.05,1.09),ombre_sourcil=(1.10,1.20,1.30),poils=dict(barbe=dict(brille=.25,teinte=[.0060,.0042,.0034],pointe=[.010,.0070,.0055]),sourcils=dict(brille=.3),cheveux=dict(brille=1.4))),
+ 9:S(.30,(1.22,.68),.30,0,6,.04,.12,1.25,1.25,('a',.045),sombre=.50,levres=((.76,.66,.72),(1.95,1.22,1.32)),paupieres=.35,ecart=5,uni=(0.,.80),modele=((36,28,8,6,(1.16,.98,.78)),),ombre=(1.,1.05,1.09),ombre_sourcil=(1.25,1.36,1.46),poils=dict(barbe=dict(brille=.25,teinte=[.0060,.0042,.0034],pointe=[.010,.0070,.0055]),sourcils=dict(brille=.3),cheveux=dict(brille=1.4))),
  10:S(.875,(1.10,.79),.45,110,14,.20,.16,1.95,.98,('a',.36),levres=((.92,.72,.72),(1.,.80,.80)),paupieres=.55,fond=.99,ombre=(1.,1.005,1.01),creux=1.,ecart=5,blanc=.78,uni=(0.,.6),modele=((29,40,9,7,(1.02,.94,.92)),(50,41,2.4,3,(1.04,.82,.80)),(43.6,43.5,1.3,2.2,(1.,.80,.78)),(46.6,34,1.4,7,(.84,.80,.78)),(42.5,24.5,2.6,2.6,(.80,.74,.72)),(50,10,10,5,(1.06,1.05,1.03)),(25,30,4,8,(.92,.90,.90))),marge=3.2,poils=dict(sourcils=dict(teinte=[.012,.0075,.005],pointe=[.022,.0135,.009],brille=.4),barbe=dict(teinte=[.0085,.0050,.0032],pointe=[.032,.0162,.0082],brille=.6),cheveux=dict(teinte=[.0085,.0052,.0036],pointe=[.021,.0125,.0080],brille=.45))),
  11:S(.88,(.99,.98),.65,40,16,.20,.35,1.60,1.05,('a',.6)),
  13:S(.36,(1.05,.97),.35,0,6,.05,.15,1.15,.90,('a',.36)),

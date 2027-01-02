@@ -1,4 +1,4 @@
-# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456)
+# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456, T1459)
 
 Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (deux dernières sections) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
 Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless`, `npm ci` dans `client/`, et environ 6 Go de mémoire libre : **une seule tête à la fois**, deux `peau.py` ensemble sont tués.
@@ -77,5 +77,14 @@ Repères du détecteur et retouches à l'œil plafonnent : la tête mesure juste
 4. **Peau au niveau validé** : ni `uni`, ni `modele`, ni `fond`, qui lissent ; seulement teinte, reflets, coupe, barbe, sourcils.
 
 - La porte lit la maille, pas l'image : ombre, cils et blanc de l'œil changent l'ouverture qu'on voit. Relire aussi le rendu fini avec le détecteur, et dire quand les deux se contredisent.
-- `recul` (`sujet`, cm) recule le globe qui perce la paupière basse en dents de scie. `limbe` (`PEAUX`, 0 par défaut) élargit le bord sombre de l'iris : lu par `page/leger.js` seulement, le jeu ne le connaît pas.
+- `recul` (`sujet`, cm) recule le globe qui perce la paupière basse en dents de scie. Le bord sombre de l'iris se peint (`REGARD`, ci-dessous).
 - Lisière des cheveux : la relever sur le front de face, sur les tempes de trois quarts ; un relevé de face projeté sur le flanc y fait un lobe.
+
+### Le regard (T1459, rang 9)
+
+Table `REGARD` de `joueurs.py`, lue par `regard.py`. Un rang absent garde ses paupières et le blanc commun. Tout est dans la maille, le calque et une carte `<nom>-blanc.ktx2` propre à la tête : le jeu et la page d'essai montrent la même chose.
+
+- **Paupières** : `couvre` (degrés, la haute descend sur l'iris), `monte` (la basse remonte), `pli` (degrés au-dessus des cils), `fond` (saillie, cm), `etire` et `leve` (coin externe, cm) ; `trait` et `lumiere` peignent le pli et le bombé.
+- **Œil** : `blanc` (teinte), `limbe` (rayon sombre de l'iris, cm), `ombre` et `coins` (ombre de la paupière et des coins). Cette ombre est calculée, pas cuite : l'occultation cuite par sommet faisait les dents de scie contre la paupière basse.
+- **Autre joueur** : 1. caler la silhouette (ci-dessus) ; 2. copier la ligne du rang 9 et relire sur l'image finie ouverture / largeur, iris caché en haut, iris / largeur, à la main sur un gros plan gradué, yeux alignés ; 3. régler `couvre` (ouverture), puis `pli`, puis `etire`, et finir par `blanc` et `limbe` ; 4. sourcils dans `sujet-<rang>.json`, `forme.py`, `cuit.py`, `calque.py`, captures.
+- **Pièges** : le détecteur se trompe de 15 à 70 % sur l'iris caché de face, lire à la main ; un sourcil dont le coin bas atteint le creux sous l'arcade pend vers le nez ; le pli reste trop bas près du nez, où la maille a peu de rangs.

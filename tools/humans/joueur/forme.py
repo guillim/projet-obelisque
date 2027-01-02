@@ -5,7 +5,8 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from scipy.spatial import cKDTree
 from visages import VISAGES
 from outils import *
-from joueurs import FORMES
+from joueurs import FORMES,REGARD
+import regard
 ICT=os.environ.get('ICT','');z=np.load('formes.npz')
 def maille():
     """quadrilatères de peau (visage puis crâne), places de carte comprises"""
@@ -110,13 +111,14 @@ if __name__=='__main__':
     # globes : sphère passant par le blanc de l'œil ; recul (cm, propre au visage) : ce qu'il faut pour qu'elle ne perce pas la paupière basse (T1456)
     t=np.load('topo.npz');G=[]
     for k in(4,6): q=P[np.unique(t['F'][t['M']==k])];cc=sphere(q);G.append([*(cc[0]-[0,0,VISAGES[nom[1:].lstrip('0')].get('recul',0) if vrai else 0]),cc[1]])
-    o=(np.array(G[0][:3])+np.array(G[1][:3]))/2
+    o=(np.array(G[0][:3])+np.array(G[1][:3]))/2;plus={}
+    if vrai and int(nom[1:]) in REGARD: P,O=regard.paupieres(P,np.array(G),REGARD[int(nom[1:])],z['base'],t['M'],t['F']);plus=dict(regard=O)
     S,Q2=catmull(Q,len(P));ST,QT2=catmull(QT,len(V))
     # places de carte : moyennes simples, pour que les îlots gardent leur bord
     P2=S@P;nv=len(V);e,_=quads(QT,nv);u=np.unique(np.sort(e,1),axis=0);qn=np.where(QT[:,3]==QT[:,2],3,4);V2=np.concatenate([V,V[u].mean(1),np.stack([(V[QT[:,:3]].sum(1)+V[QT[:,3]]*(qn==4)[:,None])[:,k]/qn for k in(0,1)],1)])
     tr3=Q[:,3]==Q[:,2];M2=np.concatenate([M]*3+[M[~tr3]]);T=tri(Q2);N=normales(P2,T);P2=relief(P2,N,R['graine']);N=normales(P2,T)
     L=P[L68]
-    np.savez(f'{nom}-forme.npz',P=P2,N=N,Q=Q2,QT=QT2,M=M2,V=V2,globes=np.array(G),reperes=L,rang=np.array(L68),brut=P)
+    np.savez(f'{nom}-forme.npz',P=P2,N=N,Q=Q2,QT=QT2,M=M2,V=V2,globes=np.array(G),reperes=L,rang=np.array(L68),brut=P,**plus)
     print(nom,'sommets',len(P2),'triangles',len(T),'globes',np.round(G,2).tolist())
     if len(sys.argv)>2:
         from PIL import Image
