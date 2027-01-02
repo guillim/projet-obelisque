@@ -22,6 +22,16 @@ The patterns that kept a visual gain cheap, and where each cost record is. The r
 
 `ab.mjs` after the owner's yes: obelisk, river and driving views (T436 cloud shadows: vertex reads on trees and cars); obelisk, rue Royale and driving at night (T395); `t163-passage`, `t163-dalles`, `t200-traces` (road paint, tyre marks); the terrace wall from 5 m and the ivy (T394); 5 m from a horse pedestal (T397 marble); walking along a fence, (18, −57) heading north (T323); facing the coach from 3 m and the bridge closure (T297); a puddle or a drift filling the foreground (T399); the ground anywhere (T370).
 
+## Experiment: the "compiled place" (T1443), off by default
+
+`?compile` in the address (before the `#`) redoes at zone opening what an offline place compiler would do: the plain opaque single-material meshes named `zone-…` are grouped by parent, material, render order, layers, shadow flags and vertex layout, merged, and each source becomes a part of the block window of `decor/fenetre.ts` (the zone engine still decides every frame which sources show; `compiler` hides them just before `tracer`, `decompiler` puts them back). `?compile=z` also sorts all opaque draws front to back; it changes pixels and is not kept.
+
+- **Census first** (PROGRESS.md, T1443): the fixed scenery is 48 to 62 of the 95 to 109 draw calls of a view and 19 to 41 programs; merging without rewriting anything can save 6 to 12 calls, per-vertex uniforms 1 to 9 more, a texture atlas 10 to 14 more; only 7 to 14 % of the fixed triangles sent have a pixel.
+- **Measured with the flag on**, rue Royale: 7 merged lots from 14 sources, 95 → 88 calls, 2,625 to 6,635 triangles fewer, no program fewer, no JavaScript time gained (under 0.1 ms, software renderer on a desktop), fixed-scenery overdraw up 1 to 11 % (the window reorders triangles), 0 / 0 / 9 / 0 pixels differ at the four views. Nothing merges on the square: it is already merged and windowed by hand.
+- **Flag off:** both functions return on their first line; page + 4,406 bytes (5,540,792 → 5,545,198).
+- **Not mergeable here:** transparent, alpha-to-coverage or alpha-tested materials (triangle order shows), meshes with `userData.vus`, `secteurs`, `portee`, `haut`, `mobile`, `tue`, `loin`, a draw range or their own `onBeforeRender`. A source the game rewrites (matrix, vertices, draw range) is re-merged twice, then left alone.
+- Not done: texture atlas, unified material, cells and precomputed visibility, any other place, anything on an iPhone.
+
 ## Limits
 
 - **Almost none of these tasks had its frame time measured:** the records are counts in software rendering and operation counts read in the code.
@@ -31,5 +41,11 @@ The patterns that kept a visual gain cheap, and where each cost record is. The r
 ## Files
 
 - no source file of its own: every file named above is mapped in `decor.md`, `lumiere.md` or `voitures.md`
+- T1443: `compile.ts` (flag `COMPILE`, `fusible`, `cle`, `fondre`, `grouper`, `compiler`, `decompiler`, `basculerCompile`); `window.__game.compile(on, z)` and `compilePose(on)` for tools
+
+## Checks
+
+- `compile.test.ts` in vitest: what merges and what does not, the merged geometry, sources hidden during the render and restored after, a rewritten or moved source dropped after three changes
+- `t263.test.ts` reads the render line: `compiler(renderer, scene); tracer(renderer, scene, camera); decompiler();`
 
 History, measurements and replaced versions: `histoire/couts-decor.md` (search it, do not read it whole).

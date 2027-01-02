@@ -51,3 +51,7 @@ T302 (25 Dec): the bark tile of the trees is embedded in the page (`decor/ecorce
 ## Steered front of the rides (T1315, 1 Jan)
 
 - Page 5,277,389 → 5,282,706 bytes (+5,317), gzip 2,628,098 → 2,629,943 (+1,845), before the review fix. No mesh, material or draw call added: one `vec4` per vertex (`aAxe`), one float per instance (`aBraq`), sent only when it changes. Rosalie 1,286 → 1,306 triangles. Frame time not measured.
+
+## Compiled place trial (T1443, 2 Jan)
+
+- `?compile`, rue Royale: 95 → 88 draw calls at three views (109 → 109 on the square), 144,754 → 142,129 and 133,784 → 127,149 triangles, 151 programs before and after, JavaScript time of `render` 2.4 → 2.4 and 2.1 → 2.2 ms (software renderer, draws stubbed out), fixed-scenery overdraw 1.17 → 1.18 and 1.17 → 1.22 fragments a pixel. Page 5,540,792 → 5,545,198 bytes. Frame time on a phone not measured. Full census and floors: PROGRESS.md, T1443.
