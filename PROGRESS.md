@@ -13559,6 +13559,24 @@ Essai demandé par le propriétaire, sans code dans le dépôt : la géométrie 
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
 
+## T1468 : matière photographiée sur 40 m de la rue Royale, derrière `?matiere` (2 janv. 2027)
+
+Essai accepté par le propriétaire (« On peut essayer oui »). Éteint par défaut, tout mesuré ici en rendu logiciel, rien de vu sur iPhone. Règles, commande et fichiers : `docs/domaines/lumiere/matiere.md`.
+
+- **Tronçon** : y = 245 à 285 tombe bien sur la rue, rien décalé. Fondu de 1,2 m à chaque bout.
+- **Façades** : une photo droite de chaque mur, à travers la vraie géométrie du paquet (un rayon par point), puis pierre, joints, coulures, pied noirci, mousse inventés, et lumière tracée. Elle remplace la couleur de la pierre ; vitres, portes et enseignes gardent celle du jeu.
+- **Sol** : facteur de couleur et rugosité, par-dessus les pavés et dalles du jeu.
+- **Finesse tenue** : 2 cm jusqu'à 6,56 m et au sol, 4 cm au-dessus.
+- **Poids** (mesuré) : 712 464 octets pour 40 m (murs 367 790, sol 344 674), soit 17,8 Ko par mètre ; calculé pour 240 m de rue : 4,3 Mo, donc l'estimation de 5 Mo tient. **Mémoire graphique** (calculé, mipmaps comprises) : 18,1 Mo pour 40 m ; 109 Mo pour 240 m d'un coup. C'est elle la limite, pas le poids : il faut des tuiles ou un format compressé.
+- **Page** (mesuré) : 5 553 490 puis 5 558 032 octets (+4 542). **Programmes** (mesuré) : 151 sans drapeau, 152 avec `?cuit`, 156 avec les deux. **Textures** : 209, 210, 212. **Appels** : 62 de face dans les trois états ; 94, 90, 94 sur `royale-milieu` (la foule bouge, aucune maille ajoutée).
+- **Cuisson** (mesuré) : 132 s, machine partagée ; 15 à 16 s avec `--garder`.
+- **Temps d'image** : **au-dessus de la limite de +5 %** (mesuré, 16 paires sous verrou, 844 × 390, médianes ; machine partagée, paires de 1,00 à 1,26). `?cuit&matiere` / éteint : `royale-milieu` 1,115, façade à 3 m 1,191, chaussée 1,102 ; contre `?cuit` seul : 1,082, 1,115, 1,076. Avant allègement (6 paires) : 1,261, 1,050, 1,291. Allègement : filtrage anisotrope 8 → 2 et lecture simple du sol. Même sans anisotropie il restait 1,12 à 1,14 contre `?cuit` (8 paires, avant la lecture simple du sol) : c'est le prix des lectures elles-mêmes, en rendu logiciel. Le coût sur une vraie puce n'est pas connu.
+- **Essais** : sans le test du drapeau, le premier essai de `t1468-matiere.test.ts` échoue.
+- **Tours** : 1, retours d'arcade lumineux à l'ombre et taches nuageuses au trottoir ; 2, ombre des stores répétée dans les retours ; 3, relief à l'ombre trop jaune, refroidi dans le nuanceur (`OMBRE_RELIEF`).
+- **Jugé raté** : devantures, enseignes, vitres et descentes inchangées, trop propres à côté de leur mur ; façade à l'ombre encore brun-gris sombre ; 2 cm mou à 3 m ; gain faible sur la chaussée, où la tranchée rebouchée se lit comme une barre sombre ; tout reste plat ; rupture visible aux deux bouts.
+- **Pas essayé** : Noël, neige, mode photo, paquets haute définition, autres lieux, formats compressés.
+- **Idées** : B1866, tuiles de 40 m compressées (ASTC, ETC2), chargées et libérées à l'approche ; B1867, photographier aussi devantures, menuiseries et descentes.
+
 ## T1444 : lumière cuite hors ligne sur la rue Royale, derrière `?cuit` (2 janv. 2027)
 
 Essai demandé par le propriétaire, moitié « qualité » du compilateur. Éteint par défaut, rien de vu sur iPhone. Règles et fichiers : `docs/domaines/lumiere/cuit.md`.
