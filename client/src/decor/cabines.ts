@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundAt, SLAB_H } from '@shared/world';
-import { CABINE_DEMI as W, CABINE_H, COURSE, GIVREE, PIGEON, SECRETE, TOUTES_CABINES } from '@shared/passage';
+import { ASSAUT, CABINE_DEMI as W, CABINE_H, COURSE, GIVREE, PIGEON, SECRETE, TOUTES_CABINES } from '@shared/passage';
 import { box, colored, cyl, rng, vcFlat, type Part } from './outils';
 import type { Decor } from './contexte';
 import { ecrireBloc } from './fusion';
@@ -16,6 +16,7 @@ const POUSSIERE = 0xb8a98a;
 const ARC = [0xe8312f, 0xf08a24, 0xf2d230, 0x3fae4a, 0x2f6fd6, 0x7d3fb8];   // bande arc-en-ciel de la cabine du passage
 const GIVRE = [0xffffff, 0xd8f0ff, 0xa9dcff, 0xd8f0ff, 0xffffff];   // cabine du monde de Noël : flocon et lueur glacée
 const ROUCOULE = [0x4fb592, 0x8fd0c0, 0xcfd6e2, 0xb48fc0, 0x8a4a8c];   // T1323 : le vert et le violet du cou d'un pigeon
+const OR_DOME = [0xc8962c, 0xe9b548, 0xfff0c0, 0xe9b548, 0xc8962c];   // T1435 : l'or du dôme des Invalides
 const PORTE_L = 0.86, PORTE_H = 1.98, SEUIL = 0.14;
 
 const melange = (a: number, b: number, k: number) => new THREE.Color(a).lerp(new THREE.Color(b), k).getHex();
@@ -70,7 +71,7 @@ function coque(teinte: number, r: () => number, passage: boolean): THREE.BufferG
 }
 
 /** Porte (gond à l'origine, la porte s'étend vers −z), avec poignée et voyant ; bande arc-en-ciel pour la cabine du passage. */
-function porte(teinte: number, arc: boolean, flocon = false, damier = false, pigeon = false): Part[] {
+function porte(teinte: number, arc: boolean, flocon = false, damier = false, pigeon = false, dome = false): Part[] {
   const p: Part[] = [
     [box(0.04, PORTE_H, PORTE_L, 0, SEUIL + PORTE_H / 2, -PORTE_L / 2), melange(teinte, 0x000000, 0.08)],
     [box(0.03, PORTE_H * 0.32, PORTE_L * 0.9, 0.02, SEUIL + 0.17, -PORTE_L / 2), melange(teinte, POUSSIERE, 0.3)],   // bas de porte poussiéreux
@@ -89,6 +90,12 @@ function porte(teinte: number, arc: boolean, flocon = false, damier = false, pig
     const y = SEUIL + 1.5, z = -0.27, rond = (r: number, h: number, dz: number, sy: number, c: number) => p.push([cyl(r, r, 0.012, 12).rotateZ(Math.PI / 2).scale(1, sy, 1).translate(0.027, y + h, z + dz), c]);
     rond(0.062, 0, 0, 0.72, 0x2c333f); rond(0.03, 0.055, 0.05, 1, 0x2c333f); rond(0.011, -0.085, -0.035, 1.5, 0xf4f4f0);
     p.push([box(0.012, 0.03, 0.09).rotateX(0.35).translate(0.027, y + 0.018, z - 0.085), 0x2c333f], [box(0.012, 0.012, 0.03).translate(0.027, y + 0.05, z + 0.088), 0xe0702c], [box(0.012, 0.01, 0.26).translate(0.027, y - 0.056, z), 0x2c333f]);
+  } else if (dome) {   // T1435 : un petit dôme doré, sa flèche et son tambour, sans un mot
+    const y = SEUIL + 1.42, z = -0.27, or_ = 0xd9a93a;
+    const bloc = (l: number, h: number, dy: number, c = or_) => p.push([box(0.012, h, l, 0.027, y + dy, z), c]);
+    bloc(0.19, 0.016, 0); bloc(0.13, 0.05, 0.033); bloc(0.15, 0.012, 0.064);
+    [0.138, 0.128, 0.108, 0.078, 0.04].forEach((l, k) => bloc(l, 0.018, 0.079 + k * 0.018));
+    bloc(0.02, 0.03, 0.18); bloc(0.008, 0.05, 0.218);
   } else if (arc) ARC.forEach((c, i) => p.push([box(0.012, 0.05, 0.26, 0.026, SEUIL + 1.55 - i * 0.05, -0.22), c]));   // petit autocollant arc-en-ciel
   return p;
 }
@@ -111,7 +118,7 @@ export function cabines(d: Decor): void {
   /** Celles d'un lieu (`hote`) : maillage à part. */
   const logees = new Map<number, THREE.BufferGeometry>();
   TOUTES_CABINES.forEach((c, i) => {
-    const g = coque(COQUES[i], r, i === SECRETE || i === GIVREE || !!c.hote);
+    const g = coque(COQUES[i], r, i === ASSAUT || i === SECRETE || i === GIVREE || !!c.hote);
     // T737b : dans un lieu, hors des pièces de la place
     if (c.hote) { logees.set(i, g); return; }
     g.applyMatrix4(new THREE.Matrix4().makeRotationY(c.h)).translate(c.x, groundAt(c.x, c.y), -c.y);
@@ -122,10 +129,10 @@ export function cabines(d: Decor): void {
   d.fondre('mobilier-fixe', d.add(mergeGeometries(parts)!, vcFlat)).name = 't64-cabines';
 
   // Porte d'une cabine de passage : objet à part, pivoté autour de son gond
-  const vues = [SECRETE, GIVREE, COURSE, PIGEON].map(i => {
-  const givre = i === GIVREE, damier = i === COURSE, oiseau = i === PIGEON, corpsG = logees.get(i), BANDE = givre ? GIVRE : oiseau ? ROUCOULE : ARC, s = TOUTES_CABINES[i], z0 = corpsG ? SLAB_H : groundAt(s.x, s.y);
+  const vues = [SECRETE, GIVREE, COURSE, PIGEON, ASSAUT].map(i => {
+  const givre = i === GIVREE, damier = i === COURSE, oiseau = i === PIGEON, dome = i === ASSAUT, corpsG = logees.get(i), BANDE = givre ? GIVRE : oiseau ? ROUCOULE : dome ? OR_DOME : ARC, s = TOUTES_CABINES[i], z0 = corpsG ? SLAB_H : groundAt(s.x, s.y);
   const cab = new THREE.Group(); cab.position.set(s.x, z0, -s.y); cab.rotation.y = s.h; d.scene.add(cab);
-  const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre, damier, oiseau)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : damier ? 'gp-porte-cabine' : oiseau ? 'pigeon-porte-cabine' : 't64-porte';
+  const gond = new THREE.Mesh(colored(porte(COQUES[i], true, givre, damier, oiseau, dome)), vcFlat); gond.name = givre ? 'noel-porte-cabine' : damier ? 'gp-porte-cabine' : oiseau ? 'pigeon-porte-cabine' : dome ? 'assaut-porte-cabine' : 't64-porte';
   gond.position.set(W + 0.02, 0, PORTE_L / 2); cab.add(gond);
   // T390 : dessinée avec le mobilier fixe, où elle réécrit ses sommets quand elle tourne ; l'objet reste, invisible, pour ses axes
   const v = { ecrire() {} };
@@ -151,7 +158,7 @@ export function cabines(d: Decor): void {
     g.setAttribute('color', new THREE.BufferAttribute(col, 4)); lg.push(g);
   }
   const lmat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
-  const lueur = new THREE.Mesh(mergeGeometries(lg)!, lmat); lueur.name = givre ? 'noel-lueur-cabine' : damier ? 'gp-lueur-cabine' : oiseau ? 'pigeon-lueur-cabine' : 't64-lueur'; lueur.visible = false; cab.add(lueur);
+  const lueur = new THREE.Mesh(mergeGeometries(lg)!, lmat); lueur.name = givre ? 'noel-lueur-cabine' : damier ? 'gp-lueur-cabine' : oiseau ? 'pigeon-lueur-cabine' : dome ? 'assaut-lueur-cabine' : 't64-lueur'; lueur.visible = false; cab.add(lueur);
   if (corpsG) cab.traverse(o => { o.userData.mobile = true; });
   return { i, s, logee: !!corpsG, cab, gond, lueur, lmat, v };
   });
