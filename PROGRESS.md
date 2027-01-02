@@ -13401,3 +13401,17 @@ Dans le navigateur, garde-fou coupé : 153 programmes à Paris, 144 au match, co
 ## T1454 : un objet par image dans `coupeTetes` (3 janv. 2027)
 
 `alloc-match.test.ts` échouait au hasard sous charge (1,2 objet par image en jeu, devant les visages et à l'entrée). Cause : la fermeture `x => x.rang === i` de `coupeTetes` capturait son paramètre `i`, et V8 crée alors un contexte (40 octets) dès l'entrée dans la fonction, même quand rien n'est fait. Le code optimisé l'efface, plus tard sous charge. Preuve avec `node --no-opt` : `coupeTetes` 1,000 objet par appel avant, absente après. Correction : la recherche est dans `teteDe`, appelée à la coupe seulement ; ni image ni simulation changées, essai et seuil intacts. Après : 6 passages sur 6 sous trois boucles (0,22 en jeu, 0,05 au plus ailleurs), 22 fichiers `match*` et `alloc*` verts. Aucun essai avec navigateur, rien vu sur un iPhone.
+## T1455 : la silhouette ordinaire des 22 joueurs (2 janvier 2027)
+
+Table `ALLURES` refaite sur les notes du propriétaire ; coupes, zones de barbe et nuances dans les deux textes déjà portés par les corps proches (`coupeFoot`, `teteFoot`), quatre bits de plus dans `codeFoot`. Règles et limites : `docs/domaines/jeu/match-tetes.md`.
+
+Avant, après (rendu logiciel, mêmes plans) :
+
+| Plan | Appels | Triangles |
+|---|---|---|
+| jeu | 35, 35 | 86 806, 86 613 |
+| rangée à 7,9 m | 35, 33 | 70 965, 70 893 |
+| rangée à 5 m | 35, 35 | 89 160, 88 967 |
+| entrée | 30, 30 | 85 089, 85 935 (+1,0 %) |
+
+Programmes : 127 sur 127, comme avant ; texte 4 299 091 caractères pour 4 300 000. Le premier jet dépassait de 11 603 : l'espace de quatre textes de `proches.ts` est parti (`serre`). Temps d'image, `regression` et vitest entier : non lancés. Le passage du détail 1 au détail 2 (7,5 m, retour à 5,5 m) n'a été vu que sur deux images fixes, pas image par image.

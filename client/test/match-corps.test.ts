@@ -8,7 +8,8 @@ import * as THREE from 'three';
 import { N_CORPS, N_J, SITE, type Match } from '@shared/match-types';
 import { chargerPaquet } from './banc-tenue';
 import { ALLURES, tenueDe } from '../src/match/allures';
-import { BARBE, CRANES, FOOT, FOOT_GLSL, PEINT, codeFoot, grainePromeneur, motifDe, tenueFoot } from '../src/personnages/motifs';
+import { BARBE, CRANES, FOOT, FOOT_GLSL, NUANCE, PEINT, POUSSE, TETE_FOOT_GLSL, codeFoot, grainePromeneur, motifDe, tenueFoot } from '../src/personnages/motifs';
+import { SANS_PEAU, SANS_TETE } from '../src/personnages/proches';
 import type { CorpsMatch } from '../src/match/types';
 
 let M: typeof import('../src/jeu/monde'), D: typeof import('../src/decor/devant'), K: typeof import('../src/match/corps'), c: CorpsMatch;
@@ -89,10 +90,11 @@ describe('T1398 : allures et tenues', () => {
   });
   it('les cinq tenues se distinguent ; le code garde camp, chaussures, barbe, coupe, visage et yeux', () => {
     expect(new Set([0, 1, 11, 12, 22].map(i => tenueDe(i).haut)).size).toBe(5);
-    const vus = new Set<number>(); for (const camp of [0, 1]) for (const uni of [false, true]) for (let ch = 0; ch < 4; ch++) for (let b = 0; b < 4; b++) for (let q = 0; q < 4; q++) for (let v = 0; v < 2; v++) for (const clairs of [false, true]) {
-      const x = Math.fround(codeFoot(camp, uni, ch, b, q, v, clairs)), e = Math.floor(x * 128 + 0.01); expect(x * 128 % 1 >= 0.49).toBe(v === 1); expect(Math.floor(x * 512 + 0.5) % 2).toBe(+clairs); vus.add(x); expect(Math.floor(x)).toBe(FOOT.psg + camp); expect(x % 1 >= 0.5).toBe(uni); expect(e % 4).toBe(q); expect(Math.floor(e / 4) % 4).toBe(b); expect(Math.floor(x % 1 * 8 + 0.01) & 3).toBe(ch);
+    const vus = new Set<number>(); for (const camp of [0, 1]) for (const uni of [false, true]) for (let ch = 0; ch < 4; ch++) for (let b = 0; b < 4; b++) for (let q = 0; q < 4; q++) for (let v = 0; v < 2; v++) for (const clairs of [false, true]) for (let p = 0; p < 4; p++) for (let n = 0; n < 4; n++) {
+      // tel que le nuanceur le reçoit : rangé en simple précision, `SANS_TETE` et `SANS_PEAU` par-dessus, puis ôtés
+      const x = Math.fround(codeFoot(camp, uni, ch, b, q, v, clairs, p, n) + SANS_TETE + SANS_PEAU) - SANS_TETE - SANS_PEAU, e = Math.floor(x * 128 + 0.0005); expect(x * 128 % 1 >= 0.49).toBe(v === 1); expect(Math.floor(x * 512 + 0.0005) % 2).toBe(+clairs); expect(Math.floor(x * 2048 + 0.0005) % 4).toBe(p); expect(Math.floor(x * 8192 + 0.0005) % 4).toBe(n); vus.add(x); expect(Math.floor(x)).toBe(FOOT.psg + camp); expect(x % 1 >= 0.5).toBe(uni); expect(e % 4).toBe(q); expect(Math.floor(e / 4) % 4).toBe(b); expect(Math.floor(x % 1 * 8 + 0.0005) & 3).toBe(ch);
     }
-    expect(vus.size).toBe(1024); expect(BARBE.pleine).toBe(3); expect(CRANES.bouclee).toBe(3);
+    expect(vus.size).toBe(16384); expect(BARBE.pleine).toBe(3); expect(CRANES.bouclee).toBe(3);
   });
   it('têtes : au moins trois visages, dont deux sur les peaux foncées, aux cheveux crépus ; yeux bruns sauf mention', () => {
     const visage = (a: (typeof ALLURES)[number]) => a.corps + a.visage, fonces = ALLURES.filter(a => a.peau < 0.65);
@@ -102,6 +104,27 @@ describe('T1398 : allures et tenues', () => {
     expect(ALLURES.filter(a => a.clairs).length).toBeLessThan(ALLURES.length / 2);
     // le gain de la peau d'un corps la ramène à la même clarté, à 10 % près : luminance des trois peaux du paquet
     const lum = [0.376, 0.117, 0.279]; [K.MODELES.court, K.MODELES.crepu, K.MODELES.long].forEach((m, k) => expect(Math.abs(m.peau * lum[k] / lum[0] - 1), String(k)).toBeLessThan(0.1));
+  });
+  it('T1455 : coupes, barbes et nuances de chacun ; deux voisins ne portent plus la même tête', () => {
+    const a = (d: string) => ALLURES.find(x => x.dos === d)!, C = CRANES, B = BARBE, P = POUSSE, N = NUANCE;
+    // un seul a les cheveux longs ; aucun autre ne prend le corps à la coupe au bol
+    expect(ALLURES.filter(x => x.corps === 'long').map(x => x.dos)).toEqual(['CALAFIORI']);
+    for (const d of ['NUNO MENDES', 'CALAFIORI', 'ØDEGAARD', 'SAKA', 'TZOLIS']) expect(a(d).barbe, d).toBe(B.rien);
+    for (const d of ['VITINHA', 'KVARATSKHELIA', 'RAYA', 'KONSA']) expect(a(d).barbe, d).toBe(B.pleine);
+    for (const d of ['DOUÉ', 'KONSA']) expect(a(d).pousse, d).toBe(P.menton);
+    for (const d of ['SAFONOV', 'MARQUINHOS', 'VITINHA', 'WHITE']) expect(a(d).pousse, d).toBe(P.bouc);
+    for (const d of ['HAKIMI', 'MARQUINHOS', 'DOUÉ']) expect(a(d), d).toMatchObject({ corps: 'crepu', coupe: C.bouclee });
+    for (const d of ['PACHO', 'NUNO MENDES', 'DEMBÉLÉ', 'KONSA']) expect(a(d), d).toMatchObject({ corps: 'crepu', coupe: C.rase });
+    expect(ALLURES.filter(x => x.nuance === N.pointes).map(x => x.dos)).toEqual(['DOUÉ']); expect(ALLURES.filter(x => x.nuance === N.rousse).map(x => x.dos)).toEqual(['WHITE', 'RICE']); expect(ALLURES.filter(x => x.nuance === N.meches).map(x => x.dos)).toEqual(['CALAFIORI', 'HAVERTZ']);
+    expect(ALLURES.filter(x => x.clairs).map(x => x.dos)).toEqual(['SAFONOV', 'WHITE', 'CALAFIORI', 'RICE', 'ØDEGAARD', 'HAVERTZ']);
+    expect(a('PACHO').taille).toBe(1.88); expect(a('ZAÏRE-EMERY').peau).toBeGreaterThan(0.5); expect(Math.min(...ALLURES.map(x => x.peau))).toBe(a('SAKA').peau);
+    // ce qui se voit d'une tête, sans la peau ni la taille : au plus deux joueurs d'un même camp la partagent
+    for (const camp of [0, 11]) { const t = ALLURES.slice(camp, camp + 11).map(x => [x.corps, x.coupe, x.visage, x.barbe, x.pousse, x.nuance, x.cheveux].join()); expect(new Set(t).size).toBeGreaterThanOrEqual(10); }
+  });
+  it('T1455 : le joueur porte sa zone de barbe et sa nuance, et le nuanceur les lit au même rang', () => {
+    const P = readFileSync(new URL('../src/personnages/proches.ts', import.meta.url), 'utf8') as string;
+    expect(TETE_FOOT_GLSL).toContain('code*2048.0+0.0005'); expect(P).toContain('vMotif.a * 2048.0 + 0.0005'); expect(P).toContain('vMotif.a * 8192.0 + 0.0005');
+    for (const i of [8, 12, 15]) { const code = K.habitDe(i, ALLURES[i]).motif; expect(Math.floor(code * 8192 + 0.0005) % 4, ALLURES[i].dos).toBe(ALLURES[i].nuance); expect(Math.floor(code * 2048 + 0.0005) % 4, ALLURES[i].dos).toBe(ALLURES[i].pousse); }
   });
   it('aucun passant ni joueur de Paris n’atteint les codes du football', () => {
     let max = 0; for (let i = 0; i < 4000; i++) max = Math.max(max, motifDe(grainePromeneur(i))); expect(max).toBeGreaterThan(1); expect(max).toBeLessThan(FOOT.psg);
