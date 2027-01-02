@@ -37,8 +37,8 @@ def poses(rang,*vues):
     for v in vues: _,az,el,D,fov=champ(R,d,v);o.append(dict(studio=1,nom=f'{n}-{v}',tete=n,angle=[az,el],d=D-8,haut=-2.6,fov=fov))
     return o
 def normales(rang,but):
-    """les quatre vues de toujours : gros plans au stade, et le début du plan du buteur (CADRE de match-visages.ts : distance cm, champ en hauteur)"""
-    n=tete(rang);return [dict(nom=f'{n}-{v}',tete=n,vue=v,d=60) for v in('face','troisquarts','profil')]+[dict(nom=f'{n}-but',tete=n,angle=[-22,2],d=but[0]-8,fov=but[1],haut=-20)]
+    """les quatre vues de toujours : la fin du plan du buteur, au plus serré (1,45 m), et le début du plan du buteur (CADRE de match-visages.ts : distance cm, champ en hauteur)"""
+    n=tete(rang);return [dict(nom=f'{n}-{v}',tete=n,angle=[a,2],d=137,fov=18.,haut=-3) for v,a in(('face',0),('troisquarts',-38),('profil',-88))]+[dict(nom=f'{n}-but',tete=n,angle=[-22,2],d=but[0]-8,fov=but[1],haut=-20)]
 def paire(rang,demi,*vues):
     """les yeux et le nez du rendu, reprojetés par les deux caméras, donnent l'échelle et l'angle"""
     R,n,d,C=cadre(rang);F=np.load(f'{n}-forme.npz');S=sujet(rang)['vues'];T=1000;o=Image.new('RGB',(2*T,T*len(vues)))

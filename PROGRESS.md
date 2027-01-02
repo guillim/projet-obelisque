@@ -13542,3 +13542,29 @@ Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Coiffer une tê
 - **Contrôles** : rangs 2, 9, 16 et 21 identiques à l'octet, ancien et nouveau code ; deux cuissons des rangs 10 et 15 identiques.
 - **Ne va pas encore** : B1860, les pointes du 15 s'évasent mais ondulent à peine (trois réglages de `frise` et `onde` essayés : au-delà, zigzags) ; B1861, petite touffe de brins au sommet du 15 vu de face, et quelques petits arcs anguleux de très près sur les deux têtes. Au 10, la mèche du front se voit peu.
 - **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.
+
+## T1466 : trois têtes d'après photos, rangs 3, 16 et 21, et la chaîne en une commande (2 janvier 2027)
+
+Branche `t1466-visages-1`, hors du jeu : rien n'est encore rangé pour `client/`. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt.
+
+- **Chaîne** : `tete.sh <rang> <étapes>` et `vues.py` (grille de relevé, poses des photos, comparaison yeux alignés, planche, poids). `mesures.py` n'a plus de constante propre à un rang. Mode d'emploi : LISEZMOI, « Une tête de bout en bout ». Les vues normalisées sont celles du plan du buteur (`CADRE` de `match-visages.ts` : 1,90 m puis 1,45 m) : à 60 cm la perspective fausse le jugement.
+- **Réglages** : lignes 3, 16 et 21 de `COIFFES`, `PEAUX`, `REGARD`, entrées 16 et 21 de `coiffures.json` (sur la coiffure de T1465), entrées 3, 16 et 21 de `visages.json`. Ni `uni`, ni `modele`, ni `fond`. Le rang 3 garde son peigne ras.
+- **Retouches** : le bout du nez, que les relevés de face ne tiennent pas, est arrondi et abaissé (`retouches`).
+
+| Rang | Ko gzip | Triangles de la scène d'essai | `classe.py` : pose du portrait, puis face au stade (rang sur 22, distance) |
+|---|---|---|---|
+| 16 | 577,6 | 258 328 | 1er, 0,43 ; 1er, 0,48 |
+| 21 | 530,7 | 257 896 | 1er, 0,41 ; 4e, 0,54 |
+| 3 | 582,7 | 253 882 | 1er, 0,41 (rang 9 à 0,42) ; 9e, 0,70 |
+
+Cheveux, barbe, sourcils et cils : bornés à 160 000 triangles par `budget` (`coupes.py`), non comptés à part. Cinq programmes dans la page d'essai, corps et stade compris ; aucun shader touché. Seconde photo (de côté, en match) : le rang 21 y est 13e (1,51), donc profil non validé ; celle du rang 3, floue, la place 18e (0,76).
+
+Porte de ±3 %, sur la forme finale : hors porte au rang 16 menton -3,4 %, lèvre haute -4,0 %, lèvre basse -3,3 % ; au rang 3 ailes du nez -5,9 % et +4,6 % (les deux photos se contredisent), lèvre haute -9,6 %. L'ouverture des yeux est resserrée exprès par `REGARD` (-24 % au rang 16, -18 % au 21, -13 % au 3) : au relevé exact, le regard paraît écarquillé au stade.
+
+Rangs inchangés : le rang 15, recuit en entier (`fcpk`), est identique à l'octet à celui de T1465 ; dans `joueurs.json`, seuls `j03`, `j16` et `j21` diffèrent. Les autres n'ont pas été recuits.
+
+Reste :
+- **B1862** : nez des rangs 16 et 21 (bout trop court au 16, trop lisse et tombant au 21) : aucun relevé de face ne tient le bout ; ajouter le reflet du bout du nez aux points d'`ajuste`.
+- **B1863** : rang 16, le dessus des cheveux fait encore des pointes de face, et le cuir se voit entre les mèches des tempes ; teinte plus pâle et barbe moins rousse que voulu.
+
+Non fait : le test complet (GitHub), aucune étape de rendu de la suite, aucun essai dans le jeu ni sur iPhone.

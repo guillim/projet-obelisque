@@ -57,7 +57,7 @@ COIFFES={
 REGARD={9:dict(couvre=3.4,etire=.17,leve=.0,pli=15.,fond=.30,trait=.82,lumiere=.30,ombre=.45,coins=.35,blanc=(.52,.46,.36),limbe=.58),
  10:dict(couvre=2.6,etire=.10,leve=.0,naturel=1.,carte=128,pli=13.,trait=.20,lumiere=.05,ombre=.50,coins=.40,blanc=(.56,.50,.41),limbe=.56),
  3:dict(couvre=3.8,monte=1.0,etire=.04,leve=.0,naturel=1.,carte=128,pli=13.,trait=.55,lumiere=.15,ombre=.62,coins=.40,blanc=(.40,.35,.28),limbe=.58),
- 16:dict(couvre=4.5,monte=1.5,etire=.05,leve=.0,naturel=1.,carte=128,pli=12.,trait=.45,lumiere=.10,ombre=.60,coins=.45,blanc=(.52,.47,.41),limbe=.56),
+ 16:dict(couvre=7.,monte=2.,etire=.05,leve=.0,naturel=1.,carte=128,pli=12.,trait=.45,lumiere=.10,ombre=.60,coins=.45,blanc=(.52,.47,.41),limbe=.56),
  21:dict(couvre=3.6,monte=1.5,etire=.05,leve=.0,naturel=1.,carte=128,pli=12.,trait=.45,lumiere=.10,ombre=.62,coins=.45,blanc=(.46,.41,.35),limbe=.56)}
 # ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif ; blanc : clarté du blanc de l'œil, 1 par défaut ; creux : 1 rend la teinte de la peau à l'ombre des orbites, que la pelouse verdit (T1452).
 # levres : couleur de la lèvre du haut et de celle du bas, en multiple de la peau (T1452).
