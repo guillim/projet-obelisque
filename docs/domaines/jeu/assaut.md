@@ -81,6 +81,13 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 - `shared/assaut/chemins.ts`: `navigation()` (0.5 m nodes, stairs and decks, no jumps), `chemin`, `droit`. `points.ts`: `POINTS`.
 - `client/src/assaut/acteurs/` and `client/src/assaut/sons.ts`: see "Actors and sounds".
 
+## Client (T1435)
+
+- `jeu/assaut/`: `mode.ts` (scene, fixed 1/60 loop, load behind the black screen: scenery and fog first, then actors, `compileAsync`), `source.ts` (`SourcePartie`; `enligne.ts` replaces the local one), `vue.ts` (first-person camera, death then team mates), `commandes.ts` + `gestes.ts` (floating stick, drag to aim with acceleration, keys by `code`), `visee.ts` (aim assist, off at difficile), `hud.ts`, `radar.ts`, `ecrans.ts` (one panel: before, purchases in four shelves, pause, scores), `pictos.ts` (own SVG silhouettes; the word stays in `aria-label`), `fin.ts`, `conseil.ts`, `reglages.ts`, `style.ts`.
+- Money shows in €. Purchases: « Conseillé » buys and closes, a tap outside closes, Escape closes. Each round start calls `vider()`.
+- While inside, Paris is not simulated nor drawn and the player is sent as gone. Test hooks: `window.__game.allerAssaut()`, `assaut()`, `assautEssai()`.
+- Not done: frame time of the whole scene not measured; seen only in software Chromium at 844×390. With scenery and actors the page is 273.9 kB heavier than before the mode (105.2 kB gzip).
+
 ## Actors and sounds (T1434)
 
 - API: `creerActeurs(renderer)` (`acteurs/index.ts`) gives `groupe` (scene), `enMain` (camera), `pas`, `vider`, `liberer`; `creerSons(ctx, sortie)` gives `jouer`, `liberer`. They only read `EtatPartie` and the events.

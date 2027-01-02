@@ -13343,3 +13343,9 @@ Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans iso
 - Vu à cet essai : au départ du Parvis la vue est un aplat brun uni (HUD et cap corrects) ; l'image en partie seule derrière les achats est brune aussi. À vérifier avec T1435 (rendu logiciel seulement).
 - Limites : toutes les positions partent à tous (voir à travers les murs possible avec une page modifiée) ; pas essayé avec de la latence réelle ni sur un téléphone ; page en arrière-plan plus de 10 s : la place est rendue au bot, puis la partie continue seule.
 - `t1435` fusionné jusqu’à e49d6e5cd (son travail non commité depuis ne l’est pas) ; `Ordres` a maintenant `enLigne`. Avec cette fusion, `docs.mjs` échoue sur `client/src/assaut/` (absent du tableau des chemins) : à régler par T1435.
+
+## T1435 : l'Assaut côté client, intégration (2 janv. 2027)
+- Fait : cabine de rang 0, `client/src/jeu/assaut/` (boucle, caméra, commandes tactiles et clavier, HUD, achats par rayons, pictogrammes dessinés, carte de fin), entrée sur la carte de Paris ; T1431, T1432, T1433, T1434 et T1436 fusionnés.
+- Départs de l'attaque remis face à l'ouverture de la grille (deux étaient le nez contre le mur), ceux de la défense tournés vers l'est ; test : 8 m de vue devant chaque départ.
+- `test/carte.test.ts` : l'essai du doigt qui tremble tolère désormais deux glissements sans retour (un disque de plus à la Concorde).
+- Vu (Chromium logiciel, 844×390, pas d'iPhone) : avant, achats, combat, pose, mort, suivi, carte de fin, sortie, deux entrées de suite. Vite : 5 795,14 ko (2 846,27 gzip) contre 5 521,25 (2 741,08). Temps d'image non mesuré.

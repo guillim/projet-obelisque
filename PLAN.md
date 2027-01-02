@@ -28,7 +28,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1432 | Assaut : armes, manches, argent, bots (`shared/assaut/`) | review | builder-gameplay | PROGRESS T1432. Non joué, ni navigateur ni iPhone. |
 | T1433 | Assaut : décor de la cour, du Dôme et du chantier | todo | builder-visual | Après T1431 |
 | T1434 | Assaut : soldats, armes en main, sang, effets, sons | review | builder-visual | PROGRESS T1434. Non branché ni mesuré |
-| T1435 | Assaut : cabine, boucle, commandes, HUD, achats, carte de fin | todo | builder-gameplay | Après T1431 |
+| T1435 | Assaut : côté client | review | builder-gameplay | Branché ; iPhone et temps d’image non vus |
 | T1436 | Assaut en ligne : serveur et téléphone | review | builder-gameplay | Après T1432, T1435 |
 | B1821 | Docs PSEUDO après T1410, T1420, B1820 | review | | Docs seuls. `classement.md`, `interface.md` |
 | T1357 | Visages : expressions plus fortes, douleur, tristesse, jamais figés à l'arrêt | review | builder-visual | Reste : avis iPhone. `tete.md` |
