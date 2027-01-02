@@ -13674,3 +13674,21 @@ Branche `t1492-courts`, hors du jeu. Photos pour l'œil et les mesures seulement
 - **B1895** : rang 19, et un peu le 14 : vraies boucles serrées sur le dessus à la place des brins ondulés.
 
 Non fait : le test complet (GitHub), aucune étape de rendu de la suite, triangles des poils non comptés à part (bornés par `budget`), aucun essai dans le jeu ni sur iPhone.
+## T1498 : cheveux souples et mi-longs, rangs 7, 15 et 20 (2 janvier 2027)
+
+Branche `t1498-milongs`, hors du jeu. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt. Recettes : `tools/humans/joueur/LISEZMOI.md`, « Cheveux souples et mi-longs ».
+
+| Rang | Ko gzip | Triangles de poils | Ressemblance, à l'œil, sur le rendu à 1,45 m |
+|---|---|---|---|
+| 20 | 580,3 | 156 700 | reconnaissable ; nez un peu lourd, cheveux moins bouclés que sur la photo de match |
+| 7 | 587,3 | 154 029 | reconnaissable ; menton un peu court, oreilles un peu roses, une mèche qui s'écarte à gauche |
+| 15 | 556,7 | 155 809 | reconnaissable surtout à la coiffure ; longueurs presque droites, nez un peu long de profil |
+
+Triangles de poils : total de la page d'essai moins 101 598, part fixe retrouvée à l'identique sur les rangs 16, 18 et 21 de T1491. Page d'essai : 12 appels, 5 programmes.
+
+- **Outil** : aucun code changé, seulement les lignes des rangs 7, 15 et 20 dans `joueurs.py`, `coiffures.json` et `visages.json` (vérifié clé par clé contre la base). Les autres têtes n'ont pas été recuites.
+- **B1860, pas réglé** : trois réglages d'ondes essayés au rang 15 ; les vraies vagues éclaircissent trop la chevelure sous 160 000 triangles. Gardé : la masse.
+- **B1861 et la bande sombre du front** : la bande a disparu, la touffe du dessus est devenue un bord de petites boucles.
+- **Reste, B1902** : rang 15, vagues des longueurs, boucles fines sur la silhouette du dessus, pointes isolées, peau moins hâlée que sur la photo.
+- **Reste, B1903** : rang 7, mèche écartée au-dessus de l'oreille gauche et vagues trop droites ; rang 20, nez à affiner et mèches plus bouclées.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, iPhone.

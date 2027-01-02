@@ -17,7 +17,7 @@ Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier>/page/
 
 ## Les 22 joueurs (T1450)
 
-`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, les vingt et un autres `j00` à `j21` (le 14 a quitté la tête `a` en T1492). **Visages inventés**, sauf les rangs 3, 4, 9, 10, 13, 14, 16, 18, 19 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, les vingt et un autres `j00` à `j21` (le 14 a quitté la tête `a` en T1492). **Visages inventés**, sauf les rangs 3, 4, 7, 9, 10, 13, 14, 15, 16, 18, 19, 20 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
 
 Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
 
@@ -124,6 +124,17 @@ Pièges :
 - `retombe` à 0,5 avec plus de `haut` : des piques sur toute la silhouette. Monter `haut` et `long` ensemble, `retombe` à 1, `hauteur` des `meches` à 0,08.
 - Deux guides du front qui s'écartent ouvrent un épi entre eux ; un guide du milieu plus haut que ses voisins fait une crête.
 - Le duvet coûte des triangles : `budget` les reprend aux brins longs. `dens` 0,5 à l'arrière et à la nuque en rend au front.
+
+### Cheveux souples et mi-longs (T1498 ; rangs 7, 15 et 20)
+
+- **Départs** : coiffures des rangs 16 et 18 (`long`, `racines`, `duvet`). Court sur les côtés, volume dessus : rang 20. Masse ébouriffée qui passe sur le haut de l'oreille : rang 7. Mi-long rejeté en arrière : rang 15.
+- **Ligne du front** : les brins naissent environ 0,45 cm derrière la lisière tracée. Rentrer les racines des guides de 3 à 4° depuis `visages.json`, sinon une bande nue ou sombre reste au bord.
+- **Ondes** : `frise` = (rayon en cm, tours par cm), et le rayon est borné à 0,5 cm à l'écriture : rester sous 0,40. Il faut au moins 6 segments (`pas`) par tour, sinon l'onde se casse en angles. Une mèche partage le rayon et la phase de son chef : petite et très serrée (`meche` 26, 0,75, 1) elle fait une vague, lâche (34, 0,45, 0,92) du crépu.
+- **Le budget décide** : plus de `pas`, c'est moins de brins. Au rang 15, `pas` 13 creuse de belles ondes mais laisse voir le fond à travers la chevelure ; `pas` 9 et rayon 0,42 font des angles ; `pas` 8 et brins épais (0,0030 à 0,0062) gardent la masse, avec des pointes presque droites. Masse et vraies vagues n'ont pas tenu ensemble sous 160 000 triangles.
+- **Raccourcir le dessus** d'une chevelure longue (7 cm au lieu de 12) ouvre une tache sombre au milieu du front.
+- **Mèches trop serrées sur des cheveux de 6 à 8 cm** : piques sur les côtés. Rang 7 : `meche` (24, 0,4, 0,88).
+- **Genre `long`** : il faut une entrée `barbe`, même presque nulle (0,06), sinon `p` s'arrête.
+- **Narine percée, suite** : elle peut venir de la pose et non du contour. Forcer `penche` à -0,10 avec `tenue` 0,1, abaisser le haut des narines ; au rang 20, `saillie` 2,45 rouvrait le trou et 2,6 le ferme.
 
 ### Coiffer des boucles (T1467 ; rangs 1 et 8)
 
