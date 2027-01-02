@@ -17,7 +17,7 @@ Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier>/page/
 
 ## Les 22 joueurs (T1450)
 
-`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés**, sauf les rangs 3, 9, 10, 16, 18 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, les vingt et un autres `j00` à `j21` (le 14 a quitté la tête `a` en T1492). **Visages inventés**, sauf les rangs 3, 4, 9, 10, 13, 14, 16, 18, 19 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
 
 Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
 
@@ -177,6 +177,16 @@ Relever, sur un gros plan de `vues.py grille` (le côté gauche de l'image d'abo
 Puis `tete.sh <rang> etfcpkvw` (`ajuste` n'est pas à refaire) et `m`, qui dit si la lèvre haute sort de la porte.
 
 Pièges : le nez se relève sur **une seule** vue, la plus nette ; deux vues dont les poses ne s'accordent pas déchirent la maille. Les lèvres peuvent venir d'une autre (rang 3 : lèvres de face, nez de trois quarts). Un contour de narine trop haut fait percer l'intérieur du nez au-dessus de l'aile : trou noir de trois quarts, abaisser le haut du contour. Un relevé d'`ailes` pris sur une photo de côté plie l'aile. Vider les `retouches` du nez écrites avant cette étape. Une `humeur` de sourcils copiée de la photo fait froncer la tête au stade : la réduire (rang 18).
+
+### Cheveux ras et peaux foncées (T1492 ; rangs 3, 4, 13, 14 et 19)
+
+- **Premier passage d'un rang neuf** : `aef` puis `tfcpkvwz` ; `t` lit la forme déjà écrite. Quand la forme change beaucoup, `eftfcpkvwz` : avec `etfc`, les sourcils et la ligne des cheveux sont projetés sur l'ancienne forme. `m` s'arrête si une vue n'a ni `machoire` ni `sous_nez` : s'en passer.
+- **Coupe** : genre `crepu`, `peau` 0,60 et dégradé 2 à 2,9 : bord net fait de petits poils, fondu sur les tempes et la nuque. Dessus 0,4 cm (ras), 1 à 1,7 (court), 3 (afro court). `frise` de faible rayon et de pas serré (0,15 ; 2,3), sinon des piques.
+- **Ligne des cheveux** : un contour complet, d'une oreille à l'autre ; avec `miroir`, un contour mal fermé couvre le front.
+- **Crâne** : contours `crane` relevés sur la silhouette, et `poils` (épaisseur des cheveux en cm : côté, dessus, barbe), sans quoi la tête sort 6 à 8 % trop large.
+- **Peau foncée** : `clarte` ne descend pas sous 0,30, c'est `sombre` qui fonce (0,38 à 0,70) ; nuance rouge 1,15 à 1,27, bleu 0,66 à 0,80. `huile` multiplie la rugosité : plus bas, plus luisant ; 1,15 pour des reflets larges. Plus foncée, la peau partagée montre ses poils peints en blanc : `uni` vers 0,75 les éteint, mais pèse 25 à 40 Ko (rang 3 : 581,8 Ko sans, 615,0 avec).
+- **Narine percée** : garder une vingtaine de pixels de la photo agrandie entre le contour de la narine et le bord de l'aile, et en abaisser le haut.
+- **Tête levée** : l'inclinaison et la longueur du visage se compensent. `penche` (radians, négatif menton levé) et `tenue` (écart-type du logarithme de la distance, 0,35 par défaut) tiennent la pose d'une vue ; `relectures` (4 par défaut) limite les corrections du détecteur quand une vue diverge. Trop d'inclinaison fait tomber le bout du nez ; trop peu raccourcit le visage.
 
 ## Un visage d'après photos (T1452)
 
