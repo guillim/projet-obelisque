@@ -13252,6 +13252,17 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Essais qui comptaient trois boutiques** : `t737` en attend quatre ; les bornes des trois premières ne bougent pas, le 119 a sa boîte (1,6 m de saillie et 4,3 m de haut, pour son store et sa balustrade). `t744` garde les trois voisines et vérifie en plus que le 119, à 117 m, n'est pas chargé. Sortie figée de `t971` refaite : seule l'empreinte de la source change.
 - **Restes** : de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde, comme avant, un jour de quelques pixels contre Beykoz.
 - **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant (comparé sur deux photos à 12,5 m), nuit et pluie.
+
+## T1398 : le McDonard's du 34 boulevard des Italiens a son intérieur HD (1er janv. 2027)
+
+- **Dedans** : celui de la chaîne (T1390), rangé par `disposer` pour la porte de cette façade, rien de redessiné. **Dehors** : redessiné d'après `numeros/italiens_034.py`, mêmes cotes, teintes et dessins : borne noire et sa carte de plats, montants noirs, deux stores verts à deux hauteurs, nom sur le lambrequin, deux tables de la terrasse. Recette : `tools/lieux/capucines/pres.py`, clé `mcdonard34`.
+- **Chiffres** : 4 801 triangles (borne 6 000), 73 536 octets, 3,99 Mio (borne 4). Première HD de `capucines`, v16 : 1 895 932 octets, marge 201 220 (155 452 avant) ; 57 514 triangles (+14, budget 60 000) ; photo de loin à 42,0 texels/m ; feuille `boutiques` libre à 27 % (29 % avant), la place du 27 y reste.
+- **Outil commun**, rien ne change pour qui ne le demande pas : `peint` (la salle de la simple est une image derrière sa glace, sans pièce), `perce` (un flanc d'immeuble rangé avec le décor traversait la salle), une liste de stores pour `FM.a_lombre`, et `plaques` sépare aussi deux images l'une sur l'autre.
+- **Corrigé en route** : mur gris dans la baie de gauche ; décalage de 2,6 cm d'un bout à l'autre (normale mal lue) ; lambrequin plus sombre que la simple ; tête de la borne grise dans la simple ; bouts arrêtés avant le socle de pierre et sous la pierre claire (`b1108`) ; corps noir de la façade simple pris par `t758` pour une carte oubliée derrière la photo : tous deux avancés de 2,2 cm (`AVANCE`), photos revues.
+- **Essai** : `t1398`, 6 essais ; sept sabotages (ligne retirée, lieu d'avant, autre dehors, photo moins fine, trois options de l'outil) le font chacun échouer.
+- **Restes** : dans la simple, les joues des stores restent olive vues de côté et les mots de la carte ne se lisent pas ; le coffre du store gauche dépasse un peu, sombre, à son bout.
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image et les essais de poids de `t758`, laissés à GitHub ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant, nuit et pluie.
+
 ## T1389 : du haut de l'Arc, le bout des Champs clignotait (1er janv. 2027)
 
 - **Défaut prouvé par calcul** : dans `etoile-horizon-est`, façades (190, 182, 162) et arbres (112, 128, 98) se recouvraient dans un même plan, à 706 m. Aire commune : huit paires de triangles, 185 m² de chaque côté de l'axe (à l'échelle du dessin).
