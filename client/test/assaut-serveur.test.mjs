@@ -1,5 +1,6 @@
 // T1436 : l'Assaut sur le vrai serveur (dist), salle pleine de huit téléphones plus une page d'avant : octets par seconde et par
 // téléphone, processeur du serveur, plus long silence du relais à la chauffe. Serveur lancé et arrêté par son PID, port libre.
+// T1435 : la présence (« ici ») face à la coupure des absents, sur un second serveur à horloge commandée (banc de lien-outils.mjs).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -9,11 +10,13 @@ import { createRequire } from 'node:module';
 import { PROTO, VOIES } from '@shared/proto';
 import { ASSAUT_PROTO, ecrireEntree, lirePositions } from '@shared/assaut/enligne';
 import { utiliser } from './verrou-dist.mjs';
+import { banc, jusqua, st } from './lien-outils.mjs';
 
 const SERVER = path.resolve(import.meta.dirname, '../../server'), sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const WebSocket = createRequire(path.join(SERVER, 'package.json'))('ws');
 const freePort = () => new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 let port = 0, srv = null, rendre = null;
+const B = banc('assaut-serveur-test');
 
 class Tel {
   recu = []; bas = 0; haut = 0; s = -1; g = 0; p = null;
@@ -55,7 +58,7 @@ beforeAll(async () => {
   srv = spawn('node', ['dist/server.mjs'], { cwd: SERVER, env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((res, rej) => { srv.stdout.on('data', d => { if (String(d).includes('localhost')) res(); }); srv.on('exit', c => rej(new Error('serveur arrêté ' + c))); });
 }, 60_000);
-afterAll(() => { srv?.kill(); rendre?.(); });
+afterAll(() => { B.ranger(); srv?.kill(); rendre?.(); });
 
 describe('Assaut sur le vrai serveur', () => {
   it('annoncé à part ; chauffe sans arrêter le relais ; salle pleine dans les budgets ; une page d’avant ne reçoit rien', async () => {
@@ -95,4 +98,21 @@ describe('Assaut sur le vrai serveur', () => {
     expect(tels[1].bas).toBe(avant);
     for (const t of [vieux, ...tels]) t.ws.close();
   }, 90_000);
+});
+
+describe('présence : position figée, joueur présent', () => {
+  it('le relais garde qui dit « ici » et coupe toujours qui n’envoie que sa position figée', async () => {
+    await B.construire();
+    const s = await B.serveur({ ABSENT_MS: '3000', MUET_MS: '60000' });
+    await s.fige();
+    const present = await B.phone(s), absent = await B.phone(s);
+    for (let k = 0; k < 8; k++) {
+      for (const q of [present, absent]) if (q.ferme === null) { q.send(st(5, 5)); await q.vu(); }
+      if (present.ferme === null) { present.send({ t: 'ici' }); await present.vu(); }
+      await s.avance(1000);
+    }
+    await jusqua(() => absent.ferme !== null);
+    expect(absent.a('non')?.why).toBe('absent');
+    expect(present.ferme).toBeNull();
+  }, 60_000);
 });

@@ -13426,6 +13426,8 @@ Présence « ici » (`jeu/presence.ts`), plafond de trafic propre (100 / 200 Mo 
 - `jeu/assaut/mode.ts` lisait `PR_MAX` à la lecture du module (t761, noel-foule) : le garde de finesse est fait à la première image.
 - `welcome` : `as` avant `gp`, le « serveur d'avant » de gp-page retire `, gp: GP_PROTO }`.
 - `cabines.ts` : la couleur de la porte portait le nom de l'interrupteur que t1090 interdit (`OR_DOME`).
+- selection : deux fichiers de l'Assaut lançaient un processus, donc tournaient pour un document seul (89 sur 890).
+- L’essai de présence sur vrai serveur passe de `assaut-trafic` à `assaut-serveur`, inchangé : 88.
 
 ## T1461 : l'Assaut, une image plus photographique (2 janv. 2027)
 

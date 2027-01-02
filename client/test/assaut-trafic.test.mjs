@@ -1,15 +1,14 @@
-// T1435 : l'Assaut ne coupe ni ses joueurs présents ni Paris. Présence (« ici ») contre le vrai serveur ; plafond de trafic, salle
-// en faute fermée seule et débit compressé, sur `server/assaut.ts` avec des horloges commandées.
+// T1435 : l'Assaut ne coupe ni ses joueurs présents ni Paris. Cadence de la présence (« ici ») côté page ; plafond de trafic, salle
+// en faute fermée seule et débit compressé, sur `server/assaut.ts` avec des horloges commandées. Rien ici ne lance un processus :
+// la présence contre le vrai serveur est dans assaut-serveur.test.mjs.
 import { deflateRawSync } from 'node:zlib';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { SIEGES } from '@shared/assaut/enligne';
 import { ouvrirAssaut, RAPPORT } from '../../server/assaut';
 import { LIMITES, traficAssaut } from '../../server/garde';
 import { creerPresence, PERIODE_ICI } from '../src/jeu/presence';
-import { banc, jusqua, st } from './lien-outils.mjs';
 
-const B = banc('assaut-trafic-test');
-afterAll(() => { B.ranger(); vi.useRealTimers(); });
+afterAll(() => { vi.useRealTimers(); });
 
 describe('présence : position figée, joueur présent', () => {
   it('une annonce par période, et seulement après un geste', () => {
@@ -21,20 +20,6 @@ describe('présence : position figée, joueur présent', () => {
     expect(p.aDire(1000 + 3 * PERIODE_ICI)).toBe(false);
     expect(PERIODE_ICI).toBeLessThan(LIMITES.absentMs / 2);
   });
-  it('le relais garde qui dit « ici » et coupe toujours qui n’envoie que sa position figée', async () => {
-    await B.construire();
-    const s = await B.serveur({ ABSENT_MS: '3000', MUET_MS: '60000' });
-    await s.fige();
-    const present = await B.phone(s), absent = await B.phone(s);
-    for (let k = 0; k < 8; k++) {
-      for (const q of [present, absent]) if (q.ferme === null) { q.send(st(5, 5)); await q.vu(); }
-      if (present.ferme === null) { present.send({ t: 'ici' }); await present.vu(); }
-      await s.avance(1000);
-    }
-    await jusqua(() => absent.ferme !== null);
-    expect(absent.a('non')?.why).toBe('absent');
-    expect(present.ferme).toBeNull();
-  }, 60_000);
 });
 
 /** Un banc de salles : les messages reçus par téléphone, et le plafond commandé par l'essai. */

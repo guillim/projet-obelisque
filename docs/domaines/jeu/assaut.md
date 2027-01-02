@@ -105,7 +105,7 @@ Layout rule: few big readable masses, no isolated screens; at most 55 pieces of 
 
 - `test/assaut-partie.test.ts`: money, purchases, damage by zone, armour, thin boxes, smoke, recoil, explosive, plant, defusal, drops, half-time, determinism, export/import, human in and out, reaction by level.
 - `server/assaut.ts` (rooms), `shared/assaut/enligne.ts` (messages), `client/src/jeu/assaut/enligne.ts` (the phone's source).
-- `test/assaut-enligne.test.ts`: server and phone source end to end, commanded clock (join, buy, move, refused pose, lag compensation with its control, kill, plant, late join, leave, silence, forged messages, room cap). `test/assaut-serveur.test.mjs`: real server, full room (bytes, CPU, old page).
+- `test/assaut-enligne.test.ts`: server and phone source end to end, commanded clock (join, buy, move, refused pose, lag compensation with its control, kill, plant, late join, leave, silence, forged messages, room cap). `test/assaut-serveur.test.mjs`: real server, full room (bytes, CPU, old page); « ici » keeps a still player, a frozen position is cut. `test/assaut-trafic.test.mjs` (no subprocess): « ici » cadence, traffic cap, faulty room, compressed rate.
 - `test/assaut-bots.test.ts`: 20 matches between bots (no one stuck 5 s, both sites, attack 35–65 %, cost logged).
 
 Limits: not played by a person; sounds checked by figures and not by ear; whether facile is beatable with a thumb is not verified; flash and smoke effects on bots have no test of their own; `imposer` not tried with a server. Online: every position is sent to every phone (a modified page could see through walls); hits by a phone are trusted within the 250 ms; not tried with real latency or on a phone.
