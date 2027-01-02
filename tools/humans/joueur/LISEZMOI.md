@@ -17,7 +17,7 @@ Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier>/page/
 
 ## Les 22 joueurs (T1450)
 
-`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, les vingt et un autres `j00` à `j21` (le 14 a quitté la tête `a` en T1492). **Visages inventés**, sauf les rangs 3, 4, 9, 10, 13, 14, 16, 18, 19 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), têtes `j00` à `j21` (le 14 a quitté la tête `a` en T1492, le 12 la tête `b` en T1499). **Visages inventés**, sauf les rangs 1 à 4, 8 à 14, 16 à 19 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
 
 Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
 
@@ -108,18 +108,21 @@ Avec elle, dans `joueurs.py` : `brins.duvet` **remplace** `brins.cheveux2` (mêm
 
 Départs à recopier (`racines`, puis les guides du front) :
 
-| | Court en arrière | Mi-long en arrière, avec volume (rang 16) | Mèche qui retombe sur le front (rang 21) | Vagues par-dessus l'oreille |
+| | Plaqué en arrière, boucles à la nuque (rang 11) | Mi-long en arrière, avec volume (rang 16) | Mèche qui retombe sur le front (rang 21) | Vagues par-dessus l'oreille |
 |---|---|---|---|---|
-| Essayé | non, déduit des trois autres | oui | oui | `oreille` au rang 16 ; l'`onde` vient du rang 15 |
-| `angle` ; `colle` ; `volume` | 14, 35 ; 0,5 ; 1,2 | 18, 50 ; 0,5 ; 1,8 | 16, 45 ; 0,4 ; 1,6 | 18, 50 ; 0,5 ; 1,8 |
-| `retombe` ; `ras` ; `tons` | 1 ; 0,8 ; 0,3 | 1 ; 1,1 ; 0,45 | 1 ; 1 ; 0,45 | 1 ; 1,1 ; 0,45 |
-| front : points | (0, 38) (-9, 58) (-34, 76) | (0, 38) (-12, 57) (-44, 72) | (0, 37) (20, 42) (52, 20) | comme le mi-long |
-| front : `long` ; `haut` | 4 ; 1 | 9 ; 2,6 | 8 ; 2,7 | 9 ; 2,6 |
-| côté | 2,5 ; 0,5 | 6 ; 1,5 | 4,6 ; 1,8 | (60, 18) (78, 13) (108, -8), 6 ; 1,5, `oreille` 1,2, `onde` 1 |
+| Essayé | oui | oui | oui | `oreille` au rang 16 ; l'`onde` vient du rang 15 |
+| `angle` ; `colle` ; `volume` | 10, 22 ; 0,6 ; 1,2 | 18, 50 ; 0,5 ; 1,8 | 16, 45 ; 0,4 ; 1,6 | 18, 50 ; 0,5 ; 1,8 |
+| `retombe` ; `ras` ; `tons` | 1 ; 0,7 ; 0,35 | 1 ; 1,1 ; 0,45 | 1 ; 1 ; 0,45 | 1 ; 1,1 ; 0,45 |
+| front : points | (10, 46) (16, 64) (50, 80), et son miroir | (0, 38) (-12, 57) (-44, 72) | (0, 37) (20, 42) (52, 20) | comme le mi-long |
+| front : `long` ; `haut` | 9 ; 0,35 | 9 ; 2,6 | 8 ; 2,7 | 9 ; 2,6 |
+| côté | 9 ; 0,4 | 6 ; 1,5 | 4,6 ; 1,8 | (60, 18) (78, 13) (108, -8), 6 ; 1,5, `oreille` 1,2, `onde` 1 |
 
 Un volume balayé d'un côté à l'autre (rang 18) : trois guides du front presque parallèles à la ligne, le plus haut du côté d'où part la mèche.
 
+**Boucler la nuque seule** (rang 11) : `frise` vaut pour toute une sorte, donc pour tout le crâne. Son rayon est borné à 9 % de la longueur du poil : la mettre sur `brins.duvet` (`pas` 4), avec `ras` de 6,5 à 7 sur les guides de la nuque et 0,7 ailleurs. Le dessus reste lisse. En plus, `meches.onde` haute (95), `onde` 1 à la nuque et 0,12 ailleurs, `pli` 40 (à 17, `adoucit` redresse l'ondulation), `tombe` -8.
+
 Pièges :
+- Ligne du front relevée sur une photo au menton levé : elle part trop haut et trop en arrière sur les tempes. Écrire une `lisiere` lisse et la vérifier sur l'autre photo.
 - `cuir` trop fort ou trop étroit (0,96 sur 0,6 cm) : un bonnet peint, au bord net. Trop faible dans le rouge : reflets roux entre les mèches ; les trois valeurs doivent rester voisines.
 - `retombe` à 0,5 avec plus de `haut` : des piques sur toute la silhouette. Monter `haut` et `long` ensemble, `retombe` à 1, `hauteur` des `meches` à 0,08.
 - Deux guides du front qui s'écartent ouvrent un épi entre eux ; un guide du milieu plus haut que ses voisins fait une crête.
@@ -237,7 +240,10 @@ Pièges : le nez se relève sur **une seule** vue, la plus nette ; deux vues don
 - **Crâne** : contours `crane` relevés sur la silhouette, et `poils` (épaisseur des cheveux en cm : côté, dessus, barbe), sans quoi la tête sort 6 à 8 % trop large.
 - **Peau foncée** : `clarte` ne descend pas sous 0,30, c'est `sombre` qui fonce (0,38 à 0,70) ; nuance rouge 1,15 à 1,27, bleu 0,66 à 0,80. `huile` multiplie la rugosité : plus bas, plus luisant ; 1,15 pour des reflets larges. Plus foncée, la peau partagée montre ses poils peints en blanc : `uni` vers 0,75 les éteint, mais pèse 25 à 40 Ko (rang 3 : 581,8 Ko sans, 615,0 avec).
 - **Narine percée** : garder une vingtaine de pixels de la photo agrandie entre le contour de la narine et le bord de l'aile, et en abaisser le haut.
-- **Tête levée** : l'inclinaison et la longueur du visage se compensent. `penche` (radians, négatif menton levé) et `tenue` (écart-type du logarithme de la distance, 0,35 par défaut) tiennent la pose d'une vue ; `relectures` (4 par défaut) limite les corrections du détecteur quand une vue diverge. Trop d'inclinaison fait tomber le bout du nez ; trop peu raccourcit le visage.
+- **Tête levée** : l'inclinaison et la longueur du visage se compensent. `penche` (radians, négatif menton levé) et `tenue` (écart-type du logarithme de la distance, 0,35 par défaut) tiennent la pose d'une vue ; `relectures` (4 par défaut) limite les corrections du détecteur quand une vue diverge. Trop d'inclinaison fait tomber le bout du nez ; trop peu raccourcit le visage et fait tomber les coins de la bouche ; ce qui en reste se corrige par `humeur` (`mouthSmile_L`, `mouthSmile_R`, `mouthShrugLower` à 0).
+- **Peau mate** : sous `clarte` 0,55 la tête change de peau partagée (`m` pour `a`) et fonce d'un coup ; une peau hâlée reste à 0,57 ou plus et se règle par `nuance` (rang 17 : 1,41 et 0,72).
+- **Relevé pour `m`** : `mesures.py` veut un seul contour `machoire` et les points `sous_nez`, `narine`, `aile_bas`, `aile_bord` sur chaque vue mesurée ; un contour en `machoire_g` et `machoire_d` le fait échouer (rangs 11, 12 et 17).
+- **`ajuste` une tête à la fois** par dossier de travail : le détecteur écrit dans `tour/`, deux ajustements ensemble se cassent.
 
 ## Un visage d'après photos (T1452)
 
