@@ -13591,3 +13591,28 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
+
+## T1470 : ombre propre et tissu sur le modèle h1, derrière `?corps=1` (2 janv. 2027)
+
+Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. Règle et réglages : `docs/domaines/lumiere/gens.md`.
+
+- **Où.** `personnages/essai-corps.ts` (réglages, bouts des capsules, texte), appelé par une ligne de `proches.ts` ; `rendu.ts` élargit la ligne d'os de h1 de 67 à 83 texels et y écrit les bouts à chaque image. Tous les modèles portent le même texte (programme partagé `proche`) ; `uEssai` ne vaut 1 que pour h1.
+- **Capsules.** Dix segments : deux par membre, tronc, tête. Par sommet : soleil arrêté (pénombre de 3 cm, plus 10 cm par mètre), ciel caché (0,9 au contact, puis rayon / distance). Un premier calcul en carré de la distance ne se voyait pas à l'ombre. Le volume peint des jambes et du flanc s'efface, sinon les creux comptaient double.
+- **Tissu.** Reflet 0,3 ; duvet 0,04 + 0,35 × teinte ; enveloppe 0,25 ; relief effacé de 9,5 à 13,5 m au lieu de 8,5 à 12,5. Creux des plis lus dans la luminance de la photo, non cuits : seuils 0,35 à 0,9 d'abord, mais le jean sortait tacheté ; 0,2 à 0,8, et 0,8 du ciel au fond.
+- **Marges, éteint puis allumé.** 125 programmes et 125 (plafond 127) ; 4 229 567 caractères, comme avant la tâche, puis 4 235 969 (plafond 4 300 000) ; attributs 16 et 16 ; varyings 14 et 14. Page : 5 840 375 octets avant, 5 846 030 après (gzip 2 844 815 et 2 846 170).
+- **Temps d'image** (`ab.mjs`, 6 paires, même build, sans puis avec le drapeau, rendu logiciel, pas un iPhone) : `visage` -0,4 %, `p-6` +0,2 %, `t1470-h1` (vue ajoutée : six h1 à 1,4 m) +1,7 %. Limite +5 %.
+- **Images** (`test/t1470-vues.mjs`, environ 50 s). Sur habits clairs, l'ombre des avant-bras sur la chemise se lit à 2 m ; à 8 m, et sur le bleu nuit, l'écart est à peine visible. Bord de l'ombre un peu irrégulier : les sommets du torse sont à 5 cm.
+- **Limites.** Un h1 qui change de niveau perd ou retrouve l'effet d'un coup (pas vu en mouvement). Ni la tenue en tissu du joueur, ni les têtes sculptées, ni les sacs et chapeaux ne reçoivent l'essai. Une capsule ignore ce que la personne porte.
+- **Si c'est adopté.** Le porter aux sept autres modèles et à tous les niveaux ; idée gardée : ombre des plis et des cheveux cuite par sommet pour 8 à 12 caps.
+## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
+
+- **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.
+- **Aucun restaurant posé** : `pres_auto.py` trouve 3 devantures simples dans `havre` (aucune possible) et 2 dans `montmartre` ; `crousti` et `mon20-rapide2` n'y sont pas, leur façade est refaite par numéro (`saint_lazare_117.py`, `montmartre_boulevard_020.py`). Aucun lieu, aucune photo de loin ne change. Pas d'autre KFD dans un lieu bâti ; un restaurant relevé vers (2607, 1535), `commerces.md`, n'a pas de lieu.
+- **Mesuré au banc** : 4,8 m, 3 174 triangles ; 10,6 m, 4 900 sur 6 000 ; textures 3,41 Mio sur 4 avec un dehors neutre ; métier 181 264 octets.
+- **B1853** : poser `crousti` à la main, selon T1397. `havre` v32 pèse 2 055 364 octets, il en reste 41 788 : la photo de loin est le risque.
+- **B1854** : poser `mon20-rapide2` à la main. `montmartre` v12 pèse 1 754 920 octets, il en reste 342 232 : le plus simple des deux.
+- **Banc photo** (B1782) : il marche si la copie est construite (`vite build`) au lieu d'être servie en développement ; fait ici hors dépôt, `banc-metier.mjs` n'est pas corrigé.
+- **Taches bleu-gris sur les planches** : reflets peints dans la glace (`E.voiles`, les fenêtres d'en face), pas la pièce. Même pose, même heure : sans reflet de glace, plus une tache ; le Burger Kinq a les mêmes, aux mêmes endroits. Le banc les double : sa devanture neutre pose deux glaces l'une sur l'autre (`E.cadre` en pose déjà une, puis `E.glace`). Rien changé.
+- **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
+- **Essai « T995 : l'outil refuse une boutique… »** : rouge au premier passage, et déjà sur la base (T1457 avait tout posé rue Tronchet, `poser` n'y écrivait plus rien) ; réparé par la PR 580, il passe ici après la fusion de `main`.
+- **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
