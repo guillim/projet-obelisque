@@ -6,6 +6,7 @@ import type * as THREE from 'three';
 import type { Tole } from '@shared/escalade';
 import type { Melange } from './squelette';
 import type { VueArc } from './grimpeur';
+import type { Mouvement } from './mouvements';
 import type { VueGrimpe } from '@shared/escalade';
 
 // act : geste en cours (ACT_*), actT : secondes écoulées depuis son début ; hang : 1 pendu à la ficelle d'un ballon cœur (T25)
@@ -71,7 +72,9 @@ export interface Pose { x: number; y: number; h: number; phase: number; speed: n
   /** Endroit de la boucle du maintien imposé (0..1, B197) : celui du corps de foule que la personne quitte ou rejoint ; absent : l'horloge de la pose. */
   maintienT?: number;
   /** Plaquage au sol à deux (ACT_DUO_*, T28) : racine imposée du corps (position et cap), commune aux deux personnes ; actT est alors le temps dans le clip ; aw : poids du geste (élan manqué), absent : 1. */
-  ax?: number; ay?: number; ah?: number; aw?: number }
+  ax?: number; ay?: number; ah?: number; aw?: number;
+  /** T1471 (mouvements.ts) : mouvement capturé joué à la place de l'allure, et secondes depuis son début ; x, y, h suivent alors la trace de la capture. */
+  mvt?: Mouvement; mvtT?: number }
 
 /** Ce que le cœur partage avec les couches : pose de repos et correction par profil, os de la pose en cours (Q rotations, P positions,
  *  repère du modèle), mélange de clips, et l'état de rendu lu par le regard et écrit pour le nuanceur (expressions, regard). */
