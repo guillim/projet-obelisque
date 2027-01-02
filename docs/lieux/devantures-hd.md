@@ -22,6 +22,7 @@ Pour un agent qui pose ou reprend une devanture : chaque métier ci-dessous a so
 | `mcdonard` | `metier_mcdonard.py` (réglages), `chaine_rapide.py`, `garnir_mcdonard.py` | une chaîne, par clé de boutique (T1390) | 3,5 à 14 m |
 | `quik` | `metier_quik.py` (réglages et pièces), `chaine_rapide.py`, `garnir_quik.py` | une chaîne, par clé de boutique (T1391) | 3,5 à 14 m |
 | `kinq` | `metier_kinq.py` (réglages), `chaine_rapide.py`, `garnir_kinq.py` | une chaîne, par clé de boutique (T1392) | 3,5 à 14 m |
+| `kfd` | `metier_kfd.py` (réglages et pièces), `chaine_rapide.py`, `garnir_kfd.py` | une chaîne, par clé de boutique (T1393) ; **aucune adresse encore** | 3,5 à 14 m |
 | `asiatique` | `metier_asiatique.py`, `garnir_asiatique.py` | `japon`, `chine`, `vietnam`, `grillades` : 4 décors (2 pour les grillades) | 2,4 à 14 m |
 | `salonthe` | `metier_salonthe.py`, `garnir_salonthe.py` | `salon` (tables, gâteaux), `marchand` (boîtes, vrac, sans siège) : 4 décors chacun | 2,4 à 14 m |
 | `vetements` | `metier_vetements.py`, `garnir_vetements.py` | `femme`, `maille`, `homme`, `enfant` | voir `metier_vetements.py` |
@@ -1028,6 +1029,17 @@ Un grill à l'américaine : brique apparente, bois foncé, métal noir, cuir cog
 - **Mesuré** : paquet du métier 194 220 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 287 et 4 973 triangles sur 6 000 (dedans 4 495 sur 4 500 : toute pièce ajoutée en retire une autre).
 - **Posé** : `wa-burger` (`wagram`, 5,8 m) : 3 105 triangles, 21 148 octets. **Refusés** : `marquis`, `marquisangle`, `marquisretour` (`havre`), `am-marquisam` (`amsterdam`) et le 36 bd des Italiens (`italiens_036`, `capucines`) ont une façade refaite par numéro, absente du relevé des devantures simples : l'outil n'a pas de place où poser.
 - **Défauts** : à 5,8 m un seul menu, et le grill allumé est à demi caché par la fontaine et la vitrine ; un montant coupe le rond peint de face ; la photo de loin est floue (9,6 texels/m, budget du lieu ; celle de McDonard's passe de 14,7 à 9,6, les deux se partagent les octets).
+
+#### « KFD » (T1393)
+
+La ferme : clins de bois crème, planches bleu canard, jaune moutarde, tôle ondulée, osier, poulet doré partout. **Jamais** de raies rouges et blanches, de seau, de coq ni de portrait : ce serait l'enseigne vue. Nos morceaux sont en panier.
+
+- **Ce qui se lit** : à 8 m, le bleu et la moutarde sur crème, le soleil peint et son panier de pilons (façades à salon), les menus ; à 3 m, la vitrine chaude et les étages de poulet, le comptoir de tôle, les tabourets en bidon à lait, les lampes d'osier.
+- **La base n'a pas bougé** : tout passe par ses réglages facultatifs. Côtés et mur des bornes : la bande du salon de la 2e à la 3e planche (`bord`, `motif`), qui se répète ; les bords du panneau portent l'ombre de la cuisine et marquaient un joint tous les 55 cm. Comptoir : la tôle est peinte au bas de la cuisine, cachée derrière lui.
+- **Pièces propres** (triangles ; mètres) : `suspension`, lampe d'osier, 133 ; 0,50 × 0,75 de haut, câble compris. `bidon`, tabouret, 146 ; 0,34 × 0,71. `table-chene`, plateau au miel, 66 ; 0,68 × 0,73. `tablette` 42 ; 1,40 × 1,00. `plateau-burger`, ici un panier de pilons et son pot de sauce, 382 ; 0,41 × 0,19. `desserts`, ici la vitrine chaude, 668 ; 0,80 × 0,45. `chaise-moutarde`, `chaise-canard` 86.
+- **Mesuré** : paquet du métier 181 264 octets, atlas 2,43 Mio ; bancs de 4,8 et 10,6 m : 3 174 et 4 900 triangles sur 6 000 (dedans 2 824 et 4 422 sur 4 500 : une pièce ajoutée en retire presque une autre).
+- **Refusés** : `crousti` (`havre`, 117 rue Saint-Lazare) et `mon20-rapide2` (`montmartre`, 20 bd Montmartre) ont une façade refaite par numéro, absente du relevé des devantures simples : `pres_auto.py` ne les voit pas. Les deux clés sont déjà à la chaîne (`garnir_kfd.py`). Recette à la main : section suivante (B1853, B1854).
+- **Défauts** : dans une façade étroite, pas de salon, donc ni soleil ni lampes d'osier ; le premier tiers de la cuisine est caché par la vitrine et la fontaine.
 
 ### Une façade refaite par numéro (T1397)
 
