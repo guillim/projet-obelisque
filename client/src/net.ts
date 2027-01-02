@@ -270,6 +270,8 @@ export function disconnect(): void {
 function tx(o: object): void { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 export const sendGrimpe = (m: object) => tx(m);
 export const sendState = (o: object) => tx({ t: 'st', ...o });
+/** « Je suis là » : un toucher récent, quand la position annoncée est figée (`jeu/presence.ts`). */
+export const sendIci = () => tx({ t: 'ici' });
 // Tests seulement (window.__game.wire) : message brut, pour vérifier que le serveur refuse les messages forgés
 export const sendRaw = (o: object) => tx(o);
 export const sendRelease = (i: number, x: number, y: number, h: number) => tx({ t: 'release', i, x, y, h });

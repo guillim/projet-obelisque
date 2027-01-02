@@ -9,7 +9,7 @@ import { muteAudio, sonCommun, unlockAudio } from '../../audio';
 import { garde, seconde } from '../../finesse';
 import { releaseAll } from '../../input';
 import { prechauffer } from '../../prechauffe';
-import { bloc, t } from '../langue';
+import { t } from '../langue';
 import { DT, PR_MAX, PR_MIN, pixelRatio, renderer, resize } from '../monde';
 import { creerActeurs, creerDecor, creerSons, type Acteurs, type Decor, type Sons } from './branchements';
 import { picto } from './pictos';
@@ -27,7 +27,7 @@ import { CHAMP, creerVue, type Vue } from './vue';
 import type { Carte } from '../carte-resultat';
 
 export type Chargement = 'non' | 'charge' | 'pret' | 'echec';
-/** Au-delà, le chargement est tenu pour manqué (s). */
+/** Au-delà (s), on dit que le chargement continue et on laisse quitter ; il n'est pas jeté (téléphone lent). */
 const DELAI = 15;
 const GRENADES_ID: readonly GrenadeId[] = ['explosive', 'fumigene', 'aveuglante'];
 
@@ -75,7 +75,7 @@ async function preparer(n: number): Promise<void> {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(CHAMP, innerWidth / innerHeight, 0.05, 400);
   // le brouillard du décor posé avant les acteurs : sans quoi leurs programmes se recompilent en pleine partie
   decor.installer(scene);
-  const acteurs = await creerActeurs(renderer);
+  const acteurs = await creerActeurs(renderer).catch((e: unknown) => { decor.liberer(); throw e; });
   if (n !== numero) { decor.liberer(); acteurs.liberer(); return; }
   // la grille de soleil du décor dit qui est à l'ombre, mieux qu'un rayon contre les boîtes
   acteurs.groupe.userData.soleil = decor.groupe.userData.soleil;
@@ -139,7 +139,7 @@ async function preparer(n: number): Promise<void> {
   await renderer.compileAsync(scene, camera);
   if (n !== numero) return;
   prechauffer(renderer, scene, camera);
-  chargement = 'pret';
+  chargement = 'pret'; oterLent();
 }
 
 /** Une partie neuve : JOUER et REJOUER (seul), ou la place que le serveur vient de donner. */
@@ -164,7 +164,7 @@ function demanderPlace(): void {
     if (session !== q || q.demande !== abandon) return;
     q.demande = null;
     if (source) commencer(source);
-    else avis(t(pourquoi === 'complet' ? 'asComplet' : 'asRefus'));
+    else avis(t(pourquoi === 'complet' ? 'asComplet' : pourquoi === 'quota' ? 'asQuota' : 'asRefus'));
   });
   q.demande = abandon;
 }
@@ -179,17 +179,26 @@ function nouvelleManche(q: Session): void {
   if (q.source.etat.phase === 'achat' && q.ecrans.ouvert !== 'pause') { q.ecrans.ouvrir(null); q.ecrans.ouvrir('achats'); q.manettes.lacher(); document.exitPointerLock?.(); }
 }
 
+let lent: HTMLElement | null = null;
+const oterLent = (): void => { lent?.remove(); lent = null; };
+function direLent(n: number): void {
+  if (n !== numero || chargement !== 'charge') return;
+  lent = document.createElement('div'); lent.id = 'as-avis'; lent.textContent = t('asLent'); document.body.append(lent);
+  // le titre du passage cesse d'attendre, et le retour se fait comme pour un chargement manqué, sans message
+  bouton(lent, t('quitter'), () => { numero++; chargement = 'echec'; raison = ''; oterLent(); });
+}
+
 export function entrerAssaut(): void {
   chargement = 'charge'; raison = '';
   document.body.classList.add('assaut');
   const n = ++numero;
-  const manque = (e: unknown): void => { if (n !== numero || chargement !== 'charge') return; console.error(e); raison = String(e instanceof Error ? e.message : e).slice(0, 120); chargement = 'echec'; };
+  const manque = (e: unknown): void => { if (n !== numero || chargement !== 'charge') return; console.error(e); raison = String(e instanceof Error ? e.message : e).slice(0, 120); chargement = 'echec'; oterLent(); };
   preparer(n).catch(manque);
-  setTimeout(() => manque(new Error(bloc(`${DELAI} s`))), DELAI * 1000);
+  setTimeout(() => direLent(n), DELAI * 1000);
 }
 
 export function sortirAssaut(): void {
-  numero++; chargement = 'non'; lot.length = 0;
+  numero++; chargement = 'non'; lot.length = 0; oterLent();
   session?.demande?.(); session?.ligne?.quitter();
   document.body.classList.remove('assaut');
   const q = session; session = null;
@@ -260,7 +269,7 @@ function boutonsVisibles(q: Session): void {
 
 /** Une image, appelée par la boucle à la place de celle de Paris une fois le passage fini. */
 export function imageAssaut(now: number, dt: number): void {
-  if (chargement === 'echec') { avis(t('asEchec', { r: raison })); chargement = 'charge'; quitter(); return; }
+  if (chargement === 'echec') { if (raison) avis(t('asEchec', { r: raison })); chargement = 'charge'; quitter(); return; }
   const q = session;
   if (chargement !== 'pret' || !q) return;
   if (!q.montre) {
@@ -288,7 +297,7 @@ export function imageAssaut(now: number, dt: number): void {
     if (n > 5) q.acc = 0;
   }
   // liaison ou place perdue : la partie continue seule
-  if (q.ligne?.perdue) { avis(t('asCoupe')); commencer(); }
+  if (q.ligne?.perdue) { avis(t(q.ligne.quota ? 'asQuota' : 'asCoupe')); commencer(); }
   // pendant une demande de place, rien d’autre n’écoute le serveur
   if (!q.joue) { if (!q.demande) compter(now); q.ecrans.salle(salon.ouvert, salon.nombre, !!q.demande); }
   const src = q.source, etat = src.etat, moi = src.moi, s = etat.soldats[moi], r = q.manettes.regard;

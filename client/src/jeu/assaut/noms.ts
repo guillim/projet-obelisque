@@ -7,5 +7,6 @@ const CLES: Record<ObjetId | ArticleId | 'charge', Cle> = {
   explosive: 'asExplosive', fumigene: 'asFumigene', aveuglante: 'asAveuglante', armure: 'asArmure', casque: 'asCasque', kit: 'asKit', charge: 'asExplosion',
 };
 export const nomObjet = (o: ObjetId | ArticleId | 'charge'): string => t(CLES[o]);
-export const nomSoldat = (id: number, moi: number): string => id === moi ? t('asVous') : t('asBot', { n: bloc(String(id)) });
+/** En ligne, une place sans bot est tenue par quelqu'un : le serveur n'envoie pas de pseudo. */
+export const nomSoldat = (s: { id: number; bot: boolean }, moi: number): string => s.id === moi ? t('asVous') : t(s.bot ? 'asBot' : 'asJoueur', { n: bloc(String(s.id)) });
 export const heure = (s: number): string => { const v = Math.max(0, Math.ceil(s)); return bloc(`${(v / 60) | 0}:${String(v % 60).padStart(2, '0')}`); };

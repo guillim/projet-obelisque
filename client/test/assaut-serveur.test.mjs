@@ -29,7 +29,7 @@ class Tel {
       if (m.moi && m.moi[0] !== this.g) { this.g = m.moi[0]; this.p = lirePositions(m.p)[this.s]; }
     });
     await new Promise((res, rej) => { this.ws.on('open', res); this.ws.on('error', rej); });
-    this.dire({ t: 'hello', v: PROTO, name: nom, color: 0x3f78c9, pf: 1, vo: VOIES });
+    this.dire({ t: 'hello', v: PROTO, name: nom, color: 0x3f78c9, pf: 1, vo: VOIES, c: 1 });
     await this.attendre(m => m.t === 'welcome');
     return this;
   }
@@ -75,13 +75,16 @@ describe('Assaut sur le vrai serveur', () => {
     expect(tels.map(t => t.s).sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     // des messages faux de toutes sortes : le serveur reste debout
     for (const m of ['x', '{', '{"t":"as"}', '{"t":"as","a":"c","p":[1e999,0,0]}', JSON.stringify({ t: 'as', a: 'c', x: 'x'.repeat(5000) })]) tels[0].ws.send(m);
-    for (const t of tels) t.bas = t.haut = 0;
+    for (const t of tels) { t.bas = t.haut = 0; t.lus = t.ws._socket.bytesRead; }
     const cpu0 = tempsCpu(srv.pid), d0 = Date.now();
     for (let k = 0; Date.now() - d0 < 20_000; k++) { for (const t of tels) t.jouer(k); await sleep(1000 / 15); }
     const s = (Date.now() - d0) / 1000, cpu = (tempsCpu(srv.pid) - cpu0) / s / 10;
+    // sur le fil : compressé, bien qu'une page compacte reçoive le reste sans compression
+    const fil = Math.max(...tels.map(t => (t.ws._socket.bytesRead - t.lus) / s / 1000));
     const bas = Math.max(...tels.map(t => t.bas / s / 1000)), haut = Math.max(...tels.map(t => t.haut / s / 1000));
-    process.stdout.write(`ASSAUT salle pleine : descend ${bas.toFixed(1)} ko/s, monte ${haut.toFixed(2)} ko/s par téléphone ; processeur du serveur ${cpu.toFixed(1)} % ; chauffe ${chauffe.toFixed(0)} ms, ping au pire ${pire.toFixed(0)} ms\n`);
+    process.stdout.write(`ASSAUT salle pleine : descend ${bas.toFixed(1)} ko/s de texte, ${fil.toFixed(1)} ko/s sur le fil, monte ${haut.toFixed(2)} ko/s par téléphone ; processeur du serveur ${cpu.toFixed(1)} % ; chauffe ${chauffe.toFixed(0)} ms, ping au pire ${pire.toFixed(0)} ms\n`);
     expect(bas).toBeLessThan(12);
+    expect(fil).toBeLessThan(bas * 0.25);
     expect(haut).toBeLessThan(4);
     expect(srv.exitCode).toBeNull();
     expect(vieux.bas).toBe(0);

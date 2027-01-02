@@ -15,11 +15,13 @@ import type { SourcePartie } from './source';
 export interface SourceEnLigne extends SourcePartie {
   /** La liaison ou la place est perdue : à l'appelant de reprendre la partie seul. */
   readonly perdue: boolean;
+  /** Perdue parce que le plafond de trafic du jour est atteint. */
+  readonly quota: boolean;
   /** Ma place est prise, mais le bot joue la manche en cours. */
   readonly attente: boolean;
   quitter(): void;
 }
-export type Refus = 'complet' | 'version' | 'silence';
+export type Refus = 'complet' | 'version' | 'silence' | 'quota';
 
 /** Combien sont en ligne (null : on ne sait pas encore), et si le serveur tient le mode. */
 export const salon = { nombre: null as number | null, get ouvert(): boolean { return net.online && net.assaut >= ASSAUT_PROTO; } };
@@ -40,7 +42,7 @@ export function rejoindre(niveau: Niveau, fait: (s: SourceEnLigne | null, pourqu
   const abandon = (): void => { fini = true; clearTimeout(delai); net.onAs = () => { /* plus personne n'écoute */ }; sendAs({ t: 'as', a: 'sort' }); };
   const delai = setTimeout(() => { abandon(); fait(null, 'silence'); }, 8000);
   net.onAs = m => {
-    if (m.e === 'non') fin(null, m.why === 'complet' ? 'complet' : 'version');
+    if (m.e === 'non') fin(null, m.why === 'complet' || m.why === 'quota' ? m.why : 'version');
     else if (m.e === 'bienvenue') { const s = partieEnLigne(m); fin(s, s ? undefined : 'version'); }
   };
   sendAs({ t: 'as', a: 'entre', p: ASSAUT_PROTO, niv: niveau });
@@ -70,7 +72,7 @@ export function partieEnLigne(bienvenue: Record<string, unknown>): SourceEnLigne
   const jeu: Jeu = { monde, etat: seul, evenements: [], alea: { a: Date.now() | 0 }, internes: [], num: 1, pertes: [0, 0] };
   jeu.internes[moi] = interne;
   const serveur = { principale: s.principale, secondaire: s.secondaire, enMain: s.enMain as ObjetId };
-  let epoque = 0, attente = false, perdue = false, dernier = 0, age = 0, h = 0, calme = NE_PRET, muet = 0, mesImpacts = false, envoi = 0, fige = commandeVide();
+  let epoque = 0, attente = false, perdue = false, quota = false, dernier = 0, age = 0, h = 0, calme = NE_PRET, muet = 0, mesImpacts = false, envoi = 0, fige = commandeVide();
   const coups: Coup[] = [], demandes: Demande[] = [];
 
   function recevoir(m: Record<string, unknown>): boolean {
@@ -120,7 +122,7 @@ export function partieEnLigne(bienvenue: Record<string, unknown>): SourceEnLigne
   attendus.push({ type: 'debutManche', manche: etat.manche });
   net.onAs = m => {
     if (m.e === 's' || m.e === 'bienvenue') { recevoir(m); if (m.e === 'bienvenue') attendus.push({ type: 'debutManche', manche: etat.manche }); }
-    else if (m.e === 'sorti') perdue = true;
+    else if (m.e === 'sorti') { perdue = true; quota = m.why === 'quota'; }
   };
 
   function autres(): void {
@@ -188,6 +190,7 @@ export function partieEnLigne(bienvenue: Record<string, unknown>): SourceEnLigne
 
   return {
     etat, moi, evenements: sortie,
+    get quota() { return quota; },
     get perdue() { return perdue || !net.online || net.liaisons !== liaison || muet > 300; },
     get attente() { return attente; },
     quitter() { net.onAs = () => { /* partie quittée */ }; sendAs({ t: 'as', a: 'sort' }); },

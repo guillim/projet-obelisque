@@ -42,7 +42,8 @@ import { ACT_TAKE } from '../people';
 import { readCarInput, readStick } from '../input';
 import { car as carCfg, carOf } from '../tuning';
 import { ding, honk, thud } from '../audio';
-import { net, sendHit, sendLap, sendState } from '../net';
+import { net, sendHit, sendIci, sendLap, sendState } from '../net';
+import { presence } from './presence';
 import { ai, AI_N, allCarStates, avoid, balloons, cars, coinGot, coins, crowd, DT, folk, honkAt, lap, meBody, minds, obstacles, PED_N, pedCars, pedFlyIn, pedGo, peds, pedSt, shown, specPos, TOUCH_MS, TOUR_CLE, walker, world, wPrev, pedVus } from './monde';
 import { etatAbsent, stepGp } from './gp';
 import { enGp } from './gp-etat';
@@ -344,4 +345,6 @@ export function netSend(): void {
   // T1284 : sur l'Arc, l'étape et la hauteur des pieds
   if (mode === 'foot' && arcTient()) { st.ar = etapeReseau(); st.fy = +meBody.fly.alt.toFixed(2); st.z = 0; }
   sendState(st);
+  // la position figée ne dit plus rien : un geste récent le dit à sa place
+  if ((enGp() || enAssaut()) && presence.aDire(nowMs)) sendIci();
 }

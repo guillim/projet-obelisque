@@ -38,6 +38,23 @@ export function bouton(dans: HTMLElement, texte: string, fait: () => void, class
   return b;
 }
 
+/** px : au-delà, le doigt faisait défiler. */
+const GLISSE = 10;
+/** Un achat part au relâchement, seulement si le doigt n'a ni glissé ni fait défiler le panneau. */
+function boutonAchat(dans: HTMLElement, panneau: HTMLElement, texte: string, fait: () => void, classe = ''): HTMLButtonElement {
+  const b = el('button', dans, texte, classe); b.type = 'button';
+  let doigt = -1, x = 0, y = 0, haut = 0;
+  b.addEventListener('pointerdown', e => { e.stopPropagation(); doigt = e.pointerId; x = e.clientX; y = e.clientY; haut = panneau.scrollTop; });
+  // le navigateur prend le doigt pour faire défiler
+  b.addEventListener('pointercancel', () => { doigt = -1; });
+  b.addEventListener('pointerup', e => {
+    if (e.pointerId !== doigt) return;
+    doigt = -1;
+    if (!b.disabled && Math.abs(e.clientX - x) + Math.abs(e.clientY - y) < GLISSE && panneau.scrollTop === haut) fait();
+  });
+  return b;
+}
+
 export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
   const fond = el('div', racine, '', 'as-ecran'), p = el('div', fond, '', 'as-panneau');
   fond.hidden = true;
@@ -71,7 +88,7 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
       el('p', colonne, t(titre));
       for (const a of articles) {
         if ((a === 'kit' && s.camp !== 'defense') || (a === 'assaut' && s.camp !== 'attaque') || (a === 'carabine' && s.camp !== 'defense')) continue;
-        const b = bouton(colonne, '', () => acheter(a));
+        const b = boutonAchat(colonne, p, '', () => acheter(a));
         b.innerHTML = picto(a);
         const texte = el('span', b);
         el('b', texte, nomObjet(a));
@@ -79,8 +96,8 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
       }
     }
     const bas = rang('');
-    rachat = bouton(bas, t('asRacheter'), () => { for (const a of dernier) acheter(a); });
-    conseille = bouton(bas, t('asConseille'), () => { for (const a of conseil(etatVu!.soldats[moiVu])) acheter(a); ordres.fermer(); }, 'principal');
+    rachat = boutonAchat(bas, p, t('asRacheter'), () => { for (const a of dernier) acheter(a); });
+    conseille = boutonAchat(bas, p, t('asConseille'), () => { for (const a of conseil(etatVu!.soldats[moiVu])) acheter(a); ordres.fermer(); }, 'principal');
     bouton(bas, t('asFermer'), () => ordres.fermer());
   }
 
@@ -112,7 +129,7 @@ export function creerEcrans(racine: HTMLElement, ordres: Ordres): Ecrans {
     for (const x of ['', t('asTues'), t('asMorts'), '€']) el('th', tete, x);
     for (const e of [camp, 1 - camp]) for (const s of etat.soldats.filter(o => o.equipe === e).sort((a, b) => b.tues - a.tues)) {
       const tr = el('tr', table, '', s.id === moi ? 'moi' : s.vivant ? '' : 'mort');
-      for (const x of [nomSoldat(s.id, moi), s.tues, s.morts, s.equipe === camp ? s.argent : '']) el('td', tr, String(x));
+      for (const x of [nomSoldat(s, moi), s.tues, s.morts, s.equipe === camp ? s.argent : '']) el('td', tr, String(x));
     }
   }
 

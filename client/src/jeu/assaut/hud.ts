@@ -67,7 +67,7 @@ export function creerHud(racine: HTMLElement): Hud {
       } else if (e.type === 'mort') {
         const l = document.createElement('div'), em = document.createElement('em');
         em.innerHTML = picto(e.cause) + (e.tete ? picto('tete') : ''); em.title = nomObjet(e.cause);
-        l.append(e.tueur === null || e.tueur === e.victime ? '' : nomSoldat(e.tueur, moi), em, nomSoldat(e.victime, moi));
+        l.append(e.tueur === null || e.tueur === e.victime ? '' : nomSoldat(etat.soldats[e.tueur], moi), em, nomSoldat(etat.soldats[e.victime], moi));
         fil.append(l); lignes.push({ el: l, t: 5 });
         if (lignes.length > 4) lignes.shift()!.el.remove();
       } else if (e.type === 'debutManche') annoncer(t('asManche', { n: bloc(String(e.manche)) }), t(s.camp === 'attaque' ? 'asAttaque' : 'asDefense'), 2);
@@ -92,7 +92,7 @@ export function creerHud(racine: HTMLElement): Hud {
       ecrire(arme, v.recharge > 0 ? `${nomObjet(v.enMain)} …` : nomObjet(v.enMain));
       const z = zoneDe(v.x, v.y); ecrire(zone, z);
       ecrire(porteur, s.vivant && s.porteCharge ? t('asPorteur') : '');
-      ecrire(suiviE, !s.vivant && suivi >= 0 ? t('asSuivi', { n: nomSoldat(suivi, moi) }) : '');
+      ecrire(suiviE, !s.vivant && suivi >= 0 ? t('asSuivi', { n: nomSoldat(etat.soldats[suivi], moi) }) : '');
       regle(mire, 'display', !s.vivant || lunette || etat.phase === 'finPartie' ? 'none' : '');
       regle(mire, '--e', `${Math.round(eMire)}px`); mire.classList.toggle('dessus', dessus);
       regle(lunetteE, 'display', lunette && s.vivant ? 'block' : 'none');

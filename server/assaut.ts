@@ -1,7 +1,8 @@
 // L'Assaut des Invalides en ligne (T1436), côté serveur : des salles de huit places. Le serveur joue la `Partie` (dégâts, morts,
 // argent, manches, bots) ; chaque téléphone déplace son soldat, vérifié ici sans le simuler (vitesse, saut, murs), et ses coups partent
 // de la `Partie` (cadence, munitions, ligne de vue), les cibles remises où le tireur les voyait. Messages : shared/assaut/enligne.ts.
-// Sans joueur : aucune salle, aucune horloge. Rien n'est écrit ni journalisé.
+// Sans joueur : aucune salle, aucune horloge. Rien n'est écrit ; seul le nom d'une erreur qui ferme une salle est journalisé.
+// Trafic : le mode compte ses propres octets sur 24 h et s'arrête avant de faire couper le relais (`traficAssaut`, garde.ts).
 import { ARMES } from '../shared/assaut/armes';
 import { navigationParTranches } from '../shared/assaut/chemins';
 import { chevauche, HAUT_ACCROUPI, HAUT_DEBOUT, mondeAssaut, V_COURSE, visible } from '../shared/assaut/collision';
@@ -17,6 +18,8 @@ const REVEIL_MS = 33, MUET_MS = 10_000, REVANCHE_MS = 12_000, COUP_MS = 500;
 /** m : marge d'un déplacement annoncé, en plus de ce que la course permet ; s : durée au-delà de laquelle elle ne cumule plus. */
 const MARGE_M = 0.8, CUMUL_S = 1;
 const HISTOIRE = 32;
+/** Octets sortis par octet de texte, une fois compressé : compté large (mesuré 0,16, test/assaut-trafic). */
+export const RAPPORT = 0.25;
 
 interface Place<J> {
   j: J;
@@ -52,14 +55,28 @@ interface Salle<J> {
 }
 
 /** `cadence` : celle du serveur (garde.ts), reçue pour que les essais chargent ce fichier sans les types de Node. */
-export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) => void, cadence: (cd: Record<string, number>, cle: string, now: number, n: number, ms: number) => boolean): {
+export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) => void, cadence: (cd: Record<string, number>, cle: string, now: number, n: number, ms: number) => boolean,
+  /** 0 : libre ; 1 : plus personne n'entre ni ne rejoue ; 2 : les salles ferment. Reçoit les octets du mode sur 24 h. */
+  trafic: (octets: number) => number = () => 0): {
   message(j: J, m: Record<string, unknown>, now: number): void; quitte(j: J): void; arreter(): void;
   /** Pour les essais. */
-  etat(): { salles: number; horloge: boolean; parties: Partie[] };
+  etat(): { salles: number; horloge: boolean; parties: Partie[]; octets: number };
 } {
   const salles = new Set<Salle<J>>(), ou = new Map<J, { s: Salle<J>; i: number }>();
   let horloge: ReturnType<typeof setInterval> | undefined, dernier = 0;
-  const dire = (j: J, o: object): void => envoyer(j, JSON.stringify(o));
+  const heures = new Map<number, number>();
+  const octets = (): number => {
+    const h = Math.floor(Date.now() / 3_600_000);
+    let n = 0;
+    for (const [k, v] of heures) if (k > h - 24) n += v; else heures.delete(k);
+    return n;
+  };
+  const emettre = (j: J, texte: string): void => {
+    const h = Math.floor(Date.now() / 3_600_000);
+    heures.set(h, (heures.get(h) ?? 0) + texte.length * RAPPORT);
+    envoyer(j, texte);
+  };
+  const dire = (j: J, o: object): void => emettre(j, JSON.stringify(o));
 
   // Le parcours des bots et le compilateur à la volée sont chauffés une fois, par petites tranches : les premières recherches d'un
   // processus froid ont coûté 100 ms, qui arrêteraient tout le relais.
@@ -197,11 +214,11 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
     const p = s.places[i]!, q = s.partie.etat.soldats[i];
     return `"moi":[${p.g},${p.attente ? 1 : 0},${Math.round(q.aveugle * 100)}]`;
   };
-  const bienvenue = (s: Salle<J>, i: number): void => envoyer(s.places[i]!.j, `{"t":"as","e":"bienvenue","s":${i},${moi(s, i)},${corps(s, true)}`);
+  const bienvenue = (s: Salle<J>, i: number): void => emettre(s.places[i]!.j, `{"t":"as","e":"bienvenue","s":${i},${moi(s, i)},${corps(s, true)}`);
   function diffuser(s: Salle<J>): void {
     const texte = corps(s, false);
     s.dernierEnvoi = s.partie.etat.pas; s.envoiT = Date.now();
-    s.places.forEach((p, i) => { if (p) envoyer(p.j, `{"t":"as","e":"s",${moi(s, i)},${texte}`); });
+    s.places.forEach((p, i) => { if (p) emettre(p.j, `{"t":"as","e":"s",${moi(s, i)},${texte}`); });
   }
 
   function libere(s: Salle<J>, i: number): void {
@@ -210,34 +227,58 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
     ou.delete(p.j); s.places[i] = null; s.commandes.delete(i);
     if (!p.attente) s.partie.rendre(i);
     if (!humains(s)) salles.delete(s);
+    arretSiVide();
+  }
+  function arretSiVide(): void {
     if (!salles.size) { clearInterval(horloge); horloge = undefined; }
+  }
+  /** Toute la salle dehors, sans toucher à sa partie : chaque téléphone reprend seul. */
+  function fermer(s: Salle<J>, why?: 'quota'): void {
+    for (const p of s.places) if (p) { ou.delete(p.j); dire(p.j, { t: 'as', e: 'sorti', why }); }
+    salles.delete(s);
+    arretSiVide();
   }
 
   function tour(): void {
-    const now = Date.now(), ecoule = now - dernier;
+    const now = Date.now(), ecoule = now - dernier, plein = trafic(octets());
     dernier = now;
     for (const s of [...salles]) {
-      for (let i = 0; i < SIEGES; i++) {
-        const p = s.places[i];
-        if (p && now - p.vu > MUET_MS) { dire(p.j, { t: 'as', e: 'sorti' }); libere(s, i); }
+      // une salle en faute ferme seule : le relais et les autres salles continuent
+      try {
+        if (plein >= 2) fermer(s, 'quota'); else animer(s, now, ecoule, plein);
+      } catch (e) {
+        console.error('assaut : salle fermée,', (e as Error).name);
+        fermer(s);
       }
-      if (!salles.has(s)) continue;
-      if (s.partie.etat.phase === 'finPartie') {
-        s.fin ||= now;
-        // le dernier état (le vainqueur) part, puis une fois par seconde : le téléphone sait que la salle vit
-        if (s.evenements.length || now - s.envoiT >= 1000) diffuser(s);
-        if (now - s.fin >= REVANCHE_MS) { partieNeuve(s); for (let i = 0; i < SIEGES; i++) if (s.places[i]) bienvenue(s, i); }
-        continue;
-      }
-      // en retard (machine chargée), le temps perdu est abandonné plutôt que rattrapé d'un coup
-      s.acc = Math.min(s.acc + ecoule, 10 * MS_PAS);
-      while (s.acc >= MS_PAS) { s.acc -= MS_PAS; pas(s, now); }
-      if (s.partie.etat.pas - s.dernierEnvoi >= ENVOI) diffuser(s);
     }
+  }
+
+  function animer(s: Salle<J>, now: number, ecoule: number, plein: number): void {
+    for (let i = 0; i < SIEGES; i++) {
+      const p = s.places[i];
+      if (p && now - p.vu > MUET_MS) { dire(p.j, { t: 'as', e: 'sorti' }); libere(s, i); }
+    }
+    if (!salles.has(s)) return;
+    if (s.partie.etat.phase === 'finPartie') {
+      s.fin ||= now;
+      // le dernier état (le vainqueur) part, puis une fois par seconde : le téléphone sait que la salle vit
+      if (s.evenements.length || now - s.envoiT >= 1000) diffuser(s);
+      if (now - s.fin < REVANCHE_MS) return;
+      // plafond atteint : la partie est finie, aucune autre ne repart
+      if (plein) { fermer(s, 'quota'); return; }
+      partieNeuve(s);
+      for (let i = 0; i < SIEGES; i++) if (s.places[i]) bienvenue(s, i);
+      return;
+    }
+    // en retard (machine chargée), le temps perdu est abandonné plutôt que rattrapé d'un coup
+    s.acc = Math.min(s.acc + ecoule, 10 * MS_PAS);
+    while (s.acc >= MS_PAS) { s.acc -= MS_PAS; pas(s, now); }
+    if (s.partie.etat.pas - s.dernierEnvoi >= ENVOI) diffuser(s);
   }
 
   function entrer(j: J, niveau: Niveau, now: number): void {
     if (ou.has(j)) return;
+    if (trafic(octets())) { dire(j, { t: 'as', e: 'non', why: 'quota' }); return; }
     // la salle la plus remplie qui a encore une place
     let s = [...salles].filter(x => humains(x) < SIEGES).sort((a, b) => humains(b) - humains(a))[0];
     if (!s) {
@@ -294,6 +335,6 @@ export function ouvrirAssaut<J extends Joueur>(envoyer: (j: J, texte: string) =>
     },
     quitte(j) { delete j.cd.asVeut; const q = ou.get(j); if (q) libere(q.s, q.i); },
     arreter() { clearInterval(horloge); horloge = undefined; salles.clear(); ou.clear(); },
-    etat: () => ({ salles: salles.size, horloge: horloge !== undefined, parties: [...salles].map(s => s.partie) }),
+    etat: () => ({ salles: salles.size, horloge: horloge !== undefined, parties: [...salles].map(s => s.partie), octets: octets() }),
   };
 }
