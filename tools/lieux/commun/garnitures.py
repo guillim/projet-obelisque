@@ -7,7 +7,8 @@ Un métier = un fichier `garnir_<métier>.py`, trouvé tout seul à côté de ce
   BOUTIQUES = {'am-pharma': 'croix'}   facultatif : une boutique précise, par sa clé de `BOUTIQUES`, rangée sous un commerce qui n'est pas le sien ; passe avant son commerce
   SAUF = {'ongles': 'onglerie'}        facultatif : une boutique de ses commerces qu'il ne garnit pas, et ce qu'elle est ; un autre fichier peut la prendre par `BOUTIQUES`
   garnir(P)                            pose les pièces (`Plan`) ; rend (module du métier, fonction qui bâtit la salle, lampes, matière des estrades ou None)
-Deux fichiers qui réclament le même commerce, ou la même boutique : l'outil s'arrête et les nomme."""
+Deux fichiers qui réclament le même commerce, ou la même boutique : l'outil s'arrête et les nomme.
+`PROCHES` (T1453) : les commerces qu'aucun fichier ne réclame, et l'intérieur déjà dessiné le plus proche ; un fichier qui réclame un de ces commerces passe devant."""
 import functools, glob, importlib.util, math, os, sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -15,6 +16,14 @@ sys.path[:0] = [ICI, os.path.join(ICI, '..', '..', 'map')]
 from etalages_pres import SOL
 
 PROF, HAUT, BORDS = 3.0, 2.95, 0.05
+# commerce → (métier, ce qu'il vend). Un commerce absent d'ici et des fichiers garde sa vitrine peinte : fleurs, laverie, animaux, billard, bain, auto, garage, sculpture, et `ecran`, qui range pêle-mêle copie, dépannage et musée.
+PROCHES = {
+    'epicerie': ('epicerie', 'superette'), 'primeur': ('epicerie', 'primeur'), **dict.fromkeys(('caviar', 'truffe', 'moutarde'), ('epicerie', 'fine')),
+    **dict.fromkeys(('agence', 'emploi', 'voyages'), ('agence', 'agence')), 'envois': ('agence', 'guichets'),          # des bureaux de conseil : rien n'y dit la banque ni la poste
+    'beignets': ('rapide', 'burger'), 'motos': ('sport', 'velo'),
+    'marin': ('vetements', 'maille'), 'huiles': ('beaute', 'savon')}
+
+
 class Refus(SystemExit): """Une boutique que l'outil ne sait pas garnir."""
 
 
@@ -38,7 +47,7 @@ def ranger(v, R=None):
         if b in getattr(m, 'BOUTIQUES', {}): return n, m.BOUTIQUES[b], None
     for n, m in R.items():
         if c in m.COMMERCES: return (None, None, 'aucune garniture pour « %s »' % m.SAUF[b]) if b in getattr(m, 'SAUF', {}) else (n, m.COMMERCES[c], None)
-    return None, None, 'aucune garniture pour « %s »' % c
+    m, genre = PROCHES.get(c, (None, None)); return (m, genre, None) if m in R else (None, None, 'aucune garniture pour « %s »' % c)
 
 
 # ---------------------------------------------------------------- les outils d'une garniture, pièces à leur vraie taille

@@ -35,6 +35,13 @@ print(json.dumps(r))`);
     expect(r.range).toEqual([['beaute', 'parfum', null], ['pharmacie', 'verte', null], ['pharmacie', 'mains', null], [null, null, 'aucune garniture pour « onglerie »'], [null, null, 'aucune garniture pour « timbres »']]);
     expect(r.fautes[0]).toMatch(/« beaute » est réclamé deux fois : garnir_beaute\.py et garnir_zinc\.py/); expect(r.fautes[1]).toMatch(/« croix » est réclamé deux fois : garnir_pharmacie\.py et garnir_zinc\.py/); expect(r.fautes[2]).toMatch(/garnir_zinc\.py : il lui faut COMMERCES/);
   });
+  it('T1453 : un commerce sans garniture prend l\'intérieur le plus proche ; un fichier qui le réclame passe devant ; une laverie reste peinte', () => {
+    const r = lancer(`v = lambda b, c: {'boutique': b, 'commerce': c}; R = G.lire(); genres = lambda m: [*R[m].COMMERCES.values(), *getattr(R[m], 'BOUTIQUES', {}).values()]
+print(json.dumps({'range': [G.ranger(v('x', c)) for c in ('epicerie', 'primeur', 'agence', 'emploi', 'voyages', 'beignets', 'laverie', 'fleurs')], 'doubles': [c for c in G.PROCHES for m in R.values() if c in m.COMMERCES], 'inconnus': [c for c, (m, g) in G.PROCHES.items() if m not in R or g not in genres(m)],
+    'devant': G.ranger(v('x', 'beignets'), {'rapide': R['rapide'], 'beignets': type('M', (), {'COMMERCES': {'beignets': 'anneaux'}})}), 'malle': G.ranger(v('louisvoyageur', 'voyages'))}))`);
+    expect(r.range).toEqual([['epicerie', 'superette', null], ['epicerie', 'primeur', null], ...Array(3).fill(['agence', 'agence', null]), ['rapide', 'burger', null], [null, null, 'aucune garniture pour « laverie »'], [null, null, 'aucune garniture pour « fleurs »']]);
+    expect(r).toMatchObject({ doubles: [], inconnus: [], devant: ['beignets', 'anneaux', null], malle: ['maroquinerie', 'malles', null] });
+  });
   it('les garnitures du dépôt se lisent, sans place réclamée deux fois', () => {
     const r = lancer(`print(json.dumps({n: [m.COMMERCES, getattr(m, 'BOUTIQUES', {})] for n, m in G.lire().items()}))`);
     expect(Object.keys(r)).toEqual(expect.arrayContaining(['vetements', 'beaute', 'hotel'])); expect(r.vetements[0].mode).toBe('femme');
