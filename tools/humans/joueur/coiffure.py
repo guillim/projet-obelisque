@@ -10,10 +10,20 @@ def dirige(a):
     """direction (azimut, hauteur en degrés) en vecteur unité"""
     a=np.radians(np.asarray(a,float));return np.stack([np.sin(a[...,0])*np.cos(a[...,1]),np.sin(a[...,1]),np.cos(a[...,0])*np.cos(a[...,1])],-1)
 def tang(d,n): return nm(d-n*(d*n).sum(-1,keepdims=True)+1e-9)
+def adoucit(c,pli):
+    """ramène vers une courbe plus tendue tout guide dont le tracé tournerait de plus de pli degrés en un huitième de sa longueur : les poils n'ont que quelques segments, un virage serré s'y voit comme une cassure"""
+    t=np.linspace(0,1,9);B=np.stack([3*(1-t)**2*t,3*(1-t)*t*t,t**3],1);c=c.copy();i=np.arange(len(c))
+    for _ in range(14):
+        d=nm(np.diff(np.einsum('kt,ntj->nkj',B,c[i]),axis=1)+1e-9);a=np.degrees(np.arccos(np.clip((d[:,1:]*d[:,:-1]).sum(-1),-1,1))).max(1);i=i[a>pli]
+        if not len(i): break
+        e=c[i,2];m=(3*(c[i,0]+c[i,1])-e)/4;m=.6*m+.2*e;c[i,0]+=.3*(m*2/3-c[i,0]);c[i,1]+=.3*(e/3+m*2/3-c[i,1])
+    return c
 class Coiffure:
     def __init__(s,nom):
         k=str(int(nom[1:]));K=s.K=COIFFURES[k];s.g=int(k)*7;G=K['guides'];c=dirige([g['points'] for g in G]);s.racine=c[:,0];s.part=nm(c[:,1]-c[:,0]);s.fin=nm(c[:,2]-c[:,1])
         s.val=np.array([[g['long'],g['haut'],g.get('dens',1.),g.get('meche',1.)] for g in G],float)
+        s.portees=np.array([g.get('portee',K.get('portee',20.)) for g in G],float)
+        s.force=np.array([g.get('force',0) for g in G],float)
         l=np.array(K.get('lisiere') or trace(k,'cheveux')[0]['pts'],float);t=np.linspace(0,1,40)[:,None];s.li=np.concatenate([a+(b-a)*t for a,b in zip(l[:-1],l[1:])]);s.ligne=cKDTree(dirige(s.li)*RAYON)
         p=np.concatenate([l,[[l[-1,0],-90],[180,-90],[180,90],[-180,90],[-180,-90],[l[0,0],-90]]]);a=np.zeros((720,1440),np.uint8)
         s.dedans=cv2.fillPoly(a,[np.round(np.c_[p[:,0]+180,90-p[:,1]]*4).astype(np.int32)],1)
@@ -24,7 +34,11 @@ class Coiffure:
         a,b=s.K.get('golfes',(.30,.14));q=f*RAYON;return (d+a*bruit(q*.75,91+s.g)+b*bruit(q*2.6,92+s.g)+.5*b*bruit(q*7.,93+s.g)).reshape(u.shape[:-1])
     def poids(s,p):
         """part de chaque guide en chaque point : les guides proches l'emportent"""
-        a=np.degrees(np.arccos(np.clip(nm(p-CENTRE)@s.racine.T,-1,1)));e=(a/s.K.get('portee',20.))**2;w=np.exp(-(e-e.min(1,keepdims=True)));return w/w.sum(1,keepdims=True)
+        a=np.degrees(np.arccos(np.clip(nm(p-CENTRE)@s.racine.T,-1,1)));e=(a/s.portees)**2-s.force;w=np.exp(-(e-e.min(1,keepdims=True)));return w/w.sum(1,keepdims=True)
+    def nuque(s,p):
+        """présence des cheveux derrière l'oreille et sur la nuque : au-dessus de la ligne nuque (azimut de 0 à 180, même ligne des deux côtés)"""
+        l=np.array(s.K['nuque'],float);u=nm(np.asarray(p,float)-CENTRE);az=np.abs(np.degrees(np.arctan2(u[...,0],u[...,2])));el=np.degrees(np.arcsin(np.clip(u[...,1],-1,1)));q=u*RAYON
+        d=np.radians(el-np.interp(az,l[:,0],l[:,1]))*RAYON+.28*bruit(q*.9,94+s.g)+.20*bruit(q*3.,95+s.g);return sm(-.1,s.K.get('fondu_nuque',1.3),d)
     def densite(s,p,cuir=False):
         """densité à la racine : elle monte du bord sur fondu cm, et suit la part dens des guides, sauf pour l'ombre peinte sur le cuir"""
         q=np.asarray(p,float);f=q.reshape(-1,3);o=np.zeros(len(f));d=s.bord(f);i=np.flatnonzero(d>-.1);w=1 if cuir else s.poids(f[i])@s.val[:,2];o[i]=sm(-.05,s.K.get('fondu',.8),d[i])*w;return o.reshape(q.shape[:-1])
@@ -59,9 +73,9 @@ class Coiffure:
             if 'tombe' in s.K: g=sm(s.K['tombe'],s.K['tombe']-2.5,q[:,1])[:,None];e=nm(e*(1-g)+g*(np.array([0,-1.,0])+b*.35+nq*np.clip(but-h,0,1)[:,None]))
             d=nm(d*(1-mou)+e*mou);q=q+d*pas;tr.append(q.copy())
         X=np.stack(tr,1);t=np.linspace(0,1,nb+1)
-        X=X+(X[j][m]-X)*(M['serre']*F[:,None]*t[None]**1.5)[...,None]
+        X=X+(X[j][m]-X)*(M['serre']*(F*sm(1.,4.,L))[:,None]*t[None]**1.5)[...,None]
         for i in range(1,nb+1): _,k=arbre.query(X[:,i],workers=4);h=((X[:,i]-P[k])*N[k]).sum(1);X[:,i]+=N[k]*np.maximum(.06-h,0)[:,None]
-        B=np.stack([(1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3],1);Y=X-B[None,:,:1]*X[:,:1]-B[None,:,3:]*X[:,-1:];c=np.einsum('kt,ntj->nkj',np.linalg.pinv(B[:,1:3]),Y);return np.stack([c[:,0]-p,c[:,1]-p,X[:,-1]-p],1)
+        B=np.stack([(1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3],1);Y=X-B[None,:,:1]*X[:,:1]-B[None,:,3:]*X[:,-1:];c=np.einsum('kt,ntj->nkj',np.linalg.pinv(B[:,1:3]),Y);return adoucit(np.stack([c[:,0]-p,c[:,1]-p,X[:,-1]-p],1),s.K.get('pli',14.))
 _faites={}
 def coiffure(nom):
     """la coiffure dessinée du joueur, ou rien"""
