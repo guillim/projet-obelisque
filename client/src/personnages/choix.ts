@@ -18,6 +18,9 @@ export const RETARD_MAX = 0.45;
 const RETARD = 0.3, MOU = 0.05, RYTHME = [1.25, 1.8], RYTHME_VIRAGE = 1.6;
 // m/s : en route (V_PART) ou arrêté (V_STOP), marge contre le battement ; au-delà de V_COURT il court : l'allure d'aujourd'hui
 const V_PART = 0.45, V_STOP = 0.3, V_COURT = 2.3;
+// vitesse (m/s) à laquelle un câlin, un coup ou une chute reprend le retard ; `Pose.choix` sous lequel ni départ ni arrêt capturé ne commence,
+// et sous lequel celui qui est en cours lâche (deux valeurs : sans battement autour du seuil)
+const RENDU_GESTE = 1.4, PRES = 0.5, LACHE = 0.3;
 // m/s : vitesse à laquelle le retard se rend ; rad : en deçà de SUIT le corps se tourne sans bouger les pieds ; jusqu'à DEMI, les petits pas d'aujourd'hui ; au-delà, un virage capturé
 const RENDU = 0.7, SUIT = 0.35, DEMI = 0.87, W_SUIT = 1.2;
 /** de la phase de la banque (0 : pied droit posé, gauche qui part) à celle de locomotion.ts (pieds côte à côte à 0,25 et 0,75) */
@@ -129,9 +132,11 @@ export const choix: FabriqueCouche = k => {
     clip[i] = maintien ? MAINTIEN : c === joue[i] ? (c + 1) % (MAINTIEN + 1) : c; joue[i] = clip[i]; fin[i] = maintien || 9 + 5 * alea(cle, 300 + (nb[i] & 4095));
   };
   const marche = (i: number) => { entre(i, MARCHE); };
-  const part = (i: number, j: Jeu) => {
+  // tout près du joueur, pas de clip qui prend du retard : il part du pas d'aujourd'hui
+  const part = (i: number, j: Jeu, q: Pose) => {
+    if (q.choix! < PRES) { place(i, q, des[i]); eh[i] = tour(cap[i] - H); marche(i); return; }
     const a = tour(dir[i] - cap[i]), c = Math.round(Math.abs(a) / (Math.PI / 3)); entre(i, DEPART); h0[i] = cap[i]; ang[i] = a; base[i] = des[i]; ry[i] = RYTHME[0];
-    clip[i] = c === 0 ? pied[i] : 2 + (a > 0 ? 0 : 3) + c - 1; return pisteDepart(i, j);
+    clip[i] = c === 0 ? pied[i] : 2 + (a > 0 ? 0 : 3) + c - 1;
   };
   const pisteDepart = (i: number, j: Jeu) => clip[i] < 2 ? j.departs[clip[i]] : j.tournants[clip[i] < 5 ? 0 : 1][(clip[i] - 2) % 3];
   const pisteVirage = (i: number, j: Jeu) => j.virages[clip[i] >> 1][clip[i] & 1];
@@ -148,8 +153,8 @@ export const choix: FabriqueCouche = k => {
     etapes: [{ ordre: ORDRE.CHOIX, run(c) {
       if (!jeux || c.q.choix === undefined && et[c.i] === LIBRE && !c.fresh) return;
       const { i, q, dt } = c, j = jeux[femme[c.pf] ? 1 : 0], cle = q.cle ?? i, hanche = c.hipH * c.ex, v = q.speed;
-      const dx = q.x - lx[i], dy = q.y - ly[i], d = hypot(dx, dy), libre = ordinaire(q), h1 = hs[i]; lx[i] = q.x; ly[i] = q.y; hs[i] = q.h;
-      if (c.fresh || d > 1) {
+      const dx = q.x - lx[i], dy = q.y - ly[i], saut = c.fresh || hypot(dx, dy) > 1, d = saut ? 0 : hypot(dx, dy), libre = ordinaire(q), h1 = hs[i]; lx[i] = q.x; ly[i] = q.y; hs[i] = q.h;
+      if (saut) {
         // personne nouvelle, ou déplacée : là où est la simulation, déjà en train de faire ce qu'elle fait
         sim[i] = des[i] = 0; for (let m = 0; m < TRACE; m++) { const o = i * TRACE + m; tx[o] = q.x; ty[o] = q.y; th[o] = q.h; ts[o] = 0; }
         it[i] = 0; cap[i] = q.h; eh[i] = 0; vm[i] = v; dir[i] = q.h; fixe[i] = 0; mar[i] = -1; calme[i] = 1; nb[i] = pied[i] = 0; joue[i] = 9; et[i] = LIBRE;
@@ -162,9 +167,10 @@ export const choix: FabriqueCouche = k => {
         const e = et[i];
         if (!libre || v > V_COURT || (e === DEPART || e === MARCHE) && te[i] > 0.5 && v > V_PART && Math.abs(tour(q.h - dir[i])) > 1) { if (e !== LIBRE) { entre(i, LIBRE); eh[i] = tour(cap[i] - q.h); } calme[i] = 0; }
         else if (e === LIBRE) { if (calme[i] > 0.35 && sim[i] - des[i] < 0.03) { if (v < V_STOP) attend(i, cle, 2); else if (v > V_PART) marche(i); } }
-        else if (e === ATTENTE || e === VIRAGE) { if (v > V_PART) part(i, j); }
-        else if (e === ARRET) { if (v > V_PART) { const p = j.arrets[clip[i]]; if (lire(p, p.av, tc[i]) < p.av[p.m.n - 1] - 0.2 && Math.abs(tour(dir[i] - cap[i])) < 0.5) { q.pas = lire(p, p.ph, tc[i]) + DECALAGE; marche(i); } else part(i, j); } }
-        else if (v < V_STOP) { const reste = sim[i] - des[i]; if (reste > 0.12 && vm[i] > 0.5) { const ph = e === DEPART ? lire(pisteDepart(i, j), pisteDepart(i, j).ph, tc[i]) + DECALAGE : foulee[i]; arrete(i, j, reste, ph, hanche); h0[i] = cap[i]; } else if (e === MARCHE || te[i] > 0.25) { entre(i, LIBRE); calme[i] = 0; eh[i] = tour(cap[i] - q.h); } }
+        else if (e === ATTENTE || e === VIRAGE) { if (v > V_PART) part(i, j, q); }
+        else if (e === ARRET) { if (v > V_PART) { const p = j.arrets[clip[i]]; if (lire(p, p.av, tc[i]) < p.av[p.m.n - 1] - 0.2 && Math.abs(tour(dir[i] - cap[i])) < 0.5) { q.pas = lire(p, p.ph, tc[i]) + DECALAGE; marche(i); } else part(i, j, q); } else if (q.choix! < LACHE) { entre(i, LIBRE); eh[i] = tour(cap[i] - q.h); } }
+        else if (e === DEPART && q.choix! < LACHE) { place(i, q, des[i]); eh[i] = tour(cap[i] - H); marche(i); }
+        else if (v < V_STOP) { const reste = sim[i] - des[i]; if (reste > 0.12 && q.choix! >= PRES && vm[i] > 0.5) { const ph = e === DEPART ? lire(pisteDepart(i, j), pisteDepart(i, j).ph, tc[i]) + DECALAGE : foulee[i]; arrete(i, j, reste, ph, hanche); h0[i] = cap[i]; } else if (e === MARCHE || te[i] > 0.25) { entre(i, LIBRE); calme[i] = 0; eh[i] = tour(cap[i] - q.h); } }
       }
       switch (et[i]) {
         case ATTENTE: {
@@ -172,7 +178,8 @@ export const choix: FabriqueCouche = k => {
           des[i] += (sim[i] - des[i]) * c.ease(8); derive[i] += d; let e = tour(q.h - cap[i]);
           if (Math.abs(e) > DEMI && (fixe[i] > 0.08 || te[i] > 0.5 && fixe[i] === 0 && Math.abs(e) > 1.5)) { entre(i, VIRAGE); clip[i] = (e > 0 ? 0 : 2) + (Math.abs(e) > 2.36 ? 1 : 0); h0[i] = cap[i]; ang[i] = e; q.mvt = pisteVirage(i, j).m; break; }
           if (clip[i] !== MAINTIEN && (derive[i] > 0.1 || Math.abs(e) > SUIT && Math.abs(e) <= DEMI && fixe[i] > 0.3)) { attend(i, cle, 3); }
-          if (clip[i] === MAINTIEN) { if (Math.abs(e) <= DEMI) cap[i] += e * c.ease(6); if (te[i] > fin[i] && Math.abs(e) < 0.05) attend(i, cle); }
+          // la simulation pivote vite : il attend de savoir de combien, et prend le virage capturé s'il le faut
+          if (clip[i] === MAINTIEN) { if (Math.abs(e) <= DEMI && Math.abs(tour(q.h - h1)) <= 2 * dt) cap[i] += e * c.ease(6); if (te[i] > fin[i] && Math.abs(e) < 0.05) attend(i, cle); }
           else { if (Math.abs(e) <= SUIT) cap[i] += Math.max(-W_SUIT * dt, Math.min(W_SUIT * dt, e)); const m = j.attentes[clip[i]]; tc[i] += dt; if (tc[i] >= m.dur) attend(i, cle); }
           if (clip[i] !== MAINTIEN) q.mvt = j.attentes[clip[i]];
           break;
@@ -205,7 +212,10 @@ export const choix: FabriqueCouche = k => {
         }
         default: if (!q.choix && des[i] === sim[i] && eh[i] === 0) return; {
           // le retard se rend : d'un trait quand un geste l'attend à sa place, sinon sans que les jambes s'emballent
-          const l = Math.max(0, sim[i] - des[i] - (c.fresh || d > 1 ? 0 : d)), u = l * (1 - Math.exp(-12 * dt)); des[i] = sim[i] - (l < 0.004 ? 0 : l - (q.hug || q.act !== undefined || q.reac !== undefined || q.tilt ? u : Math.min(u, RENDU * dt)));
+          const l = Math.max(0, sim[i] - des[i] - d), geste = !!q.hug || q.act !== undefined || q.reac !== undefined || !!q.tilt, u = l * (1 - Math.exp(-12 * dt));
+          const r = l < 0.004 ? l : Math.min(u, (geste ? RENDU_GESTE : RENDU + 0.8 * (1 - (q.choix ?? 1))) * dt); des[i] = sim[i] - (l - r);
+          // à l'arrêt, il y va en marchant, pas en glissant
+          if (!geste && dt > 0 && q.speed < r / dt) q.speed = r / dt;
         }
         eh[i] *= Math.exp(-12 * dt); if (Math.abs(eh[i]) < 0.002) eh[i] = 0; cap[i] = q.h + eh[i];
       }

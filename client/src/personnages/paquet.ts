@@ -58,9 +58,10 @@ export function doubluresDe(modeles: { nom: string }[]): number[][] {
   return modeles.map((m, r) => modeles.map((_, q) => q).filter(q => q !== r).sort((a, b) => Number(modeles[b].nom[0] === m.nom[0]) - Number(modeles[a].nom[0] === m.nom[0])));
 }
 
-const refus = (): string => { const q = new URLSearchParams(location.search);
-  return location.protocol === 'file:' && !q.get('hdbase') ? 'page locale' : q.get('proches') === '0' ? '?proches=0'
-    : (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData ? 'économie de données' : ''; };
+/** Pourquoi ne rien télécharger de facultatif ici : page ouverte en fichier, économie de données ; '' sinon. */
+export const refusReseau = (): string => location.protocol === 'file:' && !new URLSearchParams(location.search).get('hdbase') ? 'page locale'
+    : (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData ? 'économie de données' : '';
+const refus = (): string => refusReseau() || (new URLSearchParams(location.search).get('proches') === '0' ? '?proches=0' : '');
 // la finesse tenue à la dernière visite (jeu/monde.ts, FINESSE_CLE) est la plus basse : ce téléphone ne chargera sans doute pas le paquet
 const finesseBasse = (): boolean => { try { return parseFloat(localStorage.getItem('obelisque.finesse') ?? '') <= 0.75; } catch { return false; } };
 export const adresse = (nom: string): string => { const b0 = new URLSearchParams(location.search).get('hdbase') ?? 'tex/'; return new URL(b0.endsWith('/') ? b0 : b0 + '/', document.baseURI).href + nom; };

@@ -1,7 +1,7 @@
 // T1495 : les promeneurs choisissent leurs mouvements capturés (personnages/choix.ts). Un trajet de promeneur mené par shared/walker.ts, avec ses
 // vraies accélérations (7 m/s², cap tourné sur place à 5 rad/s), posé par le vrai code de pose sur les corps du paquet. Les os sont lus image par
 // image, à 60 et 120 Hz (deux images par pas), horloge décalée de ±2 ms. T1495_MESURE=1 affiche sans juger. Aucun navigateur.
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
 import { makePeds, stepPeds } from '@shared/peds';
@@ -12,11 +12,16 @@ import { glisse } from './banc-mouvements';
 import type { Pose } from '../src/personnages/couche';
 import { armer, preparer, marcheChoisie, RETARD_MAX, type Jeu, type Piste } from '../src/personnages/choix';
 import { lireBanque } from '../src/personnages/mouvements';
+import { PROFILE_COUNT } from '../src/personnages/rendu';
+import { refusReseau } from '../src/personnages/paquet';
+import { fichierPaquet } from './paquet-commite';
 
 declare const process: { env: Record<string, string | undefined>; stderr: { write(s: string): unknown } };
 const MESURE = !!process.env.T1495_MESURE, dire = (...a: unknown[]) => { if (MESURE) process.stderr.write('T1495 ' + a.join(' ') + '\n'); };
 const N = 10, SUIVIS = { mains: [9, 13], pieds: [16, 20], tete: [5] }, rad = Math.PI / 180;
 let b: Banc, J: [Jeu, Jeu];
+/** « h » ou « f » : le sexe du corps posé, lu sur le nom de son modèle dans le paquet, pas sur ses clips */
+const sexe = (i: number): string => { return (JSON.parse(fichierPaquet('manifeste')) as { modeles: { nom: string }[] }).modeles[b.P.gabarit(i)!.pf - PROFILE_COUNT].nom[0]; };
 beforeAll(async () => {
   b = await banc(N); await chargerPaquet(b);
   const K = lireBanque(readFileSync(new URL('../public/tex/m2-mouvements.txt', import.meta.url), 'utf8') as string); J = [preparer(K, 'h'), preparer(K, 'f')];
@@ -46,11 +51,11 @@ const suite = (E: Image[]) => { const l: string[] = []; let d = 0; E.forEach((e,
 describe('mouvements choisis (T1495)', () => {
   it('le trajet : chaque état joue son clip, du sexe du corps, et deux attentes de suite ne sont pas la même', () => {
     armer(J);
-    for (const i of [0, 1, 2, 3]) { const E = joue(i, 60, TRAJET), noms = E.map(e => e.m).filter((m, k, l) => m !== l[k - 1]), x = E.find(e => e.m.includes('_depart'))!.m[0]; dire(i, 'modèle', b.P.gabarit(i)!.pf, suite(E));
+    for (const i of [0, 1, 2, 3]) { const E = joue(i, 60, TRAJET), noms = E.map(e => e.m).filter((m, k, l) => m !== l[k - 1]); const x = sexe(i); dire(i, 'modèle', b.P.gabarit(i)!.pf, suite(E));
       expect(noms.filter(m => m !== 'marche' && m !== 'libre').every(m => m.startsWith(x + '_'))).toBe(true);
       for (const re of [/_depart(_m)?$/, /_depart60/, /_depart120/, /_depart180/, /_arret/, /_virage90_g/, /_virage180/, /_attente/, /^marche$/]) expect(noms.some(m => re.test(m)), `${i} ${re}`).toBe(true);
       const att = noms.filter(m => /_attente/.test(m)); expect(new Set(att).size).toBeGreaterThan(2); att.forEach((m, k) => expect(k && m === att[k - 1] && noms[noms.indexOf(m) + 1] === m).toBeFalsy()); }
-    expect(new Set([0, 1, 2, 3].map(i => joue(i, 60, TRAJET.slice(0, 2)).find(e => e.m.includes('_depart'))!.m[0])).size).toBe(2);
+    expect(new Set([0, 1, 2, 3].map(sexe)).size).toBe(2);
   });
   it('pieds : un pied posé glisse de moins de 5 cm, 4 mm en moyenne au plus, à 60 et 120 Hz ; le même trajet dont la racine dérive glisse', () => {
     const lot = (sans: boolean, derive = 0) => { const v: number[] = [], r: number[] = []; for (const i of MESURE ? [0, 1, 2, 3, 4, 5] : [0, 1, 3]) for (const hz of [60, 120]) { armer(sans ? null : J); const E = joue(i, hz, TRAJET, { sans }); for (const e of E) for (const o of e.os) o[0] += derive * e.t; glisse(E, hz, 2.5).tous.forEach(q => v.push(q[0])); glisse(E, hz).tous.forEach(q => r.push(q[0])); }
@@ -86,6 +91,28 @@ describe('mouvements choisis (T1495)', () => {
   });
   it('autre chose prend le corps : le clip s\'efface, le retard est rendu en une demi-seconde', () => {
     armer(J); for (const de of [2.3, 5, 7.3, 9]) { const E = joue(0, 60, TRAJET, { pose: t => (t > de ? { parle: true } : {}) }), ap = E.filter(e => e.t > de); expect(ap.every(e => e.m === 'libre')).toBe(true); expect(Math.max(...ap.filter(e => e.t > de + 0.5).map(e => Math.hypot(e.x - e.sx, e.y - e.sy)))).toBeLessThan(0.02); }
+  });
+  it('tout contre le joueur (Pose.choix), le corps est là où la simulation le tient : au départ, à l\'arrêt, et si le joueur arrive au milieu d\'un clip', () => {
+    armer(J); const ecart = (e: Image) => Math.hypot(e.x - e.sx, e.y - e.sy);
+    for (const c of [0, 0.25, 0.45]) for (const i of [0, 1]) { const E = joue(i, 60, TRAJET, { pose: () => ({ choix: c }) }), m = Math.max(...E.map(ecart)); dire('choix', c, 'retard au plus', m.toFixed(3)); expect(m).toBeLessThan(0.05 + 0.3 * c); expect(E.some(e => /_depart|_arret/.test(e.m))).toBe(false); }
+    let pris = 0; for (const de of [2.2, 2.5, 2.8, 3.2, 7.1, 7.3]) { const E = joue(0, 60, TRAJET.slice(0, 3), { pose: t => ({ choix: Math.max(0, Math.min(1, 1 - (t - de) / 0.2)) }) }), a = E.filter(e => e.t > de + 0.8).map(ecart); pris = Math.max(pris, ...E.filter(e => Math.abs(e.t - de) < 0.1).map(ecart)); dire('joueur à', de, 'retard ensuite', Math.max(...a).toFixed(3)); expect(Math.max(...a)).toBeLessThan(0.05); }
+    expect(pris).toBeGreaterThan(0.25);
+  });
+  it('un câlin au plus fort du retard : le corps rejoint sa place sans bond', () => {
+    armer(J); let bas = 0, pied = 0; for (const i of [0, 1]) for (let de = 2.33; de < 7.6; de += MESURE ? 0.23 : 0.69) { const E = joue(i, 60, [[2, 0, 0], [de - 2, 1.4, 0], [1.5, 0, 0]], { pose: t => ({ hug: t > de, near: true }) }); E.forEach((e, k) => { if (k && e.t > de && e.t < de + 0.5) { bas = Math.max(bas, 100 * loin(e.os[0], E[k - 1].os[0])); pied = Math.max(pied, ...[16, 20].map(o => 100 * loin(e.os[o], E[k - 1].os[o]))); } }); const z = E[E.length - 1]; expect(Math.hypot(z.x - z.sx, z.y - z.sy)).toBeLessThan(0.01); }
+    dire('câlin : bassin', bas.toFixed(1), 'pied', pied.toFixed(1)); expect(bas).toBeLessThan(7); expect(pied).toBeLessThan(18);
+  });
+  it('une personne qui vient d\'apparaître, ou déplacée au loin, attend déjà avec un clip, prise en cours de route', () => {
+    armer(J); const vus = new Set<string>(); for (const cle of [1, 2, 3, 4, 5, 6]) { joue(0, 60, [[1, 0, 0]], { cle: 99 }); b.P.hide(0); let libre = 0; const deb: number[] = [];
+      for (let k = 0; k < 60; k++) { const q: Pose = { x: 200 + cle * 30 + (k > 30 ? 50 : 0), y: 40, h: 0, phase: 0, speed: 0, cle, choix: 1 }; b.P.pose(0, q, 5000 + cle * 10 + k / 60); if (q.mvt) vus.add(q.mvt.nom); else libre++; if (k === 0 || k === 31) deb.push(q.mvtT ?? 0); }
+      dire('fraîche', cle, 'sans clip', libre, 'instants', deb.map(x => x.toFixed(1)).join(' ')); if (libre === 0) expect(Math.min(...deb)).toBeGreaterThan(0.05); }
+    expect(vus.size).toBeGreaterThan(2);
+  });
+  it('ni page ouverte en fichier ni économie de données ne demandent la banque', () => {
+    const avec = (protocol: string, saveData: boolean, search = '') => { vi.stubGlobal('location', { protocol, search }); vi.stubGlobal('navigator', { connection: { saveData } }); const r = refusReseau(); vi.unstubAllGlobals(); return r; };
+    expect(avec('https:', false)).toBe(''); expect(avec('https:', true)).toBe('économie de données'); expect(avec('file:', false)).toBe('page locale'); expect(avec('file:', false, '?hdbase=http://x/')).toBe('');
+    // sa seule demande est derrière ce refus
+    const src = readFileSync(new URL('../src/jeu/mouvements.ts', import.meta.url), 'utf8') as string; expect(src).toMatch(/!== 'actuel' && !refusReseau\(\)\) quandLance\(\)/); expect(src.match(/quandLance\(\)/g)!.length).toBe(2);
   });
   it('au téléphone, une crêpe à la main : les mêmes clips aux jambes, la main garde son objet, rien ne saute', () => {
     for (const tient of [{ tel: true }, { hold: true }] as Partial<Pose>[]) { armer(J); const sans = joue(0, 60, TRAJET), E = joue(0, 60, TRAJET, { pose: () => tient }); armer(null); const av = joue(0, 60, TRAJET, { sans: true, pose: () => tient });
