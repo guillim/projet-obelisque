@@ -10,7 +10,9 @@ Fichier : base64 de [taille u32, zlib de « TET1 », longueur u32 du JSON, JSON,
 
 Les formes dérivent d'ICT-FaceKit, Copyright (c) 2020 USC Institute for Creative Technologies, licence MIT (texte : tools/humans/joueur/LISEZMOI.md).
 """
-import argparse, base64, json, pathlib, re, struct, zlib
+import argparse, base64, heapq, json, pathlib, re, struct, zlib
+
+import numpy as np
 
 RACINE = pathlib.Path(__file__).resolve().parents[4]
 VERSION = re.search(r"VERSION = '(\w+)'", (RACINE / 'client/src/match/tetes-table.ts').read_text()).group(1)
@@ -66,6 +68,104 @@ ESSAI = {
 }
 
 
+# dessin allégé : triangles de la peau à la distance des plans de visage, puis de la coque qui porte ombre
+ALLEGE = (9000, 3500)
+
+
+def lire(base, nom):
+    o, n, genre, pas, echelle = json.loads(base.with_suffix('.json').read_text())['tableaux'][nom]
+    x = np.frombuffer(base.with_suffix('.bin').read_bytes(), '<' + genre, n, o)
+    return x.reshape(-1, pas) * (echelle or 1) if genre == 'f4' or echelle else x
+
+
+def alleger(P, yeux, I, visage):
+    """Les mêmes triangles pour toutes les têtes, en moins grand nombre, sur les sommets d'origine (arêtes repliées, erreur quadrique moyenne sur les
+    têtes P) : coutures, bords et paupières tiennent. Rend une liste (indices, longueur de la partie visage) par nombre de ALLEGE."""
+    m, F = P.mean(0), I.reshape(-1, 3).astype(int).tolist()
+    _, rang, compte = np.unique(np.round(m, 3), axis=0, return_inverse=True, return_counts=True)
+    fixe = compte[rang.ravel()] > 1
+    aretes = {}
+    for f in F:
+        for a, b in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+            aretes[min(a, b), max(a, b)] = aretes.get((min(a, b), max(a, b)), 0) + 1
+    for (a, b), n in aretes.items():
+        if n == 1:
+            fixe[a] = fixe[b] = True
+    pres = np.min([np.linalg.norm(m - y, axis=1) for y in yeux], 0)
+    poids = 1 + 11 * np.clip((3 - pres) / 1, 0, 1)
+    f = np.array(F)
+    n = np.cross(P[:, f[:, 1]] - P[:, f[:, 0]], P[:, f[:, 2]] - P[:, f[:, 0]])
+    aire = np.linalg.norm(n, axis=2, keepdims=True)
+    n = n / np.maximum(aire, 1e-9)
+    q = np.concatenate([n, -(n * P[:, f[:, 0]]).sum(2, keepdims=True)], 2)
+    K = (q[..., None] * q[..., None, :]) * aire[..., None]
+    Q = np.zeros((len(P), P.shape[1], 4, 4))
+    for c in range(3):
+        for h in range(len(P)):
+            np.add.at(Q[h], f[:, c], K[h])
+    H1 = np.concatenate([P, np.ones((*P.shape[:2], 1))], 2)
+    autour = [set() for _ in m]
+    for k, t in enumerate(F):
+        for v in t:
+            autour[v].add(k)
+    voisins = lambda u: {v for k in autour[u] for v in F[k]} - {u}
+    etat = [0] * len(m)
+    tas = []
+
+    def proposer(u):
+        if fixe[u] or not autour[u]:
+            return
+        V = list(voisins(u))
+        x = H1[:, V]
+        e = np.einsum('hvi,hij,hvj->v', x, Q[:, u], x) / len(P) + 2e-4 * ((m[V] - m[u]) ** 2).sum(1)
+        for c, v in zip(e * poids[u], V):
+            heapq.heappush(tas, (c, u, v, etat[u]))
+
+    for u in range(len(m)):
+        proposer(u)
+    vifs, rendu = len(F), []
+    for cible in ALLEGE:
+        while vifs > cible and tas:
+            _, u, v, e = heapq.heappop(tas)
+            if e != etat[u] or not autour[u] or not autour[v]:
+                continue
+            communs = autour[u] & autour[v]
+            if len(communs) != 2 or len(voisins(u) & voisins(v)) != 2:
+                continue
+            reste = [F[k] for k in autour[u] - communs]
+            a = np.array(reste)
+            b = np.where(a == u, v, a)
+            na, nb = (np.cross(m[x[:, 1]] - m[x[:, 0]], m[x[:, 2]] - m[x[:, 0]]) for x in (a, b))
+            la, lb = np.linalg.norm(na, axis=1), np.linalg.norm(nb, axis=1)
+            if (lb < 1e-6).any() or ((na * nb).sum(1) < .5 * la * lb).any():
+                continue
+            for k in communs:
+                for x in F[k]:
+                    autour[x].discard(k)
+            for k in list(autour[u]):
+                F[k] = [v if x == u else x for x in F[k]]
+                autour[v].add(k)
+            autour[u] = set()
+            vifs -= 2
+            Q[:, v] += Q[:, u]
+            for x in voisins(v) | {v}:
+                etat[x] += 1
+                proposer(x)
+        garde = sorted({k for a in autour for k in a})
+        r = np.array([F[k] for k in garde], '<u2').ravel()
+        rendu.append((r, 3 * sum(3 * k < visage for k in garde)))
+        print('allégé :', I.size // 3, '->', len(r) // 3, 'triangles')
+    return rendu
+
+
+# ton moyen visé de la peau (linéaire) : celui de la base, au gain du joueur (calque.py)
+def cibles():
+    d = RACINE / 'tools/humans/joueur'
+    t = (d / 'peau.py').read_text()
+    c = {k: [float(x) for x in v.split(',')] for k, v in re.findall(r"'?(\w)'?\]?\s*[:=]\s*dict\((?:TON\['\w'\],)?cible=\(([^)]+)\)", t)}
+    return c, float(re.search(r'^MARGE=([\d.]+)', (d / 'calque.py').read_text(), re.M).group(1))
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument('dossier', type=pathlib.Path)
@@ -75,10 +175,13 @@ def main():
     d = o.dossier
     o.sortie.mkdir(parents=True, exist_ok=True)
     table = {}
+    TON, MARGE = cibles()
     for cle, j in json.loads((d / 'joueurs.json').read_text()).items():
         n = j['nom']
         g = {**ESSAI.get(n, {}), **j}
+        base = TON[g.get('teinte', n)]
         table[int(cle[1:])] = {
+            'ton': [round(c * k / MARGE, 4) for c, k in zip(base, g['gain'])] if 'gain' in g else base,
             'forme': n, 'teinte': g.get('teinte', n), 'relief': g.get('relief', n), 'iris': g.get('oeil', n), 'gain': g.get('gain', [1, 1, 1]),
             'peau': {k: g[k] for k in ('diffus', 'huile', 'force')}, 'oeil': {'pupille': g['pupille'], 'intensite': g['iris']}, 'poils': g['poils']}
     r = Rangement()
@@ -86,6 +189,12 @@ def main():
     r.ecrire(o.sortie, 'joueurs')
     r = Rangement()
     r.doc['visage'] = r.tableaux(d / 'commun')['visage']
+    tetes = sorted({q['forme'] for q in table.values()})
+    P = np.stack([lire(d / f'{n}-tete', 'pos') for n in tetes]).astype(float)
+    yeux = np.mean([[g[:3] for g in json.loads((d / f'{n}-tete.json').read_text())['globes']] for n in tetes], 0)
+    for (i, v), k in zip(alleger(P, yeux, lire(d / 'commun', 'ind'), r.doc['visage']), ('indL', 'indO')):
+        r.doc['tableaux'][k] = [r.poser(i.tobytes()), len(i), 'u2', 1, 0]
+        r.doc['visageL'] = r.doc.get('visageL', v)
     r.tableaux(d / 'maillot', lambda n: 'm' + n[0].upper() + n[1:])
     r.carte('blanc', d / 'blanc.ktx2')
     r.carte('maille', d / 'maille.ktx2')

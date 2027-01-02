@@ -2,17 +2,18 @@
 // montrées à la coupe d'un plan de visage seulement : la tête, le cou et le haut du maillot du corps se retirent le temps du plan. Une tête qui n'est pas prête
 // une seconde avant ne sert pas à ce plan. Hors d'un plan de visage : deux comparaisons par image.
 import * as THREE from 'three';
-import { N_J, PSG, campDe, type Match } from '@shared/match-types';
+import { N_J, PHASE, PSG, campDe, type Match } from '@shared/match-types';
 import { vcSmooth } from '../decor/outils';
 import { hdEnvoyer, hdLiberer } from '../hd';
 import { leMatch } from '../jeu/match-etat';
 import { auteurDuBut, VISAGES } from '../jeu/match-visages';
 import { camera, people, renderer, scene } from '../jeu/monde';
 import { coupeTenue, corpsMotif } from '../personnages/motifs';
+import { GENRE_FOULE } from '../personnages/rendu';
 import { B, NB } from '../personnages/squelette';
 import { OMBRE_CENTRE } from '../soleil';
-import { ALLURES } from './allures';
-import { habitDe, MODELES } from './corps';
+import { ALLURES, tenueDe } from './allures';
+import { habitDe, MODELES, nombres } from './corps';
 import { PROGRAMMES_TETES, rendreProgrammes, reprendreProgrammes } from './programmes';
 import { cachee, CALE, DIFFUSION, diffusion, fentes, habiller, OS, PAR_BRIN, partCou, paupiere, planter, reliefs } from './tetes-corps';
 import { BRINS, FIN, OEIL, PEAU, TETE_U } from './tetes-nuances';
@@ -26,6 +27,10 @@ const VIVANTES = 3, TRANCHE_MS = 4, AVANCE = 1, COQUE = 0.8;
 const OMBRE = { demi: 0.34, fond: 1, bas: -11, biais: -0.002, normale: 0.003 } as const;
 /** Regard : bornes vers l'objectif (rad, côté et hauteur), petits écarts et leur cadence (s). Paupières : cadence et durée d'un clignement (s). */
 const VIE = { lacet: 0.24, tangage: 0.12, ecart: 0.055, pas: 0.85, cligne: 2.3, duree: 0.17 } as const;
+/** Paupière relevée, en part de sa course : toujours un peu, grand au but, où il rit vers le soleil sans cligner. */
+const OUVRE = { repos: 0.08, but: 0.24 } as const;
+/** Ton moyen (luminance linéaire) de la peau du corps au gain 1, celui de `nombres` (corps.ts) pour le modèle `court` : mesuré à l'image sur les bras. */
+const PEAU_CORPS = 0.36;
 
 /** La carte graphique garde la copie, le fil principal s'en défait. */
 function lacher(this: { array: unknown }): void { this.array = null; }
@@ -61,14 +66,14 @@ function ruban(pas: number, brins: Int16Array, frise: Int16Array | null): THREE.
 }
 
 /** Ce que toutes les têtes partagent. */
-interface Commun { uv: Float32Array; ind: Uint16Array; sommet: Uint8Array; visage: number; oeilI: Uint16Array; blanc: THREE.Texture; maille: THREE.Texture; diff: THREE.DataTexture; M: Record<'pos' | 'nor' | 'tan' | 'uv' | 'libre' | 'cuit', Float32Array> & { ind: Uint16Array } }
+interface Commun { uv: Float32Array; ind: Uint16Array; /** la peau telle qu'on la dessine, et la coque qui porte ombre : moins de triangles, mêmes sommets */ indL: Uint16Array; indO: Uint16Array; visageL: number; sommet: Uint8Array; visage: number; oeilI: Uint16Array; blanc: THREE.Texture; maille: THREE.Texture; diff: THREE.DataTexture; M: Record<'pos' | 'nor' | 'tan' | 'uv' | 'libre' | 'cuit', Float32Array> & { ind: Uint16Array } }
 interface Tete { rang: number; groupe: THREE.Group; /** place dans `uOs` que suit chaque forme qui porte ombre */ ombres: { o: THREE.Mesh; os: number }[]; globes: number[][]; /** à elle seule */ cartes: THREE.Texture[]; /** fichiers de cartes qu'elle tient */ partages: string[]; /** brins par côté de la tête, et leur grosseur */ brins: { o: THREE.Mesh; touffe: Touffe; gros: number }[]; /** s, horloge du téléphone */ depuis: number }
 
 function carte(p: Paquet, nom: string, srgb: boolean, attente: Promise<void>[], net = 4): THREE.Texture { const e = hdEnvoyer(p.carte(nom), srgb, net); if (!e) throw new Error('tête : cartes refusées'); attente.push(e.fin); return e.t; }
 function* preparerCommun(p: Paquet, attente: Promise<void>[]): Generator<void, Commun> {
   const M = { pos: p.lire('mPos'), nor: p.lire('mNor'), tan: p.lire('mTan'), uv: p.lire('mUv'), libre: p.lire('mLibre'), cuit: p.lire('mCuit'), ind: p.brut('mInd') as Uint16Array }; yield;
   const diff = new THREE.DataTexture(yield* diffusion(), DIFFUSION.l, DIFFUSION.h); diff.magFilter = diff.minFilter = THREE.LinearFilter; diff.needsUpdate = true;
-  return { uv: p.lire('uv'), ind: p.brut('ind') as Uint16Array, sommet: p.brut('sommet') as Uint8Array, visage: p.doc.visage!, oeilI: p.brut('oeilI') as Uint16Array, blanc: carte(p, 'blanc', true, attente), maille: carte(p, 'maille', false, attente), diff, M };
+  return { uv: p.lire('uv'), ind: p.brut('ind') as Uint16Array, sommet: p.brut('sommet') as Uint8Array, visage: p.doc.visage!, indL: p.brut('indL') as Uint16Array, indO: p.brut('indO') as Uint16Array, visageL: p.doc.visageL!, oeilI: p.brut('oeilI') as Uint16Array, blanc: carte(p, 'blanc', true, attente), maille: carte(p, 'maille', false, attente), diff, M };
 }
 /** Les brins d'une famille : livrés un à un, ou à faire pousser. */
 function* planterFamille(k: string, n: number, pousse: Pousse, p: Paquet, c: Commun, t: { pos: Float32Array; nor: Float32Array; tan: Float32Array; coupe: Float32Array; cuit: Float32Array }, cil: ((x: number, y: number, z: number) => number) | null): Generator<void, { b: Int16Array; frise: Int16Array | null }> {
@@ -91,11 +96,11 @@ function* fabriquer(rang: number, place: number, j: Joueur, p: Paquet, c: Commun
   // la coque de la coupe, puis la peau rentre sous le col
   const coque = new Float32Array(pos.length), ic: number[] = []; const cache = new Uint8Array(pos.length / 3); for (let i = 0; i < cache.length; i++) cache[i] = +cachee(pos[3 * i], pos[3 * i + 1]);
   for (let i = 0; i < coque.length; i++) coque[i] = pos[i] + nor[i] * coupe[i / 3 | 0] * COQUE;
-  for (let t = 0; t < c.ind.length; t += 3) { const v = 3 * c.ind[t]; if (partCou(pos[v + 1], pos[v + 2]) < 0.5) ic.push(c.ind[t], c.ind[t + 1], c.ind[t + 2]); } yield;
+  for (let t = 0; t < c.indO.length; t += 3) { const v = 3 * c.indO[t]; if (partCou(pos[v + 1], pos[v + 2]) < 0.5) ic.push(c.indO[t], c.indO[t + 1], c.indO[t + 2]); } yield;
   const H = yield* habiller(corps, rangs, pos, nor, cil, c.M), m = H.maillot; yield;
   const peau = (I: Uint16Array): Uint16Array => { const r: number[] = []; for (let t = 0; t < I.length; t += 3) if (!cache[I[t]] || !cache[I[t + 1]] || !cache[I[t + 2]]) r.push(I[t], I[t + 1], I[t + 2]); return Uint16Array.from(r); };
   const at = { position: attribut(pos, 3), normal: attribut(serrer(nor, Int16Array), 4, true), tangente: attribut(serrer(tan, Int16Array), 4, true), uv: attribut(c.uv.slice(), 2), libre: attribut(serrer(p.lire('libre'), Int8Array), 4, true), cuit: attribut(cuit, 3), plus: attribut(H.peau.plus, 3), os: attribut(H.peau.os, 4), poids: attribut(H.peau.poids, 4, true) }; yield;
-  for (const k of [0, 1]) groupe.add(maille(geometrie(at, peau(k ? c.ind.subarray(c.visage) : c.ind.subarray(0, c.visage))), deux(PEAU, { uTissu: 0, uCoul: commune('teinte' + k), uRelief: commune('relief' + k), uCalque: calques[k], uGain: V(j.gain), uDiff: c.diff, uDiffus: j.peau.diffus, uHuile: j.peau.huile, uForce: j.peau.force, uHaut: new THREE.Color(...h.haut) }))); yield;
+  for (const k of [0, 1]) groupe.add(maille(geometrie(at, peau(k ? c.indL.subarray(c.visageL) : c.indL.subarray(0, c.visageL))), deux(PEAU, { uTissu: 0, uCoul: commune('teinte' + k), uRelief: commune('relief' + k), uCalque: calques[k], uGain: V(j.gain), uDiff: c.diff, uDiffus: j.peau.diffus, uHuile: j.peau.huile, uForce: j.peau.force, uHaut: new THREE.Color(...h.haut) }))); yield;
   const tissu = { position: attribut(m.pos, 3), normal: attribut(serrer(m.nor, Int16Array), 4, true), tangente: attribut(serrer(c.M.tan, Int8Array, m.garde), 4, true), uv: attribut(choisir(c.M.uv, 2, m.garde), 2), libre: attribut(serrer(c.M.libre, Int8Array, m.garde), 4, true), cuit: attribut(choisir(c.M.cuit, 3, m.garde), 3), plus: attribut(m.plus, 3), os: attribut(m.os, 4), poids: attribut(m.poids, 4, true) };
   const e = corpsMotif(o), dessous = new Float32Array(m.pos.length); for (let i = 0; i < dessous.length; i++) dessous[i] = m.pos[i] - m.nor[i] * 0.6;
   const drap = deux(PEAU, { uTissu: 1, uRelief: c.maille, uHaut: new THREE.Color(...h.haut), uBas: new THREE.Color(...h.bas), uCode: h.motif, uCoupe: new THREE.Vector3(coupeTenue(MODELES[ALLURES[rang].corps].rang).x, e.x, e.y) }); groupe.add(maille(geometrie(tissu, m.ind), drap)); yield;
@@ -193,14 +198,19 @@ function rendreOmbre(s: THREE.DirectionalLightShadow): void {
   const c = s.camera, A = AVANT; if (!A.cadree) return; A.cadree = false;
   c.left = A.gauche; c.right = A.droite; c.bottom = A.bas; c.top = A.haut; c.near = A.pres; c.far = A.loin; c.updateProjectionMatrix(); s.bias = A.biais; s.normalBias = A.normale;
 }
+/** La peau du corps (bras, mains, jambes) au ton de la tête le temps du plan ; `ton` nul : le sien. */
+function teindre(e: Etat, i: number, ton: number[] | null): void {
+  const a = ALLURES[i], m = MODELES[a.corps], t = nombres(i, a); if (ton) t[9] = (0.2126 * ton[0] + 0.7152 * ton[1] + 0.0722 * ton[2]) / PEAU_CORPS * m.peau;
+  people.look(e.place0 + i, m.profil, tenueDe(i).haut, GENRE_FOULE, { rang: m.rang, t, o: 0 });
+}
 function montrer(e: Etat, t: Tete): void {
-  const A = AVANT; montree = t; debut = -1; t.groupe.visible = true; people.sansTete(e.place0 + t.rang); A.on = OMBRE_CENTRE.on;
+  const A = AVANT; montree = t; debut = -1; t.groupe.visible = true; people.sansTete(e.place0 + t.rang); teindre(e, t.rang, e.table![t.rang].ton); A.on = OMBRE_CENTRE.on;
   // la carte ne sert plus qu'à ce visage : les autres retrouvent leur ombre couchée au sol, celle d'un téléphone lent
   for (const o of scene.children) if (o !== e.racine && o.visible) o.traverse(x => { if (x.castShadow && (x as THREE.Mesh).isMesh) { x.castShadow = false; A.porteurs.push(x); } });
   OMBRE_CENTRE.on = false; t.globes.forEach((g, k) => TETE_U.uGlobe.value[k].fromArray(g)); TETE_U.uOmbM.value = e.soleil.shadow.matrix;
 }
 function cacher(e: Etat): void {
-  const A = AVANT; rendreOmbre(e.soleil.shadow); montree!.groupe.visible = false; montree = null; people.sansTete(-1); for (const o of A.porteurs) o.castShadow = true; A.porteurs.length = 0; OMBRE_CENTRE.on = A.on && renderer.shadowMap.autoUpdate;
+  const A = AVANT; rendreOmbre(e.soleil.shadow); montree!.groupe.visible = false; teindre(e, montree!.rang, null); montree = null; people.sansTete(-1); for (const o of A.porteurs) o.castShadow = true; A.porteurs.length = 0; OMBRE_CENTRE.on = A.on && renderer.shadowMap.autoUpdate;
 }
 
 /** Du repère de la tête au corps au repos (tetes-corps.ts). */
@@ -226,7 +236,7 @@ function animer(e: Etat, T: Tete, t: number): void {
     const G = U.uGlobe.value[g], C = U.uCamL.value, x = C.x - G.x, y = C.y - G.y, z = Math.max(1, C.z - G.z), lacet = borne(Math.atan2(x, z), VIE.lacet) + dx, tangage = borne(Math.atan2(y, Math.sqrt(x * x + z * z)), VIE.tangage) + dy;
     Z.set(Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), Math.cos(lacet) * Math.cos(tangage)); X.crossVectors(HAUT, Z).normalize(); Y.crossVectors(Z, X); U.uRegard.value[g].set(X.x, Y.x, Z.x, X.y, Y.y, Z.y, X.z, Y.z, Z.z);
   }
-  const c = Math.floor(u / VIE.cligne), v = (u - c * VIE.cligne - 0.5 - 1.2 * alea(c + 7)) / VIE.duree; U.uClin.value = v <= 0 || v >= 1 ? 0 : v < 0.4 ? doux(v / 0.4) : doux((1 - v) / 0.6);
+  const but = leMatch()?.phase === PHASE.but, c = Math.floor(u / VIE.cligne), v = (u - c * VIE.cligne - 0.5 - 1.2 * alea(c + 7)) / VIE.duree; const ferme = but || v <= 0 || v >= 1 ? 0 : v < 0.4 ? doux(v / 0.4) : doux((1 - v) / 0.6), leve = but ? OUVRE.but : OUVRE.repos; U.uClin.value = ferme * (1 + leve) - leve;
   // la carte d'ombre suit la tête
   const s = e.soleil, map = s.shadow.map; if (!AVANT.cadree) serrerOmbre(s.shadow); OU.set(0, OMBRE.bas, 2).applyMatrix4(M); s.target.position.copy(OU); s.position.copy(OU).addScaledVector(U.uSunDir.value, 80); s.target.updateMatrixWorld(); s.updateMatrixWorld();
   U.uOmb.value = map ? map.depthTexture : null; U.uOmbK.value.set(map && renderer.shadowMap.autoUpdate ? s.shadow.intensity : 0, 1 / (200 * OMBRE.demi));

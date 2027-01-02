@@ -7,6 +7,10 @@ import { readFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
+import { ALLURES } from '../src/match/allures';
+import { nombres } from '../src/match/corps';
+import { PAR_BRIN } from '../src/match/tetes-corps';
+import { combien, touffes } from '../src/match/tetes-pousse';
 import { chargerPaquet } from './banc-tenue';
 
 const faux = vi.hoisted(() => ({ cartes: 0, demandes: [] as string[], casse: false }));
@@ -58,7 +62,7 @@ const tete = (brins: object, poils: object) => paquet({ globes: [[3, 3, 6, 1.2],
   { pos: ['f4', 3, H.pos], coupe: ['f4', 1, un(H.n, 0.1)], libre: ['f4', 3, H.nor], cuit: ['f4', 3, un(H.n, 1, 0, 0)], retI: ['u2', 1, []], retN: ['f4', 3, []], oeilP: ['f4', 3, un(3, 0, 3, 7)], oeilN: ['f4', 3, un(3, 0, 0, 1)], oeilC: ['f4', 2, un(3, 1, 0)], ...poils }, ['calque0', 'calque1']);
 const FICHIERS: Record<string, Uint8Array> = {
   joueurs: paquet({ joueurs: { 2: joueur('q', 'x'), 9: joueur('p', 'x'), 18: joueur('p', 'x', 0.9), 20: joueur('q', 'x'), 21: joueur('p', 'y') } }, {}),
-  commun: paquet({ visage: H.ind.length / 2 }, { uv: ['f4', 2, H.uv], ind: ['u2', 1, H.ind], sommet: ['u1', 1, [0, ...un(H.n - 1, 1)]], oeilI: ['u2', 1, [0, 1, 2]], mPos: ['f4', 3, C.pos], mNor: ['f4', 3, C.nor], mTan: ['f4', 3, C.tan], mUv: ['f4', 2, C.uv], mLibre: ['f4', 3, C.nor], mCuit: ['f4', 3, un(C.n, 1, 0, 0)], mInd: ['u2', 1, C.ind] }, ['blanc', 'maille']),
+  commun: paquet({ visage: H.ind.length / 2, visageL: H.ind.length / 2 }, { uv: ['f4', 2, H.uv], ind: ['u2', 1, H.ind], indL: ['u2', 1, H.ind], indO: ['u2', 1, H.ind], sommet: ['u1', 1, [0, ...un(H.n - 1, 1)]], oeilI: ['u2', 1, [0, 1, 2]], mPos: ['f4', 3, C.pos], mNor: ['f4', 3, C.nor], mTan: ['f4', 3, C.tan], mUv: ['f4', 2, C.uv], mLibre: ['f4', 3, C.nor], mCuit: ['f4', 3, un(C.n, 1, 0, 0)], mInd: ['u2', 1, C.ind] }, ['blanc', 'maille']),
   'forme-p': tete({ barbe: famille, cheveux: famille, cheveux2: famille }, { ...de('barbe'), ...de('cheveux'), ...de('cheveux2') }),
   'forme-q': tete({ cheveux: { pas: 2, large: 1, ...pousse }, cils: { pas: 2, large: 1, n: 2 } }, { ...semis('cheveux'), cilsR: ['f4', 3, un(2, 3, 3, 7)], cilsP: ['f4', 9, un(2, 0, 0, 0.1, 0, 0, 0.2, 0, 0, 0.3)], cilsN: ['f4', 3, un(2, 0, 0, 1)], cilsG: ['f4', 2, un(2, 1, 0.5)] }),
   'teinte-x': paquet({}, {}, ['teinte0', 'teinte1']), 'teinte-y': paquet({}, {}, ['teinte0', 'teinte1']), 'relief-x': paquet({}, {}, ['relief0', 'relief1']), 'iris-x': paquet({}, {}, ['iris']),
@@ -96,13 +100,15 @@ it('le match remplace des programmes de Paris sans jamais en garder plus ; la t�
 
   // le plan : la tête, son ombre, puis tout revient
   await pause(1100); const boite = [b.left, b.right, b.bottom, b.top, b.near, b.far, soleil.shadow.bias, soleil.shadow.normalBias], porte: THREE.Object3D[] = [], ombre = OMBRE_CENTRE.on; M.scene.traverse(o => { if (o.castShadow && (o as THREE.Mesh).isMesh) porte.push(o); });
-  const rang = 18; T.coupeTetes(rang, true); expect(montree()).toBe(rang); T.imageTetes(0); r.render(M.scene, M.camera); voir();
+  // pendant le plan, la peau du corps prend le ton de la tête ; ensuite le sien
+  const teint = vi.spyOn(M.people, 'look'), hale = (): number => (teint.mock.lastCall![4] as { t: Float32Array }).t[9];
+  const rang = 18; T.coupeTetes(rang, true); expect(montree()).toBe(rang); const pendant = hale(); expect(pendant).toBeGreaterThan(0); T.imageTetes(0); r.render(M.scene, M.camera); voir();
   expect(sousLaMain().filter(g => g.visible)).toHaveLength(1); expect(b.right - b.left).toBeLessThan(1); expect(TETE_U.uOs.value[0].elements.every(Number.isFinite)).toBe(true);
   // une famille de poils par entrée du fichier ; sans réglage, seule la barbe s'éclaircit vue par la tranche
   const poils = sousLaMain().find(g => g.visible)!.children.map(o => (o as THREE.Mesh).material as THREE.ShaderMaterial).filter(m => m.fragmentShader === BRINS.f); expect([...new Set(poils)].map(m => m.uniforms.uRas.value)).toEqual([1, 0.9, 0.9]);
   // les paupières se ferment et se rouvrent
   let ferme = 0; for (let t = 0; t < 5; t += 1 / 60) { T.imageTetes(t); ferme = Math.max(ferme, TETE_U.uClin.value); } expect(ferme).toBeGreaterThan(0.9);
-  T.coupeTetes(-1, true); expect(montree()).toBe(-1); expect([b.left, b.right, b.bottom, b.top, b.near, b.far, soleil.shadow.bias, soleil.shadow.normalBias]).toEqual(boite); expect(OMBRE_CENTRE.on).toBe(ombre); for (const o of porte) expect(o.castShadow).toBe(true);
+  T.coupeTetes(-1, true); expect(montree()).toBe(-1); expect(hale()).toBeCloseTo(nombres(rang, ALLURES[rang])[9], 5); expect(Math.abs(hale() - pendant)).toBeGreaterThan(0.05); teint.mockRestore(); expect([b.left, b.right, b.bottom, b.top, b.near, b.far, soleil.shadow.bias, soleil.shadow.normalBias]).toEqual(boite); expect(OMBRE_CENTRE.on).toBe(ombre); for (const o of porte) expect(o.castShadow).toBe(true);
 
   // une tête voulue en chasse une autre
   const m = leMatch()!; m.nButs = 1; m.buts[0] = 21; m.butsCamp[0] = 1; T.coupeTetes(-1, true); await attendre(() => T.etatTetes()!.pretes.includes(21) && T.etatTetes()!.travail < 0); expect(T.etatTetes()!.pretes).toHaveLength(3); expect(sousLaMain()).toHaveLength(4); expect(T.etatTetes()!.partages).toContainEqual(['teinte-y', 1]);
@@ -117,3 +123,20 @@ it('un fichier absent ne se redemande pas et laisse la tête ordinaire', async (
   expect(await entrer()).toBe('ok'); await attendre(() => faux.demandes.length > 0); await pause(200); const n = faux.demandes.length;
   T.coupeTetes(-1, true); await pause(50); expect(faux.demandes).toHaveLength(n); T.coupeTetes(18, true); expect(montree()).toBe(-1); await quitterMatch(); dit.mockRestore();
 }, 120_000);
+
+it('les brins non dessinés sont ceux que la nuance aurait écartés, et ceux de l’autre côté du crâne', () => {
+  // 3000 poils droits d'un demi-centimètre, tout autour d'une boule, racines et normales ensemble
+  const n = 3000, b = new Int16Array(n * PAR_BRIN);
+  for (let i = 0; i < n; i++) {
+    const y = 1 - 1.4 * (i + 0.5) / n, s = Math.sqrt(1 - y * y), a = i * 2.399963, N = [s * Math.cos(a), y, s * Math.sin(a)];
+    for (let c = 0; c < 3; c++) { for (let k = 0; k < 4; k++) b[i * PAR_BRIN + 3 * k + c] = N[c] * (9 + k / 6) / 30 * 32767; b[i * PAR_BRIN + 12 + c] = N[c] * 32767; } b[i * PAR_BRIN + 15] = 9000; b[i * PAR_BRIN + 16] = (i * 0.618034 % 1) * 32767;
+  }
+  let T: ReturnType<typeof touffes> extends Generator<void, infer R> ? R : never = []; const g = touffes(b, null, true); for (let p = g.next(); ; p = g.next()) if (p.done) { T = p.value; break; }
+  expect(T.reduce((s, x) => s + x.b.length, 0)).toBe(b.length);
+  const part = 0.3, v = [0.6, 0.1, Math.sqrt(1 - 0.37)]; let dessines = 0, cachees = 0;
+  for (const x of T) {
+    const k = combien(x, v[0], v[1], v[2], part); dessines += k; if (!k) cachees++;
+    for (let i = k; i < x.b.length / PAR_BRIN; i++) { const o = i * PAR_BRIN, h = x.b[o + 16] / 32767 * 13.37, face = (x.b[o + 12] * v[0] + x.b[o + 13] * v[1] + x.b[o + 14] * v[2]) / 32767; expect(h - Math.floor(h) > part || face < 0).toBe(true); }
+  }
+  expect(cachees).toBeGreaterThan(0); expect(dessines).toBeLessThan(n * part); expect(dessines).toBeGreaterThan(n * part * 0.4);
+});

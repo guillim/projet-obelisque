@@ -83,34 +83,38 @@ export function* serrerBrins(F: Float32Array, cil: ((x: number, y: number, z: nu
 }
 
 /** Une touffe : les brins d'un même côté de la tête, les plus tenaces d'abord (`BRINS` écarte un brin selon fract(hasard * 13,37) : plus il est petit, plus il reste de loin).
- *  `cumul[i]` : combien en dessiner quand la part gardée vaut au plus i / CRANS. Côté : milieu des normales, ouverture du cône ; `haut` : ce qu'elle dépasse de la peau (cm). */
-export interface Touffe { b: Int16Array; frise: Int16Array | null; cumul: Uint32Array; rayon: number; x: number; y: number; z: number; ouvert: number; haut: number }
+ *  `cumul[i]` : combien en dessiner quand la part gardée vaut au plus i / CRANS. `bord` : ses normales les plus avancées, qui disent si elle se voit ; `haut` : ce qu'elle dépasse de la peau (cm). */
+export interface Touffe { b: Int16Array; frise: Int16Array | null; cumul: Uint32Array; rayon: number; /** normales du bord, dans les directions de BORDS */ bord: Float32Array; haut: number }
 export const CRANS = 64;
 const COTES = 8;
+/** Directions régulières où se cherche la normale la plus avancée d'un côté : elles disent s'il se voit encore. */
+const BORDS = Array.from({ length: 40 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 40, s = Math.sqrt(1 - y * y), a = i * 2.399963; return [s * Math.cos(a), y, s * Math.sin(a)] as const; });
 export function* touffes(b: Int16Array, frise: Int16Array | null, partage: boolean): Generator<void, Touffe[]> {
-  const n = b.length / PAR_BRIN, nc = partage ? COTES + 1 : 1, place = new Uint16Array(n), compte = new Uint32Array(nc * CRANS), axe = new Float64Array(nc * 3);
+  const n = b.length / PAR_BRIN, nc = partage ? COTES + 1 : 1, place = new Uint16Array(n), compte = new Uint32Array(nc * CRANS);
   for (let i = 0; i < n; i++) {
     const o = i * PAR_BRIN, x = b[o + 12], y = b[o + 13], z = b[o + 14], c = !partage ? 0 : y > 0.8 * 32767 ? COTES : Math.floor((Math.atan2(x, z) / (2 * Math.PI) + 1) * COTES + 0.5) % COTES, v = b[o + 16] / 32767 * 13.37;
-    place[i] = c * CRANS + Math.min(CRANS - 1, Math.floor((v - Math.floor(v)) * CRANS)); compte[place[i]]++; axe[3 * c] += x; axe[3 * c + 1] += y; axe[3 * c + 2] += z; if (i % 8000 === 7999) yield;
+    place[i] = c * CRANS + Math.min(CRANS - 1, Math.floor((v - Math.floor(v)) * CRANS)); compte[place[i]]++; if (i % 8000 === 7999) yield;
   }
-  const r: Touffe[] = [], de = new Uint32Array(nc * CRANS), cos = new Float64Array(nc).fill(1);
+  const r: Touffe[] = [], de = new Uint32Array(nc * CRANS), loin = new Float32Array(nc * BORDS.length).fill(-2);
   for (let c = 0; c < nc; c++) {
     const cumul = new Uint32Array(CRANS + 1); for (let k = 0; k < CRANS; k++) { de[c * CRANS + k] = cumul[k]; cumul[k + 1] = cumul[k] + compte[c * CRANS + k]; }
-    const l = Math.sqrt(axe[3 * c] ** 2 + axe[3 * c + 1] ** 2 + axe[3 * c + 2] ** 2) || 1, t = cumul[CRANS]; r.push({ b: new Int16Array(t * PAR_BRIN), frise: frise && new Int16Array(t * 2), cumul, rayon: 0, x: axe[3 * c] / l, y: axe[3 * c + 1] / l, z: axe[3 * c + 2] / l, ouvert: 0, haut: 0 });
+    const t = cumul[CRANS]; r.push({ b: new Int16Array(t * PAR_BRIN), frise: frise && new Int16Array(t * 2), cumul, rayon: 0, bord: new Float32Array(BORDS.length * 3), haut: 0 });
   }
   yield;
   for (let i = 0; i < n; i++) {
     const o = i * PAR_BRIN, c = place[i] / CRANS | 0, T = r[c], d = de[place[i]]++ * PAR_BRIN; for (let k = 0; k < PAR_BRIN; k++) T.b[d + k] = b[o + k]; if (frise) { const e = d / PAR_BRIN * 2; T.frise![e] = frise[2 * i]; T.frise![e + 1] = frise[2 * i + 1]; }
-    T.rayon = Math.max(T.rayon, b[o + 15] / 32767 * BRIN.rayon); cos[c] = Math.min(cos[c], (b[o + 12] * T.x + b[o + 13] * T.y + b[o + 14] * T.z) / 32767);
+    T.rayon = Math.max(T.rayon, b[o + 15] / 32767 * BRIN.rayon);
+    for (let k = 0; k < BORDS.length; k++) { const D = BORDS[k], v = (b[o + 12] * D[0] + b[o + 13] * D[1] + b[o + 14] * D[2]) / 32767, q = c * BORDS.length + k; if (v > loin[q]) { loin[q] = v; for (let j = 0; j < 3; j++) T.bord[3 * k + j] = b[o + 12 + j] / 32767; } }
     for (let k = 3; k < 12; k += 3) T.haut = Math.max(T.haut, ((b[o + k] - b[o]) * b[o + 12] + (b[o + k + 1] - b[o + 1]) * b[o + 13] + (b[o + k + 2] - b[o + 2]) * b[o + 14]) / 32767 / 32767 * BRIN.lieu);
     if (i % 4000 === 3999) yield;
   }
-  r.forEach((T, c) => { T.ouvert = Math.acos(Math.max(-1, Math.min(1, cos[c]))); }); return r.filter(T => T.b.length);
+  return r.filter(T => T.b.length);
 }
 /** Crâne (cm) pris pour rond : au-delà de l'horizon, une touffe ne dépasse que de sa hauteur. */
 const CRANE = 7.5;
 /** Combien de brins dessiner. (vx, vy, vz) : direction de l'objectif depuis la tête ; `part` : plus grande part gardée à cette distance par la nuance. */
 export function combien(T: Touffe, vx: number, vy: number, vz: number, part: number): number {
-  const c = T.x * vx + T.y * vy + T.z * vz, a = Math.acos(c > 1 ? 1 : c < -1 ? -1 : c) - T.ouvert; if (a > Math.PI / 2 + Math.acos(CRANE / (CRANE + T.haut))) return 0;
+  let c = -1; const B = T.bord; for (let k = 0; k < B.length; k += 3) { const d = B[k] * vx + B[k + 1] * vy + B[k + 2] * vz; if (d > c) c = d; }
+  const k = CRANE / (CRANE + T.haut); if (c + 0.06 < -Math.sqrt(1 - k * k)) return 0;
   return T.cumul[part >= 1 ? CRANS : Math.ceil(part * CRANS)];
 }

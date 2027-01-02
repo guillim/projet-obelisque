@@ -13,11 +13,11 @@ export interface Pousse { par: number; epais: number[]; lg: number[]; jit: numbe
 export type Brins = { pas: number; large: number; n?: number } & Partial<Pousse>;
 export interface Poils { teinte: number[]; pointe: number[]; brille: number; epais: number; racine: number; gros?: number; ras?: number }
 /** Ce que porte un joueur : sa forme, trois cartes que d'autres partagent, ses réglages. */
-export interface Joueur { forme: string; teinte: string; relief: string; iris: string; gain: number[]; peau: { diffus: number; huile: number; force: number }; oeil: { pupille: number; intensite: number }; poils: Record<string, Poils> }
+export interface Joueur { forme: string; teinte: string; relief: string; iris: string; gain: number[]; /** ton moyen de la peau, linéaire */ ton: number[]; peau: { diffus: number; huile: number; force: number }; oeil: { pupille: number; intensite: number }; poils: Record<string, Poils> }
 /** En-tête d'un fichier. Tableau : octet, longueur, type, nombres par élément, pas de chacun de ces nombres. Carte : octet, longueur d'un KTX2. */
 export interface Doc {
   tableaux: Record<string, [octet: number, n: number, type: keyof typeof TYPES, pas: number, echelle: number | number[]]>; cartes: Record<string, [octet: number, n: number]>;
-  visage?: number; globes?: number[][]; brins?: Record<string, Brins>; joueurs?: Record<string, Joueur>;
+  visage?: number; /** part du visage dans `indL`, le dessin allégé */ visageL?: number; globes?: number[][]; brins?: Record<string, Brins>; joueurs?: Record<string, Joueur>;
 }
 /** Plusieurs fichiers vus comme un seul. */
 export class Paquet {
