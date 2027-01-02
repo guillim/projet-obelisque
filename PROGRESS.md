@@ -13615,6 +13615,14 @@ Premier essai du brief du propriétaire (pistes 2 et 3), éteint par défaut. R�
 - **Images** (`test/t1470-vues.mjs`, environ 50 s). Sur habits clairs, l'ombre des avant-bras sur la chemise se lit à 2 m ; à 8 m, et sur le bleu nuit, l'écart est à peine visible. Bord de l'ombre un peu irrégulier : les sommets du torse sont à 5 cm.
 - **Limites.** Un h1 qui change de niveau perd ou retrouve l'effet d'un coup (pas vu en mouvement). Ni la tenue en tissu du joueur, ni les têtes sculptées, ni les sacs et chapeaux ne reçoivent l'essai. Une capsule ignore ce que la personne porte.
 - **Si c'est adopté.** Le porter aux sept autres modèles et à tous les niveaux ; idée gardée : ombre des plis et des cheveux cuite par sommet pour 8 à 12 caps.
+## T1482 : l'intérieur « KFD » au 20 boulevard Montmartre (2 janv. 2027)
+
+- **B1854 fait** : `mon20-rapide2` porte l'intérieur du métier `kfd`, posé à la main (clé `kfd20`, `tools/lieux/montmartre/pres.py`) ; façade du même dessin que la devanture simple (porte à droite, auvent rouge, entresol), nom pastiché, affiches inventées.
+- Mesuré : 4 196 triangles, 53 640 octets (plus 181 264 du métier partagé), 3,99 Mio de textures ; `montmartre` v13 : 1 731 036 octets, photo de loin à 40,9 texels par mètre.
+- `t743` rouge sur GitHub, corrigé : les pièces du métier, posées par le moteur, gardaient la normale de la façade, au soleil rasant ; elles lui tournent le dos (`pieces_de_dos`).
+- La fluidité n'est pas vérifiée. Essais passés ici : `t995-pose-automatique` , `t743` sur `montmartre` et `docs.mjs` ; le reste est laissé à GitHub.
+- `crousti` (`havre`) reste à faire (B1853).
+
 ## T1463 : Assaut en ligne, état en trames binaires (2 janv. 2027)
 
 - **Cause** : le relais de Render retire `permessage-deflate` (T162) ; T1436 avait chiffré l'Assaut compressé (`RAPPORT = 0.25`). En vrai, le JSON part tel quel.
