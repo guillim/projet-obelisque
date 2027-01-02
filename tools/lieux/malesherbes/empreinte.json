@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 18,
+  "version": 19,
   "constructeur": "boutiques_malesherbes",
   "releve": {
    "bbox": [
@@ -1782,6 +1782,19 @@
     "ny": 0.774174,
     "demi": 1.75,
     "haut": 3.1
+   },
+   {
+    "cle": "mkoali",
+    "metier": "agence",
+    "auto": true,
+    "variante": 7,
+    "version": 1,
+    "x": -381.362,
+    "y": 792.018,
+    "nx": -0.630719,
+    "ny": -0.776011,
+    "demi": 3.25,
+    "haut": 3.1
    }
   ],
   "pres_coupe": {
@@ -1801,7 +1814,7 @@
    "autos": true
   }
  },
- "sha256": "5220b418ad75ee951d524898693ce972bbed45c49200b40aaeedf70beec5ca21",
+ "sha256": "f320432ee700681550e532d7b905ebb6b64493c8381e56438078e099f626d023",
  "pres": {
   "malesherbes-pres-paulino-v1.txt": "abe2345595f57cb248a27d1b91b9e29663a470ce5a48b32bcb2f983c3684c9e4",
   "malesherbes-pres-mgenereuse2-v1.txt": "7190adc0100b99072966a040cdb791acd7faf41c3e90b0774e90c9f48e492074",
@@ -1839,6 +1852,7 @@
   "malesherbes-pres-mmatin-v1.txt": "867d8e25e478119abf9a4660cfd24d0f29baa0ed988cfe7b80e472c615551447",
   "malesherbes-pres-mrodrere-v1.txt": "697d42e246f71b30c5d283db159bb81379e16ea2929abb624960f9f25d202ff8",
   "malesherbes-pres-mgenereuse25-v1.txt": "520e365e868dca5ec8e8df53ecc6e2a6c268a42ecc266da49ddfde91fe4d92d8",
-  "malesherbes-pres-mgenereuse0-v1.txt": "3155018b1ffa8a99e3e5f7bdc223185e8640fd67f813b0f89cdd60c1478afa22"
+  "malesherbes-pres-mgenereuse0-v1.txt": "3155018b1ffa8a99e3e5f7bdc223185e8640fd67f813b0f89cdd60c1478afa22",
+  "malesherbes-pres-mkoali-v1.txt": "e7aa7a579f7bf2c5ee9f7f18916e9c44a2daa573328a2b2c3c51a951da8ce787"
  }
 }

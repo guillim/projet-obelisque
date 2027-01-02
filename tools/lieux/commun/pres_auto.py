@@ -84,7 +84,7 @@ def _relever(nom):
         if open(chemin, encoding='utf-8').read() != texte: fiches.ecrire(chemin, texte)      # un constructeur remet sa fiche en page
     if not vues: raise SystemExit('%s : aucune devanture simple relevée' % nom)
     for k, v in releve(nom).items() if os.path.exists(fichier(nom)) else ():           # `retraits` et `joues` les écrivent au bâti : relever à blanc ne les perd pas
-        if k in vues and (v['a'], v['b']) == (vues[k]['a'], vues[k]['b']): vues[k].update({x: v[x] for x in ('retrait', 'joues', 'ecartee') if x in v and (x != 'ecartee' or v['commerce'] == vues[k]['commerce'])})
+        if k in vues and (v['a'], v['b']) == (vues[k]['a'], vues[k]['b']): vues[k].update({x: v[x] for x in ('retrait', 'joues', 'plafond', 'ecartee') if x in v and (x != 'ecartee' or v['commerce'] == vues[k]['commerce'])})
     noter(nom, vues); return vues
 def noter(nom, vues): fiches.ecrire(fichier(nom), '{\n' + ',\n'.join(' %s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in vues.items()) + '\n}\n')
 
@@ -264,7 +264,9 @@ def joues(nom):
             tete, bout = bouts(m, I); q = au_mur(A['position'][:, :3][np.concatenate([tete, *(i for k, i in bout if k != 'pres/' + cle)])], r)
             q = q[(q[..., 0] > -1).any(1) & (q[..., 0] < r[3] + 1).any(1) & (np.abs(q[..., 1]) < 0.3).any(1)]; pierre.append(q)
             if re.search('-boutiques-(ombre|soleil|relief)|-mobilier', n): simple.append(q)
-        if (g := hauteurs_ouvertes(np.concatenate(pierre), np.concatenate(simple), r[3])): vues[cle]['joues'] = g; print('%s : %d joue(s) de bout jusqu\'à la pierre d\'à côté' % (cle, len(g)))
+        g = hauteurs_ouvertes(np.concatenate(pierre), np.concatenate(simple), r[3])
+        for x in g: x[3] = min(x[3], -0.001) if x[1] >= vues[cle]['zh'] else x[3]      # T1457 : au-dessus du bandeau la HD reste derrière le nu de la façade (`t1028`) ; `mtgreville` en sortait de 3 mm
+        if g: vues[cle]['joues'] = g; print('%s : %d joue(s) de bout jusqu\'à la pierre d\'à côté' % (cle, len(g)))
     noter(nom, vues)
 def oubliees(mailles, R, siens):
     """{maille: [clés]} : le décor de la devanture simple qui resterait debout dans une pièce, faute d'être dans `entiers`. `mailles` : [(nom, sommets, triangles gardés, [[clé, triangles]])]."""
@@ -506,7 +508,10 @@ def inscrire(nom, f, t, neuves):
         i = u.end(); _, j = json.JSONDecoder().raw_decode(t, i); neuf = t[:i] + json.dumps(neuves, ensure_ascii=False, indent=2).replace('\n', '\n' + ' ' * (u.start() - 1 - t[:i].rfind('\n'))) + t[j:]
         if json.loads(neuf) == voulu: break
     else: raise SystemExit('%s : fiche illisible' % nom)
-    fiches.verifier_pres({nom: json.loads(neuf)}); fiches.ecrire(f, neuf)
+    fiches.verifier_pres({nom: json.loads(neuf)}); avant = {p['cle'] for p in json.loads(t)['paquet']['pres']}; posees = [p['cle'] for p in neuves if p.get('auto') and p['cle'] not in avant]
+    if posees:
+        vues = releve(nom); [vues[c].update(plafond=DEBORD) for c in posees if c in vues]; noter(nom, vues)      # T1457 : `deborder`
+    fiches.ecrire(f, neuf)
 
 
 # ---------------------------------------------------------------- la garniture essayée, vérifiée
@@ -518,6 +523,7 @@ def debout(l):
 
 # ---------------------------------------------------------------- l'éclat du soleil sur le laiton
 ECLAT, LEVEE, SOLEIL_R = 9.0, 0.22, 3.1                                           # sous la borne de `t743` (12), ciel et lampes compris ; `LEVEE`, `SOLEIL_R` : ceux du jeu (`pres-lumiere.ts`, `t743`)
+DEBORD = 0.01                                                                     # m : ce que le plafond d'une boutique neuve passe derrière ses murs (T1457)
 ETOILES = {}                                                                      # {clé: les pièces dont l'étoile reste}, du dernier bâti ; `pres_rue` essaie une autre variante (T1300)
 class Eclats:
     """`lumiereDedans` fige sur chaque sommet de métal le reflet du soleil vu à 3 m ; pile dans l'angle du miroir, une poignée ou un pied de portant devient une étoile blanche (T931, T991).
@@ -611,10 +617,20 @@ def dehors(A, v):
     V = np.array(list(S)); return {'position': V[:, :3], 'normal': V[:, 3:6], 'color': V[:, 6:], 'idx': idx}
 
 
+def deborder(A, e):
+    """T1457 : le plafond de la salle passe de `e` mètres derrière ses murs, lumière déjà cuite. Bord à bord, l'arrondi des sommets laissait passer un rayon qui visait juste l'arête (`t1010` : `tisanes`, `clarence`).
+    `plafond` du relevé, écrit par `--poser` : une boutique posée avant n'en a pas et sort identique."""
+    if not e: return
+    l = [f[0] for f, de in zip(A.F, A.de) if de == (1, None) and abs(f[0][:, 2] - HAUT).max() < 1e-6]
+    if not l: return
+    Q = np.concatenate(l); g, h, f = Q[:, 0].min(), Q[:, 0].max(), Q[:, 1].min()      # ses propres bords : les cloisons ne sont pas toujours au même retrait
+    for P in l: P[:, 0] += e * ((abs(P[:, 0] - h) < 1e-6) * 1 - (abs(P[:, 0] - g) < 1e-6)); P[:, 1] -= e * (abs(P[:, 1] - f) < 1e-6)
+
+
 def assembler(nom, p, metiers):
     """Comme `pres_paquets.assembler`, pour une entrée `auto` : (de quoi refaire le paquet, ses octets, triangles et textures comptés, métier compris, ce qu'il contient)."""
     import pres_paquets as PP, zones as Z, zones_outils
-    verifier(nom, [p], True); v = releve(nom)[p['cle']]; m = metiers[p['metier']]; genre = ranger(v)[1]; a, b = PP.coins(p); t = (b - a) / math.dist(a, b); n = np.array((p['nx'], p['ny'])); soleil = n @ zones_outils.VERS_SOLEIL[:2] > 0; ec = Eclats(p['metier'], m['version'], t, n, math.dist(a, b), soleil); A = recette(p, v, a, b, m['tri'], genre, ec); A.cuire(PROF, HAUT); A.V = []
+    verifier(nom, [p], True); v = releve(nom)[p['cle']]; m = metiers[p['metier']]; genre = ranger(v)[1]; a, b = PP.coins(p); t = (b - a) / math.dist(a, b); n = np.array((p['nx'], p['ny'])); soleil = n @ zones_outils.VERS_SOLEIL[:2] > 0; ec = Eclats(p['metier'], m['version'], t, n, math.dist(a, b), soleil); A = recette(p, v, a, b, m['tri'], genre, ec); A.cuire(PROF, HAUT); A.V = []; deborder(A, v.get('plafond', 0))
     piece = A.solide([i for i, d in enumerate(A.de) if d == (1, None)], A.palettes[1], A.k.get, lambda P, N: (A.place(P), N), (A.t, A.n))
     if soleil: N = piece['normal']; N[abs(N - (n[0], 0.0, -n[1])).max(1) < 1e-6] *= -1      # B1087 : cuite comme à l'ombre, la pièce tourne le dos au soleil de la rue
     P, N = piece['position'], piece['normal']; local = lambda V, o: np.stack([(np.stack([V[:, 0], -V[:, 2]], 1) - o) @ t, V[:, 1], (np.stack([V[:, 0], -V[:, 2]], 1) - o) @ n], 1); N[ec.pire(local(P, a), local(N, 0), piece['uv']) > ECLAT] = (-n[0], 0.0, n[1])      # un bouton de tiroir de la salle ne se pousse pas : il perd son étoile
