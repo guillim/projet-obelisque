@@ -47,7 +47,6 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | B1005 | Place Vendôme, what is left: `docs/lieux/vendome.md`; on the map its name flips twice at scale 0.09 | todo | | Owner decides |
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
-| T1470 | **Personnages** (propriétaire, 2 janv.) : ombre par capsules et tissu sur h1, drapeau d'URL | doing | builder-visual | Images, temps d'image : après son oui |
 | T1471 | Personnages : séquence de 20 s en clips capturés (Rocketbox) | doing | builder-visual | |
 | T1470 | **Personnages** (propriétaire, 2 janv.) : ombre par capsules et tissu sur h1, `?corps=1` | review | builder-visual | Jugement du propriétaire sur images |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
