@@ -120,3 +120,6 @@ Non posées, sur 53 :
 - à la relecture, trois dont le métier proposé contredit l'enseigne : `cybraise` (cuisine japonaise, l'outil donne un bistrot), `cyvernis` (ongles) et `cylotus` (thaï), rangées en parfumerie. Elles restent « possibles » au tri : `--poser` sans clé les poserait.
 
 Rangées au plus proche, à revoir : `cysimples` (herboristerie, salle de parfumerie), `cyperle` (thé aux perles, salle de marchand de thé).
+
+## T1458 (2 janv. 2027) : trois intérieurs de plus (paquet v20)
+`cyperd` (supérette), `cyplume` (papeterie), `cywagon` (jeux) : 22 façades en tout, 1 684 348 octets, photos de loin à 13,3 texels/m. `cydonuts2` refusée (clarté). `cytabac` et `pharmacie` sont cachées derrière leur jumelle (B1851) : ne pas poser.
