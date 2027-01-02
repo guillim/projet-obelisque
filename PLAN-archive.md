@@ -986,6 +986,7 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 ## Backlog clos
 
+- B1731 (T1312, clos par T1483, 2 janv.) : saillies claires et pieds de mur propres dans les vues lointaines de `havre` et `augustin` chez `haussmann`. Rebâties, aucune teinte ne diffère plus du vrai lieu (412 et 296 triangles avant). Reste `mathurins-augustin-v3`, non rebâti : ligne B1733, qui le rebâtit.
 - B1031 (T715, clos par T1101, 30 déc.) : murs d'un voisin dans un lieu ouvert. Corrigés : `louvre`→`galerie`, `augustin`→`havre`. Les autres paires ne sont jamais à l'image là où l'on marche (vérifié par `t715-murs`), sauf `haussmann`→`havre` et `havre`→`augustin`, gardées pour la vue, et les deux de `paix` (B1085).
 
 28 Dec (B886, room in `PLAN.md`): settled halves of three rows removed, what is left stays there under the same ID. Original text:
