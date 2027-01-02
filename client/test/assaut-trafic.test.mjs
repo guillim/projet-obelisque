@@ -4,8 +4,9 @@
 // T1463 : l'état en trames binaires (shared/assaut/trame.ts) redonne le JSON valeur pour valeur sur une partie entière de bots,
 // tient le budget d'octets sans compression, et refuse une trame fausse.
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { navigation } from '@shared/assaut/chemins';
 import { lireEtat, SIEGES, soldatVide } from '@shared/assaut/enligne';
-import { lecteurAssaut, TRAME_AS, TRAME_AS_MAX } from '@shared/assaut/trame';
+import { ecrivainAssaut, lecteurAssaut, TRAME_AS, TRAME_AS_MAX, trameAssaut } from '@shared/assaut/trame';
 import { ouvrirAssaut } from '../../server/assaut';
 import { LIMITES, traficAssaut } from '../../server/garde';
 import { creerPresence, PERIODE_ICI } from '../src/jeu/presence';
@@ -51,7 +52,7 @@ function salles() {
 function page(t) {
   const etat = { soldats: Array.from({ length: SIEGES }, (_, i) => soldatVide(i)), score: [0, 0], charge: {}, grenades: [], fumees: [], armesSol: [] };
   const p = { etat, messages: [] };
-  t.recevoir = m => { t.recu.push(m); if (m.e === 's' || m.e === 'bienvenue') { expect(lireEtat(m, etat)).toBe(true); p.messages.push(m); } };
+  t.recevoir = m => { t.recu.push(m); if (m.e === 's' || m.e === 'bienvenue') { expect(lireEtat(m, etat)).toBe(true); if (m.e === 'bienvenue') p.siege = m.s; p.messages.push(m); } };
   return p;
 }
 /** Les bots tiennent les huit soldats, quels que soient les téléphones : des combats comme entre joueurs. */
@@ -67,13 +68,23 @@ describe('trame binaire de l’Assaut', () => {
     await b.entrer(true, 'difficile', neuf);
     const vus = new Set(), sections = new Set();
     let compares = 0, deltas = 0, tardif = null, pt = null, revenu = false, revanche = 0;
+    let eblouis = 0;
     const comparer = (x, y) => {
       expect(y.etat).toEqual(x.etat);
       const a = x.messages.at(-1), c = y.messages.at(-1);
-      expect([c.n, c.m, c.p, c.v, c.moi.slice(1)]).toEqual([a.n, a.m, a.p, a.v, c.moi.slice(1)]);
+      expect([c.n, c.m, c.p, c.v]).toEqual([a.n, a.m, a.p, a.v]);
+      // `moi` est propre à chacun : l'éblouissement se compare à celui du soldat de son siège, dans la partie du serveur
+      const { soldats } = b.serveur.etat().parties[0].etat;
+      for (const q of [x, y]) {
+        const aveugle = Math.round(soldats[q.siege].aveugle * 100);
+        expect(q.messages.at(-1).moi[2]).toBe(aveugle);
+        if (aveugle) eblouis++;
+      }
     };
     for (let k = 0; k < 3000 && revanche < 100; k++) {
       auxBots(b);
+      // des éblouissements à coup sûr, sur tous les sièges
+      if (k % 50 === 10) for (const s of b.serveur.etat().parties[0].etat.soldats) s.aveugle = 2.5;
       b.vivre();
       let lus = vieux.recu.length, lusNeuf = neuf.recu.length;
       // un pas de réveil à la fois : un envoi au plus, comparé aussitôt
@@ -86,7 +97,7 @@ describe('trame binaire de l’Assaut', () => {
         if (a.e !== 's') continue;
         comparer(pv, pn);
         // hors arrivée, la trame dit exactement le message JSON
-        if (!(neuf.trames.at(-1)[1] & 1)) { expect({ t: 'as', ...c, moi: a.moi }).toEqual(a); deltas++; }
+        if (!(neuf.trames.at(-1)[1] & 1)) { expect({ t: 'as', ...c, moi: a.moi }).toEqual(a); expect(c.moi.slice(0, 2)).toEqual(a.moi.slice(0, 2)); deltas++; }
         if (tardif && tardif.recu.at(-1).e === 's') comparer(pv, pt);
         compares++;
         for (const l of a.v ?? []) vus.add(l[0]);
@@ -100,6 +111,7 @@ describe('trame binaire de l’Assaut', () => {
       if (vieux.recu.filter(m => m.e === 'bienvenue').length > 1) revanche++;
     }
     expect(revenu).toBe(true);
+    expect(eblouis).toBeGreaterThan(20);
     // la revanche a eu lieu, comparée elle aussi
     expect(revanche).toBe(100);
     expect(deltas).toBeGreaterThan(compares * 0.95);
@@ -110,26 +122,38 @@ describe('trame binaire de l’Assaut', () => {
     b.serveur.arreter();
   }, 150_000);
 
-  it('salle pleine en combat : au plus 1 ko/s par téléphone sans compression, et le compte du mode est ce qui est parti', async () => {
+  /** Salle pleine de bots, dix minutes de jeu : les octets par seconde et par téléphone, en combat et toutes phases. */
+  const mesurer = async binaire => {
+    // parcours des bots déjà prêt : la chauffe dure alors toujours autant, et la graine (l'heure d'entrée) est la même, essai seul ou fichier entier
+    navigation();
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2027-01-01T00:00:00Z'));
     const b = salles(), tous = [];
-    for (let i = 0; i < SIEGES; i++) tous.push(await b.entrer(true, 'normal'));
+    for (let i = 0; i < SIEGES; i++) tous.push(await b.entrer(binaire, 'normal'));
+    const total = () => tous.reduce((n, t) => n + t.octets, 0), debut = total();
     let octets = 0, s = 0;
-    for (let k = 0; k < 2400 && s < 120; k++) {
+    for (let k = 0; k < 1200; k++) {
       auxBots(b);
       b.vivre();
-      const combat = ['action', 'posee'].includes(b.serveur.etat().parties[0].etat.phase), avant = tous.reduce((n, t) => n + t.octets, 0);
+      const combat = ['action', 'posee'].includes(b.serveur.etat().parties[0].etat.phase), avant = total();
       await vi.advanceTimersByTimeAsync(500);
-      if (combat) { s += 0.5; octets += tous.reduce((n, t) => n + t.octets, 0) - avant; }
+      if (combat) { s += 0.5; octets += total() - avant; }
+      for (const t of tous) t.recu.length = t.trames.length = 0;
     }
-    const debit = octets / s / SIEGES;
-    process.stdout.write(`ASSAUT salle pleine en combat : ${debit.toFixed(0)} o/s par téléphone, ${(debit * SIEGES * 3600 / 1e6).toFixed(0)} Mo/h la salle\n`);
-    expect(s).toBe(120);
-    expect(debit).toBeLessThan(1000);
-    expect(b.serveur.etat().octets).toBe(tous.reduce((n, t) => n + t.octets, 0));
+    const mesure = { combat: octets / s / SIEGES, tout: (total() - debut) / 600 / SIEGES, s, compte: b.serveur.etat().octets, recus: total() };
     b.serveur.arreter();
-  }, 90_000);
+    return mesure;
+  };
+
+  it('salle pleine sur dix minutes : au plus 1 ko/s par téléphone en combat sans compression, et le compte du mode est ce qui est parti', async () => {
+    const trames = await mesurer(true), json = await mesurer(false);
+    const dire = (nom, x) => `ASSAUT salle pleine, ${nom} : en combat ${x.combat.toFixed(0)} o/s par téléphone sur ${x.s} s (${(x.combat * SIEGES * 3600 / 1e6).toFixed(0)} Mo/h la salle), toutes phases ${x.tout.toFixed(0)} o/s sur 600 s\n`;
+    process.stdout.write(dire('trames', trames) + dire('JSON', json));
+    expect(trames.s).toBeGreaterThan(200);
+    expect(trames.combat).toBeLessThan(1000);
+    expect(trames.compte).toBe(trames.recus);
+    expect(json.compte).toBe(json.recus);
+  }, 120_000);
 
   it('une trame tronquée, abîmée, trop grosse ou sans base est refusée sans jamais lever', async () => {
     vi.useFakeTimers();
@@ -155,9 +179,19 @@ describe('trame binaire de l’Assaut', () => {
         if (lu) { expect(lu.p).toHaveLength(SIEGES); expect((lu.v ?? []).length).toBeLessThanOrEqual(400); }
       }
     }
-    const enorme = new Uint8Array(TRAME_AS_MAX + 1);
-    enorme.set(entiere);
-    expect(neuf()(enorme)).toBeNull();
+    // bien formée de bout en bout : seule sa taille la fait refuser, juste au-dessus de la borne
+    const lourde = n => {
+      const ecrit = ecrivainAssaut(), loin = k => k % 2 ? -9e8 : 9e8;
+      const c = { n: 1, m: Array(7).fill(0), p: Array.from({ length: SIEGES }, () => Array(8).fill(0)),
+        g: Array.from({ length: n }, (_, i) => [i, ...Array(5).fill(9e8)]), v: Array.from({ length: 400 }, (_, k) => [0, 9e8, 1, ...Array(6).fill(loin(k))]) };
+      ecrit.suite(c);
+      return trameAssaut(true, 0, false, 0, ecrit.entier(c.v));
+    };
+    let n = 0;
+    while (n < 256 && lourde(n + 1).length <= TRAME_AS_MAX) n++;
+    expect(n).toBeLessThan(256);
+    expect(neuf()(lourde(n))).not.toBeNull();
+    expect(neuf()(lourde(n + 1))).toBeNull();
     // des longueurs qui mentent : la liste des fusils de la trame entière ne fait rien allouer
     expect(neuf()(Uint8Array.from([TRAME_AS, 1, 1, 127, ...Array(40).fill(255)]))).toBeNull();
     // après une faute, le lecteur ne lit plus de suite : la base n'est plus sûre

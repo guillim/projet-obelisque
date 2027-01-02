@@ -11,6 +11,7 @@
 //   bienvenue { s, … }       ma place s et l'état entier (aussi à chaque nouvelle partie)
 //   s       { n, m, p, c?, f?, g?, u?, a?, v?, moi }  état du pas n : ce qui n'a pas changé n'est pas redit ; v : événements
 //           (en JSON, ou en trame binaire qui redonne les mêmes valeurs : assaut/trame.ts)
+import { ARMES_SOL_MAX } from './armes';
 import type { ArmeId, ArmePortee, ArticleId, EtatPartie, Evenement, Niveau, Soldat } from './types';
 
 /** Annoncé dans `welcome` (champ `as`) : sans lui (serveur d'avant), la page ne propose que la partie seule. */
@@ -201,7 +202,7 @@ export function lireEtat(msg: Record<string, unknown>, etat: EtatPartie): boolea
     for (const [num, x, y, z, rayon, restant] of u) etat.fumees.push({ num, x: x / 100, y: y / 100, z: z / 100, rayon: rayon / 100, restant });
   }
   if (msg.a !== undefined) {
-    const a = lignes(msg.a, 64, 5);
+    const a = lignes(msg.a, ARMES_SOL_MAX, 5);
     if (!a) return false;
     etat.armesSol.length = 0;
     for (const [num, arme, x, y, z] of a) { const lue = armeLue(arme); if (lue) etat.armesSol.push({ num, arme: lue, x: x / 100, y: y / 100, z: z / 100 }); }

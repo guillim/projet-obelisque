@@ -1175,6 +1175,7 @@ Checked against the code and the domain files of 309f345; no rendering test was 
 | ID | Settled by | Original row |
 |---|---|---|
 | H1 | partly: walk, run and south road overtaken by T50, T73, T77 and later tests on his iPhone (short row kept) | Test the latest build on iPhone: fluidity with the real-size square; driving room on the narrower south road; how people now walk, run, stand and get up (T2), and a new percentage for characters versus the earlier 40 % / 16 Dec |
+| B1823 | Assaut : borner les armes au sol | done | | Fait dans T1463 : `ARMES_SOL_MAX` 64, la plus ancienne disparaît |
 | B1821 | Docs PSEUDO après T1410, T1420, B1820 | done | | Docs seuls. `classement.md`, `interface.md` |
 | B1188 | (T821) le brouillon de `lieu.py` ne dessine ni eau, ni ponts, ni quais (`pontneuf`, `arts`) | réglé par `style.fleuve` (T822) | — | — |
 | B440 | Bout de voie de la rue Royale en pleine rue : réglé par T194 le 25 déc. (reste vu des 45 derniers mètres avant le carrefour, B772) |

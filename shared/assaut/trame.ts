@@ -8,6 +8,7 @@
 // visée sont dites en écart avec ce que donnerait la même vitesse : un soldat qui court droit ne coûte presque rien.
 // Une trame entière part de zéro (arrivée, nouvelle partie) ; les autres supposent toutes les précédentes (WebSocket : dans l'ordre).
 import { ecart, liseur, u, type Sortie } from '../instantane';
+import { ARMES_SOL_MAX } from './armes';
 import { CHAMPS, SIEGES } from './enligne';
 
 /** Premier octet : ni un instantané (1, 2) ni une trame de course (3). */
@@ -163,9 +164,9 @@ export function lecteurAssaut(): (t: Uint8Array) => (Corps & { e: 's'; moi: [num
         for (let i = 0; i < n; i++) l.push(m & 1 << i ? ajoute(ref?.[i] ?? 0) : ref?.[i] ?? 0);
         return l;
       };
-      const lireListe = (ref: readonly number[][], n: number): number[][] => {
+      const lireListe = (ref: readonly number[][], n: number, max = LISTE_MAX): number[][] => {
         const l: number[][] = [];
-        for (let k = u(LISTE_MAX); k > 0; k--) { const num = u(EPOQUE_MAX); l.push([num, ...lire(ref.find(q => q[0] === num)?.slice(1), n - 1)]); }
+        for (let k = u(max); k > 0; k--) { const num = u(EPOQUE_MAX); l.push([num, ...lire(ref.find(q => q[0] === num)?.slice(1), n - 1)]); }
         return l;
       };
       const epoque = u(EPOQUE_MAX), aveugle = t[1] & EBLOUI ? u(EPOQUE_MAX) : 0;
@@ -191,7 +192,7 @@ export function lecteurAssaut(): (t: Uint8Array) => (Corps & { e: 's'; moi: [num
       }
       if (sections & S_G) { b.g = lireListe(b.g, N_G); lu.g = b.g.map(l => l.slice()); }
       if (sections & S_U) { b.u = lireListe(b.u, N_U); lu.u = b.u.map(l => l.slice()); }
-      if (sections & S_A) { b.a = lireListe(b.a, N_A); lu.a = b.a.map(armeSolDite); }
+      if (sections & S_A) { b.a = lireListe(b.a, N_A, ARMES_SOL_MAX); lu.a = b.a.map(armeSolDite); }
       if (sections & S_V) {
         let lieu = [0, 0, 0];
         lu.v = [];
