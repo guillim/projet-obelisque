@@ -43,7 +43,7 @@ const f = (v: number, d = 5) => { const s = String(+v.toFixed(d)); return s.incl
 export const PENTE_GLSL = `uniform vec2 uPente;
 vec3 penteVue(vec2 p){
 if(uPente.y==0.||projectionMatrix[2][3]>-.5)return vec3(0);
-vec2 d=vec2(p.x-${f(PENTE.x)},-p.y-${f(PENTE.y)});float s=dot(d,vec2(${f(PENTE.ax)},${f(PENTE.ay)})),h=0.;
+vec2 d=vec2(p.x+${f(-PENTE.x)},-p.y-${f(PENTE.y)});float s=dot(d,vec2(${f(PENTE.ax)},${f(PENTE.ay)})),h=0.;
 if(s>${f(S0)}){float a=min(s,${f(S1)})-${f(S0)},c=clamp(s-${f(S2)},0.,${f(S3 - S2)});
 h=${f(P)}*(a*a*${f(1 / (2 * (S1 - S0)), 8)}+clamp(s-${f(S1)},0.,${f(S2 - S1)})+c-c*c*${f(1 / (2 * (S3 - S2)), 8)})*(1.-smoothstep(${f(T0)},${f(T1)},dot(d,vec2(${f(PENTE.ay)},${f(-PENTE.ax)}))));}
 return viewMatrix[1].xyz*(h-uPente.x);}

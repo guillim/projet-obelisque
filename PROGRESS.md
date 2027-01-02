@@ -13198,6 +13198,7 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Au montage, pas à la lecture** (`pencher`, appelé par `zones.ts` après `relever`) : redressées dès la lecture du paquet, les façades n'étaient plus reconnues par ce qui retire les vitrines simples. Hauteur sous l'œil calculée une fois par image (`PENTE_U`), plus à chaque sommet.
 - **Taille des programmes** : plafond de 4,3 M inchangé ; la place vient des commentaires des personnages, envoyés à la carte pour rien (`alleger`, `elague.ts`).
 - **Reflets du ciel** : le nuanceur interne de Three.js lit le même bloc sans notre en-tête et ne se compilait plus (tout devenait brun) ; le bloc est gardé par `#ifdef PENTE_VUE`.
+- **Écran noir, trouvé par les tests profonds** : `p.x-` suivi de `-127.` donnait `--127.`, que la carte graphique refuse ; `tsc`, vitest et la construction passaient. Corrigé, avec un essai sur le texte du nuanceur.
 - **Limites** : les bouts d'un immeuble de plus de 40 m penchent encore un peu ; la caméra ignore la pente, donc un mur en contrebas l'arrête comme à plat. Pas vérifié sur iPhone.
 
 ## T1390, étape 1 : l'intérieur de la chaîne « McDonard's » (1er janv. 2027)

@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
 import { ZONES } from '@shared/zones';
-import { affinerSol, denivele, niveauMaison, PENTE, PENTE_U, pencher, redresserMaisons, voitPente } from '../src/decor/pente';
+import { affinerSol, denivele, niveauMaison, PENTE, PENTE_GLSL, PENTE_U, pencher, redresserMaisons, voitPente } from '../src/decor/pente';
 import { MAISONS_PENTE } from '../src/decor/pente-maisons';
 import { COULOIR, lazareMonde, RAME_V2 } from '@shared/train';
 import { nomPaquet } from '@shared/zones';
@@ -39,6 +39,9 @@ describe('T1400 : le terrain', () => {
 });
 
 describe('T1400 : ce qui se dessine', () => {
+  test('un nombre négatif ne suit jamais un moins : `--127.` ne se compile pas, et toute l’image devient noire', () => {
+    expect(PENTE_GLSL).not.toMatch(/--|\+\+|NaN|undefined/); expect(PENTE_GLSL).toContain(`p.x+${-PENTE.x}.`);
+  });
   test('tout nuanceur écrit à la main suit la pente, ou dit pourquoi il n’en a pas besoin', () => {
     const PLATS: Record<string, string> = {
       'caracteres/gardienne-sol.ts': 'mouillé d’un trottoir de la place', 'caracteres/bulle.ts': 'posée à l’écran, sa hauteur passe par penteVue', 'decor/foire-moule.ts': 'fête foraine des Tuileries', 'decor/sud.ts': 'la Seine', 'decor/tribune.ts': 'esplanade des Invalides, plate',
