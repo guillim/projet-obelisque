@@ -12,6 +12,7 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 2 janv. : archivage de rangées déjà sur `main` : T1461, T1462.
 - 2 janv. : même artifact, version 2 (décor, armes et soldats refaits, T1461 et T1462), construction `81c620e2d` : page, `version.txt` et `assaut/decor-v2.txt` envoyés, l'ancien paquet de décor retiré. Manche rejouée dans le navigateur avant l'envoi. Non vu : un vrai téléphone.
 - 2 janv. : livraison à la main de l'Assaut des Invalides, version 1 (PR 571, pas encore sur `main`), construction `f46f0e49a`, sur un artifact neuf et privé « L'Assaut des Invalides » : 67 fichiers sur 575 (page, `tex/`, décor de l'Assaut, neuf lieux proches) ; les autres lieux y manquent. Seul contre des bots : l'hébergeur bloque le jeu en ligne. Page rejouée avant l'envoi derrière un serveur à cookie. Non vu : un vrai téléphone.
 - 2 janv. : archivage de rangées déjà sur `main` : T1280 (PR 480), T1254 et T1321.
@@ -650,6 +651,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1461 | Assaut : image plus photographique (décor, ciel, courbe) | done | builder-visual | PROGRESS T1461. iPhone non essayé |
+| T1462 | Assaut : armes, mains, soldats et effets plus vrais | done | builder-visual | PROGRESS T1462. iPhone non essayé |
 | T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | done | builder-gameplay | PR 525. Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
 | T1301–T1331 | Intérieurs automatiques, premier jet, 16 lieux | done | builder-devanture | Une PR par rue. Reste : boutiques refusées, `augustin` (B1685), rues non commencées (`devantures-hd.md`, « Rues à poser »). Non testé sur iPhone. |
 | T1350–T1352 | Outil de pose : plus rapide, moins de refus | done | builder-gameplay | PR 529, 532, 533 |
@@ -1172,6 +1175,7 @@ Checked against the code and the domain files of 309f345; no rendering test was 
 | ID | Settled by | Original row |
 |---|---|---|
 | H1 | partly: walk, run and south road overtaken by T50, T73, T77 and later tests on his iPhone (short row kept) | Test the latest build on iPhone: fluidity with the real-size square; driving room on the narrower south road; how people now walk, run, stand and get up (T2), and a new percentage for characters versus the earlier 40 % / 16 Dec |
+| B1821 | Docs PSEUDO après T1410, T1420, B1820 | done | | Docs seuls. `classement.md`, `interface.md` |
 | B1188 | (T821) le brouillon de `lieu.py` ne dessine ni eau, ni ponts, ni quais (`pontneuf`, `arts`) | réglé par `style.fleuve` (T822) | — | — |
 | B440 | Bout de voie de la rue Royale en pleine rue : réglé par T194 le 25 déc. (reste vu des 45 derniers mètres avant le carrefour, B772) |
 | B628 | devenu T411 (propriétaire, 25 déc.) |

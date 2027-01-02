@@ -13591,3 +13591,12 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
+
+## T1463 : Assaut en ligne, état en trames binaires (2 janv. 2027)
+
+- **Cause** : le relais de Render retire `permessage-deflate` (T162) ; T1436 avait chiffré l'Assaut compressé (`RAPPORT = 0.25`). En vrai, le JSON part tel quel.
+- **Fait** : `shared/assaut/trame.ts` (trame `0x41`), demandée par `entre.b`. Corps commun à la salle, écrit une fois : écarts sur le précédent, positions prévues par la vitesse, événements relatifs à leur soldat. Arrivant : trame entière. Sans `b` (page d'avant) ou sans serveur à jour : JSON comme avant. Ni `PROTO` ni `ASSAUT_PROTO` touchés. Trame fausse : la partie est perdue, la suivante demande le JSON. Le compte du mode est celui des octets envoyés.
+- **Mesure** (dans le processus, huit téléphones, bots « normal », 600 s de jeu, charge et en-têtes, sans compression) : en combat 5 706 → 603 o/s par téléphone ; toutes phases 5 291 → 469 ; achat 4 686 → 171 ; action 5 801 → 663. Soit 17 Mo/h la salle en combat (164 avant). Processeur du banc, trois fois : 2,09 s → 2,32 à 2,45 s pour 600 s de jeu. Les 15 envois par seconde sont gardés partout.
+- **Essais** : `assaut-trafic` (5 836 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés.
+- **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
+- **Vu en passant** : B1822, B1823.
