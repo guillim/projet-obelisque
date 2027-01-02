@@ -13376,3 +13376,24 @@ Règles : `docs/domaines/jeu/match-tetes.md`. Mesures faites ici, rendu logiciel
 - **Programmes vivants ensemble** (`match-tetes.test.ts`, ombres comprises) : Paris 132, entrée et match 123, retour 132, pointe 132. Dans le navigateur, garde-fou coupé : match 154 → 144. La définition de `elague.test.ts` et `programmes.test.ts` reste à 127.
 - **Reçu** : commun 1,25 Mo, forme 1,24, peau 8,26, soit 10,75 Mo de texte. Mémoire d'une tête : environ 11,6 Mo (calcul).
 - **Essai instable** (`match-partie`, « but de 3 ») : une vraie secousse. À la coupe, le corps quitte sa pose d'avant (la tête fait 13 cm en une image de 1/120 s) et la caméra suivait en retard ; l'écart dépendait de ce qui avait été joué avant. La caméra suit maintenant sans retard pendant 0,2 s : saut 0,077 → 0,041, limite resserrée de 0,08 à 0,05.
+
+## T1453 : les 22 têtes branchées, plans de visage allégés (2 janv. 2027)
+
+Règles : `docs/domaines/jeu/match-tetes.md`. Mesures faites ici, rendu logiciel, 844 × 390, même série, ordre tourné, 6 tours, médiane en ms ; charge 1,6 à 2,8 (autre agent). Même joueur, même tête `b` partout.
+
+| Vue | Paris au départ | tête ordinaire | T1451 | T1453 | T1453 / Paris | appels | triangles |
+|---|---|---|---|---|---|---|---|
+| entrée | 182,5 | 86,3 | 323,4 | 168,7 | 0,94 | 61 | 127 593 |
+| but | 179,3 | 92,9 | 301,0 | 138,4 | 0,79 | 56 | 118 345 |
+| fin | 213,8 | 95,7 | 339,8 | 152,8 | 0,76 | 61 | 118 942 |
+
+Écart médian entre tours : 4 à 16 ms, jusqu'à 43 pour T1451. La base « tête ordinaire » est le jeu d'avant T1403. Jeu ordinaire, tête chargée : T1451 92,3 ± 7,7, T1453 100,3 ± 7,4 ; une première série, avant l'allègement de la peau, donnait 78,1 et 75,8 : même image (32 appels, 86 553 triangles), écart dans le bruit. Paris n'a pas été comparé avant/après : aucun fichier de Paris ne change.
+
+| Piste | Gain à l'entrée | Ce qui se voit |
+|---|---|---|
+| brins trop fins coupés avant l'envoi | 270 → 204 ms (série 1), 303 456 → 180 054 triangles | rien : la nuance les écartait déjà |
+| peau 28 068 → 9 000 triangles, coque d'ombre → 3 500 | peau 71 → 26 ms, ombre 44 → 17 (mesures séparées) | rien trouvé à la taille du plan |
+| brins plus larges et moins nombreux (`FIN` 0,27 → 0,4), côté caché du crâne non dessiné, ombre de la peau 18 → 11 lectures | ensemble 204,7 → 168,7 ms | rien trouvé à la taille du plan |
+| barbe peinte, lecture de relief en moins | non essayés : la limite tenait | |
+
+Dans le navigateur, garde-fou coupé : 153 programmes à Paris, 144 au match, comme T1451. Reçu : 22,5 Mo pour les trois visages de l'entrée (mesuré), environ 10 Mo avant le premier (calculé).

@@ -6,12 +6,18 @@ import { VERSION } from './tetes-table';
 import type { Nombres } from './tetes-corps';
 
 const TYPES = { f4: Float32Array, i2: Int16Array, u2: Uint16Array, i1: Int8Array, u1: Uint8Array };
-/** Couleurs et largeurs d'une famille de brins ; `n` : nombre, `pas` : segments, `large` : élargissement des brins restants. */
-export interface Brins { pas: number; n: number; large: number; teinte: number[]; pointe: number[]; brille: number; epais: number; racine: number; gros?: number; ras?: number }
+/** Une famille de poils à faire pousser (tetes-pousse.ts) : poils par cm², rayon et longueur (bornes), désordre, décollement, frisure (cm, tours par cm), mèches (poils par
+ *  chef, attirance) ; seuls poussent les guides de `min` à `max` cm, coupés à `court`. */
+export interface Pousse { par: number; epais: number[]; lg: number[]; jit: number; lift: number; frise: number[]; meche: number[]; min?: number; max?: number; court?: number }
+/** Une famille : `pas`, segments ; `large`, élargissement des brins restants ; `n` : nombre, quand ils sont livrés un à un. */
+export type Brins = { pas: number; large: number; n?: number } & Partial<Pousse>;
+export interface Poils { teinte: number[]; pointe: number[]; brille: number; epais: number; racine: number; gros?: number; ras?: number }
+/** Ce que porte un joueur : sa forme, trois cartes que d'autres partagent, ses réglages. */
+export interface Joueur { forme: string; teinte: string; relief: string; iris: string; gain: number[]; /** ton moyen de la peau, linéaire */ ton: number[]; peau: { diffus: number; huile: number; force: number }; oeil: { pupille: number; intensite: number }; poils: Record<string, Poils> }
 /** En-tête d'un fichier. Tableau : octet, longueur, type, nombres par élément, pas de chacun de ces nombres. Carte : octet, longueur d'un KTX2. */
 export interface Doc {
   tableaux: Record<string, [octet: number, n: number, type: keyof typeof TYPES, pas: number, echelle: number | number[]]>; cartes: Record<string, [octet: number, n: number]>;
-  visage?: number; globes?: number[][]; brins?: Record<string, Brins>; peau?: { diffus: number; huile: number; force: number }; oeil?: { pupille: number; intensite: number };
+  visage?: number; /** part du visage dans `indL`, le dessin allégé */ visageL?: number; globes?: number[][]; brins?: Record<string, Brins>; joueurs?: Record<string, Joueur>;
 }
 /** Plusieurs fichiers vus comme un seul. */
 export class Paquet {
@@ -23,6 +29,7 @@ export class Paquet {
     }
   }
   private zone(nom: string, o: number, octets: number): ArrayBuffer { const b = this.ou.get(nom)!; if (o + octets > b.length) throw new Error(`tête : ${nom} tronqué`); return b.slice(o, o + octets).buffer as ArrayBuffer; }
+  a(nom: string): boolean { return nom in this.doc.tableaux; }
   /** Tel qu'écrit, dans son type. */
   brut(nom: string): Nombres { const d = this.doc.tableaux[nom]; if (!d) throw new Error(`tête : ${nom} absent`); const T = TYPES[d[2]]; return new T(this.zone(nom, d[0], d[1] * T.BYTES_PER_ELEMENT)); }
   /** Mis à l'échelle. */
