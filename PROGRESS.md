@@ -13350,3 +13350,14 @@ Détail dans `docs/domaines/jeu/match.md`, « Le contact ». Mesuré sur 3 match
 - **Palier léger (`leger.py`, `cartes.py`, `page/leger.js`), mesuré sur la tête `b`** : 214 650 triangles et 11 appels pour la tête, les poils et le buste, ombre à part pour les triangles (262 729 et 12 avec l'ombre et le fond, sans stade) ; étape 3 : 3 098 208 et 17. Trois programmes : peau et tissu, œil et larme, brins. Temps logiciel au cadrage du match, 3 tours alternés : 733 ms contre 1 366, charge 0,9. Textures 7,45 Mo ; avec les tampons, environ 18 Mo (calculé, sans la carte d'ombre).
 - **Octets, palier léger** : par joueur 385 Ko (forme et calque) et une coupe de 737 Ko ; par teinte 3,0 Mo, par relief 2,9 Mo, commun 1,5 Mo. Pour 22, calculé : 29,2 Mo avec 6 coupes, 3 teintes et 2 reliefs partagés ; 40,9 Mo si chacun a sa coupe. Le partage entre têtes n'est pas essayé.
 - **Programmes du match** (compte hors navigateur, 127 au chargement) : 29 servent à ce que le match garde ou apporte, 98 seulement à Paris caché. Les libérer demande de jeter tous leurs matériaux, puis de les relier au retour.
+
+## T1451 : une tête détaillée dans les plans de visage du match (2 janv. 2027)
+
+Règles : `docs/domaines/jeu/match-tetes.md`. Mesures faites ici, rendu logiciel, 844 × 390, ombres de T1403 des deux côtés ; A = `b2b0383f2`, B = cette branche ; charge de la machine 1,2 à 2,7.
+
+- **Jeu ordinaire, tête chargée** : 65,0 → 65,6 ms, −1,1 % (6 paires, de −8,9 à +11,4). **Paris** : départ −1,6 % (14 paires ; +3,6 % à 6), oblique −0,6 % (6 paires).
+- **Plan de visage** (tête ordinaire → détaillée) : entrée 78 → 272 ms, but 75 → 231, fin 66 → 261 ; les paires vont de +196 à +369 %. Brins : environ 130 ms sur 265, peau et maillot 70, ombre 20.
+- **Image entière** : entrée 39 appels et 303 456 triangles (30 et 77 495 avec la tête ordinaire), but 37 et 308 922, fin 39 et 294 805.
+- **Programmes vivants ensemble** (`match-tetes.test.ts`, ombres comprises) : Paris 132, entrée et match 123, retour 132, pointe 132. Dans le navigateur, garde-fou coupé : match 154 → 144. La définition de `elague.test.ts` et `programmes.test.ts` reste à 127.
+- **Reçu** : commun 1,25 Mo, forme 1,24, peau 8,26, soit 10,75 Mo de texte. Mémoire d'une tête : environ 11,6 Mo (calcul).
+- **Essai instable** (`match-partie`, « but de 3 ») : une vraie secousse. À la coupe, le corps quitte sa pose d'avant (la tête fait 13 cm en une image de 1/120 s) et la caméra suivait en retard ; l'écart dépendait de ce qui avait été joué avant. La caméra suit maintenant sans retard pendant 0,2 s : saut 0,077 → 0,041, limite resserrée de 0,08 à 0,05.
