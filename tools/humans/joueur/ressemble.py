@@ -13,6 +13,7 @@ sujet-<rang>.json (pixels de la photo) :
   retenue : {lam, bosse, fond, lisse (contre les marches d'une joue), globe, taille} ; recul (cm) : recul du globe quand il perce la paupière basse
     silhouette [{pts : contour d'oreille, de joue ou de crâne, le dehors à main gauche quand on suit le trait ; poids ; sous (cm de poils à ôter) ; pres (cm, portée)}] (T1457)
   ecart : angle (degrés) dont chaque iris s'ouvre vers la tempe quand le regard vise l'objectif (4 à 6 chez l'homme ; 0 louche)
+  nez (dans une vue, et à la racine pour les réglages) : bout, narines, arête, ailes, arc et ligne des lèvres, tenus après l'ajustement ; voir nez.py (T1468)
   neutre : vue dont l'expression des paupières et des sourcils reste ; bouche : 1 garde aussi celle de sa bouche (photo au repos) ; humeur : ces réglages corrigés à l'œil ; retouches : voir forme.retouche ; miroir : 1 dans une zone de poils la copie de l'autre côté du visage
     pour ombrage : masque [contours fermés à ne pas lire : mèche, ombre de cheveux, faux bord], canal [poids de r, v, b dans la clarté], ombres (poids de la vue, 1 par défaut)
   cheveux, barbe, sourcils : [{vue, pts, flou (cm), dens, long (cm), bas (azimut, hauteur : ce que la photo ne montre pas)}]"""
@@ -217,7 +218,9 @@ def visage(rang,S):
     P.save(f'argile-{rang}.jpg',quality=90);print('identités : norme',np.linalg.norm(x[:100]).round(1),'max',np.abs(x[:100]).max().round(2),'bosses max',np.abs(x[100:]).max().round(2));np.savez(f'fit-{rang}.npz',x=x,**{V['nom']+'_'+k:V[k] for V in VV for k in('p','f','w','cib')})
 def ecrit(rang,S,O):
     d=np.load(f'fit-{rang}.npz');h={k:float(v) for k,v in zip(EXP,d[S['neutre']+'_w']) if S.get('bouche') or k[:3] in('eye','bro')};h.update(S.get('humeur',{}));O['centres']=CEN
-    O[rang]=dict(O.get(rang,{}),poids=d['x'][:100].round(3).tolist(),bosses=d['x'][100:].round(3).tolist(),humeur={k:round(v,3) for k,v in h.items() if abs(v)>.02},retouches=S.get('retouches',[]),**({'recul':S['recul']} if 'recul' in S else {}))
+    O[rang]=dict(O.get(rang,{}),poids=d['x'][:100].round(3).tolist(),bosses=d['x'][100:].round(3).tolist(),humeur={k:round(v,3) for k,v in h.items() if abs(v)>.02},retouches=S.get('retouches',[]),**({'recul':S['recul']} if 'recul' in S else {}));O[rang].pop('nez',None)
+    L=[V for V in charge(S) if 'nez' in V]
+    if L: import forme,nez;forme.VISAGES=O;O[rang]['nez']=nez.ancres(forme.visage(rang),L,[(d[V['nom']+'_p'],d[V['nom']+'_f'],V['c']) for V in L],S.get('nez',{}))
 def trace(rang,S,O):
     """chaque point du contour : le point de peau vu à cet endroit de la photo, puis son azimut et sa hauteur sur la tête livrée"""
     from visages import CENTRE

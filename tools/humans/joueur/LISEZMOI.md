@@ -17,7 +17,7 @@ Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier>/page/
 
 ## Les 22 joueurs (T1450)
 
-`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés**, sauf les rangs 3, 9, 10, 16 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés**, sauf les rangs 3, 9, 10, 16, 18 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
 
 Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
 
@@ -39,7 +39,7 @@ Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <pl
 - `doublure` (`page/leger.js`) colle la doublure du col au cou de chaque joueur. Le cou de `a`, plus fin, s'évase sous la ligne du col (`base_du_cou`, `leger.py`) : rien ne bouge au-dessus.
 - **Cheveux longs et oreille** : `contourne=1` dans `COIFFES` (`joueurs.py`). Le peigne glisse le long du bord du pavillon (`sens`), un guide qui y entrerait encore est raccourci (`coupe_oreille`), les cheveux proches sont plus courts et collés, la patte est un duvet court (`cheveux2`) que `patte` prolonge dans la barbe. Sans cette option, le calcul d'avant est inchangé. Un rang coiffé par `coiffures.json` passe ses cheveux derrière l'oreille par ses guides, sans ce glissement.
 
-### Coiffer une tête (T1463, T1465 ; rangs 10, 15, 16 et 21)
+### Coiffer une tête (T1463, T1465, T1468 ; rangs 10, 15, 16, 18 et 21)
 
 `coiffures.json` porte une entrée par rang ; `coiffure.py` la lit, `coupes.py` et `calque.py` s'en servent. Aucun code par rang. Un rang absent garde le peigne calculé de `COIFFES` (rangs 2 et 9, par exemple : poils et calque identiques à l'octet). Le format livré et `pousse` ne changent pas. Pour un rang présent, le peigne, le volume, `net` et la longueur de `COIFFES` ne jouent plus sur les cheveux ; l'ancienne implantation sert encore au tirage de la peau, pour qu'une nouvelle coupe ne déplace ni grain de beauté ni racine de barbe.
 
@@ -132,10 +132,29 @@ Marche à suivre pour un nouveau rang :
 
 1. `vues.py grille <rang> <sortie> 1000 <vue>:<x>,<y>,<demi>[:<gamma>]` agrandit un coin de photo avec sa grille en pixels : y lire le contour, les paupières, les lèvres, le nez, la ligne des cheveux, les sourcils, et les écrire dans `sujet-<rang>.json`. Relancer : les relevés se dessinent sur la photo.
 2. `tete.sh <rang> aefm`, avant d'écrire la ligne `REGARD` du rang (elle resserre les paupières : 13 à 24 % d'ouverture en moins sur ces trois têtes, à juger à l'œil), corriger les relevés qui sortent de la porte ; deux photos d'un même joueur se contredisent parfois de 5 % (expression, focale) : garder le portrait de face.
-3. Lignes `COIFFES`, `PEAUX`, `REGARD` du rang dans `joueurs.py`, et son entrée dans `coiffures.json` s'il a des cheveux : partir de celles d'un rang de même type (long : 10 ou 16 ; court relevé : 21 ; ras : 3 ou 9).
+3. Lignes `COIFFES`, `PEAUX`, `REGARD` du rang dans `joueurs.py`, et son entrée dans `coiffures.json` s'il a des cheveux : partir de celles d'un rang de même type (long : 10 ou 16 ; court relevé : 21 ; mi-long porté sur le côté : 18 ; ras : 3 ou 9).
 4. `tete.sh <rang> tfcpkvwz`, regarder `paire-<rang>.jpg` puis `planche-<rang>.jpg`, régler, recommencer. Après un changement : sujet `aetfcpkvwz`, `REGARD` ou `retouches` `etfcpkvwz`, coiffure `pkvwz`, teinte `kvwz`.
 
-Pièges de ces trois têtes : une vue à 60 cm déforme le visage (grand nez, yeux écarquillés), le jeu ne descend jamais sous 1,45 m ; un changement de `REGARD` sans `f` ne se voit pas ; les trop nombreux poils courts (`cheveux2`, `barbe`) mangent le plafond de 160 000 triangles et `budget` éclaircit alors les longs (`brins.cheveux.par` du `-poils.json` livré : rester au-dessus de 20) ; sans points qui reviennent derrière l'oreille, `lisiere` laisse les pattes descendre à la mâchoire ; le bout du nez n'est tenu par aucun relevé de face, une seule `retouches` (centre `[0, y, 12.5]`) l'arrondit.
+Pièges de ces trois têtes : une vue à 60 cm déforme le visage (grand nez, yeux écarquillés), le jeu ne descend jamais sous 1,45 m ; un changement de `REGARD` sans `f` ne se voit pas ; les trop nombreux poils courts (`cheveux2`, `barbe`) mangent le plafond de 160 000 triangles et `budget` éclaircit alors les longs (`brins.cheveux.par` du `-poils.json` livré : rester au-dessus de 20) ; sans points qui reviennent derrière l'oreille, `lisiere` laisse les pattes descendre à la mâchoire .
+
+### Le nez et les lèvres (T1468 ; rangs 3, 16, 18 et 21)
+
+`ajuste` pose les repères et des bosses de 8 mm : il place le nez mais ne le dessine pas. `nez.py` prend la suite, dans `ecrit` : chaque trait relevé sur la photo tire les sommets de la maille qui lui répondent, et le reste suit par la surface la plus lisse qui passe par ces ancres. Elles vont dans `visages.json` (clé `nez`, environ 250 sommets par tête) ; `forme.py` refait le même déplacement. Un rang sans cette clé garde sa forme au bit près.
+
+Ce que l'ajustement tient : centre et largeur du bout, bord de chaque narine, bas du bout, pied et largeur des ailes, plans de l'arête, arc et épaisseur de la lèvre haute, ligne entre les lèvres, bord de la lèvre basse. Il ne tient pas l'avancée du bout sur une seule photo de face : elle vient du réglage `saillie`.
+
+Relever, sur un gros plan de `vues.py grille` (le côté gauche de l'image d'abord), dans la clé `nez` d'une vue de `sujet-<rang>.json` ; le format exact est en tête de `nez.py` :
+
+1. `bout` : centre du reflet du bout. `boule` : où le bout se détache des ailes, à cette hauteur.
+2. `narines` : 8 à 11 points autour de chaque ouverture, `null` si elle est cachée. C'est le relevé qui compte le plus.
+3. `bas` (bas du bout), `sous` (où la cloison rejoint la lèvre), `ailes` (point le plus large), `aile_bas` (pied de chaque aile).
+4. `arete` : bords de la bande claire, à deux hauteurs.
+5. `haut`, `fente`, `bas_levre` : d'un coin à l'autre, 9 à 13 points, avec les deux sommets de l'arc et leur creux.
+6. À la racine, clé `nez` : `saillie` 2,45 à 2,8 cm, `creux` et `plan` 0,08 à 0,13, `lippe` 0,02 à 0,05, `jour` si les lèvres sont entrouvertes.
+
+Puis `tete.sh <rang> etfcpkvw` (`ajuste` n'est pas à refaire) et `m`, qui dit si la lèvre haute sort de la porte.
+
+Pièges : le nez se relève sur **une seule** vue, la plus nette ; deux vues dont les poses ne s'accordent pas déchirent la maille. Les lèvres peuvent venir d'une autre (rang 3 : lèvres de face, nez de trois quarts). Un contour de narine trop haut fait percer l'intérieur du nez au-dessus de l'aile : trou noir de trois quarts, abaisser le haut du contour. Un relevé d'`ailes` pris sur une photo de côté plie l'aile. Vider les `retouches` du nez écrites avant cette étape. Une `humeur` de sourcils copiée de la photo fait froncer la tête au stade : la réduire (rang 18).
 
 ## Un visage d'après photos (T1452)
 
