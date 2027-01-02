@@ -3,7 +3,7 @@ from garnitures import HAUT, SOL, file, rampes, salle
 
 COMMERCES = {'cuisine': 'cuisine', 'cristal': 'cristal', 'porcelaine': 'porcelaine', 'couteaux': 'couteaux', 'argenterie': 'argenterie'}
 BOUTIQUES = {}
-SAUF = {'bultenhof': 'cuisines posées', 'm-consenza': 'plans de travail'}                 # des cuisines sur mesure : ni casseroles ni vaisselle
+SAUF = {'bultenhof': 'cuisines posées', 'm-consenza': 'plans de travail', 'wa-darti': 'cuisines posées'}                 # des cuisines sur mesure : ni casseroles ni vaisselle
 
 
 def garnir(P):

@@ -1655,7 +1655,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `amsterdam` | 45 / 61 | posée (T1230b, 37 façades) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
 | `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 40, 33 et 37 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
 | `batignolles` | 23 / 42 | posée (23 façades), neuf laissées de côté par les essais (`ecartee`), rien de plus à poser (T1451) : `clichy`, `villiers` |
-| `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
+| `villiers` | 26 / 31 | posée (T1455 : 28 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
 | `georgev` | 24 / 43 | posée (T1307, 19 façades) : `elysees`, `etoile` |
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
@@ -1664,7 +1664,8 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `fayette` | 21 / 28 | posée (T1453 : 17 façades), rien de plus à poser : `opera`, `peletier` |
 | `peletier` | 17 / 22 | posée (T1453 : 17 façades), rien de plus à poser : `fayette`, `opera` (paquet changé : `fayette`) |
 | `mathurins` | 17 / 34 | 16 posées |
-| `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
+| `monceau` | 15 / 19 | posée (T1455 : 15 façades) : `villiers` |
+| `wagram` | 33 / 40 | posée (T1455 : 21 façades) : `etoile`, `ternes` |
 | `madeleine` | 14 / 40 | posée (T1313, 12 façades) : `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
@@ -1735,12 +1736,20 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 | `elysees` | 43 | 16 | 0 | 3 | 15 | 9 | 0 |
 | `georgev` | 43 | 19 + 1 | 0 | 2 | 6 | 15 | 2 |
 | `rondpoint` | 20 | 5 | 0 | 1 | 14 | 0 | 0 |
-| `monceau` | 19 | 14 | 0 | 4 | 1 | 0 | 2 |
-| `villiers` | 31 | 24 | 0 | 5 | 2 | 0 | 4 |
-| `wagram` | 40 | 2 | 33 | 2 | 0 | 3 | 1 |
 
-- **À régler avant de poser `wagram`** : `wapharmacie` y est triée `beaute` ; inscrire sa clé dans `garnir_pharmacie.py`. `wasport` vend de tout : genre `multi` plutôt que `velo`.
-- `viqueijaria`, `virusse` (`villiers`) et `mocasa` (`monceau`) sont des épiceries fines : genre `fine` plutôt que `superette`, par leur clé.
+**`wagram`, `monceau` et `villiers`, repassés (T1455, 2 janv.)** :
+
+| Lieu | Posées | Nouvelles | Octets | Photos de loin, avant → après | Laissées de côté |
+|---|---|---|---|---|---|
+| `wagram` v4 | 21 | 19 | 1 356 308 | 9,6 → 12,9 texels/m | 12, ci-dessous |
+| `monceau` v6 | 15 | 1 (`monavetta`) | 1 737 040 | 17,9 → 18,5 texels/m | `mocasa` : étoile de soleil sur ses jambons |
+| `villiers` v6 | 28 | 4 (`viqueijaria`, `viprestige`, `vihavane`, `virusse`) | 1 801 752 | 12,9 → 13,6 texels/m | aucune nouvelle |
+
+- **`wagram`, refusées** : `waquatorze`, `wauniklo`, `wasport`, `wasport2` (`b1108` : la pierre du mur est 27 à 30 cm derrière le retour de la façade) ; `wamonte`, `waflamme`, `waetoile` (`t995` : `wagram-mobilier2` reste devant la pièce) ; `wapetit`, `waplaza` (étoile de soleil) ; `waazur`, `watacos` (`t743`, clarté) ; `wapharmacie` (ses rayons ne tiennent pas dans 5 m).
+- **`wagram`, non posées, métier faux** (`SAUF`) : `wadarti` vend des cuisines, `waglace` des glaces, `wathai` est une cantine asiatique (T1061).
+- **`pres_coupe.serre` sert aussi aux photos** : sans lui, les 21 boutiques de `wagram` les faisaient tomber à 7,3 texels/m. Même paquet une fois ouvert.
+- **`paquet.fondre` : les triangles qu'une découpe coûte à un lieu déjà à sa borne** (`tools/lieux/commun/fondre.py`) : neuf boutiques de `wagram` percent le mur d'`etoile`, 50 cm derrière elles, pour 105 triangles (`wacesar` 16, `waregards` 11, `wacoif` et `wacivette` 10…). Le sol de `georgev` recopié dans son retour était haché pour rien : 235 triangles au lieu de 405, même dessin. La fiche nomme les mailles ; l'outil ôte un sommet seulement si le plan et tous les attributs s'y prolongent, et si aucune autre face n'a de sommet là. Refait tout seul après un bâti entier (`pres_auto.ouvrir_lieu`).
+- **Une clé de `BOUTIQUES` ou `SAUF` est le nom du relevé, tiret compris** (`wa-pharmacie`) : sans le tiret, la ligne est lue pour rien, sans message.
 
 Garnitures qui manquent encore le plus : cantine asiatique (T1061), laverie, fleurs, animaux.
 

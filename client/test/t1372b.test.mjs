@@ -51,7 +51,7 @@ const RELEVES = {
   ternes: '503 4023 0 226 36 132457c38809',
   vignon: '795 4014 60 639 12 9d3b806a7ecf',
   villiers: '487 3394 0 252 59 c1c54b493f19',
-  wagram: '445 2645 0 168 21 cff8301180ba',
+  wagram: '445 2645 0 168 21 e44c5b84208d',
 };
 const z = (m, t) => [0, 1, 2].map(k => m.att.aFen.a[4 * m.idx[t + k] + 2]);
 

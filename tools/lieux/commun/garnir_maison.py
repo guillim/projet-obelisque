@@ -2,7 +2,7 @@
 from garnitures import HAUT, PROF, SOL, file, rampes, salle
 
 COMMERCES = {'meubles': 'meubles', 'maison': 'meubles', 'literie': 'literie', 'rideaux': 'rideaux'}
-BOUTIQUES = {'p-tapis': 'tapis'}
+BOUTIQUES = {'p-tapis': 'tapis', 'wa-literie': 'literie'}
 SAUF = {'retouches': 'retouches', 'fay-angle': 'grand magasin'}
 
 
