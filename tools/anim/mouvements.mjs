@@ -18,7 +18,7 @@ const TOURNE = s => Object.fromEntries([['g', 'left', 1], ['d', 'right', -1]].fl
 // tournée vers l'arrière (degrés), pour que celle de la femme pende comme celle de l'homme. leve : hauteur (m) rendue au pied lancé que la capture traîne au ras du sol.
 const SEXES = {
   h: { corps: 'h1', bras: [1.5, 2.2],
-    ouvre: { marche_tranquille: [2, 0], marche_flaneur: [1.2, 0], depart180_g: [4.4, 0], depart60_d: [1, 0], depart180_d: [1.2, 0], attente_calme: [0.5, 0] }, clips: {
+    ouvre: { marche_tranquille: [2, 0], marche_flaneur: [1.2, 0], depart180_g: [4.4, 0], depart60_d: [1, 0], depart180_d: [6, 0], depart: [4, 0], attente_calme: [0.5, 0] }, clips: {
     depart: { src: 'm_walk_start', famille: 'depart', de: 2, a: 29, vers: true }, arret: { src: 'm_walk_stop', famille: 'arret', de: 0, a: 46 },
     marche: { src: 'm_walk_neutral', famille: 'marche' }, marche_souple: { src: 'm_walk_cool_02', famille: 'marche' }, marche_tranquille: { src: 'm_walk_slow_02', famille: 'marche' },
     marche_flaneur: { src: 'm_walk_stroll_01', famille: 'marche' }, marche_vive: { src: 'm_walk_fast_01', famille: 'marche' }, marche_pressee: { src: 'm_walk_fast_02', famille: 'marche' },
@@ -26,7 +26,7 @@ const SEXES = {
     attente_calme: { src: 'm_idle_neutral_05', famille: 'attente', de: 144, a: 391 }, attente_appui: { src: 'm_idle_neutral_06', famille: 'attente', de: 378, a: 619 }, attente_pas: { src: 'm_idle_neutral_06', famille: 'attente', de: 621, a: 899 },
     attente_regard: { src: 'm_idle_look_around_03', famille: 'attente', de: 0, a: 194 }, attente_longue: { src: 'm_idle_waiting_02', famille: 'attente', de: 693, a: 966 } } },
   f: { corps: 'f1', bras: [5, 4], main: 28, leve: { depart60_g: 0.03, depart120_g: 0.06 },
-    ouvre: { arret: [1.6, 1.6], virage90_g: [3, 0], virage90_d: [2.7, 0], attente_calme: [3, 0], attente_appui: [3.8, 0], attente_pas: [3.2, 0.4], attente_regard: [2.7, 2.7], attente_longue: [3.5, 1.5, 10.5], depart60_g: [1, 0], depart120_g: [0.6, 0], marche_pressee: [0.6, 0], marche_flaneur: [0.5, 0.8] }, clips: {
+    ouvre: { arret: [1.6, 1.6], virage90_g: [3, 0], virage90_d: [4.5, 0], attente_calme: [3, 0], attente_appui: [3.8, 0], attente_pas: [3.2, 0.4], attente_regard: [2.7, 2.7], attente_longue: [3.5, 1.5, 10.5], depart60_g: [2.5, 0], marche: [0, 1.5], marche_souple: [0, 4], virage180_g: [4, 5], depart120_g: [0.6, 0], marche_pressee: [2, 0], marche_flaneur: [0.5, 0.8] }, clips: {
     depart: { src: 'f_walk_start', famille: 'depart', vers: true }, arret: { src: 'f_walk_stop', famille: 'arret' },
     marche: { src: 'f_walk_neutral', famille: 'marche' }, marche_souple: { src: 'f_walk_self-assured', famille: 'marche' }, marche_tranquille: { src: 'f_walk_slow_02', famille: 'marche' },
     marche_flaneur: { src: 'f_walk_stroll_01', famille: 'marche' }, marche_vive: { src: 'f_walk_fast_01', famille: 'marche' }, marche_pressee: { src: 'f_walk_fast_02', famille: 'marche' },

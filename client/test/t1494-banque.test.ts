@@ -53,8 +53,7 @@ function joue(i: number, S: Sequence, hz: number, debut: number, fin: number, vu
 let base = 100;
 // BRUT : les captures glissent d'elles-mêmes jusqu'à 7,5 cm dans deux demi-tours ; posées par le jeu, 4,2 cm au plus
 // BRAS_CONNUS : clips où une main entre encore un peu dans la hanche (cm, arrondi au-dessus de la mesure) ; tous les autres restent sous BORNE_BRAS
-const BRAS_CONNUS: Record<string, number> = { h_depart: 1.5, h_depart_m: 2, h_depart180_g: 0.6, h_depart180_d: 2.3, f_marche: 0.7, f_marche_souple: 1.6, f_marche_pressee: 0.8,
-  f_virage90_d: 0.8, f_virage180_g: 1.8, f_depart60_g: 0.7, f_attente_longue: 0.6 };
+const BRAS_CONNUS: Record<string, number> = { h_depart180_g: 0.6, f_attente_longue: 0.6 };
 // A_COUP : 1,98 au plus dans la banque, 3,99 au moins avec une image fausse. TROP : 4,6 % au plus, 5,8 % au moins avec une racine fausse de 10 %
 const BORNE_BRAS = 0.5, BRUT = 8, A_COUP = 2.5, TROP = 0.05, borneRaccord = (plein: number): number => plein * 1.25 + 0.25;
 const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20];
