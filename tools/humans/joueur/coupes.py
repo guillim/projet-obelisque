@@ -29,6 +29,7 @@ def implant(p,nom,C,yg,peigne=True,cuir=False):
     nuque=np.interp(z,[-8.,-6.,-4.2,-3.,-2.2,av-.9,av],[-5.6,-5.3,-3.6,bas+.4,bas+1.3,bas+1.5,bas+.3]);nuque=sm(-.75,.95,y-nuque+b*1.3)
     if 'nuque' in C: dr=sm(-1.,-2.5,z);nuque=nuque*(1-dr)+dr*sm(-.05,.45,y-bas-C['nuque']+b*.3);u,v=C.get('derriere',(-3.2,-1.2));nuque=nuque*(1-sm(u-.5,u,z+b*.3)*sm(v+.6,v,z)*sm(haut+.3,haut-.9,y))
     if 'lisiere' in C: p=p+(b*C['lisiere']*sm(4.,6.5,z))[...,None]*np.array([0,1.,0])
+    if peigne and coiffure(nom) and 'nuque' in coiffure(nom).K: return coiffure(nom).densite(p,cuir)*coiffure(nom).nuque(p)
     if peigne and coiffure(nom): return coiffure(nom).densite(p,cuir)*nuque
     if trace(g//7,'cheveux'): return dessin(g//7,'cheveux',p)[0]*nuque*(sm(0,C['peau'],degrade(p,nom,C)) if 'peau' in C else 1)
     front=yg+7.10+C['front']-.013*ax**2-C['pointe']*np.exp(-(x/1.1)**2)+C['golfe']*np.exp(-((ax-4.3)/1.5)**2)*1.3+.22*np.cos(x*1.1+g)+b*.9;f=sm(-.5,.7,y-front)
@@ -160,7 +161,8 @@ def guides(U,I,cle,g,dens,pas=1):
     """un poil guide à chaque sommet des triangles où il pousse quelque chose, et à leurs voisins"""
     ok=dens>.01
     for _ in range(2): t=ok[I].any(1);ok[I[t]]=True
-    i=np.flatnonzero(ok);e=np.abs(g[i]).max()/127;U.met(cle+'I',np.diff(i,prepend=0),'u2');U.met(cle+'P',np.rint(g[i].reshape(-1,9)/e/pas)*pas*e,'i1',float(e))
+    # pas : écart entre deux valeurs livrées, 1 au plus fin ; plus grand, le fichier serré est plus petit
+    i=np.flatnonzero(ok);e=np.abs(g[i]).max()/(127//pas*pas);U.met(cle+'I',np.diff(i,prepend=0),'u2');U.met(cle+'P',np.rint(g[i].reshape(-1,9)/e/pas)*pas*e,'i1',float(e))
 def main(nom,plein,out,vue=None):
     os.makedirs(out,exist_ok=True);C=COIFFES[int(nom[1:])];r=np.random.default_rng(int(nom[1:])+300);F,j,d,p,n,tg,uv,libre,cuit,I,visage,org=tetes(nom,plein);yg=reperes(F,nom);P,N=F['P'],F['N'];arbre=cKDTree(P);pav=lambda q:1-pavillon(q,F)
     K=coiffure(nom);L=K.longueur(p) if K else longueur(p,n,nom,C);ge=C['genre'];L=L*np.minimum(1+.45*C['remous']*(bruit(p*1.3,81)+.6*bruit(p*3.1,83)),1.08)*(.42+.58*sm(.05,.75,implant(p,nom,C,yg))) if 'remous' in C and not K else L;ov=ovale(F) if C.get('contourne') else None;se=sens(C,nom,yg,ov)
@@ -184,13 +186,13 @@ def main(nom,plein,out,vue=None):
     def texels(m): w=raster(uv,I[:vis] if m==0 else I[vis:],S);T_=I[:vis] if m==0 else I[vis:];v=w[0]>=0;return comble(porte(*w,T_,p),v),comble(porte(*w,T_,n),v)
     for m in(0,1):
         q,_=texels(m);h=implant(q,nom,C,yg)*pav(q);h=h*K.sillons(q) if K else sm(*C['net'],h) if 'net' in C else h;h=h*sm(.05,.35,hors_ovale(q,ov)[0]) if ov else h;carte[f'cheveuxD{m}']=reduit8(h,2 if m==0 else 4,14 if K else 42)
-        if m==0: ba=pose_barbe(nom,C,F,q)*(1 if trace(int(nom[1:]),'barbe') else 1-.4*sm(-3,1,q[...,1]));ba=sm(*C['net'],ba) if 'net' in C else ba;ba=ba*pav(q) if C.get('oreille_nue') else ba;carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov else ba,2);carte['sourcilsD0']=reduit8(np.clip(pose_sourcil(nom,C,q),0,1)**1.3,2)
+        if m==0: ba=pose_barbe(nom,C,F,q)*(1 if trace(int(nom[1:]),'barbe') else 1-.4*sm(-3,1,q[...,1]));ba=sm(*C['net'],ba) if 'net' in C else ba;ba=ba*pav(q) if C.get('oreille_nue') else ba;carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov else ba,2,14 if K else 42);carte['sourcilsD0']=reduit8(np.clip(pose_sourcil(nom,C,q),0,1)**1.3,2)
     dos=np.zeros(len(p),bool);dos[I[vis:]]=True
-    so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh,3 if K else 1);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
+    so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh,2 if K else 1);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
     tang=lambda d:nm(d-n*(d*n).sum(-1,keepdims=True)+1e-9);k=len(p)
     if 'barbe' in so:
-        men=sm(-5.5,-7.5,p[:,1])*sm(3.5,1.5,np.abs(p[:,0]));l=(C['barbe'][2]*(.75+.55*men*(C['barbe'][0]=='courte')) if not trace(int(nom[1:]),'barbe') else dessin(int(nom[1:]),'barbe',p)[1]*(1-C.get('sous_menton',0)*sm(0,-.5,n[:,1])*np.maximum(sm(.95,.6,place(carte['barbeD0'],uv)),sm(1.5,3.2,np.abs(p[:,0])))))[:,None];b=nm(np.c_[p[:,0]*.05,np.full(k,-1.),np.full(k,.12)]);e=nm(tang(b)*.78+n*C.get('barbe_leve',.55));g=np.stack([nm(n+e)*l*.33,e*l*.70,e*l*.95-n*l*.10],1);guides(U,I,'barbe',g,np.where(dos,0,place(carte['barbeD0'],uv)));U.met('barbeD0',carte['barbeD0']/255.,'u1',1/255)
-    ls,le,mo=C.get('poil_sourcil',(.52,.10,.62));s=np.sign(p[:,0]);t=np.clip((np.abs(p[:,0])-1.4)/3.6,0,1);e=tang(np.c_[s*(.55+t*.9),mo-1.0*t,-.25*t]);l=(ls*(1-.45*t)*(.6+.4*sm(0,.3,t)))[:,None];g=np.stack([nm(n*.5+e)*l*.33,(e+n*le)*l*.68,(e+n*(le-.085))*l+[0,-.02,0]],1);guides(U,I,'sourcils',g,np.where(dos,0,place(carte['sourcilsD0'],uv)));U.met('sourcilsD0',carte['sourcilsD0']/255.,'u1',1/255)
+        men=sm(-5.5,-7.5,p[:,1])*sm(3.5,1.5,np.abs(p[:,0]));l=(C['barbe'][2]*(.75+.55*men*(C['barbe'][0]=='courte')) if not trace(int(nom[1:]),'barbe') else dessin(int(nom[1:]),'barbe',p)[1]*(1-C.get('sous_menton',0)*sm(0,-.5,n[:,1])*np.maximum(sm(.95,.6,place(carte['barbeD0'],uv)),sm(1.5,3.2,np.abs(p[:,0])))))[:,None];b=nm(np.c_[p[:,0]*.05,np.full(k,-1.),np.full(k,.12)]);e=nm(tang(b)*.78+n*C.get('barbe_leve',.55));g=np.stack([nm(n+e)*l*.33,e*l*.70,e*l*.95-n*l*.10],1);guides(U,I,'barbe',g,np.where(dos,0,place(carte['barbeD0'],uv)),(7 if l.max()<.3 else 3) if K else 1);U.met('barbeD0',carte['barbeD0']/255.,'u1',1/255)
+    ls,le,mo=C.get('poil_sourcil',(.52,.10,.62));s=np.sign(p[:,0]);t=np.clip((np.abs(p[:,0])-1.4)/3.6,0,1);e=tang(np.c_[s*(.55+t*.9),mo-1.0*t,-.25*t]);l=(ls*(1-.45*t)*(.6+.4*sm(0,.3,t)))[:,None];g=np.stack([nm(n*.5+e)*l*.33,(e+n*le)*l*.68,(e+n*(le-.085))*l+[0,-.02,0]],1);guides(U,I,'sourcils',g,np.where(dos,0,place(carte['sourcilsD0'],uv)),3 if K else 1);U.met('sourcilsD0',carte['sourcilsD0']/255.,'u1',1/255)
     budget(so,I,p,dict(cheveux=dh,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1),PLAFOND-(1500 if K else 0))
     c=cils(nom,F['globes'],r,*C.get('cils',(1.,1.)));U.met('cilsR',c[:,:3],'i2',.001);U.met('cilsP',c[:,3:12],'i1',.006);U.met('cilsN',c[:,12:15],'i1',1/127);U.met('cilsG',np.c_[c[:,15]/.01,c[:,16]],'u1',1/255);so['cils']=dict(pas=4,large=1.1,n=len(c))
     U.ecrit(f'{out}/{nom}-poils',brins=so)

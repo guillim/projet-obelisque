@@ -1,4 +1,4 @@
-# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456 à T1460, T1463, T1466)
+# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456 à T1460, T1463, T1465, T1466)
 
 Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (deux dernières sections) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
 Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless`, `npm ci` dans `client/`, et environ 6 Go de mémoire libre : **une seule tête à la fois**, deux `peau.py` ensemble sont tués.
@@ -39,7 +39,7 @@ Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <pl
 - `doublure` (`page/leger.js`) colle la doublure du col au cou de chaque joueur. Le cou de `a`, plus fin, s'évase sous la ligne du col (`base_du_cou`, `leger.py`) : rien ne bouge au-dessus.
 - **Cheveux longs et oreille** : `contourne=1` dans `COIFFES` (`joueurs.py`). Le peigne glisse le long du bord du pavillon (`sens`), un guide qui y entrerait encore est raccourci (`coupe_oreille`), les cheveux proches sont plus courts et collés, la patte est un duvet court (`cheveux2`) que `patte` prolonge dans la barbe. Sans cette option, le calcul d'avant est inchangé. Un rang coiffé par `coiffures.json` passe ses cheveux derrière l'oreille par ses guides, sans ce glissement.
 
-### Coiffer une tête (T1463 ; rangs 10 et 15)
+### Coiffer une tête (T1463, T1465 ; rangs 10 et 15)
 
 `coiffures.json` porte une entrée par rang ; `coiffure.py` la lit, `coupes.py` et `calque.py` s'en servent. Aucun code par rang. Un rang absent garde le peigne calculé de `COIFFES` (rangs 2 et 9 : poils et calque identiques à l'octet). Le format livré et `pousse` ne changent pas. Pour un rang présent, le peigne, le volume, `net` et la longueur de `COIFFES` ne jouent plus sur les cheveux ; l'ancienne implantation sert encore au tirage de la peau, pour qu'une nouvelle coupe ne déplace ni grain de beauté ni racine de barbe.
 
@@ -47,8 +47,10 @@ Angles en degrés vus du centre du crâne : azimut (0 au front, 90 à l'oreille 
 
 | Clé | Rôle |
 |---|---|
-| `guides` | 19 à 21 courbes : `points` (racine, milieu, bout), `long` et `haut` en cm, `dens` (part de densité), `meche` (0 : pas de mèches, pour une patte ou un côté court) |
+| `guides` | 22 courbes : `points` (racine, milieu, bout), `long` et `haut` en cm, `dens` (part de densité), `meche` (0 : pas de mèches, pour une patte ou un côté court), `portee` (la sienne, pour une mèche étroite), `force` (1,5 : l'emporte sur ses voisins), `onde` (part de l'ondulation : 0,45 devant, 1 derrière) |
 | `portee` | largeur d'influence d'un guide, en degrés ; 17 convient, moins fait des cassures entre guides |
+| `pli` | angle (degrés) au-delà duquel un guide est détendu, par huitième de longueur : 13 court, 18 long ; 14 par défaut |
+| `nuque`, `fondu_nuque` | bord du bas, de 0 (devant) à 180 (nuque), le même des deux côtés, et sa largeur de dégradé en cm ; remplace le bord calculé, pour des cheveux courts. Le premier point vaut pour tout l'azimut d'avant : le mettre sous la patte, sinon elle est coupée |
 | `lisiere` | ligne d'implantation, d'une patte à l'autre ; absente, le contour `cheveux` de `visages.json` |
 | `golfes`, `fondu`, `duvet` | irrégularité de la ligne (large, fine), montée de la densité et bande de poils courts, en cm |
 | `mou` | inertie du brin : haut, il suit vite le guide |
@@ -57,13 +59,30 @@ Angles en degrés vus du centre du crâne : azimut (0 au front, 90 à l'oreille 
 
 Avec elle, dans `joueurs.py` : `brins.cheveux` (longs, `min` et `epais` : épaisseur inégale, bouts fins), `brins.cheveux2` (un triangle, `court` : duvet de la racine et des côtés) ; dans `PEAUX`, les couleurs `poils.cheveux` et `cuir` (teinte du cuir sous des cheveux clairs, sinon gris). `sous_menton` (`COIFFES`) raccourcit les poils épars de la mâchoire.
 
-Ordre : lisière et guides d'après les photos regardées, `coupes.py`, `calque.py`, `calque.py reglages`, puis juger sur le rendu de face, de trois quarts et de profil. Une boucle prend environ 70 s de machine ; le rang 15 en a demandé quatre.
+Ordre : lisière et guides d'après les photos regardées, `coupes.py`, `calque.py`, `calque.py reglages`, puis juger sur le rendu de face, de trois quarts des deux côtés, de profil, et au plan d'un but. Une boucle prend environ 75 s de machine, captures comprises.
+
+Point de départ :
+
+| | Court (rang 10) | Long (rang 15) |
+|---|---|---|
+| `brins.cheveux` | `pas` 6, `large` 1,3, `jit` 0,04, `lg` (0,85 ; 1,05), `meche` (26 ; 0,45 ; 0,92) | `pas` 7, `large` 1,4, `jit` 0,02, `meche` (34 ; 0,45 ; 0,92), `frise` (0,34 ; 0,07) |
+| `brins.cheveux2` | `par` 115, `court` 1,5 | `par` 60, `court` 1,5, `max` 99 : du duvet sous toute la coupe |
+| `golfes` | 0,07 ; 0,20 | 0,14 ; 0,20 |
+| `PEAUX` | `fond` 1,4 | `fond` 1,4 et `cuir` (0,95 ; 0,96 ; 0,97) |
+
+`budget` tient le plafond en retirant des brins longs et en élargissant ceux qui restent : lire `par` et `large` dans `jNN-poils.json`, pas dans `joueurs.py`. Plus de `cheveux2` ou de barbe fait donc des traits plus épais sur le dessus.
 
 Pièges :
-- Un guide du front qui monte tout droit refait la brosse : le coucher de côté ou vers l'arrière dès le deuxième point.
-- `frise` sur des cheveux longs casse les brins en zigzag ; onduler par `onde`.
+- Un guide du front qui monte tout droit refait la brosse : le coucher de côté ou vers l'arrière dès le deuxième point. Deux guides voisins du front qui s'écartent l'un de l'autre font une touffe au milieu : un seul guide au centre.
+- Front qui paraît dégarni : d'abord la ligne trop haute (33 à 34 degrés au milieu pour le rang 15) et les tempes trop en arrière, puis le cuir trop clair sous les racines (`fond`, `cuir`), le duvet en dernier.
+- Une encoche dans la ligne du front vient de la part large de `golfes` ou d'un point de `lisiere` en escalier.
+- Mèche pliée sur la silhouette : trop peu de segments (`pas`), un guide qui tourne court (`pli`), ou `meche` et `jit` trop forts. Plus de `pas` coûte des triangles, donc des brins.
+- `frise` : au moins six segments par tour et un rayon de 0,35 au plus, sinon les brins longs font des zigzags ; ce qu'il reste d'ondulation vient de `onde`.
+- Pointes qui s'écartent du cou : guide de derrière l'oreille long de 15, `haut` 3,2, dernier point ramené vers l'avant (azimut 82).
 - Des cheveux clairs montrent le cuir entre les mèches : régler `cuir`, un rouge s'y voit tout de suite.
+- Poids : les guides et la densité de la barbe d'un rang coiffé sont livrés plus gros (argument `pas` de `guides`, 14 niveaux), sans différence vue au rendu. Le reste se gagne sur la surface de cuir teinté (`lisiere`, `nuque`).
 - Ne convient pas aux boucles serrées ni aux cheveux crépus (garder `boucle` et `crepu`), ni aux cheveux attachés ou au bandeau : un guide finit libre sur le crâne.
+- Des pointes vraiment ondulées ne tiennent pas dans le budget : un tour de plus demanderait environ le double de segments (estimé, pas essayé).
 
 ## Une tête de bout en bout : `tete.sh` (T1466)
 
