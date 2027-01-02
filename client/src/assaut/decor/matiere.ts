@@ -114,7 +114,7 @@ export type Uniformes = Record<string, THREE.IUniform>;
 export function uniformes(t: Entete): Uniformes {
   const [x, y, z] = t.lumiere.soleil, L = t.lumiere, v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]), c = new THREE.Color();
   return {
-    uSoleil: { value: new THREE.Vector3(x, z, -y) }, uZenith: { value: v(L.zenith) }, uHorizon: { value: v(L.horizon) }, uLueur: { value: v(L.lueur) }, uEclat: { value: v(L.eclat) }, uMaxG: { value: L.maxg }, uTemps: { value: 0 }, uBrume: { value: 0.0036 }, ...IMAGE,
+    uSoleil: { value: new THREE.Vector3(x, z, -y) }, uZenith: { value: v(L.zenith) }, uHorizon: { value: v(L.horizon) }, uLueur: { value: v(L.lueur) }, uEclat: { value: v(L.eclat) }, uMaxG: { value: L.maxg }, uTemps: { value: 0 }, uBrume: { value: 0.0026 }, ...IMAGE,
     uMat: { value: t.matieres.flatMap(m => { c.setRGB(m[0] / 255, m[1] / 255, m[2] / 255, THREE.SRGBColorSpace); return [new THREE.Vector4(c.r, c.g, c.b, m[4]), new THREE.Vector4(m[3], m[5], m[6], m[7] + m[8] / 32)]; }) },
   };
 }

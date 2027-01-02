@@ -7,7 +7,7 @@ import { preparer, souffler } from './textures';
 import { monter, porteeVoutes, rangDe, type Bloc } from './blocs';
 import { ciel, poussiere, rais } from './ciel';
 import { LUMIERE } from '../acteurs/lumiere';
-import { IMAGE, LUMIERES, versEcran } from '../image';
+import { IMAGE, LUMIERES, SOLDAT, versEcran } from '../image';
 
 export interface Decor { groupe: THREE.Group; installer(scene: THREE.Scene): void; pas(dt: number, cam: THREE.Camera): void; liberer(): void }
 /** Au-dessus de cette hauteur ou hors de la carte, la liste cuite ne vaut plus : seul le champ trie (mort, plan de fin). */
@@ -34,21 +34,21 @@ export async function creerDecor(renderer: THREE.WebGLRenderer): Promise<Decor> 
     installer(scene) {
       const h = L.horizon; lieu = scene; scene.background = new THREE.Color(h[0] * 0.5, h[1] * 0.5, h[2] * 0.5); scene.environment = null;
       // le brouillard de Three.js se pose après la courbe : sa couleur est déjà celle de l'écran
-      scene.fog = new THREE.Fog(new THREE.Color().fromArray(versEcran([h[0] * 0.8, h[1] * 0.8, h[2] * 0.8])), 8, 190);
-      LUMIERE.uCouleurSoleil.value.fromArray(LUMIERES.soleil); LUMIERE.uCiel.value.fromArray(LUMIERES.ciel); LUMIERE.uRenvoi.value.fromArray(LUMIERES.renvoi);
-      // three divise l'éclat d'une lumière par π : les personnages reçoivent le même soleil que les murs
-      const s = new THREE.DirectionalLight(new THREE.Color(...L.eclat), Math.PI), [x, y, z] = L.soleil; s.position.set(x, z, -y).multiplyScalar(50); s.matrixAutoUpdate = true;
-      lumieres.push(s, s.target, new THREE.HemisphereLight(new THREE.Color(...LUMIERES.ciel), new THREE.Color(...LUMIERES.renvoi), Math.PI * 0.95)); scene.add(...lumieres, groupe);
+      scene.fog = new THREE.Fog(new THREE.Color().fromArray(versEcran([h[0] * 0.8, h[1] * 0.8, h[2] * 0.8])), 12, 320);
+      LUMIERE.uCouleurSoleil.value.fromArray(LUMIERES.soleil).multiplyScalar(SOLDAT); LUMIERE.uCiel.value.fromArray(LUMIERES.ciel).multiplyScalar(SOLDAT); LUMIERE.uRenvoi.value.fromArray(LUMIERES.renvoi).multiplyScalar(SOLDAT);
+      // three divise l'éclat d'une lumière par π
+      const s = new THREE.DirectionalLight(new THREE.Color(...L.eclat), Math.PI * SOLDAT), [x, y, z] = L.soleil; s.position.set(x, z, -y).multiplyScalar(50); s.matrixAutoUpdate = true;
+      lumieres.push(s, s.target, new THREE.HemisphereLight(new THREE.Color(...LUMIERES.ciel), new THREE.Color(...LUMIERES.renvoi), Math.PI * 0.95 * SOLDAT)); scene.add(...lumieres, groupe);
     },
     pas(dt, cam) {
       temps += dt; u.uTemps.value = temps; cam.updateMatrixWorld(); ou.setFromMatrixPosition(cam.matrixWorld); cone.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
       pixels.value = renderer.getDrawingBufferSize(taille).y;
       // vu d'en haut, l'air est plus clair : la cour entière reste lisible
-      u.uBrume.value = 0.0036 / (1 + Math.max(ou.y - 8, 0) * 0.08);
+      u.uBrume.value = 0.0026 / (1 + Math.max(ou.y - 8, 0) * 0.08);
       const i = Math.floor((ou.x - X0) / CASE), j = Math.floor((-ou.z - Y0) / CASE), v = ou.y > PLAFOND || i < 0 || j < 0 || i >= NX || j >= NY ? 0xffffffff : P.vis[j * NX + i];
       // l'œil s'habitue : part de soleil autour de la caméra et devant elle
       const e = cam.matrixWorld.elements; let jour = 0; for (let k = 0; k < 5; k++) jour += soleilEn(P, ou.x - e[8] * k * 2.5, -ou.z + e[10] * k * 2.5, 1.5);
-      const vise = ou.y > PLAFOND ? 1 : 1.62 - 0.128 * jour; oeil = oeil < 0 ? vise : oeil + (vise - oeil) * Math.min(1, dt * 1.6); IMAGE.uExpoAs.value = oeil;
+      const vise = ou.y > PLAFOND ? 1 : 1.9 - 0.18 * jour; oeil = oeil < 0 ? vise : oeil + (vise - oeil) * Math.min(1, dt * 1.6); IMAGE.uExpoAs.value = oeil;
       portee = porteeVoutes(ou.x, -ou.z, portee);
       for (const b of blocs) {
         b.mesh.visible = (v >>> b.bit & 1) === 1 && cone.intersectsBox(b.boite);

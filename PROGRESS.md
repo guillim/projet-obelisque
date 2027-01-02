@@ -13360,3 +13360,14 @@ Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans iso
 - Départs de l'attaque remis face à l'ouverture de la grille (deux étaient le nez contre le mur), ceux de la défense tournés vers l'est ; test : 8 m de vue devant chaque départ.
 - `test/carte.test.ts` : l'essai du doigt qui tremble tolère désormais deux glissements sans retour (un disque de plus à la Concorde).
 - Vu (Chromium logiciel, 844×390, pas d'iPhone) : avant, achats, combat, pose, mort, suivi, carte de fin, sortie, deux entrées de suite. Vite : 5 795,14 ko (2 846,27 gzip) contre 5 521,25 (2 741,08). Temps d’image (logiciel) : cour avec 8 bots 83 ms contre 150 ms au carré de départ, 28 appels, 117 000 triangles. Suite vitest complète non lancée (GitHub).
+
+## T1461 : l'Assaut, une image plus photographique (2 janv. 2027)
+
+- Demande : rapprocher l'image de celle d'un jeu de tir militaire moderne. Défauts de départ : tout jaune-orangé et saturé, joints noirs, bois orange, ombre plate, ciel uni.
+- Fait : courbe de film et étalonnage à un seul endroit (`client/src/assaut/image.ts`) ; palette désaturée ; pierre, pavé et bois redessinés ; seconde échelle de relief de près (`grain`) ; salissures cuites ; flaques et métaux à reflet calculé ; œil qui s'habitue ; nuages, brume, fumée au loin ; rais de lumière (galerie est, porche) ; impacts, brûlures, gravats à plat. Boîtes de la carte inchangées. Paquet v2.
+- Neuf tours de captures. Écartés en regardant : relief de pierre en grains trop gros, suie en taches, nuages en traînées verticales, voûtes violettes, brûlures en araignée, impacts sur les fenêtres, rais qui s'additionnaient jusqu'au blanc dans l'enfilade, flaques grises sans reflet.
+- Lisibilité du soldat à 40 m dans la cour (corps 0,33, fond 0,56) : contraste 0,41 contre 0,49 avant ; tombé à 0,26 en cours de route, remonté par `SOLDAT` (0,72) et un brouillard plus léger.
+- Coût : pire vue 75 858 triangles et 18 appels (74 954 avant), rais en plus (un appel) ; paquet 1 924 616 octets (1 477 176) ; textures 20,8 Mio calculés (18,5) ; page 5 800 819 octets (5 795 332).
+- Temps d'image, rendu logiciel, 7 paires alternées, base puis T1461 (ms, rapport médian) : cour 148,5 / 148,0 (×0,995), galerie 139,1 / 149,8 (×1,011), mur à 1 m 94,7 / 98,5 (×1,047), porche 132,9 / 137,4 (×1,057), flaque au premier plan 124,5 / 134,4 (×1,080). Sans soldats.
+- Essai ajouté : même courbe dans le nuanceur et dans `versEcran`, un seul étalonnage pour la cour et le ciel ; il échoue si l'on change la saturation ou le contraste du seul nuanceur, ou si le ciel reprend la courbe de Three.js.
+- Limites : soldats et arme gardent l'ancienne courbe tant que T1462 n'emploie pas `GLSL_IMAGE` / `SORTIE_IMAGE` ; rapport au carré de départ de Paris non remesuré ; pas de vignette ni de rais dans l'atelier. Non lancés : vitest entier, `npm run check`, `regression`, iPhone.

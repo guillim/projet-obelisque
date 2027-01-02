@@ -5,9 +5,11 @@
 type V3 = readonly [number, number, number];
 
 /** Étalonnage : exposition de base, contraste (part de courbe en S), saturation, teinte des ombres et des hautes lumières (à l'écran). */
-export const ETALON = { expo: 0.92, contraste: 0.34, saturation: 0.9, ombres: [0.965, 1, 1.045] as V3, clairs: [1.015, 1, 0.97] as V3 };
+export const ETALON = { expo: 0.92, contraste: 0.34, saturation: 1, ombres: [0.965, 1, 1.045] as V3, clairs: [1.035, 1, 0.94] as V3 };
 /** Lumières linéaires de la cour : soleil presque blanc, ombre remplie par le ciel, renvoi de la pierre pâle. Cuites dans le paquet : recuire après un changement. */
-export const LUMIERES = { soleil: [2.5, 2.2, 1.78] as V3, ciel: [0.4, 0.5, 0.66] as V3, renvoi: [0.36, 0.33, 0.28] as V3, brume: [0.6, 0.64, 0.69] as V3 };
+export const LUMIERES = { soleil: [2.5, 2.2, 1.78] as V3, ciel: [0.4, 0.5, 0.66] as V3, renvoi: [0.36, 0.33, 0.28] as V3 };
+/** Part de ces lumières reçue par un soldat : plus sombre que la pierre, il se détache à 40 m. */
+export const SOLDAT = 0.72;
 /** Uniforme partagé par référence. `uExpoAs` : l'œil qui s'habitue (le décor le règle à chaque image : plus haut à l'ombre, plus bas en plein soleil). */
 export const IMAGE: { uExpoAs: { value: number } } = { uExpoAs: { value: 1 } };
 
