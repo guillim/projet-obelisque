@@ -1,6 +1,7 @@
 // Crochets de test (window.__game) et lancement.
 import { avecTrame, etatDevant, inscrire } from '../decor/devant';
 import { tracer } from '../pellicule';
+import { basculerCompile, compiler, decompiler } from '../compile';
 import { elephantsEtat } from './elephants';
 import { attenteZones, etatZones, placeLoin, presZones, zoneVeille, paquetsArrives } from './zones';
 import { ecranZones } from '../zones/zones';
@@ -134,6 +135,10 @@ if (TEST || BOUCLE) {
     goals,
     tels,
     pedx: PEDX,
+    // T1443 : l'essai de lieu compilé, allumé ou éteint dans la même page (même image figée pour compter les pixels qui diffèrent)
+    compile: (on: boolean, z = false) => basculerCompile(renderer, on, z),
+    // l'état fondu tenu hors de la boucle, pour un outil qui appelle `renderer.render` lui-même
+    compilePose: (on: boolean) => (on ? compiler(renderer, scene) : decompiler()),
     // T190 : état des zones au-delà de la place (cycle, mesures du dernier chargement), ce qui les retient, veille
     zones: () => ({ zones: etatZones(), attente: attenteZones(), paquets: paquetsArrives(), veille: zoneVeille(), lisses: Array.from(GATE_LIFT), recul: VUE.recul, loin: inscrits() }),
     placeLoin,
