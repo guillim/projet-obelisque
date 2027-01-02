@@ -2,7 +2,7 @@
   "//": "T800 : boulevard des Capucines et début du boulevard des Italiens, de l'Opéra à la porte vers `montmartre` (783 ; 1126), docs/details-capucines.md. Raccordé à `garnier` (T924) et à `montmartre` (T941). `style.fronts_net` : ce que ce lieu dessine, le reste est à `montmartre`. `style.aire` est tenue à la main, repère du lieu (origine à la porte, y le long du boulevard, x à droite, côté sud).",
   "rang": 38,
   "paquet": {
-    "version": 15,
+    "version": 16,
     "constructeur": "boutiques_capucines",
     "releve": {
       "bbox": [
@@ -1789,6 +1789,34 @@
             ]
           ]
         }
+      ]
+    },
+    "pres": [
+      {
+        "cle": "mcdonard34",
+        "metier": "mcdonard",
+        "version": 1,
+        "x": 639.4224,
+        "y": 1027.269,
+        "nx": 0.64804,
+        "ny": -0.76161,
+        "demi": 3.3,
+        "haut": 3.62,
+        "devant": 1.5,
+        "plaques": true,
+        "peint": true,
+        "perce": true
+      }
+    ],
+    "pres_coupe": {
+      "entiers": [
+        "capucines-boutiques-ombre",
+        "capucines-boutiques-verre",
+        "capucines-mobilier2"
+      ],
+      "tailles": [],
+      "fonds": [
+        "capucines-sol"
       ]
     }
   },
