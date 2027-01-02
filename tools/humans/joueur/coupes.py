@@ -8,7 +8,7 @@ import peau as pe
 from leger import Paquet,tetes,ecrit_tete
 from joueurs import COIFFES
 from visages import trace,dessin
-from coiffure import coiffure
+from coiffure import coiffure,couvre
 import attaches
 from scipy.spatial import cKDTree
 def reperes(F,nom):
@@ -183,7 +183,9 @@ def main(nom,plein,out,vue=None):
             # autour de l'oreille les cheveux sont plus courts et collent au crâne : aucune mèche ne flotte derrière elle
             pres=sm(1.9,.3,hors_ovale(p,ov)[0]);L=L*(1-.5*pres*sm(1.,2.,L));haut=haut*(1-.85*pres)
         G=K.ressorts(p,n,arbre,P,N) if K and K.B else K.peigne(p,n,L,cKDTree(P[nu]),P[nu],N[nu]) if K else couche(p,n,se,L,haut,cKDTree(P[nu]),P[nu],N[nu],leve=leve,mou=C.get('mou',.34))
-        if ov: G=coupe_oreille(G,p,ov,se(p,n))
+        oc=ov
+        if ov and K and 'oreille' in K.K: G,oc=couvre(G,p,ov,P,K.K['oreille'])
+        if ov: G=coupe_oreille(G,p,oc,se(p,n))
     # cartes de densité et places
     U=Paquet();S=1024;carte={};vis=visage//3
     def texels(m): w=raster(uv,I[:vis] if m==0 else I[vis:],S);T_=I[:vis] if m==0 else I[vis:];v=w[0]>=0;return comble(porte(*w,T_,p),v),comble(porte(*w,T_,n),v)
@@ -194,6 +196,9 @@ def main(nom,plein,out,vue=None):
     dos=np.zeros(len(p),bool);dos[I[vis:]]=True
     so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh,2 if K else 1);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
     if K and K.B: dd=np.where(dos,place(carte['duvetD1'],uv),place(carte['duvetD0'],uv));guides(U,I,'duvet',K.duvet(p,n),dd,3);U.met('duvetD0',carte['duvetD0']/255.,'u1',1/255);U.met('duvetD1',carte['duvetD1']/255.,'u1',1/255)
+    if K and K.R:
+        # même densité que les longs, livrée une seule fois ; seuls leurs guides et leur couleur sont à part
+        dd=dh;guides(U,I,'duvet',K.duvet_couche(p,n),dh,3);U.l.update(duvetD0=U.l['cheveuxD0'],duvetD1=U.l['cheveuxD1']);cuit=cuit.copy();cuit[:,0]=K.ombrage(p,cuit[:,0]) if K.R.get('tons') else cuit[:,0]
     tang=lambda d:nm(d-n*(d*n).sum(-1,keepdims=True)+1e-9);k=len(p)
     if 'barbe' in so:
         men=sm(-5.5,-7.5,p[:,1])*sm(3.5,1.5,np.abs(p[:,0]));l=(C['barbe'][2]*(.75+.55*men*(C['barbe'][0]=='courte')) if not trace(int(nom[1:]),'barbe') else dessin(int(nom[1:]),'barbe',p)[1]*(1-C.get('sous_menton',0)*sm(0,-.5,n[:,1])*np.maximum(sm(.95,.6,place(carte['barbeD0'],uv)),sm(1.5,3.2,np.abs(p[:,0])))))[:,None];b=nm(np.c_[p[:,0]*.05,np.full(k,-1.),np.full(k,.12)]);e=nm(tang(b)*.78+n*C.get('barbe_leve',.55));g=np.stack([nm(n+e)*l*.33,e*l*.70,e*l*.95-n*l*.10],1);guides(U,I,'barbe',g,np.where(dos,0,place(carte['barbeD0'],uv)),(7 if l.max()<.3 else 3) if K else 1);U.met('barbeD0',carte['barbeD0']/255.,'u1',1/255)
@@ -202,7 +207,7 @@ def main(nom,plein,out,vue=None):
     if at:
         # le chignon et les cheveux fous prennent la place du duvet long : pas un appel de dessin de plus
         b=[attaches.chignon(K.K,P,N,gr),attaches.folles(K,G,p,n,dh,gr)];del so['cheveux2'];B_=[np.concatenate(v) for v in zip(*[a for a in b if a is not None])];extra={};pris=attaches.range_cheveux(U,extra,*B_,p,n,tg,I,gr)
-    budget(so,I,p,dict(cheveux=dh,duvet=dd if K and K.B else None,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1),PLAFOND-(1500 if K else 0)-pris-(6000 if tenu else 0))
+    budget(so,I,p,dict(cheveux=dh,duvet=dd if K and (K.B or K.R) else None,barbe=np.where(dos,0,place(carte['barbeD0'],uv)),sourcils=np.where(dos,0,place(carte['sourcilsD0'],uv))),np.linalg.norm(np.diff(G,axis=1,prepend=0),axis=-1).sum(1),PLAFOND-(1500 if K else 0)-pris-(6000 if tenu else 0))
     if at: so.update(extra)
     c=cils(nom,F['globes'],r,*C.get('cils',(1.,1.)))
     # un tissu est rangé avec les cils, déjà sombres : brins larges, et cils d'autant plus fins

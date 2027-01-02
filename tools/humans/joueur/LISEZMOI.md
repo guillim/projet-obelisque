@@ -84,6 +84,47 @@ Pièges :
 - Ne convient pas aux boucles (section suivante) ni aux cheveux crépus (garder `crepu`). Cheveux attachés ou bandeau : « Attacher, mettre un bandeau ».
 - Des pointes vraiment ondulées ne tiennent pas dans le budget : un tour de plus demanderait environ le double de segments (estimé, pas essayé).
 
+### L'implantation du front (T1491 ; rangs 16, 18 et 21)
+
+**Cause du « peigne ».** Près de la ligne, les brins longs n'ont que 16 % de leur longueur, donc passent sous leur `min` : il n'y pousse que des `cheveux2`, un triangle droit chacun, d'une seule épaisseur et d'une seule couleur, dressés jusqu'à 53 degrés, avec des traits peints debout dans le calque et la peau nue entre eux. Les pointes gardaient 70 % de leur hauteur : touffes et cheveux isolés sur la silhouette.
+
+La clé `racines` d'un rang de `coiffures.json` change ce départ. Sans elle, rien ne change, à l'octet près.
+
+| Clé de `racines` | Rôle (défaut) |
+|---|---|
+| `bande` | largeur, en cm, où la densité monte de rien à pleine ; irrégulière d'elle-même (0,7) |
+| `cuir` | fin de la teinte du cuir, en cm ; elle commence 0,3 cm avant la ligne (1,25) |
+| `recul` | distance à la ligne où sortent les premiers brins longs ; devant, le duvet seul (0,45) |
+| `depart`, `volume` | part de la longueur à la ligne, et distance où longueur, hauteur et angle sont entiers (0,55 ; 1,6) |
+| `angle` | angle du départ avec la peau, en degrés, à la ligne puis plus loin (18 ; 50) |
+| `colle` | longueur, en cm, où le brin longe la peau avant de monter (0,5) |
+| `retombe` | part de la hauteur perdue à la pointe ; 1 : elle se recouche (1) |
+| `ras` | longueur du duvet couché, en cm ; un guide peut porter le sien (1,1) |
+| `tons` | écart de clarté d'une mèche à l'autre, de 0 à 0,6 (0) |
+
+`oreille` (à côté de `racines`) : centimètres de pavillon couverts par les mèches, écartées du crâne pour passer devant. Il faut des guides « côté » et « sur l'oreille » longs de 6 au moins.
+
+Avec elle, dans `joueurs.py` : `brins.duvet` **remplace** `brins.cheveux2` (même nombre d'appels), `PEAUX` reçoit `poils.duvet` (un peu plus clair que les cheveux ; plus foncé pour un blond à racines brunes), `cuir` et `fond` 1,1.
+
+Départs à recopier (`racines`, puis les guides du front) :
+
+| | Court en arrière | Mi-long en arrière, avec volume (rang 16) | Mèche qui retombe sur le front (rang 21) | Vagues par-dessus l'oreille |
+|---|---|---|---|---|
+| Essayé | non, déduit des trois autres | oui | oui | `oreille` au rang 16 ; l'`onde` vient du rang 15 |
+| `angle` ; `colle` ; `volume` | 14, 35 ; 0,5 ; 1,2 | 18, 50 ; 0,5 ; 1,8 | 16, 45 ; 0,4 ; 1,6 | 18, 50 ; 0,5 ; 1,8 |
+| `retombe` ; `ras` ; `tons` | 1 ; 0,8 ; 0,3 | 1 ; 1,1 ; 0,45 | 1 ; 1 ; 0,45 | 1 ; 1,1 ; 0,45 |
+| front : points | (0, 38) (-9, 58) (-34, 76) | (0, 38) (-12, 57) (-44, 72) | (0, 37) (20, 42) (52, 20) | comme le mi-long |
+| front : `long` ; `haut` | 4 ; 1 | 9 ; 2,6 | 8 ; 2,7 | 9 ; 2,6 |
+| côté | 2,5 ; 0,5 | 6 ; 1,5 | 4,6 ; 1,8 | (60, 18) (78, 13) (108, -8), 6 ; 1,5, `oreille` 1,2, `onde` 1 |
+
+Un volume balayé d'un côté à l'autre (rang 18) : trois guides du front presque parallèles à la ligne, le plus haut du côté d'où part la mèche.
+
+Pièges :
+- `cuir` trop fort ou trop étroit (0,96 sur 0,6 cm) : un bonnet peint, au bord net. Trop faible dans le rouge : reflets roux entre les mèches ; les trois valeurs doivent rester voisines.
+- `retombe` à 0,5 avec plus de `haut` : des piques sur toute la silhouette. Monter `haut` et `long` ensemble, `retombe` à 1, `hauteur` des `meches` à 0,08.
+- Deux guides du front qui s'écartent ouvrent un épi entre eux ; un guide du milieu plus haut que ses voisins fait une crête.
+- Le duvet coûte des triangles : `budget` les reprend aux brins longs. `dens` 0,5 à l'arrière et à la nuque en rend au front.
+
 ### Coiffer des boucles (T1467 ; rangs 1 et 8)
 
 La clé `boucles` dans l'entrée du rang remplace `meches`, `pli`, `mou`, `duvet`. Une boucle est un paquet de 5 à 10 brins qui partagent le rayon, les tours et la phase de leur chef (`meche` et `frise` de la page et du jeu, inchangés). Le guide n'apporte que la place : il file vers le bout, s'y attarde, et l'anneau se forme là. Format livré, `pousse` et shaders inchangés ; une sorte `duvet` (ses guides, sa densité, sa couleur) remplace `cheveux2`, donc autant d'appels de dessin.
