@@ -40,7 +40,7 @@ COIFFES={
  5:C('crepu','libre',1.1,.09,1.9,-.1,.0,.0,1.,None,(1.,.2,.0)),
  6:C('court','haut',2.9,.5,.5,.25,.1,.3,1.,('naissante','legere',.10),(.95,.15,.1)),
  7:C('court','avant',3.0,.9,-.5,-.35,.0,.0,1.15,None,(.9,.0,.2)),
- 8:C('boucle','libre',3.6,.45,.3,-.1,.0,.0,1.25,None,(.95,.0,.1),brins=dict(duvet=dict(par=100,large=1.9),cheveux=dict(pas=10,large=2,par=165,min=0,epais=(.0026,.0050),lg=(.92,1.04),jit=.09,lift=.05,frise=(.37,.37),meche=(9,1.,1.07)))),
+ 8:C('boucle','libre',3.6,.45,.3,-.1,.0,.0,1.25,None,(.95,.0,.1),brins=dict(duvet=dict(par=100,large=1.9),cheveux=dict(pas=10,large=1.9,par=150,min=0,epais=(.0026,.0050),lg=(.92,1.04),jit=.09,lift=.05,frise=(.37,.37),meche=(9,1.,1.07)))),
  9:C('crepu','libre',.62,.07,2.1,peau=.60,barbe=('courte','pleine',.2),dense=(5.,4.5),cils=(.75,.12),poil_sourcil=(.36,.16,.35),brins=dict(cheveux=dict(par=120,jit=.30),cheveux2=dict(par=330),barbe=dict(pas=2,large=1.5,epais=(.0040,.0058),frise=(.02,2.6)),sourcils=dict(pas=2,par=1000,large=1.3,epais=(.0018,.0028),jit=.14))),
  10:C('court','releve',5.0,1.0,-.6,volume=1.6,penche=1.15,mou=.52,remous=.15,net=(.10,1.),cils=(.75,.12),nuque=-.4,derriere=(-1.7,-.5),lisiere=.5,oreille_nue=1,barbe=('courte','pleine',.6),barbe_leve=.34,sous_menton=.65,dense=(3.6,5.),poil_sourcil=(.62,.24,.30),brins=dict(sourcils=dict(pas=1,par=1300,large=1.2,epais=(.0024,.0036),jit=.06),barbe=dict(pas=1,lg=(.75,1.06),jit=.24,epais=(.0030,.0048),meche=(9,.1,.45)),cheveux2=dict(pas=1,large=1.25,lift=.02,par=115,jit=.25,lg=(.6,1.15),meche=(9,0,.6),court=1.5),cheveux=dict(pas=6,large=1.3,par=170,min=2.2,epais=(.0014,.0044),jit=.04,lg=(.85,1.05),lift=.05,meche=(26,.45,.92)))),
  11:C('court','raie',3.6,.7,.0,.1,.0,.35,.9,('courte','pleine',.26),(1.,.1,.0)),

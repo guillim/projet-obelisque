@@ -21,7 +21,7 @@
 - **Ombre** : la carte du jeu, resserrée sur la tête le temps du plan (`OMBRE`), rendue ensuite telle quelle. Les porteurs sont des `InstancedMesh` d'un exemplaire avec la matière d'ombre commune, `count` 0 hors de la passe d'ombre : un maillage simple liait un programme de plus.
 - **Raccord** : le maillot détaillé garde sa forme au col, rejoint la surface du corps plus bas et prend sa couleur par `tenueFoot` ; la bande foncée peinte sous le col du corps y est évitée, le maillot ayant son propre col. La rotation tête-buste se partage sur le cou (`partCou`), et la peau sous le tissu suit la même part que lui, sinon elle perce le col.
 - **Ton** : tissu réglé sur le corps, au soleil et à l'ombre ; une retouche de la matière du corps se reporte dans `tissu()`.
-- **Poils** : le code parcourt les sortes du fichier (`cheveux2` compris). `ras` vaut 1 pour la barbe si le fichier n'en dit rien, sinon un trait noir revient sous la mâchoire.
+- **Poils** : le code parcourt les sortes du fichier (`cheveux2` et `duvet`, sous les têtes bouclées, compris). `ras` vaut 1 pour la barbe si le fichier n'en dit rien, sinon un trait noir revient sous la mâchoire.
 - **Caméra** : pendant les 0,2 s après la coupe (`POSE`, `match-vue.ts`), elle suit la tête sans retard : le corps y quitte encore sa pose d'avant, et l'image sautait.
 
 ## Têtes ordinaires (T1455, `match/allures.ts`)

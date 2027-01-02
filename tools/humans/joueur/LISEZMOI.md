@@ -41,7 +41,7 @@ Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <pl
 
 ### Coiffer une tête (T1463, T1465 ; rangs 10 et 15)
 
-`coiffures.json` porte une entrée par rang ; `coiffure.py` la lit, `coupes.py` et `calque.py` s'en servent. Aucun code par rang. Un rang absent garde le peigne calculé de `COIFFES` (rangs 2, 9, 16 et 21 : poils et calque identiques à l'octet). Le format livré et `pousse` ne changent pas. Pour un rang présent, le peigne, le volume, `net` et la longueur de `COIFFES` ne jouent plus sur les cheveux ; l'ancienne implantation sert encore au tirage de la peau, pour qu'une nouvelle coupe ne déplace ni grain de beauté ni racine de barbe.
+`coiffures.json` porte une entrée par rang ; `coiffure.py` la lit, `coupes.py` et `calque.py` s'en servent. Aucun code par rang. Un rang absent garde le peigne calculé de `COIFFES` (rangs 2 et 9, par exemple : poils et calque identiques à l'octet). Le format livré et `pousse` ne changent pas. Pour un rang présent, le peigne, le volume, `net` et la longueur de `COIFFES` ne jouent plus sur les cheveux ; l'ancienne implantation sert encore au tirage de la peau, pour qu'une nouvelle coupe ne déplace ni grain de beauté ni racine de barbe.
 
 Angles en degrés vus du centre du crâne : azimut (0 au front, 90 à l'oreille gauche du joueur, 180 à la nuque), hauteur (90 au sommet).
 
@@ -81,8 +81,37 @@ Pièges :
 - Pointes qui s'écartent du cou : guide de derrière l'oreille long de 15, `haut` 3,2, dernier point ramené vers l'avant (azimut 82).
 - Des cheveux clairs montrent le cuir entre les mèches : régler `cuir`, un rouge s'y voit tout de suite.
 - Poids : les guides et la densité de la barbe d'un rang coiffé sont livrés plus gros (argument `pas` de `guides`, 14 niveaux), sans différence vue au rendu. Le reste se gagne sur la surface de cuir teinté (`lisiere`, `nuque`).
-- Ne convient pas aux boucles serrées ni aux cheveux crépus (garder `boucle` et `crepu`), ni aux cheveux attachés ou au bandeau : un guide finit libre sur le crâne.
+- Ne convient pas aux boucles (section suivante), aux cheveux crépus (garder `crepu`), ni aux cheveux attachés ou au bandeau : un guide finit libre sur le crâne.
 - Des pointes vraiment ondulées ne tiennent pas dans le budget : un tour de plus demanderait environ le double de segments (estimé, pas essayé).
+
+### Coiffer des boucles (T1467 ; rangs 1 et 8)
+
+La clé `boucles` dans l'entrée du rang remplace `meches`, `pli`, `mou`, `duvet`. Une boucle est un paquet de 5 à 10 brins qui partagent le rayon, les tours et la phase de leur chef (`meche` et `frise` de la page et du jeu, inchangés). Le guide n'apporte que la place : il file vers le bout, s'y attarde, et l'anneau se forme là. Format livré, `pousse` et shaders inchangés ; une sorte `duvet` (ses guides, sa densité, sa couleur) remplace `cheveux2`, donc autant d'appels de dessin.
+
+| Réglage | Rôle |
+|---|---|
+| guide : `boucle` | part de boucles à cet endroit ; 0 sur les côtés en dégradé, la patte et la nuque |
+| guide : `long` | longueur du brin (cm), donc taille et tours de la boucle |
+| guide : `haut`, `avance` | place du bout : cm au-dessus du crâne, cm le long du peigne. `long` bien plus grand que cette distance : anneau ; proche : mèche en vague. `avance` forte au front : les boucles y tombent |
+| guide : `ras` | longueur des poils courts sous les boucles et dans le dégradé |
+| `boucles.semis` | (écart, rayon) en cm des taches de racines : chaque boucle part d'un point et reste creuse |
+| `boucles.retrait`, `fondu` | bande de poils courts devant les boucles |
+| `boucles.net` | part de boucle en dessous de laquelle il n'y en a pas |
+| `boucles.dresse`, `ecart`, `ombre` | départ du brin vers le haut, hauteur minimale au-dessus de la peau, part de la hauteur qui fait l'ombre du cuir |
+| `nuque`, `fondu_nuque` | dégradé des côtés : 3 à 4 cm |
+| `brins.cheveux` | `frise` (rayon en cm, tours par cm), `meche` (brins par chef, 1, 1,07), `par` (élevé : les taches ne couvrent qu'un quart du cuir), `pas` 10 |
+| `brins.duvet` | obligatoire, même vide ; `par` 80 à 100, `large` 2 |
+| `PEAUX`, `poils.cheveux` | pointes décolorées : `teinte` sombre, `pointe` claire, `racine` 0,12 ; `poils.duvet` garde la couleur d'origine |
+
+Ordre : `lisiere`, `nuque` et part `boucle` ; puis place des bouts ; puis `frise` ; puis `semis`, `par` et `meche` ; la couleur en dernier. Partir du rang 8 (boucles courtes dressées) ou du rang 1 (boucles qui tombent) et juger aussi à 1,45 m, la distance d'un visage de but.
+
+Pièges :
+- Rayon livré : au plus 9 % de la longueur du brin. Un rayon de 0,4 demande `long` 4,5.
+- Tours du brin : `long` fois le second nombre de `frise`, entre 1 et 1,7. Moins de 10 segments (`pas`) : des polygones.
+- Sans `semis`, les brins d'une boucle partent de trop loin les uns des autres : l'anneau se remplit et se lit comme une touffe. Serrer davantage ne suffit pas : `meche` au-delà de 1,1 fait des piques sur la silhouette.
+- Trop de boucles blondes se confondent : il faut voir le sombre entre elles (`semis` plus large, `ras` plus long, `racine` basse) ; `ras` au-delà d'environ 2 cm sort en brins droits sur la silhouette.
+- Étoiles de brins sur la peau : `boucle` petite mais non nulle dans le dégradé. `boucles` ignore la ligne `nuque` : mettre 0 sur les guides qui la touchent.
+- `budget` compte mal les taches et retire un peu trop de brins : de 132 000 à 145 000 triangles livrés pour 160 000 permis.
 
 ## Un visage d'après photos (T1452)
 
