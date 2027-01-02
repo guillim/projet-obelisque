@@ -12,11 +12,13 @@ import { randomBytes } from 'node:crypto';
 import { baseMemoire, basePostgres } from './base';
 import { ouvrirLeaderboard } from './leaderboard';
 import { ouvrirStats } from './stats';
-import { ACTES, BOUGE_M, cadence, envoyer, LIMITES } from './garde';
+import { ACTES, BOUGE_M, cadence, envoyer, LIMITES, traficAssaut } from './garde';
 import { serveurHttp } from './page';
 import { ouvrirPrises } from './prises';
 import { ouvrirGp } from './gp';
 import { GP_PROTO } from '../shared/gp-salon';
+import { ouvrirAssaut } from './assaut';
+import { ASSAUT_PROTO } from '../shared/assaut/enligne';
 import { AI_TAKE_R, AI_TAKE_V, makeTraffic, replaceDelay, retireAi, stepTraffic, surPont, type AiCar } from '../shared/traffic';
 import { emoteAllowed, emoteId } from '../shared/emote';
 import { nameOr } from '../shared/names';
@@ -123,7 +125,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       p.color = num(msg.color, 0, 0xffffff, 0xe9b548) | 0; p.pf = num(msg.pf, 0, 9, 0) | 0;
       p.ready = true;
       p.compact = msg.c === 1; p.rythme = p.compact && msg.r === 1; p.gestes = p.rythme && msg.g === 1; p.file.length = 0; p.entier = true; p.avant = !(msg.vo >= 2);
-      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO, vo: VOIES, gp: GP_PROTO });
+      send(p, { t: 'welcome', v: PROTO, id: p.id, jeton: p.jeton, z: ZONES_PROTO, vo: VOIES, as: ASSAUT_PROTO, gp: GP_PROTO });
       broadcast(room, roster(room)); send(p, board(room)); { const l = lb.lignes(); if (l) send(p, { t: 'rec', l }); } send(p, { t: 'tag', it: room.it });
       for (const [i, [dx, dy]] of room.down) send(p, { t: 'prop', i, dx, dy });
       send(p, { t: 'deg', l: [...room.deg.keys()].map(i => etat(room, i)), tout: 1 });   // voitures abîmées et épaves
@@ -131,6 +133,7 @@ function onMessage(room: Room, p: Player, msg: Record<string, unknown>): void {
       break;
     }
     case 'gp': gp.message(p, msg, Date.now()); break;   // T764 : server/gp.ts
+    case 'as': assaut.message(p, msg, Date.now()); break;   // T1436 : server/assaut.ts
     case 'grimpe': {   // T56b : relayé aux autres, après un contrôle de bon sens (à pied, près de sa position, au plus un début par 0,2 s)
       const g = makeGrimpe(), now = Date.now();
       if (!p.ready || p.m !== 0 || !lireGrimpe(g, msg)) return;
@@ -562,12 +565,14 @@ function reprend(ws: WebSocket, jeton: unknown): Player | undefined {
   const p = typeof jeton === 'string' ? jetons.get(jeton) : undefined;
   if (!p) return;
   if (p.car >= 0) { p.room.cars[p.car].owner = -1; p.car = -1; p.m = 0; }
+  // la coupure n'est pas gardée dans l'Assaut : son téléphone a repris la partie seul
+  assaut.quitte(p);
   p.ws = ws; p.ready = false; p.vu = p.actif = Date.now();
   return p;
 }
 function quitte(p: Player): void {
   const room = p.room;
-  jetons.delete(p.jeton); gp.quitte(p, Date.now());
+  jetons.delete(p.jeton); gp.quitte(p, Date.now()); assaut.quitte(p);
   if (p.car >= 0) room.cars[p.car].owner = -1;
   room.players.delete(p.id);
   for (const q of room.players.values()) { q.hitBy.delete(p.id); q.hits.delete(p.id); }
@@ -581,6 +586,8 @@ const base = process.env.DATABASE_URL ? basePostgres(process.env.DATABASE_URL) :
 const lb = ouvrirLeaderboard(base, l => broadcast(salle, { t: 'rec', l }));
 void lb.charger();
 const gp = ouvrirGp<Player>({ texte: send, trame: (p, t) => envoyer(p.ws, t, p.compact) });
+// l'Assaut : son état part en trames binaires, jamais compressées ; ses messages en texte le sont si la liaison le négocie
+const assaut = ouvrirAssaut<Player>((p, m) => envoyer(p.ws, m, typeof m !== 'string'), cadence, mode => traficAssaut(mode, prises.sortis()));
 // T970 : joueurs comptés ; sans STATS_CLE, la page des chiffres n'existe pas
 const stats = ouvrirStats(base, process.env.STATS_CLE);
 const server = serveurHttp((req, res) => lb.http(req, res) || stats.http(req, res));
@@ -590,6 +597,7 @@ server.listen(PORT, () => console.log(`Projet Obélisque : port ${PORT} (http://
 
 function arret(): void {
   clearInterval(battement);
+  assaut.arreter();
   server.close();
   prises.arreter();
   // une écriture en cours se termine ; 10 s au plus, Render en laisse 30

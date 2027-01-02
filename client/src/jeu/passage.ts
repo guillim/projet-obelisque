@@ -6,7 +6,7 @@
 import { flying } from '@shared/balloon';
 import { GEL } from '../zones/cycle';
 import { garderZones, lieuPret } from '../zones/zones';
-import { ARRET, ATTENTE_HOTE, CABINE_DEMI, COURSE, PIGEON, TOUTES_CABINES, devantPorte, ENGAGE, ETAPES, etapeA, finDirecte, GIVREE, presPorte, SECRETE, type Etape } from '@shared/passage';
+import { ARRET, ASSAUT, ATTENTE_HOTE, CABINE_DEMI, COURSE, PIGEON, TOUTES_CABINES, devantPorte, ENGAGE, ETAPES, etapeA, finDirecte, GIVREE, presPorte, SECRETE, type Etape } from '@shared/passage';
 import { body, camera, DT, el, fx, meBody, renderer, scene, walker, wPrev } from './monde';
 import { mode, ajouterUsageMonter, enEntree } from './voiture';
 import { setAbri, setVerrou } from './etat';
@@ -24,19 +24,20 @@ import { entrerNoel, sortirNoel } from './noel';
 import { brancherGp, entrerGp, sortirGp } from './gp';
 import { brancherPigeon, entrerPigeon, figerPigeon, pasPigeon, sortirPigeon } from './pigeon-vue';
 import { grondement, thud } from '../audio';
+import { brancherAssaut, entrerAssaut, etatChargement, sortirAssaut } from './assaut/mode';
 import { t as texte } from './langue';
 import { trouver } from './activites';
 import { pasFeuilles } from './feuilles';
 
-type Monde = 'jour' | 'nuit' | 'noel' | 'gp' | 'pigeon';
+type Monde = 'jour' | 'nuit' | 'noel' | 'gp' | 'pigeon' | 'assaut';
 /** Cabine empruntée (la dernière dont on a approché la porte), et ce qui en dépend : place devant, dedans, cap vers la porte. */
 const passageDe = (n: number) => { const cab = TOUTES_CABINES[n]; return { n, cab, seuil: devantPorte(cab, ARRET), dedansP: devantPorte(cab, -CABINE_DEMI - 0.12), vers: cab.h + Math.PI }; };
-const PORTES_ = [passageDe(SECRETE), passageDe(GIVREE), passageDe(COURSE), passageDe(PIGEON)];
+const PORTES_ = [passageDe(SECRETE), passageDe(GIVREE), passageDe(COURSE), passageDe(PIGEON), passageDe(ASSAUT)];
 let ici = PORTES_[0];
 /** Monde où mène la cabine empruntée : celui de sa porte, ou Paris de jour si l'on y est déjà. */
-const vers = (): Monde => { const m = ici.n === GIVREE ? 'noel' : ici.n === COURSE ? 'gp' : ici.n === PIGEON ? 'pigeon' : 'nuit'; return monde === m ? 'jour' : m; };
+const vers = (): Monde => { const m = ici.n === GIVREE ? 'noel' : ici.n === COURSE ? 'gp' : ici.n === PIGEON ? 'pigeon' : ici.n === ASSAUT ? 'assaut' : 'nuit'; return monde === m ? 'jour' : m; };
 // T761 : « jour » est la carte du retour, la même quel que soit le monde quitté
-const TITRES: Record<Monde, [string, string]> = { jour: [texte('retourParis'), 'PLACE DE LA CONCORDE'], nuit: ['CONCORDE PLAYA', 'WELCOME TO THE PLAYA'], noel: ['CONCORDE ON ICE', texte('joyeuxNoel')], gp: ['GRAND PRIX', texte('gpSousTitre')], pigeon: ['PIGEON PARISIEN', texte('pigeonSousTitre')] };
+const TITRES: Record<Monde, [string, string]> = { jour: [texte('retourParis'), 'PLACE DE LA CONCORDE'], nuit: ['CONCORDE PLAYA', 'WELCOME TO THE PLAYA'], noel: ['CONCORDE ON ICE', texte('joyeuxNoel')], gp: ['GRAND PRIX', texte('gpSousTitre')], pigeon: ['PIGEON PARISIEN', texte('pigeonSousTitre')], assaut: ['ASSAUT', texte('asTitre')] };
 const rang = (e: Etape) => ETAPES.findIndex(s => s[0] === e);
 const AVANT_NOIR = ETAPES.slice(0, rang('noir')).reduce((a, e) => a + e[1], 0);
 const ecran = el('passage');
@@ -51,7 +52,7 @@ let attendu = 0;                  // T737b : s passées écran noir à attendre 
 export const enPassage = () => t >= 0;
 export const presDeLaPorte = () => pret;
 /** Le joueur est dans la cabine, porte fermée ou presque : on ne le dessine pas. */
-export function dedans(): boolean { const s = t >= 0 ? etapeA(t) : null; return !!s && rang(s.e) >= rang('ferme') && rang(s.e) <= rang('rouvre') || t < 0 && monde === 'pigeon'; }
+export function dedans(): boolean { const s = t >= 0 ? etapeA(t) : null; return !!s && rang(s.e) >= rang('ferme') && rang(s.e) <= rang('rouvre') || t < 0 && (monde === 'pigeon' || monde === 'assaut'); }
 /** Cap vers lequel la caméra se tourne pendant le passage, null sinon : elle regarde la porte, puis, le monde changé sous l'écran noir,
  *  le long des cabines vers le cœur de la place (T433 : la première image du festival ou de Noël n'est plus une rangée de cabines, et
  *  le joystick poussé droit devant y mène au lieu de ramener à la porte). */
@@ -71,9 +72,11 @@ function commencer(): void {
 brancherGp(() => { ici = PORTES_[2]; commencer(); });
 // T1323 : « Quitter » touché sur la branche ; mon corps n'a pas bougé de la cabine, l'écran s'éteint tout de suite
 brancherPigeon(() => { if (t >= 0) return; ici = PORTES_[3]; commencer(); t = AVANT_NOIR; figerPigeon(); });
+// T1435 : « Quitter » touché dans l'Assaut, ou son chargement manqué ; le retour sort de la même cabine
+brancherAssaut(() => { if (t >= 0) return; ici = PORTES_[4]; commencer(); t = AVANT_NOIR + ETAPES[rang('noir')][1]; });
 function finir(): void {
   // T1331 : arrivé sur la branche, mon corps reste à l'abri dans la cabine et les commandes tenues, sans un pas de trou
-  const tenu = monde === 'pigeon';
+  const tenu = monde === 'pigeon' || monde === 'assaut';
   t = -1; setAbri(tenu); vuePassage?.ouvrir(0, ici.n); vuePassage?.lueur(0, 0, ici.n); renderer.toneMappingExposure = expoBase();
   ecran.classList.remove('on'); body.classList.remove('passage'); setVerrou(tenu);
   if (monde !== 'gp') garderZones([]);   // T737b : le lieu de la cabine revient à la règle ordinaire
@@ -107,6 +110,10 @@ export function stepPassage(): boolean {
   if (t < 0 && monde === 'pigeon') {
     pret = false; setAbri(true); setVerrou(true); place(ici.dedansP.x, ici.dedansP.y, ici.cab.h); walker.vx = walker.vy = 0; pasPigeon(DT); return true;
   }
+  // T1435 : pendant l'Assaut mon corps attend de même dans sa cabine ; le mode a ses propres commandes et sa propre boucle
+  if (t < 0 && monde === 'assaut') {
+    pret = false; setAbri(true); setVerrou(true); place(ici.dedansP.x, ici.dedansP.y, ici.cab.h); walker.vx = walker.vy = 0; return true;
+  }
   if (t < 0) {
     const pres = PORTES_.find(p => presPorte(walker.x, walker.y, p.n)); if (pres) ici = pres;
     // T737b : sans condition d'être sur la place, la cabine du Grand Prix est dans un lieu
@@ -121,8 +128,10 @@ export function stepPassage(): boolean {
     if ((attendu += DT) < ATTENTE_HOTE) t -= DT;
     else if (monde === 'jour') { place(hote.secours.x, hote.secours.y, hote.secours.h); wPrev.x = walker.x; wPrev.y = walker.y; wPrev.h = walker.h; walker.vx = walker.vy = 0; finir(); return false; }
   }
+  // T1435 : l'Assaut se charge écran noir : le titre reste tant qu'il n'est pas prêt ; manqué ou trop long, on revient
+  if (monde === 'assaut' && bascule && etapeA(t)?.e !== 'titre' && etapeA(t - DT)?.e === 'titre' && etatChargement() === 'charge') t -= DT;
   const s = etapeA(t);
-  if (!s || finDirecte(ici.cab, monde !== 'jour', s.e)) { finir(); walker.vx = walker.vy = 0; return monde === 'pigeon'; }
+  if (!s || finDirecte(ici.cab, monde !== 'jour', s.e)) { finir(); walker.vx = walker.vy = 0; return monde === 'pigeon' || monde === 'assaut'; }
   if (rang(s.e) < rang(ENGAGE) && (meBody.down > 0 || meBody.stag > 0 || meBody.duo > 0 || flying(meBody.fly))) { finir(); return false; }   // dérangé avant le seuil
   setAbri(rang(s.e) >= rang(ENGAGE));   // le seuil franchi, plus rien ne m'atteint (etat.ts)
   const k = doux(s.k), { seuil, dedansP } = ici, VERS_CABINE = ici.vers, out = ici.cab.h;
@@ -153,22 +162,26 @@ export function stepPassage(): boolean {
   return true;
 }
 /** T1289 : l'activité de chaque monde, trouvée en y entrant. */
-const ACTIVITE_DE = { nuit: 'playa', noel: 'patin', gp: 'course', pigeon: 'pigeon' } as const;
+const ACTIVITE_DE = { nuit: 'playa', noel: 'patin', gp: 'course', pigeon: 'pigeon', assaut: 'assaut' } as const;
 /** Change de monde : le quitté rend ses lumières et ses solides avant que l'autre ne pose les siens. */
 export function changerMonde(m: Monde): void {
   if (monde === 'noel' && m !== 'noel') { sortirNoel(); basculerNoel(scene, renderer, false); lampesNoel(false); }
   if (monde === 'nuit' && m !== 'nuit') { ecarterFoule(null); basculerNuit(scene, renderer, false); lampesNuit(false); }
   if (monde === 'gp' && m !== 'gp') sortirGp();
   if (monde === 'pigeon' && m !== 'pigeon') sortirPigeon();
+  if (monde === 'assaut' && m !== 'assaut') sortirAssaut();
   if (monde !== m) apaiser();
   if (m !== 'jour') trouver(ACTIVITE_DE[m]);
   body.classList.toggle('ailleurs', m !== 'jour');   // T471 : ni carte ni bouton de carte hors de Paris
   monde = m; fx.vider();   // la gomme et la fumée d'un monde ne passent pas dans l'autre (T244)
-  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'gp') entrerGp(); else if (m === 'pigeon') entrerPigeon(); else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
+  if (m === 'nuit') { basculerNuit(scene, renderer, true); lampesNuit(true); ecarterFoule(surPiste); } else if (m === 'gp') entrerGp(); else if (m === 'pigeon') entrerPigeon(); else if (m === 'assaut') entrerAssaut(); else if (m === 'noel') { basculerNoel(scene, renderer, true); lampesNoel(true); entrerNoel(); }
   // T263 : ce que ce monde a posé suit la règle du décor tramé (decor/devant.ts)
   inscrire(scene);
 }
 function lerpCap(a: number, b: number, k: number): number { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; }
+
+/** Pour les tests : dans l'Assaut sans traverser la porte (le retour, lui, sort de la cabine). */
+export function allerAssaut(): void { if (t >= 0 || monde !== 'jour') return; ici = PORTES_[4]; changerMonde('assaut'); }
 
 /** Pour les tests : état du passage. */
 export function etatPassage(): { t: number; e: Etape | null; monde: Monde; pret: boolean } {

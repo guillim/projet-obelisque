@@ -27,7 +27,7 @@ function degrades(P) {
 const pieds = P => { const h = P.tex.find(t => t.nom === 'facade').h, b = Z_PIED / ATLAS * 2048 - (h < 2048 ? 32 : 0), c = b + HAUT / ATLAS * 2048;
   return P.mailles.filter(m => /^(haussmann|opera|poissonniere)-murs/.test(m.nom)).reduce((t, m) => { const U = m.att.uv.a; let k = 0; for (let i = 1; i < U.length; i += 2) if (U[i] * h > b && U[i] * h < c) k++; return t + k; }, 0); };
 
-/** Le paquet avec son atlas de façades rendu à 2 048 rangs : `tronchet` en a cédé 288 aux photos de ses boutiques (`simple_pres.bandes`). */
+/** Le paquet avec son atlas de façades rendu à 2 048 rangs : `tronchet` et `georgev` (T1396) en ont cédé 288 aux photos de ses boutiques (`simple_pres.bandes`). */
 const entiere = (P, B) => { const h = P.tex.find(t => t.nom === 'facade').h; if (!B.length) return P;
   return { ...P, tex: P.tex.map(t => (t.nom === 'facade' ? { ...t, h: 2048 } : t)), mailles: P.mailles.map(m => (m.modele || !/^z-mur(-dos)?$/.test(m.mat) ? m
     : { ...m, att: { ...m.att, uv: { ...m.att.uv, a: m.att.uv.a.map((v, i) => (i % 2 ? rangee(v, h, B) / 2048 : v)) } } })) }; };
@@ -165,7 +165,7 @@ describe('T1270 : saleté des façades', () => {
   });
   // mesuré : 306 des 326 triangles au sol (les 20 autres sont des bouts entre deux vitrines, `Maisons.refends`), 73 % des sous-faces ; à `etoile`, ni rez-de-chaussée à refends ni balcon en relief : seul l'atlas change
   it('T1341 : `georgev` et `etoile` aussi, et la porte entre les deux ; `elysees` reste propre (l’hôtel peint sur la bande du pied)', async () => {
-    const G = suite.georgev, E = suite.etoile, Y = (await charger('elysees')).paquet, l = auSol(G, /^georgev-murs/), d = degrades(G), vrai = /^(?!loin|repli|voisin|porte)/;
+    const G = suite.georgev, E = suite.etoile, Y = (await charger('elysees')).paquet, l = auSol(G, /^georgev-murs/, otees('georgev')), d = degrades(G), vrai = /^(?!loin|repli|voisin|porte)/;
     expect(l.length).toBeGreaterThan(250); expect(l.filter(Boolean).length / l.length).toBeGreaterThan(0.9); expect(d.n).toBeGreaterThan(2000); expect(d.part).toBeGreaterThan(0.6);
     const a = ecartTeinte(teintes(E, /^repli/), teintes(G, vrai)), b = ecartTeinte(teintes(G, /^loin-etoile-/), teintes(E, vrai)); expect([a.n > 1000, b.n > 600]).toEqual([true, true]); expect([a.part, b.part]).toEqual([0, 0]);
     // le lieu propre à côté : aucun pied éclaboussé, et sa copie dans `georgev` a les couleurs du vrai

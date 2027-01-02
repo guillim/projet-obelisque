@@ -1,7 +1,6 @@
 // La trace et sa relecture (T706) : les courses honnêtes, jouées avec les règles du jeu, passent toutes ; les trafiquées non.
 import { describe, expect, it } from 'vitest';
-import { courseEtoiles, courseStade, STADE, tourEnVoiture, TOURS } from './courses';
-import { COINS } from '@shared/proto';
+import { courseStade, STADE, tourEnVoiture, TOURS } from './courses';
 import { CLE, debut, finir, lire, makeTrace, noter, POINTS_MAX, sauter, type Point } from '@shared/trace/trace';
 import { verifier, V_ROUTE } from '@shared/trace/verif';
 
@@ -17,9 +16,6 @@ describe('courses honnêtes', () => {
   for (const [nom, c] of TOURS) for (const [v, R, choc] of [[14, 40, 0], [24, 40, 0], [24, 40, 8], [34, 45, 0]] as const) {
     it(`tour en ${nom} à ${v} m/s, rayon ${R}${choc ? ', avec un choc' : ''}`, () => { const q = tourEnVoiture(c, v, R, choc); expect(verifier('tour', q.s, q.tr)).toBeNull(); });
   }
-  it('les étoiles en voiture, à pied, à pleine vitesse, et avec la page cachée au milieu', () => {
-    for (const [v, reach, pause] of [[30, 2.4, 0], [10, 1.3, 0], [62, 2.4, 0], [30, 2.4, 40]]) { const q = courseEtoiles(v, reach, pause); expect(verifier('etoiles', q.s, q.tr), `${v} m/s`).toBeNull(); }
-  });
   for (const e of STADE) it(`${e.nom} : lente, rapide, sans faute, avec fautes et sortie de piste`, () => {
     for (const [v, fautes, egares] of [[5.5, 0, 0], [9, 2, 0], [14, 5, 0], [9, 1, 1], [9, 5, 12]] as const) {
       const q = courseStade(e, v, fautes, egares);
@@ -29,11 +25,10 @@ describe('courses honnêtes', () => {
 });
 
 describe('traces trafiquées', () => {
-  const tour = tourEnVoiture(), etoiles = courseEtoiles(), sprint = courseStade(STADE[0]), indiv = courseStade(STADE[1], 9, 2), glace = courseStade(STADE[3]);
+  const tour = tourEnVoiture(), sprint = courseStade(STADE[0]), indiv = courseStade(STADE[1], 9, 2), glace = courseStade(STADE[3]);
   it('les témoins passent', () => { expect(verifier('tour', tour.s, refaire(lire(tour.tr)!))).toBeNull(); expect(verifier('sprint', sprint.s, refaire(lire(sprint.tr)!))).toBeNull(); });
   it('durée annoncée plus courte que la trace', () => {
     expect(verifier('tour', tour.s - 1, tour.tr)).toBe('duree');
-    expect(verifier('etoiles', etoiles.s - 1, etoiles.tr)).toBe('duree');
     expect(verifier('sprint', sprint.s - 1, sprint.tr)).toBe('duree');
     // individuelle : la pénalité ne se retire pas à moitié
     expect(verifier('individuelle', indiv.s - 7, indiv.tr)).toBe('duree');
@@ -41,7 +36,6 @@ describe('traces trafiquées', () => {
   it('plus vite que le véhicule ou les skis', () => {
     const vite = (tr: string, k: number) => retoucher(tr, l => l.map(q => ({ ...q, t: q.t / k })));
     expect(verifier('tour', tour.s / 1.5, vite(tour.tr, 1.5))).toBeNull();
-    expect(verifier('etoiles', etoiles.s / 3, vite(etoiles.tr, 3))).toBe('vitesse');
     const ecarte = (tr: string) => retoucher(tr, l => l.map((q, i) => (i === Math.floor(l.length / 2) ? { ...q, x: q.x + 100 } : q)));
     expect(verifier('sprint', sprint.s, ecarte(sprint.tr))).toBe('vitesse');
     expect(verifier('vitesse', glace.s, ecarte(glace.tr))).toBe('vitesse');
@@ -61,8 +55,7 @@ describe('traces trafiquées', () => {
     expect(lire(bonds)!.filter(q => q.k === 2).length).toBeGreaterThan(n + 18);
     expect(verifier('sprint', sprint.s, bonds)).toBe('saut');
   });
-  it('passage manqué : une étoile, un tour de piste, un tir', () => {
-    expect(verifier('etoiles', etoiles.s, retoucher(etoiles.tr, l => l.map(q => (Math.hypot(q.x - COINS[6][0], q.y - COINS[6][1]) < 4 ? { ...q, k: 0 } : q))))).toBe('etoile');
+  it('passage manqué : un tour de piste, un tir', () => {
     expect(verifier('sprint', sprint.s, retoucher(sprint.tr, l => l.map(q => ({ ...q, k: q.k === 2 ? CLE : q.k }))))).not.toBeNull();
     expect(verifier('groupe', sprint.s, sprint.tr)).not.toBeNull();
   });

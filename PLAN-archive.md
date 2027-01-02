@@ -12,6 +12,11 @@ dans nos T20 (coup de pied), T19 (riposte), T16 (détails) et T17 (conduite au j
 Dans le texte des rangées `-main`, les numéros sont ceux de `main` d'avant la fusion.
 
 ## Done (one line per merged task, newest first)
+- 2 janv. : archivage de rangées déjà sur `main` : T1461, T1462.
+- 2 janv. : même artifact, version 2 (décor, armes et soldats refaits, T1461 et T1462), construction `81c620e2d` : page, `version.txt` et `assaut/decor-v2.txt` envoyés, l'ancien paquet de décor retiré. Manche rejouée dans le navigateur avant l'envoi. Non vu : un vrai téléphone.
+- 2 janv. : livraison à la main de l'Assaut des Invalides, version 1 (PR 571, pas encore sur `main`), construction `f46f0e49a`, sur un artifact neuf et privé « L'Assaut des Invalides » : 67 fichiers sur 575 (page, `tex/`, décor de l'Assaut, neuf lieux proches) ; les autres lieux y manquent. Seul contre des bots : l'hébergeur bloque le jeu en ligne. Page rejouée avant l'envoi derrière un serveur à cookie. Non vu : un vrai téléphone.
+- 2 janv. : archivage de rangées déjà sur `main` : T1280 (PR 480), T1254 et T1321.
+- 1er janv. : T1410 (PR 553), page PSEUDO à l'accueil : changer de pseudo, code à copier, « J'ai un code » ; T1420 (PR 555), un pseudo réservé tient sur cinq téléphones, le bon code ajoute au lieu de déplacer ; B1820 (PR 556), cinq défauts de la relecture de la page. Serveur redéployé le 1er janvier pour T1420, après `multi` vert (91 contrôles). Limites laissées : `docs/domaines/reseau/classement.md`, `docs/domaines/jeu/interface.md`. Non fait : deuxième téléphone ajouté sur la base Neon, un vrai téléphone.
 - 1er janv. : T1395 (PR 541), la vie par fenêtre sur 21 lieux de plus, sans triangle, appel, texture ni programme ; place de Clichy : +0,0 et +1,5 % de temps d'image sur ordinateur. Restent 16 lieux (B1764) et les 6 fermés (B1796). Non vu : un vrai téléphone, la nuit.
 - 1er janv. : T1361 (PR 525), essai T1250 du sol des trottoirs retiré ; T1293 (PR 512), à l'Arc on reste où l'on atterrit et on ramasse sa toile. Non vu : un vrai téléphone.
 - 1er janv. : T1372, la carte de résultat commune aux courses de lévriers, quand on a parié : gain de la course face à son meilleur gain, arrivée et paris ; dans tous les jeux, une liste de carte qui déborde défile au doigt (`docs/domaines/jeu/cartes-resultat.md`). Non vu : un vrai téléphone.
@@ -493,6 +498,11 @@ Details of each finished task in `PLAN-archive.md` (`grep -n '^| T7 ' PLAN-archi
 
 ## Log (newest first; one line per finished task or decision: date, who, what)
 
+- 1er janv., builder-gameplay : T1440, suite de la relecture : tracé sans contresens, ligne des « ? » avant l'offre même sans la carte, textes, fin du guide en entrant dans un monde.
+- 1er janv., builder-gameplay : T1440, suite à relire (commit séparé) : l'offre du Grand Prix et ses chevrons après les premiers pas.
+- 1er janv., builder-gameplay : T1440 à relire, premiers pas d'un joueur neuf en quatre lignes ; l'appui long reste secret (choix du propriétaire). Non vu : iPhone.
+- 1 janv. 2027 — builder-gameplay — T1431 : jeu des pièces de la Concorde retiré (à relire et fusionner).
+- 1er janv., B1821 à relire : documentation seule après T1410, T1420 et B1820 (histoire de T1420, limites du code partagé et de la carte « J'ai un code », détail de `b1820.test.mjs`) ; aucun code, essai, texte ni schéma changé.
 - 1er janv., builder-visual : T1372b à relire, la vie par fenêtre sur le boulevard Haussmann, sans rebâtir le paquet. Non vu : un vrai téléphone.
 - 31 déc., builder-visual : T1233 à relire, cheveux des huit passants proches et barbe de h4 refaits en nappe et en brins.
 - 31 déc., orchestrator : copie privée d'essai de la version « nouvelle tête du héros » (T1230, PR 466) créée ce jour, pour essai avant la fusion ; adresse et compte non notés ici.
@@ -641,6 +651,8 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 - T26 « camion » view stays ≈ +8 % frame time after the fixes: accepted. The truck itself costs ~0; the extra is 4–5 far-detail people gathered in that one view (same crowd size; the island view got 6 % cheaper). The perf guard still thins the crowd if needed.
 
 ## Tâches terminées
+| T1461 | Assaut : image plus photographique (décor, ciel, courbe) | done | builder-visual | PROGRESS T1461. iPhone non essayé |
+| T1462 | Assaut : armes, mains, soldats et effets plus vrais | done | builder-visual | PROGRESS T1462. iPhone non essayé |
 | T1361 | Retirer l'essai T1250, sol des trottoirs (propriétaire : « ça n'apporte rien ») | done | builder-gameplay | PR 525. Fait, B1530 abandonné. Types, essais des zones et construction ; aucun rendu. |
 | T1301–T1331 | Intérieurs automatiques, premier jet, 16 lieux | done | builder-devanture | Une PR par rue. Reste : boutiques refusées, `augustin` (B1685), rues non commencées (`devantures-hd.md`, « Rues à poser »). Non testé sur iPhone. |
 | T1350–T1352 | Outil de pose : plus rapide, moins de refus | done | builder-gameplay | PR 529, 532, 533 |
@@ -789,6 +801,9 @@ The owner asked (17 Dec) for one long autonomous night session to finish every t
 
 | ID | Task | Status | Owner | Notes |
 |---|---|---|---|---|
+| T1280 | Caméra plus près à l'arrêt : 1,2 m | done | builder-visual | Reste : images, avis iPhone |
+| T1254 | Butte : la neige et les skis cachés | done | builder-visual | `docs/domaines/jeu/neige-butte.md`. Reste : i/s et iPhone non mesurés |
+| T1321 | Phrases du chargement tranchées : elles ne bougent plus | done | builder-visual | Cause pas prouvée. Reste : avis iPhone. `ecran-charge.md` |
 | T1122 | `CLAUDE.md` court (propriétaire, 30 déc. : « en dessous de 3 ko ») | done | builder | `CLAUDE.md` 29 996 → 2 509 octets : interdits, règles les plus oubliées, table « avant de… lis… » qui porte §1 à §9. Le reste dans `docs/regles/` (5 fichiers, 28 477 octets, lus au besoin). `docs.mjs` : plafonds, fichiers nommés, numéros § ; 8 essais rouges. Agents builder et relecteur lisent `strictes.md` et `verifications.md`. Supprimé : état du 23 déc. détaillé, récits d'incidents (`PROGRESS.md`). Non lancés : vitest entier, rendu |
 | T1123 | Docs de domaine lisibles : `decor.md` d'abord (propriétaire, 30 déc.) | done | builder | `decor.md` 310 913 → 10 249 octets, lu en entier ; 11 sujets dans `docs/domaines/decor/` (3 817 à 15 788 octets) ; l'ancien texte tel quel dans `decor/histoire/` (cherché, jamais lu). `docs.mjs` : plafond 16 000, sujets nommés et existants, « Files » lus dans les sujets ; 5 essais vus rouges. Recette : `docs/domaines/METHODE.md`, outil `tools/docs/domaine.py`. 241 numéros et 321 noms de fichiers retrouvés, 0 manquant. Non lancés : vitest entier, rendu. Reste : autres domaines (B1552) |
 | T1124 | Docs de domaine lisibles : `personnages.md` (propriétaire, 30 déc.) | done | builder | `personnages.md` 269 863 → 10 011 octets ; 12 sujets dans `docs/domaines/personnages/` (7 211 à 15 811), ancien texte dans `histoire/`. Couverture : 161 numéros, 290 fichiers, 0 manquant. Suite : histoire de `paquet` et `tenues` relue en entier, règles remises, 3 erreurs corrigées (PROGRESS). Restent : ligne « Files » périmée de `rendu.md` (`FAR_PAQUET` 18 m, vaut 13,5) ; 2 renvois dans `comportements.md`. Non lancés : vitest entier, rendu |
@@ -1160,6 +1175,8 @@ Checked against the code and the domain files of 309f345; no rendering test was 
 | ID | Settled by | Original row |
 |---|---|---|
 | H1 | partly: walk, run and south road overtaken by T50, T73, T77 and later tests on his iPhone (short row kept) | Test the latest build on iPhone: fluidity with the real-size square; driving room on the narrower south road; how people now walk, run, stand and get up (T2), and a new percentage for characters versus the earlier 40 % / 16 Dec |
+| B1823 | Assaut : borner les armes au sol | done | | Fait dans T1463 : `ARMES_SOL_MAX` 64, la plus ancienne disparaît |
+| B1821 | Docs PSEUDO après T1410, T1420, B1820 | done | | Docs seuls. `classement.md`, `interface.md` |
 | B1188 | (T821) le brouillon de `lieu.py` ne dessine ni eau, ni ponts, ni quais (`pontneuf`, `arts`) | réglé par `style.fleuve` (T822) | — | — |
 | B440 | Bout de voie de la rue Royale en pleine rue : réglé par T194 le 25 déc. (reste vu des 45 derniers mètres avant le carrefour, B772) |
 | B628 | devenu T411 (propriétaire, 25 déc.) |
@@ -2332,6 +2349,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1372 | Lévriers : la carte de résultat commune | done | builder | Avec un pari : gain de la course face à mon meilleur gain d'une course, arrivée et paris dans la liste ; sans pari, panneau inchangé. Les listes de carte défilent au doigt (tous les jeux). Vu en Chrome logiciel à 844 × 390 et 568 × 320. Reste : iPhone réel. |
 | T1320 | Lévriers | review | | `jeu/levriers.md` |
 | T1373 | Lévriers : retour au chenil, cadrage, cotes au tiercé, six scénarios de course | review | | `jeu/levriers.md` |
+| T1374 | Lévriers : trois tribunes, public qui saute, ola, tifo, fumigènes, flammes, tambour | review | | `jeu/levriers.md` |
 | T1326 | Maison dorée, 20 boulevard des Italiens (demande d'un joueur, 31 déc.) | review | | `docs/details-capucines.md` |
 | T1295 | Foire : monter les marches du grand huit | review | | `docs/lieux/tuileries-foire.md` |
 | T1286 | `multi` : cinq échecs du câlin | done | builder-gameplay | PR 491. Essai périmé (rangs des personnages), jeu sain : 91 sur 91. Serveur redéployé sur `45726fa7a` |
@@ -2422,6 +2440,7 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 |---|---|---|---|---|
 | T1250 | Sol des trottoirs : essai sur 140 m du bd Haussmann | dropped | builder-visual | Essai presque invisible à la caméra de jeu ; le propriétaire : « il faut les retirer, ça n'apporte rien ». Retiré par T1361 |
 | B1530 | (T1070, T1250) Étendre T1250 aux autres rues : une ligne de `PAVEES` par lieu, après l'avis du propriétaire | dropped | | Sans objet : l'essai est retiré. Ne pas le refaire sans qu'il le demande |
+| T1401 | Barrière fermée pour de bon sur un téléphone à la finesse minimale | review | | `docs/domaines/zones.md` |
 | T1384 | Arc, suites de T1294 : caméra de la terrasse hors du massif central ; fiche cachée pendant une téléportation | done | builder-gameplay | PR 540, relue ; suites : T1385, B1780. Reste à part : alléger la vue ouest (+4,9 à +5,9 %, acceptée) |
 
 ## Tâches archivées : T1372b (1er janv., PR 535)
@@ -2434,3 +2453,10 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1386 | Arc, suite de T1385 : œil de la terrasse sans saut à plat, pavillon qui s'ouvre | done | builder-gameplay | PR 548 ; relue, départ d'escalade corrigé par T1387 |
 | T1402 | Butte : la caméra ne passe plus sous la terrasse au bord du grand mur | 1er janvier | review | | `docs/domaines/jeu/camera.md` |
 | T1403 | Enjamber les obstacles bas des lieux, relief compris | 1er janvier | review | | `docs/domaines/jeu/escalade.md` |
+| T1410 | **Page PSEUDO** à l'accueil : nom, code à copier | done | builder-visual | PR 553 fusionnée le 1er janvier. Un code par pseudo sur le téléphone. Non vérifié : iPhone (presse-papiers, clavier), traductions, aucun navigateur. `reseau/classement.md`, `jeu/interface.md` |
+| T1420 | Pseudo : 5 téléphones | done | | PR 555 fusionnée le 1er janvier. Le bon code ajoute un téléphone, le sixième retire le premier ajouté ; schéma inchangé. Serveur redéployé le 1er janvier après `multi` vert. Non fait : Neon, iPhone. Limites : `reseau/classement.md` |
+| B1820 | Relecture PSEUDO : cinq défauts de la page | done | | PR 556 fusionnée le 1er janvier. Code incomplet non envoyé, chiffres et lettres d'autres écritures lus, code gardé proposé, annonces en attente. Non fait : navigateur, iPhone. Limites laissées : `jeu/interface.md` (B1821) |
+| T1387 | Arc, suite de T1386 : caméra au départ de l'escalade sous la grande arche | done | builder-gameplay | PR 551 ; relue, rotation et dalles reprises par T1388 |
+| T1383, T1388, T1389 | Arc : grimper sur les sculptures, caméra au départ sous une arche, bout des Champs | done | | PR 554 fusionnée le 1er janvier ; relue, mémoire reprise par T1430 |
+| T1430 | Arc : mémoire du dessin, essai instable | done | builder-gameplay | PR 559 ; relue, marge de l'essai reprise par T1431 |
+| T1440 | Premiers pas d'un joueur neuf, puis guide Grand Prix | done | builder-gameplay | PR 564 et sa suite (relecture). Reste : iPhone, traductions, temps d'image |

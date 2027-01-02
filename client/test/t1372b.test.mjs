@@ -34,7 +34,7 @@ const RELEVES = {
   batignolles: '530 3156 0 397 99 a24faa55ca88',
   bourbon: '127 925 0 38 12 0288155e5d6b',
   butte: '87 614 0 0 0 65ddfc32dedd',
-  capucines: '343 2305 0 210 25 c34bbcb3baa3',
+  capucines: '343 2305 0 210 25 db4005af911b',
   clichy: '743 5368 468 402 36 4de0f30fee01',
   courcelles: '378 3120 0 240 124 932f339ea8de',
   fayette: '381 2708 108 163 13 ef7537819fe8',
@@ -51,7 +51,7 @@ const RELEVES = {
   ternes: '503 4023 0 226 36 132457c38809',
   vignon: '795 4014 60 639 12 9d3b806a7ecf',
   villiers: '487 3394 0 252 59 c1c54b493f19',
-  wagram: '445 2645 0 168 21 cff8301180ba',
+  wagram: '445 2645 0 168 21 e44c5b84208d',
 };
 const z = (m, t) => [0, 1, 2].map(k => m.att.aFen.a[4 * m.idx[t + k] + 2]);
 

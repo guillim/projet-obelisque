@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BAL_BODY, BAL_PUSH, driftFlight, FLY_DOWN, makeFlight } from '@shared/balloon';
 import { addAmbient } from '@shared/ambiance';
 import { makeCrowd } from '@shared/concert';
-import { COINS, spawnPoint } from '@shared/proto';
+import { spawnPoint } from '@shared/proto';
 import { makeCar, type CarState, DEFAULT_CAR, stepCar, rayonV, ecartV } from '@shared/car';
 import { duoClearance } from '@shared/duo';
 import { knockPed, makeBody, stepPeds } from '@shared/peds';
@@ -73,7 +73,6 @@ describe('B33 : l’emprise des pavillons suit leur maillage tourné', () => {
     const points: [number, number, number][] = [
       ...makeProps().map((q): [number, number, number] => [q.x, q.y, q.r]),
       ...STATICS.filter(s => s.tag !== 'pavilion').map((s): [number, number, number] => [s.x, s.y, s.kind === 'circle' ? s.r : 0]),
-      ...COINS.map(([x, y]): [number, number, number] => [x, y, 0.5]),
       ...BALLOON_SPOTS.map(([x, y]): [number, number, number] => [x, y, 0.5]),
       ...Array.from({ length: 18 }, (_, i): [number, number, number] => [...spawnPoint(i).slice(0, 2) as [number, number], 1]),
       ...PARKED.map((c): [number, number, number] => [c.x, c.y, 2]),

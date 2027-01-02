@@ -86,6 +86,13 @@ print(json.dumps([essai(['un', 'deux'], (0, 1, 2), (3, 4, 5)), essai(['un'], (0,
   }, 60000);
 
   // T1390 : `etoile-murs-dos` gardait sa borne [11847, 42], et huit grands triangles du mur coupé passaient derrière : plus de mur vu du haut de l'Arc
+  it('T1392 : un pan cédé est découpé au plus court : aucun côté de plus de 5 m, même aire, moins de triangles qu\'en éventail', () => {
+    const r = lancer(`
+P = np.array([(0.31, 0, 0), (5.8, 0, 0), (5.8, 2.96, 0), (1.32, 2.96, 0)], np.float32); aire = lambda Q, l: sum(float(np.linalg.norm(np.cross(Q[b] - Q[a], Q[c] - Q[a]))) / 2 for a, b, c in l)
+A, x = PA.menues({'position': P}, {'un': [[0, 1, 2, 3]]}); Q = A['position']; B, y = PA.menues({'position': P}, {'un': [[0, 1, 2], [0, 2, 3]]}); cotes = [float(np.linalg.norm(Q[t[k]] - Q[t[k - 1]])) for t in x['un'] for k in range(3)]
+print(json.dumps({'n': len(x['un']), 'eventail': len(y['un']), 'cote': max(cotes), 'aires': [aire(Q, x['un']), aire(P, [(0, 1, 2), (0, 2, 3)])]}))`);
+    expect(r.n).toBe(3); expect(r.eventail).toBeGreaterThan(3); expect(r.cote).toBeLessThanOrEqual(5); expect(r.aires[0]).toBeCloseTo(r.aires[1], 3);
+  });
   it('un mur à borne de hauteur (`haut.fin`) taillé pour un voisin : rien de grand ne passe derrière la borne, et elle compte encore juste', () => {
     const r = lancer(`
 R = PA.pieces('amsterdam', {'un': {'a': [0, 0], 'b': [4, 0]}}); loin = [[60, 0, 9], [61, 0, 9], [60, 1, 9], [70, 0, 9], [71, 0, 9], [70, 1, 9]]

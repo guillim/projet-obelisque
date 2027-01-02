@@ -21,6 +21,9 @@ The square's single room, who owns which state, the message of each action, when
 - **Not relayed, local to each phone:** standing stances (T73: drawn from the network id and the wall clock, `Pose.cle`, `Pose.heure`), pedestrians, concert spectators, crêpes, crowd reactions, the Christmas world (the others see an ordinary walker; cars another player drives are left alone there).
 - **`multi` must pass before any deployment (T9, T86):** it runs at a merge only when `server/`, `shared/proto.ts`, `shared/instantane.ts`, `net.ts`, `jeu/reseau.ts` or `multi.mjs` change, not in `--profond`, and only after the owner's yes (rendering test). It starts and stops its own server: never kill `server.mjs` processes globally, only one you started, by its PID.
 
+- **Assault online (T1436):** apart from the square's room, `{t:'as'}` messages and level `welcome.as` (`ASSAUT_PROTO`), without `PROTO`; rooms and rules in `server/assaut.ts`, detail in `docs/domaines/jeu/assaut.md`. Its state is a binary frame (T1463, `shared/assaut/trame.ts`), never compressed: 643 B/s per phone in combat, ~19 MB per hour a full room, 5.8 kB/s for a page that reads only JSON (`test/assaut-trafic`, « salle pleine sur dix minutes ») (Render strips `permessage-deflate`). Its own 24 h count (`assaut.ts`) is the bytes it sends, headers included, text counted uncompressed: past `ASSAUT_PLEIN` 100 MB, or the relay within 150 MB of `TRAFIC_PLEIN`, no entry nor rematch; past `ASSAUT_COUPE` 200 MB, or within 50 MB, rooms close. So the mode never triggers the relay's refusal.
+- **« ici » (T1435):** where the page announces a frozen position (`etatAbsent`: Assault, shared races), a touch, mouse or key press since the last one sends `{t:'ici'}`, at most once a minute (`jeu/presence.ts`); it is in `ACTES`, so the absent guard (600 s) keeps a player and still drops an untouched phone. An older server ignores it.
+
 ## Limits
 
 - A refused crash has already been shown on its phone, fireball included; at the edge of the 15 % band both phones, or neither, may announce; a relayed crash is shown ahead of the remote cars drawn 130 ms late.
@@ -35,7 +38,7 @@ The square's single room, who owns which state, the message of each action, when
 ## Files
 
 - `server/` — `index.ts` (the square, relay and game checks).
-- `shared/proto.ts` (constants, spawns, coins, message limits) and `jeu/reseau.ts` (remote players sampled, remote-held cars).
+- `shared/proto.ts` (constants, spawns, message limits) and `jeu/reseau.ts` (remote players sampled, remote-held cars).
 
 ## Checks
 

@@ -72,10 +72,11 @@ export function entiers(s: Instantane): Entiers {
   };
 }
 
-type Sortie = number[];
-function u(o: Sortie, v: number): void { while (v >= 128) { o.push(v % 128 + 128); v = Math.floor(v / 128); } o.push(v); }
+export type Sortie = number[];
+/** Les deux écritures de base, reprises par la trame de l'Assaut (assaut/trame.ts). */
+export function u(o: Sortie, v: number): void { while (v >= 128) { o.push(v % 128 + 128); v = Math.floor(v / 128); } o.push(v); }
 const u2 = (v: number) => { const o: Sortie = []; u(o, v); return o; };
-const ecart = (o: Sortie, d: number) => u(o, d < 0 ? -2 * d - 1 : 2 * d);
+export const ecart = (o: Sortie, d: number) => u(o, d < 0 ? -2 * d - 1 : 2 * d);
 function masque(ref: number[] | undefined, l: number[]): number { let m = 0; for (let i = 0; i < l.length; i++) if (l[i] !== (ref?.[i] ?? 0)) m |= 1 << i; return m; }
 /** La ligne qui mène de `ref` (rien : de zéro) à `l`. */
 export function ligne(ref: number[] | undefined, l: number[], o: Sortie = []): number[] {
@@ -129,6 +130,27 @@ export function ecritChoisis(entiere: boolean, n: number, cles: readonly number[
 }
 export const cle = (id: number, periode: number) => id * 4 + PERIODES.indexOf(periode);
 
+/** Les lectures de base d'une trame, à partir de l'octet `k` : tout est borné, une faute lance une `RangeError`. */
+export function liseur(t: Uint8Array, k: number) {
+  const faux = (): never => { throw new RangeError('trame'); };
+  const u = (max: number): number => {
+    let v = 0;
+    for (let poids = 1; ; poids *= 128) {
+      if (k >= t.length || poids > 268435456) faux();
+      const b = t[k++];
+      v += (b & 127) * poids;
+      if (b < 128) break;
+    }
+    return v <= max ? v : faux();
+  };
+  /** `base` plus l'écart signé lu. */
+  const ajoute = (base: number): number => {
+    const z = u(4 * VALEUR_MAX), v = base + (z % 2 ? -(z + 1) / 2 : z / 2);
+    return Math.abs(v) <= VALEUR_MAX ? v : faux();
+  };
+  return { u, ajoute, faux, reste: () => t.length - k };
+}
+
 /** Le lecteur d'une liaison : rend l'instantané, ou null si la trame est fausse (la liaison est alors à reprendre). */
 export function lecteur(): (trame: Uint8Array) => Lu | null {
   let avant: Entiers | null = null;
@@ -136,22 +158,7 @@ export function lecteur(): (trame: Uint8Array) => Lu | null {
     if (t.length > TRAME_MAX || (t[0] !== 1 && t[0] !== 2) || t[1] > 1 || (!t[1] && !avant)) return null;
     const ref: Entiers | null = t[1] ? null : avant;
     avant = null;
-    let k = 2;
-    const faux = (): never => { throw new RangeError('trame'); };
-    const u = (max: number) => {
-      let v = 0;
-      for (let poids = 1; ; poids *= 128) {
-        if (k >= t.length || poids > 268435456) faux();
-        const b = t[k++];
-        v += (b & 127) * poids;
-        if (b < 128) break;
-      }
-      return v <= max ? v : faux();
-    };
-    const ajoute = (base: number) => {
-      const z = u(4 * VALEUR_MAX), v = base + (z % 2 ? -(z + 1) / 2 : z / 2);
-      return Math.abs(v) <= VALEUR_MAX ? v : faux();
-    };
+    const { u, ajoute, faux, reste } = liseur(t, 2);
     const rangee = (r: number[] | undefined, max: number) => {
       const n = u(max), m = u((1 << n) - 1), l: number[] = [];
       for (let i = 0; i < n; i++) l.push(m & 1 << i ? ajoute(r?.[i] ?? 0) : r?.[i] ?? 0);
@@ -181,14 +188,14 @@ export function lecteur(): (trame: Uint8Array) => Lu | null {
       for (let i = 0; i < total; i++) if (!c[i]) faux();
       const a = vecteur(ref?.a), g = vecteur(ref?.g);
       const gestes: Geste[] = [];
-      if (choisis && k < t.length) for (let n = u(GESTES_MAX); n > 0; n--) {
+      if (choisis && reste()) for (let n = u(GESTES_MAX); n > 0; n--) {
         const tete = u(255), type = GESTES[tete % 8], n2 = tete >> 3;
         if (!type || n2 > type[1].length) faux();
         const o: Geste = { t: type[0] };
         type[1].forEach(([nom, unite, decalage = 0], i) => { o[nom] = ((i < n2 ? ajoute(0) : 0) - decalage) / unite; });
         gestes.push(o);
       }
-      if (k !== t.length) faux();
+      if (reste()) faux();
       avant = { p, c, a, g };
       const vu = (l: number[]) => l.map((v, i) => v / P[i]);
       const lu: Lu = { p: choisis ? envoyes.map(id => vu(p.get(id)!)) : [...p.values()].map(vu), c: c.map(l => l.map((v, i) => v / C[i])), a: a.map(v => v / A), g: g.slice() };

@@ -2,7 +2,7 @@
 from garnitures import SOL, file, rampes, salle
 
 COMMERCES = {'bio': 'primeur'}
-BOUTIQUES = {'pouilles': 'fine', 'nonna': 'fine', 'rucher': 'miel', 'graine': 'vrac', 'francpanier': 'superette', 'chemins': 'superette', 'm-francpanier': 'superette', 'francmarche': 'superette', 'p-croisee': 'superette'}
+BOUTIQUES = {'am-marche': 'superette', 'cy-perd': 'superette', 'pouilles': 'fine', 'nonna': 'fine', 'rucher': 'miel', 'graine': 'vrac', 'francpanier': 'superette', 'chemins': 'superette', 'm-francpanier': 'superette', 'francmarche': 'superette', 'p-croisee': 'superette', **dict.fromkeys(('vi-queijaria', 'vi-russe', 'mo-casa'), 'fine')}
 
 # L'étal : deux couleurs voisines ne se touchent pas, ni de côté ni d'un gradin à l'autre.
 DEVANT = ('orange', 'salade', 'pomme-rouge', 'citron', 'aubergine', 'fraise', 'courgette', 'tomate', 'raisin-blanc', 'carotte', 'pomme-verte')

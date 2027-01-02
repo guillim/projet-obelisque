@@ -25,7 +25,7 @@ export const EPREUVE_PIGEON = 'pigeon-1', EPREUVE_SAUT = 'arc-1';
 export const PLAFOND_PIGEON = (COUPS + Math.floor(DUREE / RECHARGE)) * POINTS.court * COMBO_MAX;
 
 /** Épreuves et temps le plus court admis (s) : en dessous, ce n'est pas une vraie course. */
-const FIXES = { tour: MIN_LAP_S, etoiles: 10, sprint: 90, individuelle: 170, groupe: 105, vitesse: 38 } as const;
+const FIXES = { tour: MIN_LAP_S, sprint: 90, individuelle: 170, groupe: 105, vitesse: 38 } as const;
 /** Descente à ski de la Butte (T1248) : 85 % du meilleur temps d'un robot parfait (20,5 s tout droit ; test/bosses.test.ts le recalcule). */
 export const PLANCHER_BOSSES = 17;
 export type EpreuveRec = keyof typeof FIXES | typeof EPREUVE_GP | 'bosses' | typeof EPREUVE_PIGEON | typeof EPREUVE_SAUT;
@@ -41,6 +41,9 @@ export const plafond = (id: EpreuveRec): number => (id === EPREUVE_PIGEON ? PLAF
  *  ordre est écrit en SQL dans server/base.ts. */
 export const rang = (id: string, v: number): number => (id.startsWith('pigeon-') ? -v : v);
 export const IDS = Object.keys(PLANCHERS) as EpreuveRec[];
+/** Épreuves retirées du jeu : leurs lignes restent en base sans être montrées ; une page d'avant qui envoie encore un temps le voit
+ *  accepté et oublié, sans avis de refus ni renvoi (server/leaderboard.ts). « etoiles » : les pièces de la Concorde (T1431). */
+export const RETIREES: readonly string[] = ['etoiles'];
 /** Par épreuve, du meilleur au moins bon : [pseudo, secondes], un pseudo une seule fois. */
 export type Tableau = Record<EpreuveRec, [string, number][]>;
 export type Ligne = [EpreuveRec, string, number];

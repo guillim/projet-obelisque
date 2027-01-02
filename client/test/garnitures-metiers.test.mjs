@@ -35,6 +35,13 @@ print(json.dumps(r))`);
     expect(r.range).toEqual([['beaute', 'parfum', null], ['pharmacie', 'verte', null], ['pharmacie', 'mains', null], [null, null, 'aucune garniture pour « onglerie »'], [null, null, 'aucune garniture pour « timbres »']]);
     expect(r.fautes[0]).toMatch(/« beaute » est réclamé deux fois : garnir_beaute\.py et garnir_zinc\.py/); expect(r.fautes[1]).toMatch(/« croix » est réclamé deux fois : garnir_pharmacie\.py et garnir_zinc\.py/); expect(r.fautes[2]).toMatch(/garnir_zinc\.py : il lui faut COMMERCES/);
   });
+  it('T1453 : un commerce sans garniture prend l\'intérieur le plus proche ; un fichier qui le réclame passe devant ; une laverie reste peinte', () => {
+    const r = lancer(`v = lambda b, c: {'boutique': b, 'commerce': c}; R = G.lire(); genres = lambda m: [*R[m].COMMERCES.values(), *getattr(R[m], 'BOUTIQUES', {}).values()]
+print(json.dumps({'range': [G.ranger(v('x', c)) for c in ('epicerie', 'primeur', 'agence', 'emploi', 'voyages', 'beignets', 'laverie', 'fleurs')], 'doubles': [c for c in G.PROCHES for m in R.values() if c in m.COMMERCES], 'inconnus': [c for c, (m, g) in G.PROCHES.items() if m not in R or g not in genres(m)],
+    'devant': G.ranger(v('x', 'beignets'), {'rapide': R['rapide'], 'beignets': type('M', (), {'COMMERCES': {'beignets': 'anneaux'}})}), 'malle': G.ranger(v('louisvoyageur', 'voyages'))}))`);
+    expect(r.range).toEqual([['epicerie', 'superette', null], ['epicerie', 'primeur', null], ...Array(3).fill(['agence', 'agence', null]), ['rapide', 'burger', null], [null, null, 'aucune garniture pour « laverie »'], [null, null, 'aucune garniture pour « fleurs »']]);
+    expect(r).toMatchObject({ doubles: [], inconnus: [], devant: ['beignets', 'anneaux', null], malle: ['maroquinerie', 'malles', null] });
+  });
   it('les garnitures du dépôt se lisent, sans place réclamée deux fois', () => {
     const r = lancer(`print(json.dumps({n: [m.COMMERCES, getattr(m, 'BOUTIQUES', {})] for n, m in G.lire().items()}))`);
     expect(Object.keys(r)).toEqual(expect.arrayContaining(['vetements', 'beaute', 'hotel'])); expect(r.vetements[0].mode).toBe('femme');
@@ -401,7 +408,10 @@ def essai(cles):
 r = {c: essai([c]) for c in ('temple', 'colonnade', 'erenie', 'bout-ferme2', 'nulle-part', 'jamais')}; r['ecrits'] = len(ecrits)
 vrai = [p for p in fiches.fiches()['tronchet']['paquet']['pres'] if not p.get('auto')]
 v = PA.releve('tronchet'); r['mains'] = sum(1 for c in v if PA.prise(v[c], vrai)); r['vraies'] = len(vrai)
-PA.poser('tronchet'); apres = json.loads(ecrits[-1])['paquet']['pres']; r['gardees'] = [p for p in apres if not p.get('auto')] == vrai
+import io, os; PA.retirer('tronchet', 'clairiere'); trouee = ecrits[-1]      # la rue est complète (T1457) : en mémoire, sa fiche perd une boutique \`auto\`, que l'outil doit remettre
+PA.open = lambda f, *a, **k: io.StringIO(trouee) if os.path.abspath(f) == os.path.abspath(os.path.join(fiches.LIEUX, 'tronchet', 'fiche.json')) else open(f, *a, **k)
+PA.poser('tronchet'); del PA.open; cles = lambda t: {p['cle'] for p in json.loads(t)['paquet']['pres']}; r['remises'] = sorted(cles(ecrits[-1]) - cles(trouee))
+apres = json.loads(ecrits[-1])['paquet']['pres']; r['gardees'] = [p for p in apres if not p.get('auto')] == vrai
 r['ajoutees'] = [c for c in (p['cle'] for p in apres if p.get('auto')) if PA.prise(v[c], vrai)]
 r['part'] = 'ok'
 r['croise'] = {c: PA.croisee('mathurins', v[c]) for c in ('marionnette', 'pierrot')}; r['chez'] = [c for c in r['croise'] if PA.croisee('tronchet', v[c])]      # la même boutique d'angle, relevée depuis l'autre rue
@@ -411,7 +421,7 @@ try: fiches.verifier_pres({'tronchet': q}); r['part'] = 'accepté'
 except SystemExit: pass
 print('\\n' + json.dumps(r))`], { cwd: DEPOT, encoding: 'utf8' }), r = JSON.parse(s.trim().split('\n').pop());
     expect(r.temple).toMatch(/faite à la main \(village\)/); expect(r.colonnade).toMatch(/faite à la main/); expect(r.erenie).toMatch(/aucune garniture pour/); expect(r['bout-ferme2']).toMatch(/rue voisine/); expect(r['nulle-part']).toMatch(/inconnue/); expect(r.jamais).toMatch(/jamais : faite à la main/);
-    expect(r).toMatchObject({ ecrits: 0, gardees: true, ajoutees: [], part: 'ok', croise: { marionnette: 'marionnette, tronchet', pierrot: 'pierrot, tronchet' }, chez: [], ote: ['cafelin'] }); expect(r.mains).toBe(r.vraies); expect(fs.readFileSync(f, 'utf8')).toBe(avant);
+    expect(r).toMatchObject({ ecrits: 0, remises: ['clairiere'], gardees: true, ajoutees: [], part: 'ok', croise: { marionnette: 'marionnette, tronchet', pierrot: 'pierrot, tronchet' }, chez: [], ote: ['cafelin'] }); expect(r.mains).toBe(r.vraies); expect(fs.readFileSync(f, 'utf8')).toBe(avant);
   }, 180000);
   it('T1063 : au coin de deux rues du même lieu, une seule salle ; une maison à deux façades, un seul décor ; une cantine asiatique ne devient pas un grill', () => {
     const r = JSON.parse(execFileSync('python3', ['-c', `
@@ -657,7 +667,7 @@ print(json.dumps(r))`);
 
 // T1390 : les chaînes de restauration rapide, des réglages sur une seule base (docs/lieux/devantures-hd.md, « Les chaînes de restauration rapide »).
 {
-const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, math, contextlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G, chaine_rapide as CH, metier_mcdonard as M, metier_quik as QK\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
+const lancer = code => JSON.parse(execFileSync('python3', ['-c', `import sys, json, math, contextlib; sys.path[:0] = ['tools/lieux/commun', 'tools/map']\nimport garnitures as G, chaine_rapide as CH, metier_mcdonard as M, metier_quik as QK, metier_kinq as K, metier_kfd as KF\n${code}`], { cwd: DEPOT, encoding: 'utf8', timeout: 100000 }).trim().split('\n').pop());
 
 describe.skipIf(!python)('T1390 : les chaînes de restauration rapide', () => {
   it('un « McDonard\'s » reçoit sa chaîne, jamais le comptoir rapide commun', () => {
@@ -678,8 +688,37 @@ print(json.dumps({'quik': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b 
     expect(r.quik).toHaveLength(3); for (const q of r.quik) expect(JSON.stringify(q)).toContain('quik');
     expect(r.pareils).toEqual([]); expect(r.chaises).toEqual([]); expect(r.titres).toEqual([]); expect(r.lampe).toEqual([true, true, false]); expect(r.murs).toEqual([false, true]);
   });
-  it.each(['M', 'QK'])('de 3,5 à 14 m, porte à gauche, au milieu ou à droite : rien ne sort du mur, rien ne se chevauche, les signes de la chaîne sont là (%s)', M => {
+  it('T1392 : un « Burger Kinq » reçoit la sienne, et garde ses signes : brique, grill, lampe d\'atelier', () => {
     const r = lancer(`
+q = K.disposer(5.8, (2.25, 3.55)); s = q['salle']; vus = []
+class Faux:
+    def face(self, p, m, *a, **o): vus.append(m)
+    def pan(self, a, b, z0, z1, d, m, *x, **o): vus.append(m)
+s['cotes'](Faux(), 0, -3.0, -0.07, 1.2, CH.HAUT, 1); murs = len(vus); s['facade'](Faux(), 0.35, 5.05, 0.1, 0.9)
+print(json.dumps({'kinq': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b in ('wa-burger', 'am-marquisam', 'marquis', 'marquisangle', 'marquisretour')],
+  'murs': murs, 'brique': sum(isinstance(m, tuple) and m[0] == 'fond' and -1e-9 <= min(m[1]) and max(m[1]) <= 1 + 1e-9 for m in vus[:murs]), 'facade': [m[0] for m in vus[murs:] if isinstance(m, tuple)],
+  'lampe': [p[0] for p in q['pieces'] if p[0] == 'atelier'], 'pieces': ['atelier' in K.PIECES, 'atelier' in M.PIECES, 'tambour' in K.PIECES], 'plafond': s['plafond']}))`);
+    for (const q of r.kinq) expect(JSON.stringify(q)).toContain('kinq');
+    expect(r.murs).toBeGreaterThan(4); expect(r.brique).toBe(r.murs); expect(r.facade).toEqual(['fond', 'fond']);
+    expect(r.lampe).toEqual(['atelier']); expect(r.pieces).toEqual([true, false, false]); expect(r.plafond).toBe('c-plafond');
+  });
+  it('T1393 : un « KFD » reçoit la sienne : clins peints aux murs, tôle au comptoir, osier et paniers de poulet, rien des trois autres', () => {
+    const r = lancer(`
+q = KF.disposer(5.8, (2.25, 3.55)); s = q['salle']; vus = []
+class Faux:
+    def face(self, p, m, *a, **o): vus.append(m)
+    def pan(self, a, b, z0, z1, d, m, *x, **o): vus.append(m)
+s['cotes'](Faux(), 0, -3.0, -0.07, 1.2, CH.HAUT, 1); murs = len(vus); s['facade'](Faux(), 0.35, 5.05, 0.1, 0.9); R = KF.REGLAGES; noms = {p[0] for p in q['pieces']}
+print(json.dumps({'kfd': [G.ranger({'boutique': b, 'commerce': 'grill'}) for b in ('crousti', 'mon20-rapide2')], 'murs': [m[0] for m in vus[:murs]], 'facade': [m[0] for m in vus[murs:] if isinstance(m, tuple)],
+  'pieces': sorted(noms & {'suspension', 'bidon', 'chaise-moutarde', 'chaise-canard'}), 'maison': [KF.PIECES[n] is not X.PIECES[n] for n in ('plateau-burger', 'desserts', 'table-chene', 'tablette') for X in (M, QK, K)],
+  'pareils': [k for X in (M, QK, K) for k in ('cuisine', 'salon', 'chaises', 'tabouret', 'lampe', 'affiche', 'comptoir') if R[k] == X.REGLAGES[k]], 'titres': sorted({m[2] for m in R['menus']} & {m[2] for X in (M, QK, K) for m in X.REGLAGES['menus']})}))`);
+    for (const q of r.kfd) expect(JSON.stringify(q)).toContain('kfd');
+    expect(r.murs.length).toBeGreaterThan(4); expect(new Set(r.murs)).toEqual(new Set(['fond'])); expect(r.facade).toEqual(['fond', 'fond']);
+    expect(r.pieces).toContain('suspension'); expect(r.pieces).toContain('bidon'); expect(r.maison).not.toContain(false); expect(r.pareils).toEqual([]); expect(r.titres).toEqual([]);
+  });
+  it.each(['M', 'QK', 'K', 'KF'])('%s : de 3,5 à 14 m, porte à gauche, au milieu ou à droite : rien ne sort du mur, rien ne se chevauche, les signes de la chaîne sont là', nom => {
+    const r = lancer(`
+M = ${nom}
 LARGE = {'menu': CH.LM, 'borne': 0.6, 'banquette': CH.MODULE}; fautes = []; n = 0
 class Faux:
     part = ''; cle = 'essai'; n = 0
@@ -691,14 +730,14 @@ class Faux:
 for L10 in range(35, 141, 3):
     L = L10 / 10
     for c in (0.9, L / 2, L - 0.9):
-        q = ${M}.disposer(L, (c - 0.6, c + 0.6)); n += 1; ou = '%.1f m, porte à %.1f' % (L, c); noms = [p[0] for p in q['pieces']]
+        q = M.disposer(L, (c - 0.6, c + 0.6)); n += 1; ou = '%.1f m, porte à %.1f' % (L, c); noms = [p[0] for p in q['pieces']]
         fautes += ['%s : %s hors du mur' % (ou, p[0]) for p in q['pieces'] if not 0 <= p[1] <= L]
         for k, l in LARGE.items():
             s = sorted(p[1] for p in q['pieces'] if p[0].startswith(k)); fautes += ['%s : %s se chevauchent' % (ou, k) for a, b in zip(s, s[1:]) if b - a < l - 0.005]
         fautes += ['%s : sans %s' % (ou, k) for k in ('menu-', 'caisse', 'borne-') if not any(x.startswith(k) for x in noms)]
         fautes += ['%s : %s tournée de %d degrés, elle sortirait orangée' % (ou, p[0], p[4]) for p in q['pieces'] if len(p) > 4 and abs(p[4]) > 45 and p[0] != 'affiche']
         z = q['salle']['zones']; fautes += ['%s : trou dans le mur du fond' % ou] * (abs(z[0][0]) > 1e-6 or abs(z[-1][1] - L) > 1e-6 or any(abs(a[1] - b[0]) > 1e-6 for a, b in zip(z, z[1:])))
-        A = Faux(); A.L = L; ${M}.salle(A, **q['salle'])
+        A = Faux(); A.L = L; M.salle(A, **q['salle'])
 print(json.dumps({'n': n, 'fautes': fautes}))`);
     expect(r.fautes).toEqual([]); expect(r.n).toBe(108);
   }, 110000);

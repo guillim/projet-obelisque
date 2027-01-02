@@ -1,6 +1,7 @@
 // Les courses de lévriers (shared/levriers.ts, jeu/levriers-bourse.ts) : cotes fidèles aux chances, arrivée tenue par la course écrite,
 // suspense, places des chiens, paris réglés.
 import { describe, expect, it } from 'vitest';
+import { gens } from '../src/decor/tribune';
 import * as L from '@shared/levriers';
 import { lireBourse, miser, regler, secourir } from '../src/jeu/levriers-bourse';
 
@@ -76,6 +77,14 @@ describe('piste', () => {
   });
 });
 
+describe('les tribunes', () => {
+  it('chacune le long d’une ligne droite, loin des boîtes, du guichet et du tableau ; son public tient dans sa pierre', () => {
+    const p = { x: 0, y: 0, h: 0 }, q = { x: 0, y: 0, h: 0 };
+    for (const t of L.TRIBUNES) { L.surPiste(t.s0 + 1, 7, p); L.surPiste(t.s1 - 1, 7, q); expect(Math.abs(Math.sin(p.h - q.h)), `tribune ${t.s0}`).toBeLessThan(0.05); }
+    const o = gens(); expect(o.length).toBeGreaterThan(600); for (const g of o) { const t = L.TRIBUNES[g.t]; expect(g.s > t.s0 && g.s < t.s1 && g.rang < t.rangs).toBe(true); }
+    expect(gens()).toEqual(o);
+  });
+});
 describe('la bourse', () => {
   const l = L.partants(N0), a = L.arrivee(N0, l), fin = N0 * L.HORAIRE.cycle + L.RESULTAT;
   it('un pari gagnant, un perdant, réglés une seule fois et pas avant l’arrivée', () => {

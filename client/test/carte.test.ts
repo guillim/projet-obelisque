@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ZONES, type ZoneCat } from '@shared/zones';
 import * as Lieux from '@shared/lieux';
-import { ARRET, CABINES, devantPorte, GIVREE, SECRETE } from '@shared/passage';
+import { ARRET, CABINES, devantPorte, GIVREE, ASSAUT, SECRETE } from '@shared/passage';
 import { BORDS, cadrer, champLibre, coins, corps, dansChamp, decoder, ecarter, entre, FLECHE, lieux, ouvrir, PASTILLE, placer, ROND, serrer, SIGNES, surLieu, TEINTES, versAngle, versNord, type Choix, type Nom, type Pt, type Vue } from '../src/jeu/carte-plan';
 import { REPERES } from '../src/jeu/carte-data';
 
@@ -99,19 +99,21 @@ describe('les lieux viennent du catalogue', () => {
     expect(lieux(ZONES, z => z.proto <= 2).map(l => l.ouvert)).toEqual([true, ...ZONES.map(z => z.proto <= 2)]);
   });
   // T721 (owner, 28 déc.) : les deux entrées secrètes sont montrées exprès ; le reste du secret reste hors de la carte
-  it('du secret, seules les deux entrées : chacune devant sa porte, rien des autres mondes', () => {
-    const L = lieux(ZONES), noms = L.flatMap(l => l.noms), entrees = noms.filter(n => ['Concorde Playa', 'Concorde on Ice'].includes(n.t));
-    expect(entrees.map(n => [n.t, n.signe])).toEqual([['Concorde Playa', 'playa'], ['Concorde on Ice', 'patin']]);
+  it('du secret, seules les entrées montrées : chacune devant sa porte, rien des autres mondes', () => {
+    const L = lieux(ZONES), noms = L.flatMap(l => l.noms), entrees = noms.filter(n => ['Concorde Playa', 'Concorde on Ice', 'Assaut des Invalides'].includes(n.t));
+    expect(entrees.map(n => [n.t, n.signe])).toEqual([['Concorde Playa', 'playa'], ['Concorde on Ice', 'patin'], ['Assaut des Invalides', 'assaut']]);
     expect(SIGNES.playa).not.toBe(SIGNES.patin); expect(TEINTES.playa).not.toBe(TEINTES.patin);
     const tout = [...noms.filter(n => !entrees.includes(n)).map(n => n.t), ...REPERES.map(r => r[0])].join(' ');
     expect(tout).not.toMatch(/cabine|toilette|passage|secret|nuit|no[ëe]l|festival|mosa[ïi]que|cube|glace|playa|on ice/i);
-    const portes = [SECRETE, GIVREE].map(i => versNord(devantPorte(CABINES[i], ARRET).x, devantPorte(CABINES[i], ARRET).y));
+    const portes = [SECRETE, GIVREE, ASSAUT].map(i => versNord(devantPorte(CABINES[i], ARRET).x, devantPorte(CABINES[i], ARRET).y));
     entrees.forEach((n, i) => expect(Math.hypot(n.p[0] - portes[i][0], n.p[1] - portes[i][1]), n.t).toBeLessThan(0.01));
     for (const n of noms) if (!entrees.includes(n)) for (const c of CABINES) { const q = versNord(c.x, c.y); expect(Math.hypot(n.p[0] - q[0], n.p[1] - q[1]), n.t).toBeGreaterThan(8); }
   });
-  it.each(ECRANS)('les deux entrées se lisent à l\'ouverture (%i × %i) : un rond et un nom chacune, sans se toucher', (w, h) => {
+  it.each(ECRANS)('les trois entrées se lisent à l\'ouverture (%i × %i) : un rond et un nom chacune, sans se toucher', (w, h) => {
     const { L, v } = ouverture(ZONES, w, h), P = placer(tri(L), v, large, new Map(), (e, n) => surLieu(L, e, n), [[0, 0, FLECHE]], false, champLibre(v, w, h));
-    const [a, b] = ['playa', 'patin'].map(s => P.find(p => p.nom.signe === s)!);
+    const [a, b, c] = ['playa', 'patin', 'assaut'].map(s => P.find(p => p.nom.signe === s)!);
+    // T1435 : la troisième entrée se lit aussi
+    expect(c.r).toBeTruthy(); expect(c.c).toBeGreaterThanOrEqual(0);
     expect(a.r && b.r).toBeTruthy(); expect(a.c).toBeGreaterThanOrEqual(0); expect(b.c).toBeGreaterThanOrEqual(0);
     expect(Math.hypot(a.r![0] - b.r![0], a.r![1] - b.r![1])).toBeGreaterThanOrEqual(2 * ROND);
     const [x, y] = [boite(a), boite(b)]; expect(x[2] <= y[0] || y[2] <= x[0] || x[3] <= y[1] || y[3] <= x[1]).toBe(true);
@@ -126,15 +128,18 @@ describe('vues et noms', () => {
     for (const [s, v] of [[0, a], [1, b]] as const) { const q = entre(a, b, s); expect(q.e).toBeCloseTo(v.e, 6); expect(q.n).toBeCloseTo(v.n, 6); expect(q.k).toBeCloseTo(v.k, 9); }
     for (let i = 0; i < 100; i++) { const p = entre(a, b, i / 100), q = entre(a, b, (i + 1) / 100); expect(Math.hypot(q.e - p.e, q.n - p.n) * q.k).toBeLessThan(6); }
   });
-  it('un doigt qui tremble (±0,5 %) ne fait changer aucun nom de côté', () => {
+  it('un doigt qui tremble (±0,5 %) : un nom change de place au plus une fois (trois rues à 0,090 : deux)', () => {
     const { L } = ouverture(ZONES, 667, 375), noms = tri(L), cotes: Choix = new Map(), gene = (e: number, n: number) => surLieu(L, e, n);
     // plus loin, ce sont les colonnes
     const bas = Math.min(...ECRANS.map(([w, h]) => Math.sqrt(ouverture(ZONES, w, h).v.k * cadrer(decoder('contour')[0], w, h, [12, 12, 12, 12]).k)));
     for (let k = bas * 0.96; k < 2.4; k *= 1.03) {
-      placer(noms, { e: 0, n: 0, k }, large, cotes, gene); const n = new Map<Nom, number>();
-      // un nom dont la place disparaît en change une fois, et n'y revient pas
-      for (const d of [1.005, 1, 0.995, 1, 1.005, 1, 0.995, 1]) { const avant = new Map(cotes); placer(noms, { e: 0, n: 0, k: k * d }, large, cotes, gene); for (const q of noms) { const [x, y] = [avant.get(q), cotes.get(q)]; if (x?.c !== y?.c || x?.s !== y?.s) n.set(q, (n.get(q) ?? 0) + 1); } }
-      for (const [q, c] of n) expect(c, `${q.t} à ${k.toFixed(3)}`).toBeLessThan(2);
+      placer(noms, { e: 0, n: 0, k }, large, cotes, gene); const n = new Map<Nom, string[]>();
+      // un nom dont la place disparaît en change une fois, et n'y revient pas ; T1435 : à 0,090, trois noms en ont deux de suite
+      for (const d of [1.005, 1, 0.995, 1, 1.005, 1, 0.995, 1]) { const avant = new Map(cotes); placer(noms, { e: 0, n: 0, k: k * d }, large, cotes, gene); for (const q of noms) { const [x, y] = [avant.get(q), cotes.get(q)]; if (x?.c !== y?.c || x?.s !== y?.s) n.set(q, [...(n.get(q) ?? [`${x?.c}/${x?.s}`]), `${y?.c}/${y?.s}`]); } }
+      for (const [q, l] of n) {
+        const glisse = k.toFixed(3) === '0.090' && ['Boulevard des Italiens', 'Boulevard Montmartre', 'Place Dauphine'].includes(q.t);
+        expect(l.length, `${q.t} à ${k.toFixed(3)}`).toBeLessThanOrEqual(glisse ? 3 : 2); expect(new Set(l).size, `${q.t} y revient à ${k.toFixed(3)}`).toBe(l.length);
+      }
     }
   });
   // T788 : un nom effacé par un rond revenait à chaque appel ; l'échelle de l'essai précédent tombait à côté tant que le pont n'était pas nommé

@@ -96,7 +96,7 @@ import { makeTraffic, restoreAi, stepTraffic } from '@shared/traffic';
 import { abscisseApres } from '@shared/world';
 import { laneLength, LANES, surfaceSansSorties, surfaceAt, PED_ZONES, laneDist, ISLAND, BLOCKS, START_LINE } from '@shared/world';
 import { OSM_FOUNTAINS, OSM_PAVILIONS } from '@shared/map-data';
-import { CAR_SPAWNS, COINS, spawnPoint } from '@shared/proto';
+import { CAR_SPAWNS, spawnPoint } from '@shared/proto';
 
 describe('circulation', () => {
   it('roule sans se rentrer dedans et reste sur la chaussée', () => {
@@ -221,11 +221,9 @@ describe('carte réelle (OpenStreetMap)', () => {
     expect(OSM_PAVILIONS.length).toBe(8); expect(BLOCKS.length).toBe(8);
     expect(surfaceAt(0, 40)).toBe('island'); expect(surfaceAt(70, 50)).toBe('block'); expect(surfaceAt(38, 0)).toBe('plaza'); expect(surfaceAt(-38, 0)).toBe('road'); expect(surfaceAt(-60, 168)).toBe('walk'); expect(surfaceAt(0, 168)).toBe('road');
   });
-  it('voitures garées, points d\'apparition et pièces : hors des files, hors des obstacles, dans les limites', () => {
+  it('voitures garées, points d\'apparition : hors des files, hors des obstacles, dans les limites', () => {
     for (const [x, y] of CAR_SPAWNS) { expect(['road', 'plaza']).toContain(surfaceAt(x, y)); expect(clear(x, y, 1.5)).toBe(true); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(4.5); }
     for (let id = 0; id < 18; id++) { const [x, y] = spawnPoint(id); expect(clear(x, y, 0.6)).toBe(true); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(3); }
-    expect(COINS.length).toBe(14);
-    for (const [x, y] of COINS) { expect(clear(x, y, 1.2)).toBe(true); expect(Math.abs(x)).toBeLessThan(WORLD.halfW - 2); expect(Math.abs(y)).toBeLessThan(WORLD.halfH - 2); for (const l of LANES) expect(laneDist(l, x, y)).toBeGreaterThan(2.5); }
   });
   // T501 : les bouts des trottoirs de l'est touchent la chaussée des sorties ; les zones restent celles d'avant pour que chaque promeneur garde ses buts
   it('zones de promenade hors chaussée ; mobilier fixe et feux hors des files ; ligne de départ sur la chaussée', () => {
@@ -427,7 +425,7 @@ describe('balustrades (T16 D-5)', () => {
 
 // ---------- Couches temporaires (T16 D-6) ----------
 import { CHANTIERS, HERAS_LINES, TRENCH, STONE_BLOCKS, TEMP_TAGS, VAUBAN_AT, VAUBAN_HALF, BALLOON_SPOTS } from '@shared/world';
-import { CAR_SPAWNS as SPAWNS6, COINS as COINS6, spawnPoint as spawn6 } from '@shared/proto';
+import { CAR_SPAWNS as SPAWNS6, spawnPoint as spawn6 } from '@shared/proto';
 import { carVsProps, CAR_CIRCLE_OFF, CAR_CIRCLE_R } from '@shared/car';
 import { TRENCH_J } from '@shared/world';
 import { WALKER_R as WR6 } from '@shared/walker';
@@ -436,7 +434,7 @@ describe('couches temporaires (T16 D-6)', () => {
   it('chantiers, clôtures, tranchée et blocs : solides, hors chaussée, loin des files, des zones de promenade et des points de jeu', () => {
     expect(CHANTIERS.length).toBe(5); expect(HERAS_LINES.length).toBe(2); expect(TRENCH).not.toBeNull(); expect(STONE_BLOCKS.length).toBe(4);
     expect(temp.length).toBe(CHANTIERS.length + HERAS_LINES.length + 1 + STONE_BLOCKS.length);
-    const pts: [number, number][] = [...SPAWNS6.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawn6(i).slice(0, 2) as [number, number]), ...COINS6, ...BALLOON_SPOTS];
+    const pts: [number, number][] = [...SPAWNS6.map(c => [c[0], c[1]] as [number, number]), ...Array.from({ length: 18 }, (_, i) => spawn6(i).slice(0, 2) as [number, number]), ...BALLOON_SPOTS];
     for (const s of temp) {
       expect(s.kind).toBe('box');
       for (let x = s.x - s.hw; x <= s.x + s.hw + 1e-6; x += Math.max(0.25, s.hw / 8)) for (let y = s.y - s.hh; y <= s.y + s.hh + 1e-6; y += Math.max(0.25, s.hh / 8)) {

@@ -122,10 +122,10 @@ describe('le sens du tableau', () => {
     expect(t[EPREUVE_PIGEON][0]).toEqual(['aa', 1000]);
     for (const [n, s] of [['aa', 12], ['bb', 4.2], ['cc', 30]] as const) ranger(t, EPREUVE_SAUT, n, s);
     expect(t[EPREUVE_SAUT].map(q => q[1])).toEqual([4.2, 12, 30]);
-    ranger(t, 'etoiles', 'aa', 40); ranger(t, 'etoiles', 'bb', 30.01); expect(t.etoiles.map(q => q[1])).toEqual([30.01, 40]);
-    for (const [id, s] of [[EPREUVE_PIGEON, PLANCHERS[EPREUVE_PIGEON] - 1], [EPREUVE_PIGEON, PLAFOND_PIGEON + 1], [EPREUVE_SAUT, 3.99], [EPREUVE_SAUT, 52.1], ['etoiles', 3601]] as const)
+    ranger(t, 'tour', 'aa', 40); ranger(t, 'tour', 'bb', 30.01); expect(t.tour.map(q => q[1])).toEqual([30.01, 40]);
+    for (const [id, s] of [[EPREUVE_PIGEON, PLANCHERS[EPREUVE_PIGEON] - 1], [EPREUVE_PIGEON, PLAFOND_PIGEON + 1], [EPREUVE_SAUT, 3.99], [EPREUVE_SAUT, 52.1], ['tour', 3601]] as const)
       expect(ranger(tableau(), id, 'zz', s)).toBe(false);
-    expect(ranger(tableau(), EPREUVE_PIGEON, 'zz', 20_000)).toBe(true); expect(plafond('etoiles')).toBe(3600);
+    expect(ranger(tableau(), EPREUVE_PIGEON, 'zz', 20_000)).toBe(true); expect(plafond('tour')).toBe(3600);
     expect(IDS.slice(-2)).toEqual([EPREUVE_PIGEON, EPREUVE_SAUT]); expect(RECENTES.slice(-2)).toEqual([EPREUVE_PIGEON, EPREUVE_SAUT]);
   });
 });

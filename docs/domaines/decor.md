@@ -20,7 +20,7 @@ The Place de la Concorde at real size and layout (OpenStreetMap and City of Pari
 | `sculpture.ts`, `ornements.ts`, `decor/monuments.ts`, `decor/chevaux.ts`, `decor/marbre.ts`, obelisk, fountains, statues, pavilions | `docs/domaines/decor/sculpture.md` |
 | `decor/mur.ts`, `decor/verdure.ts`, `decor/bords.ts`, `decor/sud.ts`, `decor/sorties-est.ts`, `decor/portail.ts`, railings, quay, bridge, exits | `docs/domaines/decor/bords.md` |
 | `lointain.ts`, `decor/*-loin.ts`, `decor/ville-lieux.ts`, `decor/notables-loin.ts`, `decor/ciel*.ts`, `decor/air.ts`, far city, far tree masses, landmarks, far pieces a place replaces | `docs/domaines/decor/lointain.md` |
-| `decor/mobilier*.ts`, `decor/reverberes.ts`, `decor/deux-roues.ts`, `shared/deux-roues.ts`, `decor/details.ts`, `decor/abri.ts`, `decor/volumes.ts`, `decor/engins.ts`, `decor/pelle.ts`, `decor/carrosserie.ts`, `temporaire.ts`, `decor/cabines.ts`, `decor/mosaique.ts`, `decor/looping.ts`, `decor/gp.ts`, coins, start line | `docs/domaines/decor/mobilier.md` |
+| `decor/mobilier*.ts`, `decor/reverberes.ts`, `decor/deux-roues.ts`, `shared/deux-roues.ts`, `decor/details.ts`, `decor/abri.ts`, `decor/volumes.ts`, `decor/engins.ts`, `decor/pelle.ts`, `decor/carrosserie.ts`, `temporaire.ts`, `decor/cabines.ts`, `decor/mosaique.ts`, `decor/looping.ts`, `decor/gp.ts`, start line | `docs/domaines/decor/mobilier.md` |
 | `decor/efface.ts`, `decor/devant.ts`, `decor/ouvre.ts`, anything tall or solid that could hide the player, a new object that can hold the camera | `docs/domaines/decor/camera.md` |
 | `decor/levrier.ts`, `decor/levriers.ts`, the greyhound track | `docs/domaines/jeu/levriers.md` |
 | `decor/nuit.ts`, `decor/festival.ts`, `decor/cube.ts`, `decor/noel*.ts`, `neige.ts`, `decor/neige-butte*.ts`, `decor/stade.ts`, `decor/foire*.ts`, `decor/train*.ts`, the night and Christmas worlds | `docs/domaines/decor/mondes.md` |
@@ -65,7 +65,7 @@ A file not listed: `grep -l '<name>.ts' docs/domaines/decor/*.md`. A new scenery
 
 ## Files
 
-The file map is in the "Files" section of each topic file (`docs/domaines/decor/*.md`) (`levrier.ts` and `levriers.ts`, the greyhounds and their track: `docs/domaines/jeu/levriers.md`); `node test/docs.mjs` reads them all. Tools shared by every piece: `client/src/scene.ts`, `client/src/decor/contexte.ts` and `client/src/decor/outils.ts` (`maillages.md`).
+The file map is in the "Files" section of each topic file (`docs/domaines/decor/*.md`) (`levrier.ts` and `levriers.ts`, `tribune.ts`, the greyhounds and their track: `docs/domaines/jeu/levriers.md`); `node test/docs.mjs` reads them all. Tools shared by every piece: `client/src/scene.ts`, `client/src/decor/contexte.ts` and `client/src/decor/outils.ts` (`maillages.md`).
 
 ## Checks
 

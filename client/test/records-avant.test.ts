@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { lire } from '../src/jeu/carte-resultat';
 import type { EpreuveRec } from '@shared/records';
 
-vi.mock('../src/jeu/fiche-pseudo', () => ({ demanderPseudo() {}, montrerCode() {} }));
+vi.mock('../src/jeu/fiche-pseudo', () => ({ demanderPseudo() {}, montrerCode() {}, apresSaisie: (f: () => void) => f() }));
 const range = new Map<string, string>();
 let coupe = false, tableau: unknown[] = [];
 beforeEach(() => {
@@ -26,9 +26,9 @@ it('visite 1, en ligne : battu, égalé, manqué, et premier record d’une épr
   const r = await visite(); expect(r.envois.connu()).toBe(true);
   expect(r.faceA('tour', 59.99, 'trace')).toEqual({ v: 60, nom: 'Léa' }); expect(etat(r, 'tour', 59.99)).toBe('absolu');
   expect(etat(r, 'tour', 60)).not.toBe('absolu'); expect(etat(r, 'tour', 70)).not.toBe('absolu');
-  expect(r.faceA('etoiles', 50, 'trace')).toBe('aucun');
+  expect(r.faceA('sprint', 100, 'trace')).toBe('aucun');
   // sans trace, la course ne compte pas
-  expect([r.faceA('tour', 59, null), r.faceA('etoiles', 50, null)]).toEqual(['inconnu', 'inconnu']);
+  expect([r.faceA('tour', 59, null), r.faceA('sprint', 100, null)]).toEqual(['inconnu', 'inconnu']);
 });
 it('visite 2, hors ligne : le tableau gardé montre le record qui tient, et n’annonce rien', async () => {
   await visite(); coupe = true; const r = await visite(); expect(r.envois.connu()).toBe(false);
@@ -37,11 +37,11 @@ it('visite 2, hors ligne : le tableau gardé montre le record qui tient, et n’
   expect(r.faceA('tour', 59.99, 'trace')).toBe('inconnu'); expect(etat(r, 'tour', 59.99)).not.toBe('absolu');
   // au centième, comme au tableau : 59,997 est une égalité
   for (const t of [59.997, 60, 70]) expect(r.faceA('tour', t, 'trace'), String(t)).toEqual({ v: 60, nom: 'Léa' });
-  expect([r.avant('etoiles'), r.faceA('etoiles', 50, 'trace')]).toEqual(['inconnu', 'inconnu']);
+  expect([r.avant('sprint'), r.faceA('sprint', 100, 'trace')]).toEqual(['inconnu', 'inconnu']);
   // le réseau revient pendant la visite : le record peut de nouveau être annoncé battu
-  coupe = false; await r.envois.ouvrir(); expect(etat(r, 'tour', 59.99)).toBe('absolu'); expect(r.faceA('etoiles', 50, 'trace')).toBe('aucun');
+  coupe = false; await r.envois.ouvrir(); expect(etat(r, 'tour', 59.99)).toBe('absolu'); expect(r.faceA('sprint', 100, 'trace')).toBe('aucun');
 });
 it('visite 2, hors ligne : ce qui part ne change pas', async () => {
   await visite(); coupe = true; const r = await visite(), file = () => Object.keys(JSON.parse(range.get('obelisque.envois') ?? '{}') as object);
-  r.noter('tour', 59, 'trace', true); r.noter('etoiles', 50, 'trace', true); expect(file().sort()).toEqual(['etoiles', 'tour']);
+  r.noter('tour', 59, 'trace', true); r.noter('sprint', 100, 'trace', true); expect(file().sort()).toEqual(['sprint', 'tour']);
 });

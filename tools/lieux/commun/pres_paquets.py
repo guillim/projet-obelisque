@@ -140,9 +140,10 @@ def paquet_du_lieu(nom, fiche):
 
 def couper(nom, fiche, doc, binaire, chemin):
     """Range à la fin des maillages du lieu, sous `pres/<cle>`, ce que chaque devanture proche remplace. Garde les coupes des annexes ; relancer refait la même. Écrit `chemin`, laisse `doc`."""
-    regle = pres_auto.regle_de(fiche, doc['mailles']); prof = charger(nom).PROF; autos = pres_auto.releve(nom) if any(p.get('auto') for p in fiche['paquet']['pres']) else {}; doc = json.loads(json.dumps(doc))
+    regle = pres_auto.regle_de(fiche, doc['mailles']); prof = charger(nom).PROF; percees = [p['cle'] for p in fiche['paquet']['pres'] if p.get('auto') or p.get('perce')]; autos = pres_auto.releve(nom) if any(p.get('auto') for p in fiche['paquet']['pres']) or percees and os.path.exists(pres_auto.fichier(nom)) else {}; doc = json.loads(json.dumps(doc))
     neufs, avant = {}, sum(m['tri'] for m in doc['mailles'])
-    salles = [('pres/' + c, r, *v) for c, r in pres_auto.pieces(nom, {p['cle']: autos[p['cle']] for p in fiche['paquet']['pres'] if p.get('auto')}).items() for v in ((), (autos[c],))]      # la pièce, puis l'ouverture entre les piles
+    salles = [('pres/' + c, r, *v) for c, r in pres_auto.pieces(nom, {c: autos[c] for c in percees if c in autos}).items() for v in ((), (autos[c],))]      # la pièce, puis l'ouverture entre les piles
+    salles += list(pres_auto.pieces(nom, {'pres/' + p['cle']: dict(zip('ab', coins(p))) for p in fiche['paquet']['pres'] if p.get('perce') and p['cle'] not in autos}).items())      # T1398 : une façade refaite par numéro n'a pas de relevé, sa pièce se prend sur sa largeur
     for m in doc['mailles']:
         if m['nom'] not in regle['entiers'] + regle['tailles'] + regle['fonds'] + regle['decor']:
             if autos and m in pres_auto.dessinees(doc) and (x := pres_auto.ouvrir_maille(m, binaire, salles)): neufs[m['nom']] = x      # B1477 : un lointain du lieu, qui traverse une pièce posée toute seule
@@ -168,7 +169,7 @@ def couper(nom, fiche, doc, binaire, chemin):
             else:
                 q = repere(A['position'])[np.array(reste)]; ici = ((q[..., 0] > -JEU) & (q[..., 0] < 2 * p['demi'] + JEU) & (q[..., 1] > -DERRIERE) & (q[..., 1] < p.get('devant', DEVANT)) & ((q[..., 2] < p['haut']) | (q[..., 1] > 0.08) & (q[..., 2] < p.get('drapeau', 0)))).all(1)      # `drapeau` (T971) : l'enseigne en drapeau dépasse le haut de la boutique ; restée, on voyait les deux
                 if p.get('auto'): ici = pres_auto.cede(q, autos[p['cle']], pres_auto.verre(doc, m))
-                elif fiche['paquet'].get('style', {}).get('flancs'):                 # T934 : une face posée sur le joint et tournée vers la boutique est le flanc de la voisine ; cédée, il se rouvrait dès que la HD se montrait
+                elif p.get('flancs') or fiche['paquet'].get('style', {}).get('flancs'):      # T934, ou pour une seule adresse (T1397) : une face posée sur le joint et tournée vers la boutique est le flanc de la voisine ; cédée, il se rouvrait dès que la HD se montrait
                     vers = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])[:, 0]     # repère inversé (long du mur, rue, haut) : négatif = tournée vers les s croissants
                     ici &= ~(((abs(q[..., 0]) < JEU).all(1) & (vers < -1e-9)) | ((abs(q[..., 0] - 2 * p['demi']) < JEU).all(1) & (vers > 1e-9)))
                 pris, reste = [[f for f, v in zip(reste, ici) if v == k] for k in (True, False)]

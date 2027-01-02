@@ -2,8 +2,9 @@
   "//": "Place de l'Étoile (T615, docs/details-arc.md). Repère : origine à la porte, y vers l'Arc (cap 180°), x vers le nord ; toutes les cotes de `style` y sont.",
   "rang": 23,
   "paquet": {
-    "version": 18,
+    "version": 21,
     "constructeur": "etoile",
+    "fondre": ["repli-sol"],
     "releve": {
       "bbox": [
         2.2919,

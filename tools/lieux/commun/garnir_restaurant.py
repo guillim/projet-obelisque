@@ -5,7 +5,7 @@ COMMERCES = {'tables': 'bistrot', 'brasserie': 'brasserie', 'restaurant': 'soign
 BOUTIQUES = {**dict.fromkeys(('m-basilico', 'mt-piada', 'commeavant', 'encore', 'pasta', 'p-partronde', 'p-rinaldo', 'p-vivarola', 'titi'), 'trattoria'),
              **dict.fromkeys(('reglisse', 'alencon', 'troiscoups'), 'brasserie'), 'marmite': 'bistrot',
              **dict.fromkeys(('semoule', 'medina', 'majouja', 'cedre', 'm-cedre', 'am-milet', 'gauloise', 'poivresel', 'azur', 'nusa', 'toque', 'logis', 'souche', 'm-lena', 'am-cadets'), 'cantine')}      # d'ailleurs, ou sans façon : ni nappe à carreaux, ni ardoise du midi
-SAUF = dict.fromkeys(('am-jadeline', 'am-poke', 'am-bol', 'bellacqua', 'mt-hako', 'mt-hako2', 'mt-kochi', 'mt-bol', 'mt-nouilles', 'bolmidi', 'mamanbol', 'nouille', 'boiteabols', 'atoll', 'siam', 'clementine', 'riz', 'mangouste', 'paprika', 'kiyomizu', 'belvedere'), 'cantine asiatique')
+SAUF = dict.fromkeys(('am-jadeline', 'am-poke', 'am-bol', 'bellacqua', 'mt-hako', 'mt-hako2', 'mt-kochi', 'mt-bol', 'mt-nouilles', 'bolmidi', 'mamanbol', 'nouille', 'boiteabols', 'atoll', 'siam', 'clementine', 'riz', 'mangouste', 'paprika', 'kiyomizu', 'belvedere', 'wa-thai'), 'cantine asiatique')
 
 # tables de la vitrine, milieu de table du plus garni au plus simple, couverts, ce qui tient le comptoir, sa part de la largeur, lampe au-dessus des tables
 STYLES = {

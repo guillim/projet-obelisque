@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 38,
+  "version": 40,
   "constructeur": "brouillon",
   "releve": {
    "bbox": [
@@ -2076,7 +2076,7 @@
     "metier": "vetements",
     "auto": true,
     "variante": 18,
-    "version": 4,
+    "version": 5,
     "x": 14.366,
     "y": 765.6,
     "nx": -0.999996,
@@ -2109,6 +2109,136 @@
     "ny": 0.007461,
     "demi": 3.9,
     "haut": 2.825
+   },
+   {
+    "cle": "clairiere",
+    "metier": "lingerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 14.595,
+    "y": 846.2,
+    "nx": -0.999996,
+    "ny": 0.00285,
+    "demi": 5.0,
+    "haut": 3.1
+   },
+   {
+    "cle": "bolivelle",
+    "metier": "maison",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 14.545,
+    "y": 828.5,
+    "nx": -0.999996,
+    "ny": 0.002849,
+    "demi": 5.3,
+    "haut": 2.775
+   },
+   {
+    "cle": "tisanes",
+    "metier": "salonthe",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 14.466,
+    "y": 800.95,
+    "nx": -0.999996,
+    "ny": 0.002846,
+    "demi": 1.95,
+    "haut": 2.826
+   },
+   {
+    "cle": "chaudron",
+    "metier": "table",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 14.424,
+    "y": 786.0,
+    "nx": -0.999996,
+    "ny": 0.002844,
+    "demi": 4.8,
+    "haut": 2.529
+   },
+   {
+    "cle": "sacocherie",
+    "metier": "maroquinerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 14.395,
+    "y": 776.0,
+    "nx": -0.999996,
+    "ny": 0.002844,
+    "demi": 4.8,
+    "haut": 2.529
+   },
+   {
+    "cle": "orchange",
+    "metier": "bijoux",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -14.3,
+    "y": 861.8,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 2.2,
+    "haut": 3.1
+   },
+   {
+    "cle": "tictac",
+    "metier": "lingerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -14.3,
+    "y": 879.9,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 2.9,
+    "haut": 3.1
+   },
+   {
+    "cle": "filacier",
+    "metier": "table",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -14.3,
+    "y": 757.6,
+    "nx": 1.0,
+    "ny": 0.0,
+    "demi": 3.3,
+    "haut": 2.944
+   },
+   {
+    "cle": "helice",
+    "metier": "coiffeur",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 19.575,
+    "y": 901.3,
+    "nx": -0.959257,
+    "ny": -0.282534,
+    "demi": 3.023,
+    "haut": 2.78
+   },
+   {
+    "cle": "clarence",
+    "metier": "couture",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": 23.213,
+    "y": 888.95,
+    "nx": -0.959261,
+    "ny": -0.282522,
+    "demi": 3.805,
+    "haut": 2.78
    }
   ],
   "pres_coupe": {
@@ -2150,7 +2280,7 @@
    "octets_en_plus": 51200
   }
  },
- "sha256": "d68cae740226ec20d285c83b5a48c798032c5221fcc1842a7c7a628198f3d496",
+ "sha256": "07da4b186c4c25f91120850d8226a0e914fe38f17f68df8ff69f0d0d14c00197",
  "annexes": {
   "tronchet-mathurins-v5.txt": "dbd7ef0b125a17b867e9fc8f9c6d5d97b89bd6dd1f674115a9850a8b1b7aeb1f",
   "tronchet-vignon-v6.txt": "4aa19305761dc00cbf576a7e8d6f7f34072798c1048303dabe2647051b7ab997",
@@ -2186,8 +2316,18 @@
   "tronchet-pres-welline-v3.txt": "867d9d88a4e4bee14f85d594847b439374fa35f793a4965553b49e7b124a38a6",
   "tronchet-pres-celadon-v3.txt": "96aa8a49bdc381fc804361cd7b72861acdf70c5a128cadb972eb736e5ed315c4",
   "tronchet-pres-marechal-v3.txt": "1360b74656506155b5990a80106fc445b7b8615ff7558e7b4cababbc33b6c0ef",
-  "tronchet-pres-christelle-v4.txt": "9fc818d2cb7b021da58b68065df74e96b7abd87fa44f8ba4e546f430cdeed230",
+  "tronchet-pres-christelle-v5.txt": "30e9a13c3ace6de3e0e75b96f291a8271d40fa3727d59d0dc4a1efaa0e7a0961",
   "tronchet-pres-marionnette-v3.txt": "e190cfcac2b2f79a2dc08528c198736300af3a925678231b80e737a4da8e854c",
-  "tronchet-pres-cafelin-v3.txt": "18dbba06296e308478c13571f42d5aff0bde1819c6e466ae36530c35e62af356"
+  "tronchet-pres-cafelin-v3.txt": "18dbba06296e308478c13571f42d5aff0bde1819c6e466ae36530c35e62af356",
+  "tronchet-pres-clairiere-v1.txt": "716ce4b7e102c02185a906058f55b0a4e4e561e3b1741981afe816a90339c53c",
+  "tronchet-pres-bolivelle-v1.txt": "62eab89da71dbaae51cf68cd108f6ed13bfa6f9fb90b246003cc2548a7c97a20",
+  "tronchet-pres-tisanes-v1.txt": "bbf3122becfde27bc680e5bd70be844e770604f9e0eefdf9d356455a7653b074",
+  "tronchet-pres-chaudron-v1.txt": "3ccc40491f993514938daf58ce238e4195a41678f1dec867476bedba5e641361",
+  "tronchet-pres-sacocherie-v1.txt": "0d2118e3d4a9dbda76c285c3a3b5a0a2a0dee597dd23a127504f008d3e56e075",
+  "tronchet-pres-orchange-v1.txt": "f8345521fe82ed15654d8a00fbbab40adf397701b568a6f82c2648a6f5817cba",
+  "tronchet-pres-tictac-v1.txt": "f7d0e3fa0a4528fedf38776513949e7fc8e9d1dd22cf4cf0b31b9286139b7fd9",
+  "tronchet-pres-filacier-v1.txt": "8fb307cb2c324564c6edcd0fbdcdad99debdf76da8b9586f68fb2a2ab9ae1a76",
+  "tronchet-pres-helice-v1.txt": "067168c97ce860b48c069ad3e73c22078e73867e1cb2c26ba4ef8af4ac12ba2b",
+  "tronchet-pres-clarence-v1.txt": "ee030a02cd21975afda7aa2d012082a15a9a6c8e48b3e521432aeba27e79003b"
  }
 }

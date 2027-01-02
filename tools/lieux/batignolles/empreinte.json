@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 5,
+  "version": 7,
   "constructeur": "batignolles",
   "releve": {
    "bbox": [
@@ -1609,6 +1609,84 @@
     "ny": -0.731816,
     "demi": 3.5,
     "haut": 2.78
+   },
+   {
+    "cle": "bgauchon",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 0,
+    "version": 1,
+    "x": -518.23,
+    "y": 1922.374,
+    "nx": -0.681624,
+    "ny": 0.731703,
+    "demi": 5.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "bgnaturalio",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 1,
+    "version": 1,
+    "x": -586.279,
+    "y": 1858.983,
+    "nx": -0.681629,
+    "ny": 0.731698,
+    "demi": 5.0,
+    "haut": 2.78
+   },
+   {
+    "cle": "bglegende",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 2,
+    "version": 1,
+    "x": -655.612,
+    "y": 1794.771,
+    "nx": -0.680332,
+    "ny": 0.732904,
+    "demi": 3.5,
+    "haut": 2.78
+   },
+   {
+    "cle": "bgcarrouf",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 3,
+    "version": 1,
+    "x": -776.138,
+    "y": 1682.816,
+    "nx": -0.658174,
+    "ny": 0.752866,
+    "demi": 5.503,
+    "haut": 2.78
+   },
+   {
+    "cle": "bglefranc",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 4,
+    "version": 1,
+    "x": -626.011,
+    "y": 1879.682,
+    "nx": 0.676527,
+    "ny": -0.736418,
+    "demi": 3.25,
+    "haut": 2.78
+   },
+   {
+    "cle": "bgrecolte",
+    "metier": "epicerie",
+    "auto": true,
+    "variante": 5,
+    "version": 1,
+    "x": -579.845,
+    "y": 1922.551,
+    "nx": 0.681502,
+    "ny": -0.731816,
+    "demi": 3.5,
+    "haut": 2.78
    }
   ],
   "pres_coupe": {
@@ -1624,7 +1702,7 @@
    "autos": true
   }
  },
- "sha256": "27305e77c76e58782fadf112a3f2080ff76d09f2464b2acf868c886e7ff73d90",
+ "sha256": "89afda2a3523aff12eda995dd5bdd85ba2c83908c2d65fee184036ad77d29614",
  "pres": {
   "batignolles-pres-bgvinicolas-v1.txt": "767988a873fce798fd1c5449ce984148fb3e492cb96619f6dc33ba435bca985c",
   "batignolles-pres-bgjulia-v1.txt": "25fb7a10355a6d7aa83c60f100753b6b6ecb745ac3da02369d8df62f2f9845fa",
@@ -1648,6 +1726,12 @@
   "batignolles-pres-bgpancer-v1.txt": "79e3057e1ddb9c00ae578567cb0a2a520942af86f6ce3e58e7a85ef42eae1e7c",
   "batignolles-pres-bgbourse-v1.txt": "f1999c76a39f2bc9d1ce267162382e58752abcf8f509dd46d50b64680c1b67b4",
   "batignolles-pres-pharmacie2-v1.txt": "e76945ddf38483db92eaa7a5ee814ffff0691efc9d16d91fc2ecb2af732064ef",
-  "batignolles-pres-bgyamato-v1.txt": "b1db2bcd137bf0da799ad3cce9b7e8504edb44bee8448fb7cb5996797b9976ae"
+  "batignolles-pres-bgyamato-v1.txt": "b1db2bcd137bf0da799ad3cce9b7e8504edb44bee8448fb7cb5996797b9976ae",
+  "batignolles-pres-bgauchon-v1.txt": "8491381c65876fb93e62090ca745e895b57850022f88522515e1ac2d05f15465",
+  "batignolles-pres-bgnaturalio-v1.txt": "7ba995d1319f838f7c36c3d66938952c25c56cc6e2d6f7afa645a6296e8ba830",
+  "batignolles-pres-bglegende-v1.txt": "7d7aecee37e488bca321a253c210c4c9d30cbfb3fe4f2ec4ef64541c253dc604",
+  "batignolles-pres-bgcarrouf-v1.txt": "99a540811dd545abfa13d45c6ebf121da1b83af7c53004aba7e88c5358c368e8",
+  "batignolles-pres-bglefranc-v1.txt": "619906f9a2db3af14123c2345bd9f2797fb676372fa1b37bb4785fb1a79ec7fe",
+  "batignolles-pres-bgrecolte-v1.txt": "6434a3d339a26aa075498e8bd59928c50d8828eb8627d94bcaae36b9e9873d72"
  }
 }

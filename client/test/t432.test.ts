@@ -12,7 +12,6 @@ const dire = (...a: unknown[]) => { if (process.env.T432_MESURE) process.stderr.
 
 describe('T432 : ce que le décor envoie', () => {
   let M: typeof import('../src/jeu/monde'), S: THREE.Scene, T = 12;
-  const PIECE_LOIN = { R: 0 };
   const cam = new THREE.PerspectiveCamera(60, 667 / 297, 0.5, 1500), champ = new THREE.Frustum(), PV = new THREE.Matrix4(), vide = null as never;
   /** La caméra du jeu : 4 m derrière la personne, à 2,9 m de haut. */
   const viser = (x: number, y: number, deg: number) => { const h = deg * Math.PI / 180, c = Math.cos(h), s = Math.sin(h);
@@ -24,7 +23,7 @@ describe('T432 : ce que le décor envoie', () => {
   const compter = () => { let tri = 0; S.traverseVisible(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh || !(m.layers.mask & 1) || /^(foule|proche|accessoires|lot-)/.test(m.name) || m.frustumCulled && !champ.intersectsObject(m)) return;
     avant(m); const n = m.isInstancedMesh && suitesDe(m).length < 2 ? m.count : 1, N = m.geometry.index?.count ?? m.geometry.attributes.position.count; tri += suitesDe(m).reduce((s, [d, k]) => s + Math.max(0, Math.min(N, d + k) - d) / 3, 0) * n; apres(m); }); return tri; };
   const VUES = [[78, -64, 135], [72, -72, 135], [-70, -30, 0], [56, 168, 270]];
-  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene;  PIECE_LOIN.R = (await import('../src/scene')).PIECE_LOIN.R; M.world.hater();
+  beforeAll(async () => { await import('../src/jeu/crochets'); M = await import('../src/jeu/monde'); await import('../src/jeu/rendu'); S = M.scene; M.world.hater();
     // les corps intégrés à la page, sans nom et tirés au sort au chargement (11 000 à 13 500 triangles pour celui du joueur), ne sont pas du décor
     S.traverse(o => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh && !m.name && m.geometry.attributes.aFw) m.name = 'proche-integre'; }); }, 120000);
 
@@ -115,8 +114,8 @@ describe('T432 : ce que le décor envoie', () => {
     for (let d = 0; d < 360; d += 30) { viser(78, -64, d); avant(im); const n = im.count; apres(im); if (n < im.count) moins++; for (let k = 0; k < n; k++) expect(a.getY(k)).toBe(suie.get(cle(im.instanceMatrix.array, k * 16 + 12))); }
     expect(suie.size).toBe(8); expect(moins).toBeGreaterThan(6);
   });
-  it('pièces et ballons : la liste de loin quand le plus proche est au-delà du seuil, sans hésiter à 20 cm près', () => {
-    for (const [im, R] of [[S.getObjectByName('pieces'), PIECE_LOIN.R], [S.getObjectByName('ballons'), BALLON_LOIN]] as [THREE.InstancedMesh, number][]) { const m = new THREE.Matrix4(), n0 = im.count, g = im.geometry;
+  it('ballons : la liste de loin quand le plus proche est au-delà du seuil, sans hésiter à 20 cm près', () => {
+    { const im = S.getObjectByName('ballons') as THREE.InstancedMesh, R = BALLON_LOIN; const m = new THREE.Matrix4(), n0 = im.count, g = im.geometry;
       const a = (d: number) => { im.count = 1; im.getMatrixAt(0, m); cam.position.set(m.elements[12] + d, m.elements[13], m.elements[14]); cam.updateMatrixWorld(); avant(im); const r = g.drawRange; im.count = n0; return `${r.start}+${r.count}`; };
       im.setMatrixAt(0, m.makeTranslation(0, 2, 0)); const pres = a(5), loin = a(R + 10); expect(loin).not.toBe(pres); expect(+loin.split('+')[0]).toBe(+pres.split('+')[1]); expect(+loin.split('+')[1]).toBeLessThan(+pres.split('+')[1] * 0.6);
       for (const s of [R - 2, R + 2]) { let e = a(s), n = 0; for (let k = 0; k < 20; k++) { const w = a(s + (k % 2 ? 0.2 : -0.2)); if (w !== e) n++; e = w; } expect(n).toBeLessThanOrEqual(1); }

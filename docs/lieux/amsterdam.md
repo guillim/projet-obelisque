@@ -98,3 +98,5 @@ T880 : v20, rebâti après `clichy` v13 (vue lointaine de la place) ; 1 627 096 
 T1230b (31 déc.) : v21, 37 intérieurs partagés posés par l'outil (`devantures-hd.md`, « Pose automatique ») ; 1 636 820 octets, +456 triangles sur le lieu. Huit autres, posées puis retirées, gardent leur devanture peinte, à reprendre par l'agent de devanture : `amcadets`, `ampharma2`, `ampassepied` (étoile de soleil, B1630) ; `amvizir`, `ambrochecoin`, `ampixelou` (murs de côté luisants, reflet au-dessus de la borne), `amquille` (cave : trop peu de sommets lus), `amcourrier` (8 m, garniture d'agence trop légère) (B1630).
 
 T1290 (31 déc.) : v22, les 37 boutiques automatiques montrent de loin la photo de leur salle (`devantures-hd.md`, « Les boutiques posées automatiquement aussi ») ; 1 634 092 octets, textures inchangées.
+
+T1458 (2 janv. 2027) : v25, `ammarche` posée en supérette (38 par l'outil) ; cinq boutiques déjà posées passent en v2 ; 1 682 688 octets, photos de loin à 11,0 texels/m.
