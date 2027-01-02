@@ -16,6 +16,7 @@ import numpy as np
 import scipy.sparse as sp
 from functools import lru_cache
 from scipy.sparse.linalg import spsolve
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from outils import normales,nm
 # sommets, côté gauche du visage (x > 0) ; l'autre côté est leur miroir
@@ -85,6 +86,13 @@ def releves(P,V,c):
     for I,l,s in L:
         t=part(I);t=.5+(t-.5)*(1 if s==0 and I is HAUT else .97);o+=[(i,sur(l,a)+[0,s*Z.get('jour',0)*max(0,1-(2*a-1)**4)]) for i,a in zip(I,t)]
     return o
+def cloison(P,T,O):
+    """l'intérieur des narines reste sous la peau de l'aile (T1496) : un nez rétréci le faisait sortir, trou noir de côté"""
+    *_,mir=gabarit();R=np.union1d(NARINE,mir[NARINE]);e=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);k=~np.isin(e,R).any(1);c=connected_components(sp.coo_matrix((np.ones(k.sum()),e[k].T),(len(P),)*2),False)[1];peau=c==c[BOUT];b=e[~k].ravel();I=np.flatnonzero(np.isin(c,c[b[~peau[b]&~np.isin(b,R)]]));dehors=np.flatnonzero(peau&(np.abs(P[:,0])<3)&(np.abs(P[:,1]+.5)<2.5)&(P[:,2]>5))
+    for _ in range(6):
+        Q=P+lisse(P,np.array(list(O)),np.array(list(O.values())));N=normales(Q,T);j=dehors[cKDTree(Q[dehors]).query(Q[I])[1]];h=((Q[I]-Q[j])*N[j]).sum(1)+.07;loin=cKDTree(Q[R]).query(Q[I])[0]>.12;f=np.flatnonzero((h>.01)&loin)
+        if not len(f): break
+        for a in f: O[int(I[a])]=Q[I[a]]-P[I[a]]-h[a]*N[j[a]]
 def ancres(P,vues,poses,Z):
     """relevés de toutes les vues → place voulue de chaque sommet ; la profondeur vient du modèle, étirée à la saillie demandée"""
     _,T,*_=gabarit();zb=P[[3360,1140],2].mean();e=Z.get('saillie',2.5)/(P[BOUT,2]-zb) if Z.get('saillie') else 1.
@@ -123,4 +131,5 @@ def ancres(P,vues,poses,Z):
         t=np.linspace(-1,1,len(I))
         for i,a in zip(I,t):
             if abs(a)<.8 and i not in O: O[i]=D[i]+[0,0,h*(1-(a/.8)**2)]
+    cloison(P,T,O)
     return {str(i):np.round(v,3).tolist() for i,v in O.items()}
