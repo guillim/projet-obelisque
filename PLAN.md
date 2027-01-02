@@ -46,7 +46,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T1254 | Butte : la neige et les skis cachés | review | builder-visual | Skis derrière la gare basse, fondu de 3 s, jour gris, piste, filets, passants écartés, retour de l'été à l'identique. Aucun programme de plus ; au pire 30 appels et 56 521 triangles sur 60 000. À pied, la piste est fermée. Interface pour T1252 et T1253 : `docs/domaines/jeu/neige-butte.md`. Reste : image par seconde et iPhone non mesurés. |
 | T1252 | Butte : les policiers branchés au jeu (B1659) | review | builder-gameplay | Viennent et partent avec la neige : cinq corps prêtés, ESQUIVER, plaquage, menottes, carton, reprise au pied ; applaudissent au départ du skieur. Rondes hors piste. Interface T1253 : `police.md`. Reste : allègement du calcul (B1667), équilibre par l'est (B1668), image par seconde, tenue avec le paquet de personnes, iPhone. |
 | T1396–T1403 | **Match PSG–Arsenal au Parc des Princes** | doing | orchestrator | Solo, sans bouton, traits à l'écran. Noms : `docs/personnes-autorisees.md`. B1796–B1811 |
-| T1450–T1460, T1463–T1467 | Match : 22 têtes, page d’essai | doing | builder-visual | B1830–B1865 |
+| T1450–T1460, T1463–T1469 | Match : 22 têtes, page d’essai | doing | builder-visual | B1830–B1869 |
 
 ## Rues en cours
 
