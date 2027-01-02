@@ -7,6 +7,7 @@
 // Un passant dont les cheveux sont refaits (T1233, `coupe`) a comme le héros une coque et des brins ; les autres gardent ceux du corps, leur coque repliée en un point et leurs places de brins vides.
 // Fichier absent ou illisible : la tête d'origine reste.
 import * as THREE from 'three';
+import { alleger } from '../elague';
 import { NUAGE_PARS, NUAGE_U, nuageEnHaut } from '../decor/nuages';
 import { OMBRE_U } from '../decor/sol-texture';
 import { sansNeige } from '../neige';
@@ -180,6 +181,7 @@ ${MECHE}${POIL}` + sh.fragmentShader.replace('#include <lights_physical_pars_fra
       .replace('#include <aomap_fragment>', `{ vec3 oc = part == 0 ? pow( vec3( max( gOcc, 0.02 ) ), vec3( 0.80, 1.05, 1.12 ) ) : part == 3 ? vec3( mix( 0.35, 1.5, gOcc * gOcc ) ) : part == 1 ? vec3( 3.7, 2.4, 1.6 ) : vec3( 1.0 );
 	reflectedLight.indirectDiffuse *= oc * ( part == 0 ? mix( vec3( 1.60, 1.30, 0.98 ), vec3( 1.0 ), saturate( txN.b * 4.2 - 3.2 ) ) : vec3( 1.0 ) ); if ( part == 0 ) { reflectedLight.directDiffuse *= mix( vec3( 1.0 ), oc, 0.35 ); reflectedLight.directSpecular *= smoothstep( 0.1, 0.55, gOcc ); }
 	reflectedLight.indirectSpecular *= part == 3 || part == 1 ? 0.0 : part == 2 ? gOcc : gOcc * gOcc; }`).replace('#include <opaque_fragment>', BORD_POIL);
+    alleger(sh);
     if (!sh.vertexShader.includes('sommetTete( posT, objectNormal );') || !sh.vertexShader.includes('transformed = posT;') || !['sampler2DArray map;', 'sampler2DArray normalMap;', 'vec4 txC', 'float roughnessFactor = gRug', 'gFibre = normalize', 'vec3 oc = part', 'uCielBord.rgb', 'part == 0 ? 1.2'].every(m => sh.fragmentShader.includes(m))) throw new Error('tête : nuanceur');
   };
   mat.customProgramCacheKey = () => 'tete';

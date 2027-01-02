@@ -43,20 +43,24 @@ style.textContent = `body.levriers .pedal,body.levriers #joy,body.levriers #joyh
 #lev .lv-z{position:absolute;left:calc(12px + var(--sl,0px));top:50%;transform:translateY(-50%);width:min(320px,46vw);max-height:88vh;overflow:hidden;padding:12px 16px;border-radius:16px;background:rgba(12,28,20,.93);display:none;box-sizing:border-box}#lev[data-e=fini] .lv-z{display:block}#lev[data-e=fini] .lv-z:empty{display:none}#lev.lv-carte .lv-f{display:none}@media (max-width:640px){body.levriers .cr-liste li{height:auto;min-height:1.8em}body.levriers .cr-liste span{white-space:normal;line-height:1.15}}@media (max-height:290px){body.levriers .cr{--f:10px;padding-top:1.4em}body.levriers .cr-corps{gap:.25em}}
 #lev .lv-z h3{margin:0 0 6px;color:#ffcf4a;font-size:16px}#lev .lv-z p{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}#lev .lv-z p span{flex:1}#lev .lv-z p strong{color:#ffcf4a}#lev .lv-z .lv-n em{display:none}
 #lev .lv-z .lv-q{text-align:center;opacity:.85;font-size:12.5px;font-weight:600;margin-top:6px}#lev .lv-z hr{border:0;border-top:1px solid #35503f;margin:7px 0}
+#lev .lv-g .lv-q0{flex:0 0 34px;font-size:17px;background:#ffcf4a;color:#1b1c20}#lev .lv-h{position:relative;z-index:2}
+#lev .lv-i{position:absolute;inset:0;z-index:1;padding:8px 12px;border-radius:16px;background:#0e2118;display:none;flex-direction:column;gap:5px;justify-content:space-between;min-height:0;overflow:hidden}#lev .lv-i.on{display:flex}
+#lev .lv-i h3{margin:0;height:34px;line-height:34px;flex:none;color:#ffcf4a;font-size:17px;padding-inline-end:136px;white-space:nowrap}#lev .lv-i p{margin:0;display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.2;font-weight:600}#lev .lv-i p b{flex:0 0 92px;color:#ffcf4a;font-weight:800}#lev .lv-i p span{flex:1;min-width:0}#lev .lv-i button{height:42px;flex:none;background:#1f9d55;font-size:15px}
+@media (max-width:740px),(max-height:330px){#lev .lv-i p{font-size:12px;line-height:1.12;gap:8px}#lev .lv-i p b{flex-basis:78px}#lev .lv-i h3{height:30px;line-height:30px;font-size:15px;padding-inline-end:118px}#lev .lv-i button{height:36px}}@media (max-height:300px){#lev .lv-i{gap:2px}#lev .lv-i p{font-size:11px;line-height:1.08}#lev .lv-i button{height:32px}}
 @media (max-width:740px){#lev .lv-p{width:min(72vw,580px);grid-template-columns:minmax(0,1fr) 108px}#lev .lv-c button{gap:5px;padding:0 5px 0 3px}#lev .lv-c span:not(.lv-n){font-size:12px;line-height:1.05}#lev .lv-h{font-size:11.5px}#lev .lv-s{font-size:13px}}@media (max-height:330px){#lev .lv-p{gap:4px 6px;padding:5px 6px}#lev .lv-g button{height:32px}#lev .lv-c{gap:4px}#lev .lv-d{gap:4px}#lev .lv-m button{height:34px}#lev .lv-m .lv-v{height:42px}}@media (max-height:300px){#lev .lv-c span small{display:none}#lev .lv-c span:not(.lv-n){font-size:11px;line-height:1}}`;
 document.head.append(style);
 
 const racine = document.createElement('div'); racine.id = 'lev';
-racine.innerHTML = `<div class="lv-p"><div class="lv-g"></div><div class="lv-h"><span></span><div class="lv-t"><i></i></div></div><div class="lv-c"></div><div class="lv-d"><b class="lv-s"></b><div class="lv-a"></div><div class="lv-m"></div></div></div><div class="lv-r"></div><div class="lv-k" aria-live="polite"></div><div class="lv-z"></div><button type="button" class="lv-o">${t('vue')}</button><button type="button" class="lv-f">${t('quitter')}</button>`;
+racine.innerHTML = `<div class="lv-p"><div class="lv-g"></div><div class="lv-h"><span></span><div class="lv-t"><i></i></div></div><div class="lv-c"></div><div class="lv-d"><b class="lv-s"></b><div class="lv-a"></div><div class="lv-m"></div></div><div class="lv-i"></div></div><div class="lv-r"></div><div class="lv-k" aria-live="polite"></div><div class="lv-z"></div><button type="button" class="lv-o">${t('vue')}</button><button type="button" class="lv-f">${t('quitter')}</button>`;
 document.body.append(racine);
 const un = <T extends HTMLElement>(s: string): T => racine.querySelector(s) as T;
-const annonce = un('.lv-h span'), solde = un('.lv-s'), barre = un('.lv-t i'), onglets = un('.lv-g'), liste = un('.lv-c'), avis = un('.lv-a'), mises = un('.lv-m'), bande = un('.lv-r'), parole = un('.lv-k'), bilan = un('.lv-z');
+const annonce = un('.lv-h span'), solde = un('.lv-s'), barre = un('.lv-t i'), onglets = un('.lv-g'), liste = un('.lv-c'), avis = un('.lv-a'), mises = un('.lv-m'), bande = un('.lv-r'), parole = un('.lv-k'), bilan = un('.lv-z'), aide = un('.lv-i');
 const appui = (e: HTMLElement, fait: () => void): void => e.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); fait(); });
 const bouton = (parent: HTMLElement, texte: string, fait: () => void, classe = ''): HTMLButtonElement => { const b = document.createElement('button'); b.type = 'button'; b.className = classe; b.textContent = texte; appui(b, fait); parent.append(b); return b; };
 const pastille = (i: number): string => `<span class="lv-n" style="background:${css(CASAQUES[i][0])};color:${css(CASAQUES[i][1])};flex:none">${i + 1}</span>`;
 
 let dedans = false, genre: Genre = 'gagnant', choix: number[] = [], mise: number = MISES[0], embarque = false, ecran = '', seconde = -1, dessine = -1, avisFin = 0, regles: Regle[] = [], reglee = -1;
-let bourse: Bourse = lireBourse(null); try { bourse = lireBourse(localStorage.getItem(CLE_BOURSE)); } catch { /* sans mémoire, la bourse de départ */ }
+let bourse: Bourse = lireBourse(null); let novice = true; try { const b = localStorage.getItem(CLE_BOURSE); novice = b === null; bourse = lireBourse(b); } catch { /* sans mémoire, la bourse de départ */ }
 const garder = (): void => { try { localStorage.setItem(CLE_BOURSE, JSON.stringify(bourse)); } catch { /* ignoré */ } };
 /** La bourse, dite au singulier quand il reste une croquette. */
 const dite = (n: number): string => t(n === 1 ? 'levCroquette1' : 'levCroquettes', { n });
@@ -65,6 +69,7 @@ const nomDe = (i: number): string => ECURIE[piste.course!.partants[i].chien].nom
 
 const GENRES: [Genre, Cle][] = [['gagnant', 'levGagnant'], ['place', 'levPlace'], ['tierce', 'levTierce']];
 const bGenres = GENRES.map(([g, c]) => bouton(onglets, t(c), () => { genre = g; choix = choix.slice(0, g === 'tierce' ? 3 : 1); maj(); }));
+const bAide = bouton(onglets, '?', () => aider(true), 'lv-q0'); bAide.setAttribute('aria-label', t('levAide'));
 const bChiens = Array.from({ length: N_CHIENS }, (_, i) => bouton(liste, '', () => choisir(i)));
 const bMises = MISES.map(m => bouton(mises, String(m), () => { mise = m; maj(); })), bTout = bouton(mises, t('levTout'), () => { mise = Math.max(MISES[0], bourse.solde); maj(); }), bValider = bouton(mises, t('levValider'), valider, 'lv-v');
 appui(un('.lv-f'), quitter); appui(un('.lv-o'), () => { embarque = !embarque; un('.lv-o').classList.toggle('on', embarque); });
@@ -83,6 +88,15 @@ function valider(): void {
 const FORMES: Record<Forme, Cle> = { feu: 'levFeu', forme: 'levForme', moyen: 'levMoyen', mou: 'levMou', siesteux: 'levSieste' };
 /** La chance de chaque partant de finir dans les trois premiers. */
 let dans3: number[] = [];
+/** La règle des paris (T1490) : par le « ? », et d'elle-même à qui n'a jamais parié. L'exemple de cote est le favori de la course à venir. */
+function aider(on: boolean): void {
+  aide.classList.toggle('on', on); aide.innerHTML = ''; if (!on || !piste.course) return;
+  const l = piste.course.partants, f = l.reduce((a, p, i) => (p.gagnant < l[a].gagnant ? i : a), 0), m = MISES[0];
+  const lignes: [string, string][] = [[t('levGagnant'), t('levAideGagnant')], [t('levPlace'), t('levAidePlace')], [t('levTierce'), t('levAideTierce')],
+    [`${t('levCote')} ${bloc(cote(l[f].gagnant))}`, t('levAideCote', { m, nom: bloc(nomDe(f)), n: Math.round(m * l[f].gagnant) })], [t('levCroq'), t('levAideCroq', { n: SECOURS })]];
+  aide.innerHTML = `<h3>${t('levAide')}</h3>${lignes.map(([a, b]) => `<p><b>${a}</b><span>${b}</span></p>`).join('')}`;
+  bouton(aide, t('levCompris'), () => { novice = false; garder(); aider(false); });
+}
 /** Récrit l'écran des paris. */
 function maj(): void {
   if (!dedans || !piste.course) return; const l = piste.course.partants, joues = parisDe(bourse, piste.n);
@@ -236,7 +250,7 @@ export function imageGuichet(): void {
   walker.vx = walker.vy = 0; const cy = piste.cy, e = cy < HORAIRE.ferme ? 'paris' : cy < RESULTAT ? 'course' : 'fini';
   if (e !== ecran || piste.n !== joue) {
     ecran = e; joue = piste.n; racine.dataset.e = e; seconde = -1; fermerCarte();
-    if (e === 'paris') { choix = []; regles = []; mise = MISES[0]; if (secourir(bourse)) { garder(); maj(); dire(t('levSecours', { n: SECOURS }), 5); } else maj(); }
+    if (e === 'paris') { choix = []; regles = []; mise = MISES[0]; if (secourir(bourse)) { garder(); maj(); dire(t('levSecours', { n: SECOURS }), 5); } else maj(); aider(novice); }
     if (e === 'course') { dit = -1; const m = parisDe(bourse, piste.n); pastilles.forEach((p, i) => { p.classList.toggle('moi', m.some(x => x.chiens.includes(i))); }); parole.classList.add('on'); parole.textContent = t('levFermes'); ditJusqua = cy + 2; }
     if (e === 'fini') ecrireBilan();
   }

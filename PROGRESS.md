@@ -13195,6 +13195,20 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Caméra** : l'œil, 4,2 m derrière à 2,3 + 4,2·sin(tangage) m, descendait à 0,86 m et seul le pavillon le relevait ; à 8 m à l'est du centre, vue baissée de 0,26 rad : 1,22 m sous 1,53 m de pierre. `plancherToit` (`jeu/arc-vue.ts`) borne la hauteur de l'œil dessiné autour de `OBSTACLES` (trois tours de boucle par image, sans allocation). Le toit du pavillon (2,58 m, au ras sud de son emprise) a demandé un plancher haut élargi de 0,7 m quand la vue est baissée ; au repos, rien ne change. La montée d'avant du pavillon (but à 3,4 m dans l'emprise + 0,5 m) est gardée.
 - **Fiche** : `teleport.ts` ferme la carte puis gèle le saut dans la foulée ; `suivreFiche` voyait la carte fermée avant le déplacement. Avec `enSaut`, la fiche est abandonnée (même saut court ou raté) ; la carte du pseudo attend la fin du saut.
 - **Essais** (`arc-vue.test.ts`) : 146 640 poses de la terrasse (pas de 0,53 × 0,73 m, 16 caps, 5 tangages), œil à 25 cm au moins de la pierre et neuf points du plan proche hors d'elle ; marche et rotation à vue basse ; ordre exact carte, atterrissage, saut. Les cinq essais neufs échouent sur le code d'avant. Aucun navigateur, aucun temps d'image.
+## T1400 : de la place de Clichy à Saint-Lazare, ça descend (1er janv. 2027)
+
+- **Demande** : « Le parcours de Clichy à Saint-Lazare devrait être descendant, là c'est plat ». Altitudes IGN : place de Clichy 58,8 m, pied de la rue d'Amsterdam 33,2 m, soit 3,4 %. À 3,4 % la pente se voit à peine au téléphone : 5 % en jeu. Les boulevards des Batignolles à Courcelles redescendent doucement vers l'Étoile.
+- **Dessin seulement** (`client/src/decor/pente.ts`) : chaque sommet monte de la différence de niveau avec l'œil, dans le nuanceur. Collisions, serveur, paquets, ombres cuites et caméra restent à plat : ni version de protocole, ni paquet refait. Ni élan en descente, ni effort en montée.
+- **Maisons** : étages de niveau, pied sur le trottoir (`pente-maisons.ts`, 406 rangées, 27,7 Ko, généré par `tools/map/pente.py`).
+- **Sol** : les triangles tendus d'un bout à l'autre des deux arrondis passaient jusqu'à 2,7 m au-dessus de la rue ; `affinerSol` les coupe au chargement. Écart restant : moins de 3 cm, 13 mm pour un long triangle. Mobilier : ses pièces courtes restent entières et droites, `travees.ts` les reconnaît à leurs cotes (essai `t1111`).
+- **Ligne blanche de `wagram`** (v4 → v5, défaut de T1297 trouvé en mesurant) : la fiche disait `[…, 99, 0.1]`, lu comme un trait de 99 m répété tous les 10 cm ; 34 760 m² de peinture empilée, les deux tiers du temps d'image vers le nord. Ligne continue (`0, 0`) ; les lignes de côté redeviennent des tirets (3 m tous les 6 m).
+- **Gare et train** : vus à plat de l'intérieur, sinon les quais de cent mètres penchent.
+- **Au montage, pas à la lecture** (`pencher`, appelé par `zones.ts` après `relever`) : redressées dès la lecture du paquet, les façades n'étaient plus reconnues par ce qui retire les vitrines simples. Hauteur sous l'œil calculée une fois par image (`PENTE_U`), plus à chaque sommet.
+- **Taille des programmes** : plafond de 4,3 M inchangé ; la place vient des commentaires des personnages, envoyés à la carte pour rien (`alleger`, `elague.ts`).
+- **Reflets du ciel** : le nuanceur interne de Three.js lit le même bloc sans notre en-tête et ne se compilait plus (tout devenait brun) ; le bloc est gardé par `#ifdef PENTE_VUE`.
+- **Écran noir, trouvé par les tests profonds** : `p.x-` suivi de `-127.` donnait `--127.`, que la carte graphique refuse ; `tsc`, vitest et la construction passaient. Corrigé, avec un essai sur le texte du nuanceur.
+- **Temps d'image** (rendu logiciel, `ab-zones`, rue d'Amsterdam) : bas de la rue +4,6 %, milieu +7,4 % [+7,0 ; +10,1], au-dessus des 5 % permis ; pas mesuré sur téléphone. Avenue de Wagram, ligne corrigée : −67,5 % vers le nord, −23,3 % vers le sud.
+- **Limites** : les bouts d'un immeuble de plus de 40 m penchent encore un peu ; la caméra ignore la pente, donc un mur en contrebas l'arrête comme à plat. Pas vérifié sur iPhone.
 ## T1401 : la barrière s'ouvre aussi quand le téléphone peine (1er janv. 2027)
 
 - **Vu** sur l'iPhone d'un joueur, jeu en ligne : en voiture devant la barrière des Champs, qui reste fermée. Serveur à jour (niveau 29), paquets servis. Sur sa capture, un pixel du jeu fait exactement 4 pixels d'écran de large : finesse 0,75, le minimum (`PR_MIN`), où rien ne se chargeait.
@@ -13337,6 +13351,16 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
 
+## T1402 et T1403 : la caméra sous la terrasse de la Butte, enjamber dans les lieux (1er janvier)
+
+- **Demande (propriétaire, capture du jeu public)** : « Sympa le bugg butte Montmartre. Aussi faut qu'on puisse enjamber/ sauter quand on est face à un obstacle type barrière non bloquante ».
+- **Caméra, cause** : le point visé est pris 2 m devant le joueur, au niveau du sol qui s'y trouve. Face au vide du grand mur (9 m), il partait 4 m sous ses pieds ; l'appareil suivait, au ras du sol ou dessous, et l'on voyait la nappe de la terrasse par la tranche.
+- **Corrigé** : ce sol compte pour 2 m d'écart au plus (`viseeRelief`) ; escaliers et pelouses, moins raides, gardent leur cadrage. Le relief sous le joueur compte aussi dans le sol que `poserRegard` ne dépasse pas.
+- **Enjamber, cause** : `CLASSES` ne connaissait que le mobilier de la place ; tout solide de lieu bloquait, et à la Butte les hauteurs, comptées depuis le bas de la colline, auraient tout fait refuser.
+- **Lices des lévriers (2 janv., demande du propriétaire, page de test)** : bâties hors des paquets, elles portaient la même étiquette que le guichet et les tribunes, donc bloquaient. Étiquette à elles (`zone-lice`), hauteurs ramenées à celles du dessin. Poussé tous les 3 m sur le tour : la basse se passe partout, la haute partout où aucune tribune n'est collée derrière. Les chiens traversent toujours un joueur sur la piste.
+- **Fait** : seize sortes d'obstacles bas des lieux (`BASSES`), à 1,30 m au plus du sol et 1,30 m d'épaisseur, passent d'un bond en poussant le stick. Refusé si l'autre côté est à plus de 1,50 m plus haut ou plus bas.
+- **Mesuré** : chaque obstacle retenu, poussé des deux côtés dans tous les lieux, aucune chute ; à la Butte, tous passent. Ailleurs, une partie refuse ; regardé rue de Maubeuge seulement : l'autre côté y est hors de l'aire où l'on marche.
+- **Non vérifié** : iPhone.
 ## T1396 : l'intérieur du McDonard's des Champs-Élysées (1er janv. 2027)
 
 - **Fait** : `macadamsg` (`georgev` v20, 18,7 m) a le dedans de la chaîne : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, cinq tables à droite et deux à gauche. Recette à la main (`tools/lieux/georgev/pres.py`), dehors aux cotes de la devanture simple, photo de loin à 42 texels/m.
@@ -13718,3 +13742,9 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Corrigé en route** : bras de la femme ouverts et paumes ramenées vers l'arrière ; pied lancé relevé dans deux départs de femme ; clé de raccord qui débordait à partir du huitième clip (rang 7) (`raccord.ts`).
 - **Pour T1495** : longueurs de l'index en hauteurs de hanche ; phase 0 = image 0 de la marche neutre ; les départs en tournant finissent près de la phase 0 ; sept départs en tournant finissent à moins de la moitié de la marche neutre (1,57 chez l'homme, 1,40 chez la femme ; hauteurs de hanche par seconde) : `h_depart180_d` 0,26, `f_depart60_d` 0,27, `f_depart120_d` 0,46, `f_depart180_d` 0,50, `h_depart60_d` 0,54, `f_depart120_g` 0,57, `h_depart120_d` 0,67 ; les cinq autres entre 0,74 et 1,35 ; à rattraper dans le raccord ; clips d'un sexe sur les corps de ce sexe.
 - **Pas vérifié** : iPhone, temps d'image, suite complète, comparaison au pixel sans le drapeau, corps h4, clips vus ailleurs que sur h1 et f1.
+## T1490 : la règle des paris aux courses de lévriers (2 janvier)
+
+- **Demande (propriétaire)** : « Pour les paris il faudrait une explication de comment ça marche, à priori c'est trop pour les initiés ».
+- **Fait** : une page « COMMENT PARIER » par-dessus l'écran des paris, cinq lignes (gagnant, placé, tiercé, la cote, les croquettes), en dix langues. L'exemple de cote prend le favori de la course à venir et son vrai chiffre. Elle s'ouvre seule à qui n'a pas encore de bourse enregistrée, jusqu'à « J'AI COMPRIS » ; sinon par le « ? » à côté des onglets. Le compte à rebours reste visible.
+- **Mesuré** : rien ne déborde ni ne se chevauche, dix langues sur quatre écrans (844 × 390 à 568 × 270) ; ouverture, fermeture, retour par le « ? » dans `test/levriers.mjs`.
+- **Non vérifié** : iPhone ; traductions non relues par des locuteurs.

@@ -1,6 +1,6 @@
 // Matériaux des personnages (T59b, tiré de people.ts) : déformation par le squelette lue dans la texture des os (une ligne par
 // personne), expressions du visage, regard, peau ; matériau sans éclairage par pixel de la foule du concert.
-import '../elague';
+import { alleger } from '../elague';
 import { sansNeige } from '../neige';
 import * as THREE from 'three';
 import { NB } from './squelette';
@@ -252,6 +252,7 @@ varying vec3 vRepos; flat varying vec4 vMotif; flat varying vec3 vBaseM; varying
 		albF = mix( albF, tx, max( step( 0.0, vUvF.x ), coqueC ) * uTex );
 	}
 	diffuseColor.rgb = diffuseColor.rgb * albF * vLit + ENV_REFLET * uEnv;${coupe ? ' diffuseColor.a = texture2D( uCarte, vUvF ).a; if ( uHiver > 0.5 ) diffuseColor.a *= 1.0 - sousBonnet( vRepos, vMotif.a, 0.004 );' : ''}`);
+    alleger(sh);
     if (!sh.vertexShader.includes('aPoids * pBone( aOs.x )') || !sh.vertexShader.includes('* soleil * mix( 1.0, occ, 0.8 ) ) * RECIPROCAL_PI + ENV_AMB * uEnv * occ') || !sh.vertexShader.includes('lampeRecue( wp, wn )') || !sh.fragmentShader.includes('albF = mix( albF, tx, max( step( 0.0, vUvF.x ), coqueC ) * uTex );') || !sh.vertexShader.includes('vUvF = aUv;') || !sh.fragmentShader.includes('* hautM,') || !sh.vertexShader.includes('motifPart( position, aMotif')) throw new Error('people : nuanceur de la foule');
   };
   m.customProgramCacheKey = () => coupe ? 'foule-meches' : 'foule';
