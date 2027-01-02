@@ -226,7 +226,7 @@ varying vec3 vCG; varying vec3 vCD; varying vec3 vCC; varying vec3 vCB; varying 
 	hw = mix( hc, hw, hk ) + hF * ( position.z * ${f(COQUE.bombe)} * min( hx, hs ) * hk - RECUL );
 	// B874 : entre la caméra et le joueur, la couronne rentre dans sa cime (ouvre.ts), image d'un massif comprise
 	hw = hOuvre( hw, hm, vec2( hx, hs ) );
-	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
+	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); mvPosition.xyz += PENTE_VUE( hw.xz ); gl_Position = projectionMatrix * mvPosition;
 	vBrume = hlo * ( 1.0 - exp( - max( 0.0, - mvPosition.z - ${f(BRUME_LOIN.debut)} ) / ${f(BRUME_LOIN.longueur)} ) );
 	// d'où vient le soleil pour cette carte : de sa droite, de sa gauche, de face (dans le dos de la caméra) ou à contre-jour
 	vec2 hso = vec2( ${f(-SH.dx * SH.k / k)}, ${f(SH.dy * SH.k / k)} );

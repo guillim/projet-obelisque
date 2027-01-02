@@ -381,7 +381,7 @@ vec3 hLum( vec3 n, float hy, float hb, float rim, vec3 lampe ) {
 	#endif
 	// B874, B1051 : entre la caméra et le joueur, la couronne rentre dans sa cime (ouvre.ts)
 	hw = hOuvre( hw, hm, vec2( hx, hs ) );
-	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); gl_Position = projectionMatrix * mvPosition;
+	vec4 mvPosition = viewMatrix * vec4( hw, 1.0 ); mvPosition.xyz += PENTE_VUE( hw.xz ); gl_Position = projectionMatrix * mvPosition;
 ` + ventBloc(BAS + 0.1, 7, VENT_ARBRES.houle, 0.045, 0.1, VENT_ARBRES.vite, 0.005));
     };
     if (!sansFeuilles()) m.defines = { ...m.defines, T141_CARTES: '' };

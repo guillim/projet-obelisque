@@ -7,6 +7,7 @@ import { REAC_PROTEGE, REAC_PROTESTE, REAC_SURSAUT } from '@shared/comportements
 import { groundSmooth } from '@shared/world';
 import { ecrase, fin as sonFin, lache, pousse, rale, roucoule } from '../audio-pigeon';
 import { rng, vcSmooth } from '../decor/outils';
+import { penteVue } from '../decor/pente';
 import { matierePhares } from '../decor/phares';
 import { viserSujet } from '../decor/efface';
 import { readStick, touchesTenues } from '../input';
@@ -166,7 +167,7 @@ function oublier(): void {
 }
 function tacher(s: number, d: number, z: number, r: number, sur: number): void { const x = taches[tacheSuiv++ % TACHES_N]; x.age = 0; x.s = s; x.d = d; x.z = z; x.r = r; x.sur = sur; x.tour = 6.28 * sort(); }
 function marquer(points: number, combo: number, s: number, d: number, z: number): void {
-  lieu(s, d, z, P0).project(camera); if (P0.z > 1) return;
+  lieu(s, d, z, P0); P0.y += penteVue(P0.x, -P0.z, camera); P0.project(camera); if (P0.z > 1) return;
   const e = bulles[bulle++ % bulles.length]; e.style.left = `${((P0.x + 1) * 50).toFixed(2)}%`; e.style.top = `${((1 - P0.y) * 50).toFixed(2)}%`;
   e.firstElementChild!.textContent = bloc(combo > 1 && points > 25 ? `+${points} ×${combo}` : `+${points}`); e.classList.toggle('or', points >= 200); e.classList.toggle('peu', points <= 25); relance(e, 'va');
 }

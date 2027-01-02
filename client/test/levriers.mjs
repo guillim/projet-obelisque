@@ -26,6 +26,13 @@ const max = { dc: 0, tri: 0 }, voir = r => { max.dc = Math.max(max.dc, r.dc); ma
 
 await aller(N, 12); voir(await pas(3)); await photo('00-guichet');
 await p.evaluate(() => window.__game.enter()); await pas(2); let v = await guichet(); ok('PARIER ouvre l’écran des paris', v.dedans && v.ecran === 'paris' && v.solde === 200, v);
+// T1490 : la règle s'ouvre d'elle-même à qui n'a jamais parié, tient à l'écran, et revient par le « ? »
+const regle = () => p.evaluate(() => { const i = document.querySelector('#lev .lv-i'), q = i.querySelector('button'), r = q?.getBoundingClientRect(); return { la: getComputedStyle(i).display !== 'none', tient: i.scrollHeight <= i.clientHeight && [...i.querySelectorAll('p,h3')].every(x => x.scrollWidth <= x.clientWidth + 1), bouton: !!r && q.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), lignes: i.querySelectorAll('p').length }; });
+let a0 = await regle(); ok('au premier pari, la règle est à l’écran', a0.la && a0.tient && a0.bouton && a0.lignes === 5, a0);
+for (const [width, height] of [[844, 310], [667, 320], [568, 270]]) { await p.setViewportSize({ width, height }); a0 = await regle(); ok(`la règle tient en ${width} × ${height}`, a0.la && a0.tient && a0.bouton, a0); await photo(`00-regle-${width}`); }
+await p.setViewportSize({ width: 844, height: 390 }); await pas(1); await photo('00-regle');
+await toucher('#lev .lv-i button'); ok('J’AI COMPRIS la ferme', !(await regle()).la); await toucher('#lev .lv-q0'); ok('le « ? » la rouvre', (await regle()).la); await toucher('#lev .lv-i button');
+await p.evaluate(() => { const g = window.__game.levriers().guichet; g.quitter(); g.entrer(); }); await pas(2); ok('compris : elle ne revient plus seule', !(await regle()).la);
 await aller(N, 20); await pas(2); await toucher('#lev .lv-c button', v.arrivee[0]); await pas(20); voir(await pas(1)); await photo('01-gagnant');
 await toucher('#lev .lv-m .lv-v'); v = await guichet(); ok('la mise est prise', v.paris === 1 && v.solde === 190, v);
 // chaque chien se touche d'un coin à l'autre et son nom se lit, même sur un téléphone peu haut : les deux du bas passaient sous les mises

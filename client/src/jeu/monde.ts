@@ -3,6 +3,7 @@ import { HAUTS_REPLI } from '../personnages/tenues';
 import '../neige';
 import { horsDevant } from '../decor/devant';
 import * as THREE from 'three';
+import { suivrePente } from '../decor/pente';
 import { cabre, type Cabre } from '@shared/cabre';
 import { derapage, patine, type Derapage, type Patine } from '@shared/drift';
 import { makeCar, type CarState } from '@shared/car';
@@ -63,6 +64,7 @@ export const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const OPTIONS_GL = { antialias: !PELLICULE, powerPreference: 'high-performance' } as const;
 const contexte = canvas.getContext('webgl2', { ...OPTIONS_GL, alpha: false, depth: true, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
 export const renderer = new THREE.WebGLRenderer({ canvas, ...OPTIONS_GL, ...(contexte ? { context: contexte } : {}) });
+suivrePente(renderer);
 // T444 : hors des pages de test, Three.js n'interroge plus chaque programme (trois appels bloquants) ; prechauffe.ts et le rapport le font
 renderer.debug.checkShaderErrors = location.hash === '#test';
 renderer.outputColorSpace = THREE.SRGBColorSpace;
