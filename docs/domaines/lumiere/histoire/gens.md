@@ -29,3 +29,10 @@ Text moved as it was from `docs/domaines/lumiere.md` by `tools/docs/domaine.py`.
 ## Checks (as written before the split)
 
 - `ombre-t200.test.ts` in vitest (T200; B172: `voitures.md`; B297: the deck lines taken from the real hook of the near bodies and run: shade in the 2 m east and 0.8 m north strips up to the height the deck hides, sun beyond and on the sun side at every height; on a grid around the deck, full shade wherever the rising ray crosses more than 0.4 m of footprint and full sun where it misses it, no step above 12 % per 2 cm; the singer and any point of the deck from soles to head in full sun, where the ground layer read as people read it would shade her head; the four reads carry the same call; four mutations turn it red)
+
+## T1470: own shadow and cloth on h1 (2 Jan)
+
+- First trial of the owner's brief on characters; he agreed to the rendering tests on 2 Jan. A sky occlusion in the square of the distance did not show in the shade: radius / distance kept. Fold hollows read from 0.35 to 0.9 of the mean luminance left blotches on jeans: 0.2 to 0.8 kept.
+- Seen on stills (software rendering): clear at 2 m on light clothes, faint at 8 m and on navy. The chest's vertices are 5 cm apart: the shade's edge is soft and a little uneven.
+- Frame time, same build without then with the flag, software rendering, not an iPhone. Face -0.4 %, six walkers +0.2 % (6 pairs). Six h1 at 1.4 m (`t1470-h1`): +4.2, +5.1 and +4.7 %, and +4.7 % with the two pages swapped (20 to 24 pairs); a fifth run, on a busier machine, gave +1.4 %; same page on both sides: -1.7 %.
+- A first figure of +1.7 % for that view was wrong: `ab.mjs` took its seven values for a raw camera and never placed the six people.

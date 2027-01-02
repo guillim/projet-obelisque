@@ -117,12 +117,14 @@ const meas = (p, v, n) => p.evaluate(([v, n]) => { const g = window.__game, gl =
   const nuit = n.startsWith('n-') && !!g.basculerNuit; if (nuit) g.basculerNuit(true);
   let draw, fin = 0;
   if (v[3] === 'gp') draw = () => g.render();
-  else if (v.length === 7) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
+  else if (v.length === 7 && v[3] !== 'gens') { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); draw = () => g.shot(...v); }
   else { const [x, y, yaw, cam, apres, nb, niv = 3] = v; g.setWalker({ x, y, h: yaw, vx: 0, vy: 0 }, yaw); g.step(1);
     if (cam === 'debris') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.render(); if (g.chocFx) for (let k = 0; k < nb; k++) g.chocFx(x + Math.cos(yaw) * 7 - Math.sin(yaw) * (k - (nb - 1) / 2) * 2, y + Math.sin(yaw) * 7 + Math.cos(yaw) * (k - (nb - 1) / 2) * 2, 20, niv); g.clock(t + apres * 1000); fin = t + 120000; }
     if (cam === 'gens') { // `niv` : nom d'un modèle du paquet, dont on ne prend que les passants
       const rang = niv === 3 ? -1 : g.proches.etat().modeles.indexOf(niv), qui = g.peds.filter((_, k) => rang < 0 || g.people.proches(k).tenue.startsWith(rang + '/')).slice(0, apres);
       window.__abG = qui.map(q => [q.st.x, q.st.y, q.st.h]); window.__abQ = qui;
+      // le joueur prend une des six places du niveau proche : vue d'un modèle, il s'en va, les six passants les ont toutes
+      if (rang >= 0) { g.setWalker({ x: 200, y: 0, vx: 0, vy: 0 }); g.step(1); }
       qui.forEach((q, k) => { const d = (nb ?? 3) + Math.floor(k / 6) * 1.6, l = (k % 6 - 2.5) * (nb ? 0.5 : 1.1); q.st.x = x + Math.cos(yaw) * d - Math.sin(yaw) * l; q.st.y = y + Math.sin(yaw) * d + Math.cos(yaw) * l; q.st.h = yaw + Math.PI; }); }
     if (cam === 'calin') { let t = window.__abT = (window.__abT ?? 3e6) + 60000; g.clock(t); g.hugged.clear(); g.posing.clear(); g.hugPair.clear();
       window.__abG = g.peds.slice(0, 2 * apres).map(q => [q.st.x, q.st.y, q.st.h]);

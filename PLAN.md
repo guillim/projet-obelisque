@@ -48,7 +48,7 @@ Status values: `todo`, `doing`, `blocked`, `done`, `dropped`.
 | T457 | **Heavy bakes off the main thread** (ground, wall, clouds, hair), same pixels | todo | builder | After T444 |
 | T700, T704, T705 | **Champs-Élysées jusqu'à l'Étoile**, la suite : `docs/lieux/champs-reste.md` | todo | | T700: rendering run, ask the owner |
 | T1471 | Personnages : séquence de 20 s en clips capturés (Rocketbox) | doing | builder-visual | |
-| T1470 | **Personnages** (propriétaire, 2 janv.) : ombre par capsules et tissu sur h1, `?corps=1` | review | builder-visual | Jugement du propriétaire sur images |
+| T1470 | **Personnages** : ombre et tissu sur h1, `?corps=1` | review | builder-visual | Jugement du propriétaire sur images |
 | T72 | **Realistic people, then the square** (owner, 22 Dec: "pedestrians look really bad"; he likes cars, fluidity and gameplay) | doing | orchestrator | Stay on WebGL2. Limits: judged on a recent iPhone; same start, at most 25 MB loaded after play starts; crowd size stays, far detail gives way first; no character customisation; MIT files allowed if needed; reference shots never enter the repo. Now: T295 (daylight), independent look |
 | T1061 | Rattacher environ 40 commerces à une pièce qui existe (accord du propriétaire, 30 déc. ; après T1062 ; sa propre PR) | todo | builder-devanture | 25 `cantine asiatique` vers `asiatique`, 8 `emploi` et 7 `voyages` vers `agence` ; vérifier chaque enseigne, certaines clés sont mal étiquetées ; aux Mathurins (T1063) : `mtkochi`, `mtbol`, `mthako`, `mthako2`, `mtnouilles`, `mtnusa` |
 | T1249 | Butte Montmartre : assemblage et entrée dans le jeu | review | builder-visual | **Serveur à redéployer AVANT la page**, sinon lieu gris. Reste : B1663, B1664 ; i/s et iPhone non mesurés. `docs/details-butte.md`, `PROGRESS.md` |
@@ -219,6 +219,7 @@ Closed rows, each with its reason: "Backlog clos" in `PLAN-archive.md`.
 | B1636 | Le joueur peut empoigner à son tour, avec le même code pour tous ; bouton ou geste à choisir avec le propriétaire. |
 | B1629 | (T1204) Si le choix des essais échoue dans un seul lot d'une PR (erreur passagère de Git), ce lot partage « tout » quand les autres partagent le choix : des essais choisis peuvent ne tourner nulle part, sans rouge. Lu dans `selection.mjs` et `check.mjs`, jamais observé |
 | B1640 | (T1230) Tête sculptée de près : mèches qui bougent au vent et à la course. |
+| B1870 | `ab.mjs` : `x-brasier` (7 valeurs) passe pour un `shot` brut. |
 
 ## For later: multiplayer and server deployment
 

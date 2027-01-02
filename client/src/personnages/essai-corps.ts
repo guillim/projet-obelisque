@@ -19,7 +19,8 @@ export const CAPSULES = { penombre: [0.03, 0.1], ciel: 0.9 } as const;
 /** reflet : part gardée du reflet ; duvet : couleur du lobe (part fixe, part de la teinte) ; enveloppe : lumière au-delà du terminateur
  *  (0,1 hors essai) ; creux : luminance du tissu rapportée à sa moyenne, du fond d'un pli au tissu plat, et lumière du ciel qui reste au fond. */
 export const TISSU = { reflet: 0.3, duvet: [0.04, 0.35], enveloppe: 0.25, creux: [0.2, 0.8, 0.8] } as const;
-/** Distances (m) où l'essai s'efface, relief compris : rien ne saute au passage au troisième niveau (`FAR_PAQUET`, 13,5 m). */
+/** Distances (m) où l'essai s'efface, relief compris : il n'en reste que 4 % là où le niveau proche commence (`LOD_DIST`, 13 m). Rien n'adoucit l'autre
+ *  limite : six corps proches au plus (`NEAR_MAX`, rendu.ts), la personne au-delà du sixième rang perd tout l'essai d'un coup, à toute distance. */
 export const FIN_ESSAI = [9.5, 13.5] as const;
 /** Bouts des capsules dans la ligne d'os : trois par membre, puis deux pour le tronc et deux pour la tête. */
 export const TEXELS_CAPSULES = 16;
