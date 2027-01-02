@@ -23,7 +23,7 @@ class Coiffure:
         k=str(int(nom[1:]));K=s.K=COIFFURES[k];s.g=int(k)*7;G=K['guides'];c=dirige([g['points'] for g in G]);s.racine=c[:,0];s.part=nm(c[:,1]-c[:,0]);s.fin=nm(c[:,2]-c[:,1])
         s.val=np.array([[g['long'],g['haut'],g.get('dens',1.),g.get('meche',1.)] for g in G],float)
         s.portees=np.array([g.get('portee',K.get('portee',20.)) for g in G],float)
-        s.force=np.array([g.get('force',0) for g in G],float)
+        s.force=np.array([g.get('force',0) for g in G],float);s.ondes=np.array([g.get('onde',1) for g in G],float)
         l=np.array(K.get('lisiere') or trace(k,'cheveux')[0]['pts'],float);t=np.linspace(0,1,40)[:,None];s.li=np.concatenate([a+(b-a)*t for a,b in zip(l[:-1],l[1:])]);s.ligne=cKDTree(dirige(s.li)*RAYON)
         p=np.concatenate([l,[[l[-1,0],-90],[180,-90],[180,90],[-180,90],[-180,-90],[l[0,0],-90]]]);a=np.zeros((720,1440),np.uint8)
         s.dedans=cv2.fillPoly(a,[np.round(np.c_[p[:,0]+180,90-p[:,1]]*4).astype(np.int32)],1)
@@ -64,10 +64,10 @@ class Coiffure:
         d=s.bord(p);return (s.poids(p)@s.val[:,0])*(.16+.84*sm(.05,s.K.get('fondu',.8)*1.35,d))
     def peigne(s,p,n,L,arbre,P,N,nb=14):
         """trois points de courbe par racine : départ selon les guides, montée à leur hauteur, retombée sur le crâne, puis resserrage vers le cœur de la mèche"""
-        M=s.K['meches'];j=s.meches(p,L);m,_=s.range_(p);w=s.poids(p);H=w @ s.val[:,1];F=sm(M['des'],M['des']+1.5,L)*(w @ s.val[:,3]);a,b=w @ s.part,w @ s.fin;l=L*(1+(s.allonge[m]-1)*F);H=np.minimum(H*(1+(s.monte[m]-1)*F),.55*L);mou=s.K.get('mou',.45);lis=(1-sm(.1,s.K.get('fondu',.8)*1.3,s.bord(p)))*bruit(p*1.7,97+s.g)*s.K.get('duvet',.9)
+        M=s.K['meches'];j=s.meches(p,L);m,_=s.range_(p);w=s.poids(p);H=w @ s.val[:,1];o=w @ s.ondes;F=sm(M['des'],M['des']+1.5,L)*(w @ s.val[:,3]);a,b=w @ s.part,w @ s.fin;l=L*(1+(s.allonge[m]-1)*F);H=np.minimum(H*(1+(s.monte[m]-1)*F),.55*L);mou=s.K.get('mou',.45);lis=(1-sm(.1,s.K.get('fondu',.8)*1.3,s.bord(p)))*bruit(p*1.7,97+s.g)*s.K.get('duvet',.9)
         v0=np.clip(H/np.maximum(l,.1)*2.6,.12,.80)*sm(-.1,1.,s.bord(p));d0=tang(a,n);d=nm(d0*np.sqrt(1-v0*v0)[:,None]+n*v0[:,None]);q=p.copy();tr=[q.copy()];pas=(l/nb)[:,None]
         for i in range(nb):
-            t=(i+1)/nb;_,k=arbre.query(q,k=3,workers=4);nq=nm(N[k].sum(1));h=((q-P[k].mean(1))*nq).sum(1);e=tang(a*(1-t)+b*t,nq);y=(s.ecart[m]*(1-.5*t)+s.onde[m]*np.sin(2*np.pi*(t*.9+.1)))*F+lis;e=e*np.cos(y)[:,None]+np.cross(nq,e)*np.sin(y)[:,None]
+            t=(i+1)/nb;_,k=arbre.query(q,k=3,workers=4);nq=nm(N[k].sum(1));h=((q-P[k].mean(1))*nq).sum(1);e=tang(a*(1-t)+b*t,nq);y=(s.ecart[m]*(1-.5*t)+s.onde[m]*o*np.sin(2*np.pi*(t*.9+.1)))*F+lis;e=e*np.cos(y)[:,None]+np.cross(nq,e)*np.sin(y)[:,None]
             but=H*(np.sin(np.pi/2*min(t/.55,1))**.8 if t<.55 else 1-.30*((t-.55)/.45)**1.5)+.05;v=np.clip((but-h)/(pas[:,0]*2.2+1e-6),-.75,.85);e=e*np.sqrt(1-v*v)[:,None]+nq*v[:,None]
             # sous l'oreille, les cheveux longs pendent droit sans se recoller au cou
             if 'tombe' in s.K: g=sm(s.K['tombe'],s.K['tombe']-2.5,q[:,1])[:,None];e=nm(e*(1-g)+g*(np.array([0,-1.,0])+b*.35+nq*np.clip(but-h,0,1)[:,None]))
