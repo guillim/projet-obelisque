@@ -94,7 +94,7 @@ export function lucarne(S) {
   return m;
 }
 /** Pot à feu de pierre, entre deux lucarnes. */
-export function potafeu(S) { const m = S.modele('potafeu', 0.7); m.mat('pale'); m.boite(-0.22, -0.22, 0, 0.22, 0.22, 0.4, 'oesnh'); m.tour(0, 0, [[0.09, 0.4], [0.25, 0.72], [0.26, 0.95], [0.15, 1.05], [0.2, 1.15], [0.0, 1.62]], 7); return m; }
+export function potafeu(S) { const m = S.modele('potafeu', 0.7); m.mat('pale'); m.boite(-0.22, -0.22, 0, 0.22, 0.22, 0.4, 'oesnh'); m.tour(0, 0, [[0.09, 0.4], [0.25, 0.72], [0.26, 0.95], [0.15, 1.05], [0.2, 1.15], [0.0, 1.62]], 6); return m; }
 /** Souche de cheminée. */
 export function cheminee(S) { const m = S.modele('cheminee', 0.6); m.mat('brique'); m.boite(-0.75, -0.35, 0, 0.75, 0.35, 2.6, 'oesn'); m.mat('pale'); m.boite(-0.85, -0.45, 2.6, 0.85, 0.45, 2.85, 'oesnhb'); m.boite(-0.8, -0.4, 0.9, 0.8, 0.4, 1.02, 'oesnhb'); m.mat('rouille'); for (const x of [-0.45, 0, 0.45]) m.tour(x, 0, [[0.14, 2.85], [0.11, 3.25]], 6); return m; }
 
@@ -110,6 +110,8 @@ export function grandeBaie(S, nom, nb = 2) {
   for (const c of [-1, 1]) { const u = c * l; for (const [d0, d1, s] of [[-0.8, 0, 1]]) m.quad(M.p(u, c < 0 ? d1 : d0, NAIS), M.p(u, c < 0 ? d0 : d1, NAIS), M.p(u, c < 0 ? d0 : d1, z), M.p(u, c < 0 ? d1 : d0, z)); }
   // la voûte de la galerie suit l'arc : un berceau, et deux retombées sur les piliers voisins
   const v = S.modele('voute-' + nom, 0.55), W = new Mur(v, [0, 0], [1, 0]), dos = h => A.map(([x, z]) => W.p(x, h, z)); v.mat('voute'); v.grille([dos(-5), dos(-0.8)], { rot: true });
+  // tympan du côté du porche : sa voûte est plus haute, le ciel passait entre les deux
+  if (nb === 3) v.grille([dos(-5), A.map(([x]) => W.p(x, -5, 5.5))].reverse(), { dur: true });
   for (const c of [-1, 1]) { const a = c < 0 ? -D : l, q = c < 0 ? -l : D; v.quad(W.p(a, -5, z), W.p(q, -5, z), W.p(q, -0.8, z), W.p(a, -0.8, z)); const P = [W.p(c * D, -0.8, z), W.p(c * D, -5, z), W.p(c * D, -5, 4.25), W.p(c * D, -0.8, 4.25)]; v.poly(c > 0 ? P : P.reverse()); }
   m.voute = v;
   etage(M, -D, D, Array.from({ length: nb }, (_, i) => (i - (nb - 1) / 2) * PAS));
@@ -145,7 +147,7 @@ export function portail(S, statue) {
   const cotes = [-3.3, 3.3].map(u => ({ u, l: 0.62, z0: 5.6, z1: 7.7, f: 0, prof: 0.16, fond: (W, b, d) => { m.mat('vitre'); W.image(u - 0.62, 5.6, u + 0.62, 7.7, d, ORNE.fenetre); m.mat('taille'); } }));
   M.panneau(-L, L, 4.85, 9.9, [niche, ...cotes], e); M.boite(-L, 4.85, L, 9.9, 0, e, 'gd');
   m.mat('pale'); M.cadre(niche, 0.22, 0.12, e); for (const b of cotes) { M.cadre(b, 0.16, 0.09, e); m.mat('ornement'); M.image(b.u - 0.75, 8.1, b.u + 0.75, 9.5, e + 0.02, ORNE.armes); m.mat('pale'); }
-  for (const u of [-5.05, -4.35, -2.25, -1.85, 1.85, 2.25, 4.35, 5.05]) if (Math.abs(u) > 2 && Math.abs(u) !== 2.25 || Math.abs(u) === 2.25) { const p = M.p(u, e + 0.28, 0); colonne(m, p[0], p[1], 4.85, 9.9, 0.25, 10); }
+  for (const u of [-5.05, -4.35, -2.25, -1.85, 1.85, 2.25, 4.35, 5.05]) if (Math.abs(u) > 2 && Math.abs(u) !== 2.25 || Math.abs(u) === 2.25) { const p = M.p(u, e + 0.28, 0); colonne(m, p[0], p[1], 4.85, 9.9, 0.25, 8); }
   m.mat('pale'); const C = CORNICHE.map(([d, z]) => [d * 1.25 + e + 0.55, 9.9 + z * 1.3]); M.moulure(-L + 0.1, L - 0.1, C, { onglet0: 1, onglet1: 1 });
   for (const s of [-1, 1]) m.grille(C.map(([d, z]) => s < 0 ? [M.p(-L + 0.1 - d + 0, 0, z), M.p(-L + 0.1 - d, d, z)] : [M.p(L - 0.1 + d, d, z), M.p(L - 0.1 + d, 0, z)]), { dur: true });
   m.mat('ornement'); M.frise(-5.4, 5.4, 9.98, 10.36, e + 0.68, 'rinceaux', 1.2);

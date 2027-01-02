@@ -20,7 +20,7 @@ export class Modele {
   /** Matière des faces suivantes. */
   mat(nom) { if (!(nom in MATIERES)) throw new Error('matière inconnue : ' + nom); this.couleur = nom; return this; }
   /** Modèle jumeau des détails fins (chants, cales), posé avec lui : il ne se dessine que de près. */
-  fin(nom) { if (!this._fin) { this._fin = this.scene.modele(this.nom + '-fin', this.finesse); if (this.seul) this.scene.poser(this._fin, 0, 0, 0, 0, this.seul); } return this._fin.mat(nom ?? this.couleur); }
+  fin(nom) { if (this.nom.endsWith('-fin')) return this.mat(nom ?? this.couleur); if (!this._fin) { this._fin = this.scene.modele(this.nom + '-fin', this.finesse); if (this.seul) this.scene.poser(this._fin, 0, 0, 0, 0, this.seul); } return this._fin.mat(nom ?? this.couleur); }
   get nv() { return this.p.length / 3; }
   _feuille(l, h, f = 1) { this.feuilles.push({ l: Math.max(l, 0.01), h: Math.max(h, 0.01), f: f * this.finesse }); return this.feuilles.length - 1; }
   _s(p, n, uv, c, cu, w = 0) { this.p.push(...p); this.n.push(...n); this.uv.push(...uv); this.ch.push(c); this.cu.push(...cu); this.m.push(NOMS.indexOf(this.couleur)); this.w.push(w); return this.nv - 1; }

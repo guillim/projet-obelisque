@@ -13,7 +13,7 @@ export function usure([x, y, z], nz, mat, libre) {
   if (mat === 255) return 1; const M = MATIERES[NOMS[mat]], nom = NOMS[mat]; if (M.genre >= 2) return 1;
   if (nz > 0.9 && z < 0.02) {
     const r = roue(x, y), trace = Math.exp(-(((r - 0.72) / 0.13) ** 2)) * (0.55 + 0.45 * fbm(x * 0.7, y * 0.7)), t = fbm(x * 0.35 + 3, y * 0.35);
-    return (1 - 0.3 * trace * (M.genre === 1 ? 1 : 0.3)) * (0.86 + 0.24 * t) * (1 - 0.28 * seuil(0.55, 0.1, libre));
+    return (1 - 0.38 * trace * (M.genre === 1 ? 1 : 0.3)) * (0.7 + 0.5 * t) * (1 - 0.28 * seuil(0.55, 0.1, libre));
   }
   if (Math.abs(nz) < 0.5 && !['caisse', 'latte', 'bache', 'bachev', 'drap', 'filet'].includes(nom)) {
     const s = x + y, pied = Math.exp(-z / 0.45) * (0.5 + 0.7 * fbm(s * 0.9, z)), coule = seuil(0.52, 0.8, bruit(s * 2.3, 3 + z * 0.12)) * (z > 2 ? 1 : 0.35), t = fbm(s * 0.3, z * 0.4 + 7);

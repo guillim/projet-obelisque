@@ -19,7 +19,7 @@ if (!D) throw new Error('dossier de travail attendu');
 const S = construire(), C = await cuire(S, vite ? { soleil: 6, rebond: 24 } : { soleil: 28, rebond: 160 }, dire);
 // rebond : racine, plafond `MAXG` ; l'usure assombrit les deux cartes, le sol a son mélange à part
 const MAXG = 2.4, n = LG * HG, rebond = new Uint8Array(3 * n), sol = new Uint8Array(n), soleil = new Uint8Array(4 * n);
-for (let i = 0; i < n; i++) { const p = [0, 1, 2].map(k => C.points.pos[3 * i + k]), u = usure(p, C.points.nor[3 * i + 2], C.points.mat[i], C.libre[i]); for (let k = 0; k < 3; k++) rebond[3 * i + k] = Math.min(255, Math.sqrt(Math.min(1, C.rebond[3 * i + k] * u / MAXG)) * 255); sol[i] = C.points.mat[i] === 255 ? 0 : solDe(p, C.points.mat[i]); }
+for (let i = 0; i < n; i++) { const p = [0, 1, 2].map(k => C.points.pos[3 * i + k]), u = usure(p, C.points.nor[3 * i + 2], C.points.mat[i], C.libre[i]), R = C.rebond.subarray(3 * i, 3 * i + 3), g = (R[0] + R[1] + R[2]) / 3; for (let k = 0; k < 3; k++) rebond[3 * i + k] = Math.min(255, Math.sqrt(Math.min(1, (g + (R[k] - g) * 0.75) * u / MAXG)) * 255); sol[i] = C.points.mat[i] === 255 ? 0 : solDe(p, C.points.mat[i]); }
 for (let i = 0; i < 4 * n; i++) { const p = [0, 1, 2].map(k => C.fins.pos[3 * i + k]), g = ((i / (2 * LG)) >> 1) * LG + ((i % (2 * LG)) >> 1); soleil[i] = Math.min(255, C.soleil[i] * 0.94 * usure(p, C.fins.nor[3 * i + 2], C.fins.mat[i], C.libre[g])); }
 const poses = decouper(S, C.rects), vis = visibles(C.G, C.arbre, BOITES); dire('visibilité'); const gs = grilleSoleil(C.arbre, SOLEIL, EMPRISE);
 writeFileSync(join(D, 'soleil.bin'), soleil); writeFileSync(join(D, 'rebond.bin'), rebond); writeFileSync(join(D, 'sol.bin'), sol);

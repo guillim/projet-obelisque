@@ -104,7 +104,7 @@ export function canon(m, b) {
   const r = Math.min(0.265, la / 4 - 0.02), prof = [[0, 0], [0.05, 0.02], [0.075, 0.07], [0.04, 0.12], [0.9 * r, 0.15], [r, 0.18], [r, 0.3], [0.9 * r, 0.33], [0.84 * r, lo * 0.42], [0.92 * r, lo * 0.43], [0.92 * r, lo * 0.47], [0.78 * r, lo * 0.48], [0.62 * r, lo - 0.2], [0.82 * r, lo - 0.08], [0.7 * r, lo - 0.01], [0.34 * r, lo - 0.01], [0.3 * r, lo - 0.25]];
   [0.25, 0.75].forEach((t, q) => {
     const v = la * t, z = 0.6 + r * 0.9; m.mat('bronze');
-    m.grille(prof.map(([d, u]) => Array.from({ length: 13 }, (_, i) => { const w = i / 12 * 2 * Math.PI * (long ? -1 : 1); const x = q ? lo - u : u; return V(x, v + Math.cos(w) * d * (q ? -1 : 1), z + Math.sin(w) * d); })), { ferme: true, cassures: [5, 7, 9, 11, 13, 14] });
+    m.grille(prof.map(([d, u]) => Array.from({ length: 10 }, (_, i) => { const w = i / 9 * 2 * Math.PI * (long ? -1 : 1); const x = q ? lo - u : u; return V(x, v + Math.cos(w) * d * (q ? -1 : 1), z + Math.sin(w) * d); })), { ferme: true, cassures: [5, 7, 9, 11, 13, 14] });
     const x = q ? lo * 0.55 : lo * 0.45; m.tube(V(x, v - r * 1.15, z), V(x, v + r * 1.15, z), 0.06, 6); m.mat('vieux'); for (const t2 of [0.22, 0.74]) for (const s of [-1, 1]) { const p = V(lo * t2 - 0.07, v + s * r * 0.8 - 0.06, 0.6), p2 = V(lo * t2 + 0.07, v + s * r * 0.8 + 0.06, 0.72); m.boite(Math.min(p[0], p2[0]), Math.min(p[1], p2[1]), 0.6, Math.max(p[0], p2[0]), Math.max(p[1], p2[1]), 0.71, 'oesnh', { f: 0.4 }); }
   });
 }

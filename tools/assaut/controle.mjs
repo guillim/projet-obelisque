@@ -31,13 +31,15 @@ for (const [k, a] of [...faux].sort((p, q) => q[1][0] - p[1][0]).slice(0, 22)) c
 
 // pire vue : la liste cuite est relue dans le paquet
 const o = Buffer.from(readFileSync(new URL('../../client/public/zones/assaut-decor-v1.txt', import.meta.url), 'utf8'), 'base64'), brut = inflateSync(o.subarray(4)), n = brut.readUInt32LE(0), tete = JSON.parse(brut.subarray(4, 4 + n).toString()), [deb, lon] = tete.sections.vis, vis = new Uint32Array(new Uint8Array(brut.subarray(4 + n + deb, 4 + n + deb + lon)).buffer), [CASE, NX, NY, X0, Y0] = tete.cases;
+// mêmes distances que le client
+const [LOIN, TRAVERS] = ['LOIN', 'TRAVERS'].map(k => +readFileSync(new URL('../../client/src/assaut/decor/blocs.ts', import.meta.url), 'utf8').match(new RegExp(`\\b${k} = (\\d+)`))[1]);
 const champ = 50 * Math.PI / 180, demi = Math.atan(Math.tan(champ / 2) * 2.17), vues = [];
 for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
   const x = X0 + (i + 0.5) * CASE, y = Y0 + (j + 0.5) * CASE; if (Math.abs(x) > 31 || y > 83 || dans(x, y, 1.6, 0)) continue;
   for (let q = 0; q < 16; q++) {
     const w = q * Math.PI / 8; let tri = 0, ap = 2;
     B.forEach((b, k) => { if (!(vis[j * NX + i] >>> k & 1) || !b.n[0]) return; for (const s of [-1, 1]) { const a = w + s * (demi + Math.PI / 2), nx = -Math.cos(a), ny = -Math.sin(a); if (Math.max((b.b[0] - x) * nx, (b.b[3] - x) * nx) + Math.max((b.b[1] - y) * ny, (b.b[4] - y) * ny) < 0) return; }
-      const d = Math.hypot(Math.max(b.b[0] - x, 0, x - b.b[3]), Math.max(b.b[1] - y, 0, y - b.b[4])); tri += b.n[0] + (d < 30 || Math.abs(x) > 26.4 || (y < 41 && Math.abs(y) > 36.4 && k !== 7) ? b.n[1] : 0) + (d < 30 ? b.n[2] : 0); ap++; });
+      const d = Math.hypot(Math.max(b.b[0] - x, 0, x - b.b[3]), Math.max(b.b[1] - y, 0, y - b.b[4])); tri += b.n[0] + (d < LOIN || (Math.abs(y) < 41 && (Math.abs(x) > 26.4 || (Math.abs(y) > 36.4 && d < TRAVERS))) ? b.n[1] : 0) + (d < LOIN ? b.n[2] : 0); ap++; });
     vues.push([tri, ap, x, y, q * 22.5]);
   }
 }
