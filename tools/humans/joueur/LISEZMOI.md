@@ -1,4 +1,4 @@
-# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452)
+# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452, T1456)
 
 Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (deux dernières sections) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
 Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless`, `npm ci` dans `client/`, et environ 6 Go de mémoire libre : **une seule tête à la fois**, deux `peau.py` ensemble sont tués.
@@ -66,3 +66,16 @@ Lumière de comparaison : `studio: 1` dans une vue de la maquette (`rend`), face
 - De face seulement, le profil n'est pas mesuré : il vient du modèle.
 - **Une médiane de repères ne dit pas la ressemblance** : elle tient à 1 % sur une tête qu'on ne reconnaît pas. Regarder dans l'ordre le regard, les sourcils, le nez, la bouche, à la même échelle et yeux alignés, et trois hauteurs : cheveux-sourcils, sourcils-base du nez, base du nez-menton.
 - **Orbites vert sombre** : ni l'occultation cuite ni les cils, mais la lumière renvoyée par la pelouse, seule à entrer sous l'arcade. `creux` la ramène à la teinte de la peau, à clarté égale.
+
+### La silhouette d'abord (T1456, rang 9)
+
+Repères du détecteur et retouches à l'œil plafonnent : la tête mesure juste et ne ressemble pas. Ordre à suivre, sans sauter d'étape :
+
+1. **Relever le contour à la main** sur chaque vue (joue, mâchoire, menton, oreilles, crâne), plus paupières, lèvres, ailes et base du nez : clés `contour`, `points`, `bords`, `main`, `poils` de `sujet-<rang>.json`. `ajuste` y amène le bord apparent de la maille, toutes vues ensemble ; `retenue` tient les identités et les bosses et lisse, sans quoi une joue fait une marche. `retouches` reste vide.
+2. **Porte** : `mesures.py <rang> [autre.npz …] jNN-forme.npz`, photo et maille dans la même pose et le même champ. Viser ±3 % avant toute peau. Ne jamais la quitter pour un réglage à l'œil.
+3. **Classement** : `classe.py <rang> <portraits> <rendus…>`, le rendu parmi les portraits des joueurs. Peu sévère : la passe 3, qu'on ne reconnaissait pas, y sortait déjà première. Lire la distance, pas seulement le rang.
+4. **Peau au niveau validé** : ni `uni`, ni `modele`, ni `fond`, qui lissent ; seulement teinte, reflets, coupe, barbe, sourcils.
+
+- La porte lit la maille, pas l'image : ombre, cils et blanc de l'œil changent l'ouverture qu'on voit. Relire aussi le rendu fini avec le détecteur, et dire quand les deux se contredisent.
+- `recul` (`sujet`, cm) recule le globe qui perce la paupière basse en dents de scie. `limbe` (`PEAUX`, 0 par défaut) élargit le bord sombre de l'iris : lu par `page/leger.js` seulement, le jeu ne le connaît pas.
+- Lisière des cheveux : la relever sur le front de face, sur les tempes de trois quarts ; un relevé de face projeté sur le flanc y fait un lobe.

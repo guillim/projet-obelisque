@@ -107,9 +107,9 @@ if __name__=='__main__':
     if vrai: P=joint(cou(visage(int(nom[1:])),R))
     else: P,R=tete(nom);P=cou(asym(P,R),R);P=bouche(joint(P) if 'mesures' in R else P,R['graine'])
     V=vt-np.floor(vt*(1-1e-6))
-    # globes : sphère passant par le blanc de l'œil
+    # globes : sphère passant par le blanc de l'œil ; recul (cm, propre au visage) : ce qu'il faut pour qu'elle ne perce pas la paupière basse (T1456)
     t=np.load('topo.npz');G=[]
-    for k in(4,6): q=P[np.unique(t['F'][t['M']==k])];cc=sphere(q);G.append([*cc[0],cc[1]])
+    for k in(4,6): q=P[np.unique(t['F'][t['M']==k])];cc=sphere(q);G.append([*(cc[0]-[0,0,VISAGES[nom[1:].lstrip('0')].get('recul',0) if vrai else 0]),cc[1]])
     o=(np.array(G[0][:3])+np.array(G[1][:3]))/2
     S,Q2=catmull(Q,len(P));ST,QT2=catmull(QT,len(V))
     # places de carte : moyennes simples, pour que les îlots gardent leur bord
