@@ -1,9 +1,12 @@
 // T1399 : les traits de la moitié droite. Le doigt dessine où il veut : au lever, son trait est ramené au ballon, sur la pelouse, et donné au
-// match entre deux pas (`jouerTrait`). La trace naît dans l'événement même du doigt, et prend au lever la couleur de ce qui a été compris.
-import { jouerTrait } from '@shared/match';
-import { TRAIT_MAX, type Match, type Trait } from '@shared/match-types';
+// match entre deux pas (`jouerTrait`). La trace naît dans l'événement même du doigt. T1490 : tant que le doigt trace, le jeu lit le trait à chaque
+// image sans rien jouer (`lireVisee`) ; la trace prend la couleur comprise et match-marques.ts montre la cible.
+import { jouerTrait, viserTrait } from '@shared/match';
+import { LU, hauteurTir } from '@shared/match-trait';
+import { ORDRE, TERRAIN, TRAIT_MAX, type Match, type Trait } from '@shared/match-types';
 import { hypot } from '@shared/maths';
-import { P, versEcran, versSol } from './match-camera';
+import { ramenerTrait } from './match-camera';
+import type { Visee } from './match-marques';
 import { camera } from './monde';
 
 /** Sous cette longueur (px CSS), c'est un toucher, pas un trait ; écart minimal entre deux points gardés ; temps de la trace après le lever (s). */
@@ -12,10 +15,12 @@ const TOUCHER = 14, ECART = 3, RESTE = 0.25;
 const LENT = 0.8, VIF = 5;
 /** Ce qui a été compris : passe et remise, tir, tacle, dégagement ; gris : rien. */
 const COULEURS: readonly string[] = ['#9aa0a8', '#58d7ff', '#ffc233', '#ff5f4a', '#ffffff', '#58d7ff'];
-const ENCOURS = '#ffffff', BORD = 'rgba(8,14,26,.45)';
+const BORD = 'rgba(8,14,26,.45)';
 
-const pts = new Float32Array(2 * TRAIT_MAX), trait: Trait = { p: new Float32Array(2 * TRAIT_MAX), n: 0, duree: 0, force: 0 };
-let n = 0, doigt = -1, t0 = 0, long = 0, fini = false, touche = false, reste = 0, plein = false, x1 = 0, y1 = 0;
+const pts = new Float32Array(2 * TRAIT_MAX), trait: Trait = { p: new Float32Array(2 * TRAIT_MAX), n: 0, duree: 0, force: 0, ecran: { p: new Float32Array(2 * TRAIT_MAX), h: new Float64Array(9) } };
+export const visee: Visee = { ordre: 0, vers: -1, x: 0, y: 0, z: 0 };
+let teinte = '#ffffff';
+let n = 0, doigt = -1, t0 = 0, t1 = 0, long = 0, fini = false, touche = false, reste = 0, plein = false, x1 = 0, y1 = 0;
 let zone: HTMLElement | null = null, toile: HTMLCanvasElement | null = null, g: CanvasRenderingContext2D | null = null, k = 1;
 
 function ajouter(x: number, y: number): void {
@@ -34,16 +39,17 @@ function tracer(a: number, b: number, c: number, d: number): void {
   if (!g) return;
   g.lineCap = 'round';
   g.strokeStyle = BORD; g.lineWidth = 10 * k; g.beginPath(); g.moveTo(a * k, b * k); g.lineTo(c * k, d * k); g.stroke();
-  g.strokeStyle = ENCOURS; g.lineWidth = 5.5 * k; g.beginPath(); g.moveTo(a * k, b * k); g.lineTo(c * k, d * k); g.stroke();
+  g.strokeStyle = teinte; g.lineWidth = 5.5 * k; g.beginPath(); g.moveTo(a * k, b * k); g.lineTo(c * k, d * k); g.stroke();
 }
-function colorer(ordre: number): void {
+function colorer(ordre: number, bord = 12, trait = 7.5): void {
+  teinte = COULEURS[ordre];
   if (!g || !toile || n < 2) return;
   g.clearRect(0, 0, toile.width, toile.height); g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(pts[0] * k, pts[1] * k);
   for (let i = 1; i < n; i++) g.lineTo(pts[2 * i] * k, pts[2 * i + 1] * k);
-  g.strokeStyle = BORD; g.lineWidth = 12 * k; g.stroke(); g.strokeStyle = COULEURS[ordre]; g.lineWidth = 7.5 * k; g.stroke();
+  g.strokeStyle = BORD; g.lineWidth = bord * k; g.stroke(); g.strokeStyle = teinte; g.lineWidth = trait * k; g.stroke();
 }
 /** Doigt retiré par le téléphone, écran tourné, plan rapproché : le trait en cours ne compte pas. */
-export function annulerTrait(): void { zone?.classList.remove('trace'); doigt = -1; n = 0; fini = touche = false; effacer(); }
+export function annulerTrait(): void { zone?.classList.remove('trace'); visee.ordre = 0; doigt = -1; n = 0; fini = touche = false; effacer(); }
 /** Pendant un plan rapproché, tout l'écran se touche, et un trait n'est qu'un toucher. */
 export function toutLEcran(on: boolean): void { if (plein === on) return; plein = on; annulerTrait(); zone?.classList.toggle('plein', on); }
 /** Vrai une fois par toucher. */
@@ -56,7 +62,7 @@ export function brancherTraits(z: HTMLElement, c: HTMLCanvasElement): void {
   zone = z; toile = c; g = c.getContext('2d');
   z.addEventListener('pointerdown', e => {
     e.preventDefault(); if (doigt !== -1) return;
-    doigt = e.pointerId; z.setPointerCapture(doigt); n = 0; long = 0; fini = touche = false; t0 = e.timeStamp; x1 = e.clientX; y1 = e.clientY; ajouter(x1, y1);
+    doigt = e.pointerId; z.setPointerCapture(doigt); n = 0; long = 0; fini = touche = false; t0 = t1 = e.timeStamp; teinte = '#ffffff'; x1 = e.clientX; y1 = e.clientY; ajouter(x1, y1);
     if (!plein) ouvrirToile();
     z.classList.add('trace');
   });
@@ -64,7 +70,7 @@ export function brancherTraits(z: HTMLElement, c: HTMLCanvasElement): void {
     if (e.pointerId !== doigt) return;
     const d = hypot(e.clientX - x1, e.clientY - y1); if (d < ECART) return;
     if (!plein) tracer(x1, y1, e.clientX, e.clientY);
-    long += d; x1 = e.clientX; y1 = e.clientY; ajouter(x1, y1);
+    long += d; t1 = e.timeStamp; x1 = e.clientX; y1 = e.clientY; ajouter(x1, y1);
   });
   z.addEventListener('pointerup', e => {
     if (e.pointerId !== doigt) return;
@@ -77,17 +83,26 @@ export function brancherTraits(z: HTMLElement, c: HTMLCanvasElement): void {
   z.addEventListener('pointercancel', perdu); z.addEventListener('lostpointercapture', perdu);
 }
 
-/** Ramène le trait au ballon : même dessin à l'écran, mais parti de lui, puis posé sur la pelouse en mètres. */
-function ramener(m: Match): void {
-  const b = m.balle, w = innerWidth, h = innerHeight; versEcran(camera, b.x, b.y, 0);
-  const ox = P.ok ? Math.max(-1, Math.min(1, P.x)) : 0, oy = P.ok ? Math.max(-1, Math.min(1, P.y)) : 0; versSol(camera, ox, oy); const sx = P.x, sy = P.y;
-  for (let i = 0; i < n; i++) { versSol(camera, ox + (pts[2 * i] - pts[0]) / w * 2, oy - (pts[2 * i + 1] - pts[1]) / h * 2); trait.p[2 * i] = P.x - sx; trait.p[2 * i + 1] = P.y - sy; }
-  trait.n = n; trait.force = Math.max(0, Math.min(1, (long / h / trait.duree - LENT) / (VIF - LENT)));
+/** Ramène le trait au ballon (match-camera.ts) ; la force vient de la vitesse du doigt. */
+function ramener(m: Match, duree: number): void {
+  const b = m.balle, h = innerHeight; ramenerTrait(camera, b.x, b.y, pts, n, innerWidth, h, trait);
+  trait.force = Math.max(0, Math.min(1, (long / h / duree - LENT) / (VIF - LENT)));
+}
+/** À chaque image, doigt posé : ce que le trait vaudrait s'il était lâché maintenant, sans effet sur le match. */
+export function lireVisee(m: Match): void {
+  visee.ordre = ORDRE.rien;
+  if (doigt === -1 || plein || long < TOUCHER) return;
+  ramener(m, Math.max(0.016, (t1 - t0) / 1000));
+  const ordre = viserTrait(m, trait); if (COULEURS[ordre] !== teinte) colorer(ordre, 10, 5.5);
+  if (ordre === ORDRE.rien) return;
+  // une remise se lit comme le coup qu'elle jouera
+  visee.ordre = ordre === ORDRE.tacle ? ordre : LU.ordre; visee.vers = LU.vers; visee.x = LU.x; visee.y = LU.y;
+  visee.z = visee.ordre === ORDRE.tir ? hauteurTir(hypot(TERRAIN.demiL - m.balle.x, m.balle.y - LU.y), LU.force) : 0;
 }
 /** Entre deux pas : donne au match le trait qui vient de finir. Rend ce qui en a été compris, ou -1 sans trait. */
 export function donnerTraits(m: Match): number {
   if (!fini) return -1;
-  fini = false; ramener(m); const ordre = jouerTrait(m, trait); colorer(ordre); reste = RESTE; n = 0; return ordre;
+  fini = false; ramener(m, trait.duree); visee.ordre = ORDRE.rien; const ordre = jouerTrait(m, trait); colorer(ordre); reste = RESTE; n = 0; return ordre;
 }
 /** À chaque image : la trace s'en va `RESTE` s après le lever. */
 export function imageTraits(dt: number): void { if (reste > 0 && doigt === -1 && (reste -= dt) <= 0) effacer(); }

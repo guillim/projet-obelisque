@@ -125,7 +125,8 @@ describe('la lecture des traits', () => {
     ['un mètre à côté du poteau : ramené au cadre', devant, m => vers(m, L, 4.5), S, -1],
     ['trait court vers la cage', devant, m => vers(m, L, 0, 0, 0.3), S, -1],
     ['vers l’ailier, devant le but', devant, m => vers(m, 40, -10), P, 8],
-    ['un coéquipier sur la route de la cage : passe', () => devant({ 8: [41, 2.8] }), m => vers(m, L, 0), P, 8],
+    ['un coéquipier sur la route de la cage, trait arrêté à lui : passe', () => devant({ 8: [41, 2.8] }), m => vers(m, L, 0, 0, 0.45), P, 8],
+    ['le même, trait jusqu’à la cage : tir', () => devant({ 8: [41, 2.8] }), m => vers(m, L, 0), S, -1],
     ['un coéquipier au ras du but : tir', () => devant({ 8: [49, 0.9] }), m => vers(m, L, 0), S, -1],
     ['vers la cage, de quarante mètres : passe', milieu, m => tracer(T, L - m.balle.x, 0), P, 9],
     ['dos au but, vers sa propre cage', devant, () => tracer(T, -12, 0), D, -1],
@@ -138,16 +139,18 @@ describe('la lecture des traits', () => {
     const a = milieu(); jouerTrait(a, vers(a, 20, 2)); expect(LU.x).toBe(20);
     const b = milieu(); jouerTrait(b, vers(b, 20, 2, 0, 1.6)); expect(LU.x).toBeGreaterThan(23);
   });
-  it('un tir vise dans le cadre jusqu’à un mètre du poteau, et dehors au-delà', () => {
+  it('près du but, un trait vers la cage est aimanté vers un coin, du côté visé', () => {
     const y = (v: number) => { const m = devant(); expect(jouerTrait(m, vers(m, L, v))).toBe(S); return LU.y; };
-    expect(y(2)).toBeCloseTo(2, 4); expect(y(4.5)).toBe(3.2); expect(y(-4.5)).toBe(-3.2); expect(y(6.4)).toBeGreaterThan(TERRAIN.butDemi);
+    expect(y(2)).toBeCloseTo(TRAIT.coin, 4); expect(y(-2)).toBeCloseTo(-TRAIT.coin, 4); expect(y(6.4)).toBeCloseTo(TRAIT.coin, 4); expect(TRAIT.coin).toBeLessThan(TERRAIN.butDemi);
   });
   it('un trait bombé donne l’effet de sa courbe, un trait droit aucun', () => {
     const e = (c: number) => { const m = devant(); expect(jouerTrait(m, vers(m, L, 0, 0, 1, c))).toBe(S); return LU.effet; };
     expect(e(0)).toBe(0); expect(e(0.02)).toBe(0); expect(e(0.2)).toBeLessThan(-20); expect(e(-0.2)).toBeCloseTo(-e(0.2), 4); expect(Math.abs(e(0.9))).toBeCloseTo(TRAIT.effet, 4);
   });
   it('en défense, le trait fait le tacle ; ballon libre perdu compris', () => {
-    const m = plateau(20, { 20: [0, 0], 6: [-3, 0] }); expect(jouerTrait(m, tracer(T, 5, 0))).toBe(ORDRE.tacle); expect(m.geste[6]).toBe(GESTE.tacle);
+    const m = plateau(20, { 20: [0, 0], 6: [-3, 0] }); expect(jouerTrait(m, tracer(T, 5, 0))).toBe(ORDRE.tacle);
+    for (let n = 0; n < 60 && m.geste[6] !== GESTE.tacle; n++) pasMatch(m, REPOS);
+    expect(m.geste[6]).toBe(GESTE.tacle);
     expect(jouerTrait(m, tracer(T, 5, 0)), 'un seul tacle à la fois').toBe(ORDRE.rien);
   });
   /** Passe de 6 à 9, puis un trait vers 10 à tel instant avant la réception. Rend l'instant où 9 rejoue, compté depuis la réception. */

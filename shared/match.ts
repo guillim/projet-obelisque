@@ -1,11 +1,10 @@
 // T1396 : le match PSG - Arsenal, simulation pure. Un pas : volontés, corps, ballon, règle. Même graine et mêmes ordres : même match au bit près.
 // Contrat : match-types.ts. Ballon : match-balle.ts ; lecture des traits : match-trait.ts ; joueurs : match-ia.ts ; règle : match-regles.ts.
-import { hypot } from './maths';
 import { creerEtat } from './match-balle';
-import { bouger, penser } from './match-ia';
+import { CHARGE, bouger, penser } from './match-ia';
 import { arbitrer, engager, preparerEntree, scene } from './match-regles';
-import { garder, jouerLu, lireTrait, tacler } from './match-trait';
-import { ARSENAL, ORDRE, PHASE, PSG, campDe } from './match-types';
+import { LU, garder, jouerLu, lireTrait } from './match-trait';
+import { ARSENAL, GESTE, ORDRE, PHASE, PSG, campDe } from './match-types';
 import type { Etat } from './match-balle';
 import type { Manche, Match, Trait } from './match-types';
 
@@ -24,26 +23,38 @@ export function pasMatch(match: Match, j: Manche): void {
   if (m.phase === PHASE.entree || m.phase === PHASE.but || m.phase === PHASE.miTemps || m.phase === PHASE.fin) scene(m); else penser(m, j);
   bouger(m); arbitrer(m);
 }
-/** Joue un trait du doigt, entre deux pas. Rend ce qui en a été compris (ORDRE). */
-export function jouerTrait(match: Match, t: Trait): number {
+const REMISE = (p: number) => p === PHASE.engagement || p === PHASE.touche || p === PHASE.corner || p === PHASE.renvoi;
+/** Arsenal a le ballon, ou va l'avoir : un trait est alors un tacle. */
+function aDefendre(m: Etat): boolean {
+  const p = m.balle.porteur; return p >= 0 ? campDe(p) === ARSENAL : m.recoit >= 0 ? campDe(m.recoit) === ARSENAL : m.possede === ARSENAL;
+}
+/** Ce que vaut ce trait maintenant, sans rien jouer ni rien tirer (T1490 : la visée montrée sous le doigt). Le détail est dans LU ; au tacle,
+ *  `LU.vers` est l'adversaire visé, -1 si le ballon est libre. */
+export function viserTrait(match: Match, t: Trait): number {
   const m = match as Etat, b = m.balle, i = m.actif, n = Math.min(t.n, t.p.length >> 1);
-  if (m.phase === PHASE.engagement || m.phase === PHASE.touche || m.phase === PHASE.corner || m.phase === PHASE.renvoi) {
-    if (m.remise.camp !== PSG || m.coup || !lireTrait(m, m.prenante, b.x, b.y, t.p, n, t.force)) return ORDRE.rien;
-    garder(m, t); m.ordreT = 0; return ORDRE.remise;
+  if (REMISE(m.phase)) {
+    if (m.remise.camp !== PSG || m.coup) return ORDRE.rien;
+    return lireTrait(m, m.prenante, b.x, b.y, t.p, n, t.force, t.ecran);
   }
   if (m.phase !== PHASE.jeu) return ORDRE.rien;
-  const p = b.porteur, defense = p >= 0 ? campDe(p) === ARSENAL : m.recoit >= 0 ? campDe(m.recoit) === ARSENAL : m.possede === ARSENAL;
-  if (defense) {
-    const ex = t.p[2 * n - 2], ey = t.p[2 * n - 1], d = hypot(ex, ey);
-    // un geste lancé d'avance vers un ballon pas encore touché n'empêche pas de tacler
-    if (n < 2 || !(d > 0.5) || (m.geste[i] && !m.devance[i]) || m.mains) return ORDRE.rien;
-    tacler(m, i, ex / d, ey / d); return ORDRE.tacle;
+  const p = b.porteur;
+  // n'importe quel trait, même court ou de travers : va lui prendre le ballon
+  if (aDefendre(m)) {
+    LU.vers = p >= 0 ? p : -1;
+    // un seul tacle à la fois
+    return n < 2 || m.mains || m.geste[i] === GESTE.tacle || m.geste[i] === GESTE.auSol ? ORDRE.rien : ORDRE.tacle;
   }
   // une frappe armée part à son heure : un nouveau trait n'en relance pas l'élan (sinon on garde le ballon, intouchable)
   if (p === i && m.coup && m.coupJ === i && m.geste[i]) return ORDRE.rien;
-  const ordre = lireTrait(m, i, p === i ? b.x : m.x[i], p === i ? b.y : m.y[i], t.p, n, t.force);
+  return lireTrait(m, i, p === i ? b.x : m.x[i], p === i ? b.y : m.y[i], t.p, n, t.force, t.ecran);
+}
+/** Joue un trait du doigt, entre deux pas. Rend ce qui en a été compris (ORDRE). */
+export function jouerTrait(match: Match, t: Trait): number {
+  const m = match as Etat, ordre = viserTrait(match, t), i = m.actif;
   if (!ordre) return ordre;
-  if (p === i) { jouerLu(m, i); m.ordreT = 0; } else garder(m, t);
+  if (REMISE(m.phase)) { garder(m, t); m.ordreT = 0; return ORDRE.remise; }
+  if (ordre === ORDRE.tacle) { m.charge = CHARGE; m.ordreT = 0; return ordre; }
+  if (m.balle.porteur === i) { jouerLu(m, i); m.ordreT = 0; } else garder(m, t);
   return ordre;
 }
 /** Un toucher passe l'entrée des équipes, ou la mi-temps. */

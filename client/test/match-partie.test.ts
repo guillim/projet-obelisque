@@ -51,9 +51,10 @@ const HOTE = { refuse: () => false, noir: async () => {}, geler: (on: boolean) =
 const entrer = async () => { const h = hoteMatch(HOTE as never, () => {}), ou = { x: SITE.x, y: SITE.y, h: 0 }; h.geler(true); expect(await h.charger(ou as never, ou as never)).toBe(null); h.poser(ou as never); h.geler(false); };
 /** La règle sait qui fête le but : sans lui, ceux qui le rejoignent n'ont nulle part où aller. */
 const fete = (m: Match, i: number) => { (m as Match & { fete: number }).fete = i; };
+// T1490 : heures fixes. Comptées depuis `now`, qui dépend des images passées avant, la vitesse du doigt variait au dernier bit et le match avec
 /** Le doigt `id` trace sur l'écran, à partir de (x, y), par `n` points, en `ms`. */
 function tracer(points: readonly (readonly [number, number])[], ms = 150, id = 5, fin = 'pointerup'): void {
-  const z = el('match-traits'), e = (i: number) => ({ pointerId: id, clientX: points[i][0], clientY: points[i][1], timeStamp: now + ms * i / (points.length - 1) });
+  const z = el('match-traits'), e = (i: number) => ({ pointerId: id, clientX: points[i][0], clientY: points[i][1], timeStamp: 1000 + ms * i / (points.length - 1) });
   z.lit('pointerdown', e(0)); for (let i = 1; i < points.length; i++) z.lit('pointermove', e(i)); z.lit(fin, e(points.length - 1));
 }
 /** Faux : si court que c'est un toucher. Le même trait que `t`, tracé du doigt ailleurs sur l'écran : même dessin, même vitesse que sa force. */

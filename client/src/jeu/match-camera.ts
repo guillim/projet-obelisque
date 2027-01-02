@@ -1,7 +1,7 @@
 // T1399 : la caméra du match, calcul pur (essais : match-camera.test.ts). Repère du match : +x but attaqué par le PSG, +y tribune d'en face,
 // z vers le haut. Un seul objet `VUE`, réécrit : rien n'est alloué par image.
 import type { PerspectiveCamera } from 'three';
-import { PHASE, PSG, SITE, TERRAIN, campDe, type Match } from '@shared/match-types';
+import { PHASE, PSG, SITE, TERRAIN, campDe, type Match, type Trait } from '@shared/match-types';
 import { hypot } from '@shared/maths';
 
 /** Vue de jeu : recul et hauteur (m) ballon au centre ; part du recul qui suit le ballon, vers nous puis vers la tribune d'en face ; `demi` : demi-hauteur
@@ -65,4 +65,26 @@ export function versSol(c: PerspectiveCamera, nx: number, ny: number): void {
   const dx = e[0] * vx + e[4] * vy - e[8], dy = e[1] * vx + e[5] * vy - e[9], dz = e[2] * vx + e[6] * vy - e[10], h = hypot(dx, dz);
   const k = dy < -1e-4 ? Math.min(-e[13] / dy, 80 / h) : 80 / h;
   P.ok = dy < -1e-4; P.x = e[12] + dx * k - SITE.x; P.y = -(e[14] + dz * k) - SITE.y;
+}
+
+/** La pelouse vers l'écran, pour lire un trait tel qu'il est vu (T1490) : voir `Ecran` (match-types.ts). `ratio` : largeur sur hauteur. */
+function homographie(c: PerspectiveCamera, ratio: number, h: Float64Array): void {
+  const e = c.matrixWorldInverse.elements, q = c.projectionMatrix.elements, kx = q[0] * ratio / 2, ky = q[5] / 2;
+  const ox = SITE.x, oz = -SITE.y;
+  h[0] = kx * e[0]; h[1] = -kx * e[8]; h[2] = kx * (e[0] * ox + e[8] * oz + e[12]);
+  h[3] = ky * e[1]; h[4] = -ky * e[9]; h[5] = ky * (e[1] * ox + e[9] * oz + e[13]);
+  h[6] = -e[2]; h[7] = e[10]; h[8] = -(e[2] * ox + e[10] * oz + e[14]);
+}
+/** Le trait du doigt (`n` points en px CSS dans `pts`, écran de `w` x `h`) donné au match : même dessin à l'écran, mais parti du ballon en (bx, by),
+ *  posé sur la pelouse en mètres, et gardé tel quel dans `t.ecran`. Aucune allocation. */
+export function ramenerTrait(c: PerspectiveCamera, bx: number, by: number, pts: Float32Array, n: number, w: number, h: number, t: Trait): void {
+  versEcran(c, bx, by, 0);
+  const ox = P.ok ? borne(P.x, -1, 1) : 0, oy = P.ok ? borne(P.y, -1, 1) : 0; versSol(c, ox, oy); const sx = P.x, sy = P.y, e = t.ecran;
+  for (let i = 0; i < n; i++) {
+    const dx = pts[2 * i] - pts[0], dy = pts[2 * i + 1] - pts[1];
+    versSol(c, ox + dx / w * 2, oy - dy / h * 2); t.p[2 * i] = P.x - sx; t.p[2 * i + 1] = P.y - sy;
+    if (e) { e.p[2 * i] = dx / h; e.p[2 * i + 1] = -dy / h; }
+  }
+  if (e) homographie(c, w / h, e.h);
+  t.n = n;
 }

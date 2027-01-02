@@ -3,7 +3,7 @@
 import { atan2, cos, hypot, sin } from './maths';
 import { PREVU_N, PREVU_PAS, adversaire, borne, cloche, ecartCap, faire, ligneLibre, occupe, sens, tirage } from './match-balle';
 import { EFFECTIF } from './match-effectif';
-import { armerPasse, armerTir, tacler } from './match-trait';
+import { aPortee, armerPasse, armerTir, tacler } from './match-trait';
 import { ARBITRE, ARSENAL, GESTE, N_CORPS, N_J, PAS, PHASE, PSG, TERRAIN, campDe } from './match-types';
 import type { Etat } from './match-balle';
 import type { Manche } from './match-types';
@@ -21,6 +21,8 @@ export const IA = {
   tacle: 0.5, appel: 0.25,
 } as const;
 
+/** T1490 : combien de temps le joueur dirigé poursuit le porteur après un trait de défense (s). */
+export const CHARGE = 1.3;
 /** Vitesse de pointe de l'instant. */
 export function pointe(m: Etat, i: number): number {
   if (i === ARBITRE) return 7;
@@ -67,6 +69,8 @@ function designer(m: Etat): void {
       // distance au ballon, côté de son propre but de préférence ; le joueur déjà engagé garde la priorité
       let d = p < 0 ? m.eta[i] * 6 : hypot(b.x - s * 1.2 - m.x[i], b.y - m.y[i]); if (occupe(m, i)) d += 8;
       if (i === m.chasse[c]) d -= 1.8;
+      // en défense, notre joueur dirigé est de préférence entre le porteur et notre but
+      if (c === PSG && p >= 0 && m.x[i] - b.x > 0.5) d += 2;
       if (d < d1) { deux = un; d2 = d1; un = i; d1 = d; } else if (d < d2) { deux = i; d2 = d; }
     }
     if (p < 0 && m.recoit >= 0 && campDe(m.recoit) === c && !occupe(m, m.recoit)) un = m.recoit;
@@ -226,7 +230,7 @@ function ecarter(m: Etat, i: number): void {
 /** Volontés de tous pour ce pas. */
 export function penser(m: Etat, j: Manche): void {
   const b = m.balle, ph = m.phase, arret = ph === PHASE.touche || ph === PHASE.corner || ph === PHASE.renvoi || ph === PHASE.sortie;
-  if (ph === PHASE.jeu) designer(m);
+  if (ph === PHASE.jeu) { designer(m); m.charge -= PAS; } else m.charge = 0;
   const poss = ph === PHASE.jeu ? (b.porteur >= 0 ? campDe(b.porteur) : m.possede) : m.remise.camp;
   // le bloc suit le ballon avec un temps de retard, et passe en douceur de l'attaque à la défense
   const bx = arret ? m.remise.x : b.x, by = arret ? m.remise.y : b.y; m.blocX += (bx - m.blocX) * 1.6 * PAS; m.blocY += (by - m.blocY) * 1.6 * PAS;
@@ -280,9 +284,22 @@ export function penser(m: Etat, j: Manche): void {
   }
   arbitre(m);
 }
+/** L'ordre « va lui prendre le ballon » : droit sur lui à fond, puis la glissade dès qu'elle le touche. Rend false quand l'ordre tombe. */
+function chasser(m: Etat, i: number): boolean {
+  const b = m.balle, p = b.porteur;
+  if (m.mains || (p >= 0 ? campDe(p) : m.recoit >= 0 ? campDe(m.recoit) : m.possede) !== ARSENAL) { m.charge = 0; return false; }
+  // ballon libre que personne ne lui dispute : il le ramasse en courant
+  let dispute = p >= 0; for (let j = 11; j < 22 && !dispute; j++) dispute = hypot(m.x[j] - b.x, m.y[j] - b.y) < 1.8;
+  const cap = dispute && (!m.geste[i] || m.devance[i]) ? aPortee(m, i) : NaN;
+  if (cap === cap) { tacler(m, i, cos(cap), sin(cap)); m.charge = 0; return true; }
+  const t = Math.min(0.7, hypot(b.x - m.x[i], b.y - m.y[i]) / 9), x = b.x + b.vx * t - m.x[i], y = b.y + b.vy * t - m.y[i], q = pointe(m, i) / Math.max(0.1, hypot(x, y));
+  m.dx[i] = x * q; m.dy[i] = y * q; m.pose[i] = 0;
+  return true;
+}
 /** Le pouce : il remplace peu à peu la volonté du joueur, et laisse au receveur de quoi aller au ballon. */
 function diriger(m: Etat, i: number, j: Manche): void {
   if (m.coup && m.coupJ === i) return;
+  if (m.charge > 0 && chasser(m, i)) return;
   const n = hypot(j.x, j.y), porte = m.balle.porteur === i;
   if (!(n > 0.12)) return;
   const r = n > 1 ? 1 / n : 1, v = pointe(m, i) * (porte ? IA.conduite : 1), vise = m.dx[i] * j.x + m.dy[i] * j.y > 0.4 * n * hypot(m.dx[i], m.dy[i]);

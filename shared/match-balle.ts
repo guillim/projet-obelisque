@@ -2,7 +2,7 @@
 // Aucune allocation par pas : les ballons d'essai de ce fichier sont réutilisés et réécrits en entier à chaque calcul.
 import { atan2, cos, exp, hypot, sin } from './maths';
 import { BALLE_R, EV_MAX, EV_N, GESTE, N_CORPS, N_J, PAS, PSG, TERRAIN, TRAIT_MAX, campDe, EV } from './match-types';
-import type { Balle, Match } from './match-types';
+import type { Balle, Ecran, Match } from './match-types';
 
 /** Position prévue du ballon libre, tous les PREVU_PAS pas : x, y, z à la suite. */
 export const PREVU_N = 48, PREVU_PAS = 4;
@@ -43,6 +43,8 @@ export interface Etat extends Match {
   pense: number; conduite: number;
   readonly alerte: Float64Array;
   ordreT: number; ordreN: number; ordreForce: number; readonly ordreP: Float32Array;
+  /** T1490 : ce que le joueur voyait en traçant l'ordre gardé (1 : présent), et l'ordre « va lui prendre le ballon », en secondes restantes */
+  ordreVu: number; readonly ordreE: Ecran; charge: number;
   prise: number; depuisActif: number;
   prenante: number; pret: number; sortant: number; fete: number;
 }
@@ -60,7 +62,7 @@ export function creerEtat(graine: number, niveau: number): Etat {
     prevu: new Float64Array(PREVU_N * 3), prevuDans: 0, chasse: new Int32Array([9, 20]), couvre: new Int32Array([-1, -1]),
     blocX: 0, blocY: 0, possede: PSG, coup: 0, coupJ: -1, coupX: 0, coupY: 0, coupZ: 0, coupV: 0, coupEffet: 0, coupVers: -1, coupA: 0,
     recoit: -1, dernier: -1, tireur: -1, passeur: -1, cadre: 0, dansBut: 0, mains: 0, garde: 0, vol: 9, pense: 0, conduite: 0, alerte: f64(),
-    ordreT: 0, ordreN: 0, ordreForce: 0, ordreP: new Float32Array(2 * TRAIT_MAX), prise: 1, depuisActif: 0,
+    ordreT: 0, ordreN: 0, ordreForce: 0, ordreP: new Float32Array(2 * TRAIT_MAX), ordreVu: 0, ordreE: { p: new Float32Array(2 * TRAIT_MAX), h: new Float64Array(9) }, charge: 0, prise: 1, depuisActif: 0,
     prenante: -1, pret: 0, sortant: 0, fete: -1,
   };
 }
