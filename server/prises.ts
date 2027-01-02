@@ -21,7 +21,7 @@ export interface Jeu<J extends Present> {
 // Une connexion : sans joueur tant qu'elle n'a pas dit `hello`
 interface Prise<J> { ws: WebSocket; depuis: number; seau: Seau; ip?: string; j?: J; parti?: boolean }
 
-export function ouvrirPrises<J extends Present>(server: Server, jeu: Jeu<J>): { arreter(): void } {
+export function ouvrirPrises<J extends Present>(server: Server, jeu: Jeu<J>): { arreter(): void; sortis(): number } {
   const prises = new Set<Prise<J>>(), parAdresse = new Map<string, number>(), sortis = compteurTrafic(server), surRender = !!process.env.RENDER;
   // `ws` répond 400 à une offre de compression qu'il ne peut pas tenir (fenêtre du serveur réduite) : aucun navigateur n'est refusé
   // pour son offre, elle est alors ignorée et la liaison n'est pas compressée
@@ -112,6 +112,7 @@ export function ouvrirPrises<J extends Present>(server: Server, jeu: Jeu<J>): { 
   }, 500).unref();
 
   return {
+    sortis,
     // Render redémarre quand il veut (SIGTERM, puis 30 s) : les téléphones sont prévenus, fermés proprement, et reviendront
     arreter(): void {
       for (const c of prises) { if (c.ws.readyState === 1) c.ws.send(JSON.stringify({ t: 'bye' })); c.ws.close(1001, 'arret'); }

@@ -22,6 +22,8 @@ export const LIMITES = {
   // octets sortis en 24 h glissantes (5 Go par mois, partagés avec les autres services gratuits du compte) : au-delà de `plein`, plus
   // de nouveaux joueurs ; au-delà de `coupe`, plus personne
   plein: n('TRAFIC_PLEIN', 400e6), coupe: n('TRAFIC_COUPE', 500e6),
+  // octets sur 24 h sortis par le seul Assaut en ligne : plus d'entrée, puis salles fermées
+  assautPlein: n('ASSAUT_PLEIN', 100e6), assautCoupe: n('ASSAUT_COUPE', 200e6),
 };
 
 /** Une page a le droit de se connecter : la page publique, ou une page servie par la machine ou le réseau privé. Sans en-tête Origin :
@@ -115,7 +117,16 @@ export function debit(s: Seau, now: number): boolean {
   return true;
 }
 
+/** L'Assaut en ligne (T1435) ne doit jamais faire couper Paris : il a son plafond, et cède aussi quand le relais approche du sien.
+ *  0 : libre ; 1 : plus personne n'entre, les parties en cours finissent ; 2 : les salles ferment. */
+export function traficAssaut(mode: number, relais: number): number {
+  if (mode > LIMITES.assautCoupe || relais > LIMITES.plein - 50e6) return 2;
+  return mode > LIMITES.assautPlein || relais > LIMITES.plein - 150e6 ? 1 : 0;
+}
+
 // Messages que seul un joueur présent envoie : ils comptent comme un mouvement (`st`, lui, part tout seul)
-export const ACTES = new Set(['claim', 'claimAi', 'release', 'hug', 'punch', 'kick', 'take', 'choke', 'bal', 'emote', 'grimpe', 'batte', 'coup']);
+export const ACTES = new Set(['claim', 'claimAi', 'release', 'hug', 'punch', 'kick', 'take', 'choke', 'bal', 'emote', 'grimpe', 'batte', 'coup',
+  // toucher son écran là où la position annoncée est figée (Assaut, courses à plusieurs), `jeu/presence.ts`
+  'ici']);
 // m : au-delà, il a bougé (un promeneur qui bouscule un téléphone oublié ne le pousse pas si loin d'un coup)
 export const BOUGE_M = 3;
