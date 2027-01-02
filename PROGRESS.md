@@ -13241,6 +13241,17 @@ Lancée sous le numéro T1372, pris entre-temps par la carte des lévriers. Dema
 - **Garde de hauteur de `surArc`** épinglée par un test à 0,15 et 0,05 m sous la terrasse.
 - **Non vérifié** : navigateur, iPhone, temps d'image. La caméra ordinaire sous la voûte n'a pas été vue à l'écran.
 
+## T1397 : le McDonard's du 119 rue Saint-Lazare a son intérieur HD (1er janv. 2027, réalise B1781)
+
+- **Dedans** : celui de la chaîne (T1390), rangé par `disposer` pour la porte de cette façade, rien de redessiné. **Dehors** : redessiné d'après `numeros/saint_lazare_119.py`, mêmes cotes, teintes et dessins : menuiserie vert-noir, 24 balustres tournés et leur main courante, M en relief, nom, grand store, M en potence.
+- **Chiffres** : 5 899 triangles (borne 6 000), 77 360 octets, 3,92 Mio. Lieu `havre` v32 : 2 055 364 octets, marge 41 788 (2 512 avant) ; 63 772 triangles (64 064 avant) ; photos de loin à 42,0 texels/m comme avant.
+- **Place trouvée sans rien ôter** : `serre` (T1312, mêmes octets une fois ouvert) et, nouveau, `petit: 6` : des morceaux de photo plus courts remplissent la feuille. Sans lui, les trois autres boutiques tombaient à 40,4 texels/m.
+- **Outil commun** : `facade_main.py` (relevé d'une façade dans le paquet en ligne, lettre en relief, grand store, nom peint, ombre sous le store) ; `HD` dans un fichier de numéro ; `plaques`, `flancs` par adresse ; `porte(prises=)`. Rien ne change pour qui ne les demande pas. Recette : `devantures-hd.md`, « Une façade refaite par numéro ».
+- **Corrigé en route** : l'ombre posée sur toute la façade la rendait froide (l'échange se voyait) ; la coupe prenait le nom latéral de Beykoz ; filet clair au-dessus du nom et sous la porte.
+- **Autres boutiques** : paquets de `helmia`, `marceau`, `paulino` et de `wa-donard` identiques.
+- **Essais qui comptaient trois boutiques** : `t737` en attend quatre ; les bornes des trois premières ne bougent pas, le 119 a sa boîte (1,6 m de saillie et 4,3 m de haut, pour son store et sa balustrade). `t744` garde les trois voisines et vérifie en plus que le 119, à 117 m, n'est pas chargé. Sortie figée de `t971` refaite : seule l'empreinte de la source change.
+- **Restes** : de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde, comme avant, un jour de quelques pixels contre Beykoz.
+- **Sauté à la demande du propriétaire** : la mini-mesure du temps d'image ; la fluidité n'est donc pas vérifiée. **Non vérifié** : iPhone, échange simple et HD en marchant (comparé sur deux photos à 12,5 m), nuit et pluie.
 ## T1389 : du haut de l'Arc, le bout des Champs clignotait (1er janv. 2027)
 
 - **Défaut prouvé par calcul** : dans `etoile-horizon-est`, façades (190, 182, 162) et arbres (112, 128, 98) se recouvraient dans un même plan, à 706 m. Aire commune : huit paires de triangles, 185 m² de chaque côté de l'axe (à l'échelle du dessin).
@@ -13403,6 +13414,13 @@ Essai demandé par le propriétaire, sans code dans le dépôt : la géométrie 
 - **À retenir** : le rebond ne paie que sur les surfaces à l'ombre. Même avec lui, l'image reste loin de la référence AAA monde ouvert : l'écart restant tient au contenu (façades plates à fenêtres peintes, sol sans matière, aucun reflet). Une seule flaque réfléchissante attire plus l'œil que tout le rebond.
 - **Limites** : sol gris uni (le pavage vit dans le nuanceur du jeu), gains de fausse lumière des façades remis à 1, ciel constant et faible (ombres plus denses qu'avec un vrai ciel), normales par face, courbe de tons non vérifiée au pixel, vitrines sans vrai verre. Temps : 38 s en direct, 278 s en global à 384 échantillons, sur 4 cœurs.
 - **Suites proposées** (hors de `PLAN.md`, à son plafond de taille) : B1824, décider du soleil de la rue Royale (assumer l'ombre vraie des immeubles sur le sol, avec un ciel plus fort, ou tourner le soleil pour ce lieu) ; B1825, cuire le rebond par sommet sur les seules surfaces à l'ombre, à la place des gains fixes, après un nouvel essai avec un ciel réaliste et la vraie teinte du sol.
+## T1450 : la vraie pièce de la « Librairie de Paris », place de Clichy (1er janv. 2027)
+
+- **Fait** : `cylibrairie` (`clichy` v18) porte le métier `librairie`, variante 0, par l'outil automatique, sans une ligne de code : 3 588 triangles, 33 452 octets. Quik voisin : paquet identique à l'octet. Aucun voisin rebâti.
+- **Poids du lieu** : 1 682 340 octets, 47 762 triangles, textures 19,477 Mio (+0). Les photos de loin des deux boutiques passent de 28 à 23,9 texels/m, ce que le poids d'avant les photos permet.
+- **Abandonné** : la photo plate d'une autre librairie dans la vitrine simple. Ce même poids la limitait à 23 texels/m, floue de près ; refusée par le propriétaire, rien n'en reste.
+- **Durées** (machine partagée) : carte 10 s ; relevé et tri 42 s, dont environ 39 à rebâtir le lieu en mémoire ; `--poser` 48 s, qui refait ce relevé ; `--batir` 78 s, dont 2,6 s pour la boutique elle-même et environ 50 pour la coupe du lieu et sa vue de loin.
+- **Pas vérifié** : iPhone, temps d'image, essais de poids de `t758` (sautés à la demande du propriétaire, laissés à GitHub).
 ### Suite : défauts relevés à la relecture (seconde PR)
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.

@@ -106,3 +106,7 @@ T1230b (31 déc.) : v14, murs du repli qui traversaient les salles posées rue d
 
 ## T1391 (1er janv. 2027) : l'intérieur du « Quik » de la place (paquet v17)
 `cy-burger` (-498,6 ; 2036,7) a l'intérieur de sa chaîne (`cyburger`, pose automatique) et sa photo de loin (`pres_coupe.autos`, 28 texels/m). L'outil ne relevait aucune façade ici : il écartait toute devanture absente de `style.commerces`, or `clichy.py` en ajoute (`rue_commerces`, `fronts_bas`). Il n'écarte plus que celles déclarées par un **autre** lieu. Mesuré : 1 678 460 octets, 47 753 triangles au total, textures 19,477 Mio (+0), aucun voisin touché.
+
+## T1450 (1er janv. 2027) : la vraie pièce de la « Librairie de Paris » (paquet v18)
+`cylibrairie` (-495,4 ; 2033,2), voisine du Quik, porte le métier `librairie`, variante 0, par l'outil automatique : 3 588 triangles, 33 452 octets. Le lieu : 1 682 340 octets, 47 762 triangles, textures 19,477 Mio (+0), aucun voisin touché, paquet du Quik identique à l'octet. Les photos de loin des deux boutiques passent de 28 à 23,9 texels/m, pour tenir dans le poids du lieu d'avant ses photos.
+Essayée d'abord, la photo plate d'une autre librairie dans la vitrine simple : refusée par le propriétaire (floue de près : ce même poids ne laissait que 23 texels/m). Rien n'en reste dans l'outil.
