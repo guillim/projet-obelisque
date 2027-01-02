@@ -4,6 +4,7 @@ import './faux-page';
 // @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { Lot } from '../src/personnages/lots';
 import * as THREE from 'three';
 import { passerEntree } from '@shared/match';
 import { N_J, PHASE, SITE, TERRAIN } from '@shared/match-types';
@@ -113,7 +114,8 @@ describe('le match au Parc des Princes', () => {
       const rAF = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = ((f: () => void) => setTimeout(f, 0)) as never;
       await Promise.all([quitterMatch(), quitterMatch()]); globalThis.requestAnimationFrame = rAF; lu.pendant = () => {}; allumes.delete(cache);
       expect([tard.visible, cache.visible]).toEqual([true, true]); M.scene.remove(tard); cache.visible = false;
-      for (const [o, v] of [...avant, ...corps]) expect([o.type, o.name, o.visible]).toEqual([o.type, o.name, v || allumes.has(o)]);
+      // un lot de la foule suit la dernière image tracée (`compter`) : depuis T1455 un seul joueur a le corps à cheveux longs, et il n'est pas toujours parmi les proches
+      for (const [o, v] of [...avant, ...corps]) expect([o.type, o.name, o.visible]).toEqual([o.type, o.name, o instanceof Lot ? Array.from((o as unknown as { inst: ArrayLike<number> }).inst).some(n => n > 0) : v || allumes.has(o)]);
       expect([enMatch(), etat.verrou, etat.abri, duMatch(), camera(), faux.relances]).toEqual([false, false, false, [], cam, 1]);
       expect(M.scene.getObjectByName('ciel')!.position).toEqual(ciel); expect(journal).toEqual(['noir 1', 'noir 0 match', 'noir 1 match', 'noir 0']);
       boucle(); expect([...allumes].filter(o => o.visible).map(o => o.name), 'Paris les a éteints avant de tracer').toEqual([]);

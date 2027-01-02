@@ -23,7 +23,7 @@ export function nombres(i: number, a: Allure): Float32Array {
 }
 export const habitDe = (i: number, a: Allure): Habit => {
   const m = MODELES[a.corps], t = tenueDe(i);
-  return { corps: m.rang, profil: m.profil, coiffure: 0, haut: rvb(t.haut), bas: rvb(t.bas), motif: codeFoot(i === N_CORPS - 1 || i < N_J / 2 ? 0 : 1, t.uni, a.chaussures, a.barbe, a.coupe, a.visage, a.clairs) };
+  return { corps: m.rang, profil: m.profil, coiffure: 0, haut: rvb(t.haut), bas: rvb(t.bas), motif: codeFoot(i === N_CORPS - 1 || i < N_J / 2 ? 0 : 1, t.uni, a.chaussures, a.barbe, a.coupe, a.visage, a.clairs, a.pousse, a.nuance) };
 };
 
 /** Champs de football de `Pose` (personnages/football.ts), ici toujours remplis ; `footV` à 1 : le buste penche dans les virages. */

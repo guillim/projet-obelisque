@@ -13397,3 +13397,18 @@ Règles : `docs/domaines/jeu/match-tetes.md`. Mesures faites ici, rendu logiciel
 | barbe peinte, lecture de relief en moins | non essayés : la limite tenait | |
 
 Dans le navigateur, garde-fou coupé : 153 programmes à Paris, 144 au match, comme T1451. Reçu : 22,5 Mo pour les trois visages de l'entrée (mesuré), environ 10 Mo avant le premier (calculé).
+
+## T1455 : la silhouette ordinaire des 22 joueurs (2 janvier 2027)
+
+Table `ALLURES` refaite sur les notes du propriétaire ; coupes, zones de barbe et nuances dans les deux textes déjà portés par les corps proches (`coupeFoot`, `teteFoot`), quatre bits de plus dans `codeFoot`. Règles et limites : `docs/domaines/jeu/match-tetes.md`.
+
+Avant, après (rendu logiciel, mêmes plans) :
+
+| Plan | Appels | Triangles |
+|---|---|---|
+| jeu | 35, 35 | 86 806, 86 613 |
+| rangée à 7,9 m | 35, 33 | 70 965, 70 893 |
+| rangée à 5 m | 35, 35 | 89 160, 88 967 |
+| entrée | 30, 30 | 85 089, 85 935 (+1,0 %) |
+
+Programmes : 127 sur 127, comme avant ; texte 4 299 091 caractères pour 4 300 000. Le premier jet dépassait de 11 603 : l'espace de quatre textes de `proches.ts` est parti (`serre`). Temps d'image, `regression` et vitest entier : non lancés. Le passage du détail 1 au détail 2 (7,5 m, retour à 5,5 m) n'a été vu que sur deux images fixes, pas image par image.

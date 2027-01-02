@@ -24,6 +24,14 @@
 - **Poils** : le code parcourt les sortes du fichier (`cheveux2` compris). `ras` vaut 1 pour la barbe si le fichier n'en dit rien, sinon un trait noir revient sous la mâchoire.
 - **Caméra** : pendant les 0,2 s après la coupe (`POSE`, `match-vue.ts`), elle suit la tête sans retard : le corps y quitte encore sa pose d'avant, et l'image sautait.
 
+## Têtes ordinaires (T1455, `match/allures.ts`)
+
+- Une ligne par joueur : peau, corps, coupe, barbe, `pousse` (joues, moustache et menton, menton seul), `nuance` (pointes décolorées, mèches, barbe rousse). Tout tient dans la partie fractionnaire de `aShirt.w` (`codeFoot`) : **plus un bit libre** sous 1/8192, `SANS_TETE` et `SANS_PEAU` prennent le reste. Les marges de lecture valent 0,0005 : à 0,01 un code plein passait au rang suivant.
+- Coupes, par corps (`coupeFoot`, sommets) : court = plaquée, relevée, ondulée ; crépu = rase, afro courte, boucles (les cartes de h3 ne sont gardées que là). Un seul corps `long`, sa nuque étirée vers l'épaule.
+- **Contre le casque** : la part de cheveux (`teteFoot`) ne dépend que de la place sur le crâne, la même sur la boule de cheveux et sur la peau qu'elle touche. Ne pas la faire dépendre du masque de l'atlas. Les reprises de peau prennent `peauT`, le ton de la joue, pas `uPeau`.
+- `peau` ne change pas le cou d'un plan de visage : `teindre` part du `ton` de la tête.
+- Plafond de texte des nuanceurs (4,3 M de caractères) presque plein : `serre` enlève les espaces de ce qui entre dans `proches.ts`.
+
 ## Files
 
 - `tetes.ts` (cycle de vie, plan, ombre, regard), `tetes-paquet.ts` (flux, cache), `tetes-corps.ts` (calcul pur : brins, poids, couture, paupières), `tetes-nuances.ts` (trois matières), `tetes-pousse.ts` (pousse, tri et découpe des brins, calcul pur), `tetes-table.ts`, `programmes.ts`.
@@ -34,6 +42,7 @@
 
 ## Limites
 
+- Têtes ordinaires : deux visages par corps, donc les traits restent communs ; Calafiori a les cheveux au col, pas aux épaules ; une découpe de peau se devine derrière l'oreille et à la tempe des têtes crépues à moins de 1,5 m.
 - **Le plan de visage coûte 1,7 à 1,9 fois un plan à tête ordinaire, et 0,76 à 0,94 fois Paris au départ** en rendu logiciel (T1453 dans `PROGRESS.md`) ; ce que cela fait sur un téléphone n'est pas mesuré.
 - Pendant ce plan, les voisins perdent leur ombre portée pour une ombre couchée au sol : la carte ne sert qu'à la tête.
 - Avant le premier visage : environ 10 Mo de texte ; en réseau moyen il garde la tête ordinaire. Les trois visages de l'entrée : 22,5 Mo.
