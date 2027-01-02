@@ -66,6 +66,9 @@ export function poserRegard(r: Regard, cam: P3, vise: P3, x: number, y: number, 
   const ev = e + r.a, cv = Math.cos(ev) * L; vise.x = cam.x + fx * cv; vise.y = cam.y + Math.sin(ev) * L; vise.z = cam.z + fz * cv;
 }
 
+/** T1402 : relief (m) pris pour le point visé, 2 m devant un joueur dont le sol est à `ici`. Face à un mur de soutènement, le vide (9 m à la Butte) tirait
+ *  la visée sous la terrasse, et l'appareil avec elle : au plus une pente de 45°, ce que montent et descendent escaliers et pelouses. */
+export const viseeRelief = (ici: number, devant: number): number => Math.max(ici - 2, Math.min(ici + 2, devant));
 /** Sol (m) sous l'appareil en (cx, cy) quand le joueur est en (x, y) : il reste au-dessus (T1249). Un mur de soutènement n'y compte pas : monté sur la
  *  terrasse, 9 m plus haut, l'appareil ne verrait plus qu'elle. Il garde sa hauteur derrière le mur, qui s'ouvre (`decor/devant.ts`), et sous la nappe
  *  de la terrasse, qui ne se voit pas d'en dessous. Est retiré ce qui monte à plus de 45° (escaliers et pelouses : 39° au plus) : sans seuil, donc sans saut. */

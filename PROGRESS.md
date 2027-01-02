@@ -13351,6 +13351,16 @@ Demande du propriétaire : deux téléphones avec le même code ; cinq, « 3 c'e
 - Essais : `t1420.test.mjs` (6), l'ajout SQL dans `leaderboard.test.mjs` (la garde de la base n'y permet que là d'importer `pg`), `t1410`, `leaderboard`, `t727`, `jeux-classes-serveur`, `stats`, avec `LEADERBOARD_PG` ; 14 sabotages (mémoire, service, SQL, texte) font chacun échouer au moins un essai.
 - Non fait : aucun essai qui ouvre un navigateur, vitest entier, `multi`, base Neon, iPhone. Le serveur est à redéployer à la main ; une page d'avant dit encore que l'ancien téléphone perd le pseudo.
 
+## T1402 et T1403 : la caméra sous la terrasse de la Butte, enjamber dans les lieux (1er janvier)
+
+- **Demande (propriétaire, capture du jeu public)** : « Sympa le bugg butte Montmartre. Aussi faut qu'on puisse enjamber/ sauter quand on est face à un obstacle type barrière non bloquante ».
+- **Caméra, cause** : le point visé est pris 2 m devant le joueur, au niveau du sol qui s'y trouve. Face au vide du grand mur (9 m), il partait 4 m sous ses pieds ; l'appareil suivait, au ras du sol ou dessous, et l'on voyait la nappe de la terrasse par la tranche.
+- **Corrigé** : ce sol compte pour 2 m d'écart au plus (`viseeRelief`) ; escaliers et pelouses, moins raides, gardent leur cadrage. Le relief sous le joueur compte aussi dans le sol que `poserRegard` ne dépasse pas.
+- **Enjamber, cause** : `CLASSES` ne connaissait que le mobilier de la place ; tout solide de lieu bloquait, et à la Butte les hauteurs, comptées depuis le bas de la colline, auraient tout fait refuser.
+- **Lices des lévriers (2 janv., demande du propriétaire, page de test)** : bâties hors des paquets, elles portaient la même étiquette que le guichet et les tribunes, donc bloquaient. Étiquette à elles (`zone-lice`), hauteurs ramenées à celles du dessin. Poussé tous les 3 m sur le tour : la basse se passe partout, la haute partout où aucune tribune n'est collée derrière. Les chiens traversent toujours un joueur sur la piste.
+- **Fait** : seize sortes d'obstacles bas des lieux (`BASSES`), à 1,30 m au plus du sol et 1,30 m d'épaisseur, passent d'un bond en poussant le stick. Refusé si l'autre côté est à plus de 1,50 m plus haut ou plus bas.
+- **Mesuré** : chaque obstacle retenu, poussé des deux côtés dans tous les lieux, aucune chute ; à la Butte, tous passent. Ailleurs, une partie refuse ; regardé rue de Maubeuge seulement : l'autre côté y est hors de l'aire où l'on marche.
+- **Non vérifié** : iPhone.
 ## T1396 : l'intérieur du McDonard's des Champs-Élysées (1er janv. 2027)
 
 - **Fait** : `macadamsg` (`georgev` v20, 18,7 m) a le dedans de la chaîne : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, cinq tables à droite et deux à gauche. Recette à la main (`tools/lieux/georgev/pres.py`), dehors aux cotes de la devanture simple, photo de loin à 42 texels/m.
