@@ -198,7 +198,7 @@ describe('le match, du doigt à la carte de fin', () => {
       // la tête de 25 cm sur la hauteur de l'écran, et la caméra à 1 à 2 m, à hauteur des yeux
       expect(o.serre[0], nom).toBeGreaterThan(0.45); expect(o.serre[1], nom).toBeLessThan(0.7); expect(o.loin[0], nom).toBeGreaterThan(1); expect(o.loin[1], nom).toBeLessThan(2.1); expect(o.niveau, nom).toBeLessThan(0.15);
       // tourné vers la caméra et vers le soleil, au milieu de l'image, personne devant, sans à-coup d'une image à l'autre
-      expect(o.face, nom).toBeLessThan(0.5); expect(o.soleil, nom).toBeGreaterThan(0.8); expect(o.ecart, nom).toBeLessThan(0.6); expect(o.libre, nom).toBeGreaterThan(0.8); expect(o.saut, nom).toBeLessThan(0.08);
+      expect(o.face, nom).toBeLessThan(0.5); expect(o.soleil, nom).toBeGreaterThan(0.8); expect(o.ecart, nom).toBeLessThan(0.6); expect(o.libre, nom).toBeGreaterThan(0.8); expect(o.saut, nom).toBeLessThan(0.05);
       for (const i of o.vus.keys()) expect(o.avis.get(i), `${nom} : ${i} annoncé`).toBeGreaterThan(0.95);
     }
     it('à l\'entrée : les deux équipes, puis trois visages des deux camps, annoncés une seconde avant', async () => {

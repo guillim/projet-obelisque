@@ -12,6 +12,7 @@ import { herbeDePres } from '../decor/parc-pelouse';
 import { viserSujet } from '../decor/efface';
 import { LUM } from '../personnages/lum';
 import { nowMs } from './etat';
+import { coupeTetes, imageTetes } from '../match/tetes';
 import { leMatch } from './match-etat';
 import { P, VUE, poserCamera, suivre, versEcran, viser } from './match-camera';
 import { imageEcran } from './match-hud';
@@ -106,6 +107,8 @@ export function pasDuMatch(): void {
 
 /** Le corps montré au plan d'avant, -1 sinon ; instant où le plan a commencé. */
 let montre = -1, debut = 0;
+/** Ce que dure son installation (s). */
+const POSE = 0.2;
 const TETE = new Vector3();
 /** Met en scène et cadre le visage `i` ; rend le match à dessiner. */
 function cadrerGros(m: Match, i: number, t: number, dt: number, coupe: boolean): Match {
@@ -159,13 +162,13 @@ export function imageMatch(alpha: number, dt: number): void {
   suivreCiel(); world.update(t, camera.position.x, -camera.position.z); balayer();
   p.parc.ambiance(danger); p.parc.image(t, dt); poserCorps(p.corps, vu, part, dt, t);
   if (i >= 0) {
-    suivreTete(p.corps, vu, i, dt, coupe);
-    // première image d'un visage : la tête n'est connue qu'une fois le corps posé, on cadre une seconde fois plutôt que de sauter à l'image suivante
-    if (coupe) { cadrerGros(m, i, h, dt, true); poserCamera(camera); }
+    // le corps quitte sa pose d'avant en quelques images (13 cm en une) : le temps qu'il s'installe, la caméra tient sa tête sans retard. Elle n'est connue
+    // qu'une fois le corps posé, donc on cadre une seconde fois
+    const neuf = coupe || h - debut < POSE; suivreTete(p.corps, vu, i, dt, neuf); if (neuf) { cadrerGros(m, i, h, 0, coupe); poserCamera(camera); }
   }
-  eclairer(vu, i); p.ballon.image(vu, part, camera);
+  coupeTetes(i, coupe); eclairer(vu, i); p.ballon.image(vu, part, camera);
   p.marques.image(m, alpha, plan === PLAN.jeu && m.phase !== PHASE.fin && m.phase !== PHASE.miTemps && m.phase !== PHASE.but);
   imageEcran(m, plan !== PLAN.jeu || m.phase === PHASE.miTemps, i); imageTraits(dt);
-  people.commit(camera.position.x, camera.position.z, camera);
+  imageTetes(t); people.commit(camera.position.x, camera.position.z, camera);
   jumeler(renderer, camera, scene); renderer.render(scene, camera); images++;
 }

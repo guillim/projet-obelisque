@@ -29,7 +29,7 @@ On foot the stick alone walks, runs or sprints; the player climbs barriers, boll
 | `shared/pigeon.ts`, `jeu/pigeon*.ts`, `actions/pigeon.ts`, `pigeon-modele.ts`, `audio-pigeon.ts`; the pigeon of the rue de Maubeuge | `docs/domaines/jeu/pigeon.md` |
 | `jeu/neige-butte.ts`, `actions/neige-butte.ts`, `decor/neige-butte*.ts`; the hidden snow of the Butte, the skis | `docs/domaines/jeu/neige-butte.md` |
 | `shared/gp*.ts`, `drs.ts`, `jeu/gp*.ts`, `actions/drs.ts`, `decor/gp*.ts`; the race | `docs/domaines/jeu/gp.md` |
-| `shared/match*.ts`, `jeu/match-*.ts`, `actions/match.ts`, `match/`, `decor/parc*.ts`, `audio-match.ts`; the football match at the Parc des Princes | `docs/domaines/jeu/match.md` |
+| `shared/match*.ts`, `jeu/match-*.ts`, `actions/match.ts`, `match/`, `decor/parc*.ts`, `audio-match.ts`; the football match at the Parc des Princes | `docs/domaines/jeu/match.md`; detailed heads (`match/tetes*.ts`, `match/programmes.ts`): `docs/domaines/jeu/match-tetes.md` too |
 | `shared/passage.ts`, `mosaique.ts`, `cube.ts`, `playa.ts`, `festival.ts`, `drones.ts`, `jeu/passage.ts`, `cube.ts`, `elephants.ts`, `techno.ts`; cabins, a new world's entrance, the night | `docs/domaines/jeu/nuit.md` |
 | `shared/glisse.ts`, `noel.ts`, `biathlon.ts`, `stade.ts`, `vitesse.ts`, `jeu/noel.ts`, `patinoire.ts`, `traineau.ts`, `biathlon.ts`, `stade.ts`; the Christmas world, the rifle | `docs/domaines/jeu/noel.md` |
 | `audio.ts`, `audio-corps.ts`, `guet.ts`, `jeu/sons.ts`; footsteps, falls, murmur | `docs/domaines/jeu/sons.md` |

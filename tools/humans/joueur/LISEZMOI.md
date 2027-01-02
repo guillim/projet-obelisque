@@ -5,6 +5,8 @@ Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless
 
 Ordre, dans un dossier de travail hors du dépôt : `stade.py`, `iris.py` (une fois), puis par tête `forme.py`, `report.py` (peau d'origine ramenée sur notre maille), `cuit.py` (ombre propre, épaisseur, tangentes), `peau.py` (cartes de couleur et de relief), `poils.py` (un ruban par brin), `maillot.py`. `page/` se réunit avec esbuild ; `capture.mjs` prend les images.
 
+Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier> b --commun` écrit les fichiers `client/public/match/tete-*` (jamais commis) depuis le palier léger ; règles dans `docs/domaines/jeu/match-tetes.md`.
+
 À savoir :
 - **L'implantation se juge d'abord en carte** : `cheveux`, `pavillon`, `fondu`, `sourcil`, `barbe`, `cou` (`peau.py`) donnent une densité de 0 à 1, lue à la fois par la teinte du cuir chevelu et par les brins. La dessiner sur la tête nue avant tout rendu : les défauts de l'étape 2 (carré nu sur l'oreille, arrière chauve, ligne front-joue, points du cou) y étaient tous visibles.
 - **La peau est validée par le propriétaire.** `dessous` et `GRAINS` la tiennent en place, les tirages des poils ont leur propre générateur (`rp`) : changer une coupe ne la déplace pas.

@@ -144,6 +144,7 @@ export interface People {
   /** Par profil de secours, le rang dans le paquet du modèle que portent les joueurs de ce profil, −1 tant que ce modèle n'est pas
    *  arrivé (jamais sans paquet) : la table vivante elle-même, la même à chaque appel (le buste au volant y lit son allure, T177). */
   modelesJoueurs(): Int8Array;
+  /** T1451 : la personne dont la tête est dessinée ailleurs (match/tetes.ts) ; son corps n'a plus ni tête ni col. -1 : personne. */ sansTete(i: number): void;
   /** Tests : maillage de repos du corps affiché pour la personne i (positions, 4 os et 4 poids par sommet), triangles de son niveau proche et charnières de ses doigts (poing.ts). */
   maillage(i: number): { pos: ArrayLike<number>; bi: ArrayLike<number>; bw: ArrayLike<number>; idx: ArrayLike<number>; poing: Float32Array };
   /** Tests : fermeture des mains de la personne i, droite puis gauche (T313, poing.ts). */
@@ -624,8 +625,10 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
   const etats: Etat[] = [...couches.flatMap(k => k.etat), exw, gaze, nextBlink, mine, lastT, snap, vis, px, pz, ph_, prio, gy, couche, lf, crowd, wasNear, wasFar, accK, accFin, capR, couvert, geste, lent, lentOui, vetu, tissu, mats, poings, nivTete];
 
   // T1398 : un joueur de football garde la tête de son corps, où sa coupe et sa barbe sont peintes
+  let ailleursTete = -1;
   /** Pose la tête sculptée de la personne `i`, dessinée à la place `k` du corps (`pf`, `lvl`), os dans `src` à partir de `off`. Rend ce qui s'ajoute à son code de motif pour retirer la tête du corps (proches.ts) ; 0 : elle la garde. */
   const poserTete = (i: number, pf: number, lvl: number, k: number, src: Float32Array, off: number, trame: number, cam: THREE.Camera | undefined, cx: number | undefined, cz: number | undefined): number => {
+    if (i === ailleursTete) return SANS_TETE;
     const x = meshes[pf][0].tete, v = x && (genre[i] === GENRE_JOUEUR ? x.joueur : x.passant), chev = meshes[pf][lvl].chev; if (!v || !chev || codeDe(i) >= FOOT.psg) return 0;
     const h = off + B.head * 12, r = rest[pf][B.head], ox = cam ? cam.position.x : cx ?? px[i], oz = cam ? cam.position.z : cz ?? pz[i], dy = cam ? src[h + 4] * r.x + src[h + 5] * r.y + src[h + 6] * r.z + src[h + 7] - cam.position.y : 0;
     MINE.mine = mine; MINE.o = i * LARGE_MINE; MINE.clin = exw[i * 4]; MINE.lacet = gaze[i]; MINE.code = codeDe(i); MINE.trame = trame;
@@ -716,6 +719,7 @@ export function buildPeople(scene: THREE.Scene, n: number, crowdCap = 0): People
     habille: i => { const h = habit[i]; return h && h === habitVoulu[i] && eff[i] === parRang[h.corps] ? eff[i] : -1; },
     reposDe: i => ({ ...geo(eff[i]), R: rest[eff[i]] }),
     modelesJoueurs: () => rangJ,
+    sansTete(i) { ailleursTete = i; },
     maillage(i) { const g = meshes[eff[i]][0].im.geometry, n = Math.min(g.drawRange.count, g.index!.count); return { ...geo(eff[i]), idx: g.index!.array.slice(0, n), poing: poingsU[eff[i]] }; },
     poing(i) { return [poings[i * 2], poings[i * 2 + 1]]; },
     gabarit(i) { const pf = eff[i], tenue = tenRang[i] >= 0 && pf >= PROFILE_COUNT; for (const k of couches) { const g = k.gabarit?.(pf); if (g) return { g, R: rest[pf].flatMap(v => [v.x, v.y, v.z]), ech: [tenue ? ten[i * 12 + 11] : 1, tenue ? ten[i * 12 + 10] : 1], pf }; } return null; },

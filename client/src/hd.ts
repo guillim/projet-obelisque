@@ -159,7 +159,7 @@ const rendu = (): THREE.WebGLRenderer => ctx?.renderer ?? rendu0!;
 function glDe(): WebGL2RenderingContext { return rendu().getContext() as WebGL2RenderingContext; }
 function lier(t: WebGLTexture, tableau = false): void { const gl = glDe(); rendu().state.bindTexture(tableau ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D, t); }
 /** Alloue la texture et met ses niveaux dans la file ; la promesse se résout quand tout est envoyé. */
-function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
+function envoyer(k: Ktx2, net = 0): { t: THREE.ExternalTexture; fin: Promise<void> } {
   const gl = glDe(), tex = gl.createTexture()!; vivantes.add(tex); lier(tex);
   gl.texStorage2D(gl.TEXTURE_2D, k.niveaux.length, k.format, k.largeur, k.hauteur);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
@@ -167,6 +167,8 @@ function envoyer(k: Ktx2): { t: THREE.ExternalTexture; fin: Promise<void> } {
   // un seul niveau lu (pas trilinéaire) : moitié moins de texels ; la photo aplanie ne montre pas de marche entre niveaux ; sans
   // filtrage anisotrope (l'anisotropie 2 de l'étude coûtait ~10 % d'image en émulation, vue de jeu)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
+  // T1451 : un visage plein écran se lit entre deux niveaux, et de biais (joues, tempes)
+  if (net) { const e = gl.getExtension('EXT_texture_filter_anisotropic'); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, net); }
   const fin = new Promise<void>((fait, rate) => envois.push({ k, gl: tex, couche: -1, niveau: k.niveaux.length - 1, ligne: 0, fait, rate }));   // petits niveaux d'abord
   if (ctx?.instantane) pousser(Infinity);
   return { t: new THREE.ExternalTexture(tex), fin };
@@ -197,10 +199,10 @@ function liberer(t: THREE.Texture | null): void {
 }
 
 /** Paquet des personnes proches (T74) : la même file d'envoi par bandes pour ses KTX2. `srgb` : format ASTC sRGB, le GPU décode
- *  la couleur. Null sans ASTC, ou avant hdDemarrer et hdAvance ; la texture rendue se libère avec hdLiberer. */
-export function hdEnvoyer(k: Ktx2, srgb: boolean): { t: THREE.ExternalTexture; fin: Promise<void> } | null {
+ *  la couleur ; `net` : filtrage entre niveaux, avec cette anisotropie. Null sans ASTC, ou avant hdDemarrer et hdAvance ; la texture rendue se libère avec hdLiberer. */
+export function hdEnvoyer(k: Ktx2, srgb: boolean, net = 0): { t: THREE.ExternalTexture; fin: Promise<void> } | null {
   if (!(ctx || rendu0) || !rendu().extensions.has('WEBGL_compressed_texture_astc')) return null;
-  return envoyer(srgb ? { ...k, format: k.format + 0x20 } : k);
+  return envoyer(srgb ? { ...k, format: k.format + 0x20 } : k, net);
 }
 /** T1231 : un tableau de cartes de même format et de même taille, une par couche, rempli par la même file (têtes des passants, paquet.ts). Alloué à la première, qui en fixe le format ;
  *  `envoyer` se résout quand la couche est au GPU. Mêmes conditions que hdEnvoyer. */

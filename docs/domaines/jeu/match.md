@@ -2,6 +2,8 @@
 
 Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d'action** : pouce gauche pour courir, traits sur la moitié droite de l'écran pour passer, tirer, tacler. T1400 a posé le socle ; les parties A à D remplacent chacune leurs bouchons.
 
+**Têtes détaillées des plans de visage (T1451) : `docs/domaines/jeu/match-tetes.md`.**
+
 ## Règles en vigueur
 
 - **Les noms** : les 22 de `docs/personnes-autorisees.md`, pour ce match seulement ; ni remplaçant, ni arbitre nommé. Un nom retiré devient un joueur inventé : l'effectif n'est que des données. Ni écusson, ni sponsor, ni nom d'un jeu du commerce. Nom, écran, sons et gestes sont les nôtres.
@@ -60,7 +62,7 @@ Un match de football solo (propriétaire, 1er janv. 2027), **sans aucun bouton d
 ## Plans, ralenti, carte (`jeu/match-vue.ts`, `match-entree.ts`)
 
 - Entrée (8 s) : plan large de face, les deux équipes marchent vers nous, puis trois visages de 1,6 s (`ENTREE`). But : 1,1 s de jeu, le buteur de face (buste, puis visage), puis le ralenti à 3,9 s. Fin : à 1 s, le dernier buteur du PSG, sinon le joueur dirigé, puis la carte à 2,9 s. Un toucher passe chaque séquence entière. Instants : `MOMENTS`.
-- **Visages** (`jeu/match-visages.ts`) : la règle joue l'entrée et la joie dos à nous ou à l'ombre des tribunes. Le faux match du ralenti porte une mise en scène que seul le dessin lit : cap `FACE` à 30° du soleil, loin de l'ombre, couloir vidé jusqu'à la caméra (`ecarter`). Une coupe l'encadre de chaque côté. Caméra à 1,45 m du visage (1,9 m au buste), à hauteur des yeux, sur la tête dessinée (`corps.tete`) ; à la coupe, on cadre deux fois, sinon la deuxième image saute.
+- **Visages** (`jeu/match-visages.ts`) : la règle joue l'entrée et la joie dos à nous ou à l'ombre des tribunes. Le faux match du ralenti porte une mise en scène que seul le dessin lit : cap `FACE` à 30° du soleil, loin de l'ombre, couloir vidé jusqu'à la caméra (`ecarter`). Une coupe l'encadre de chaque côté. Caméra à 1,45 m du visage (1,9 m au buste), à hauteur des yeux, sur la tête dessinée (`corps.tete`) ; à la coupe, on cadre deux fois, puis 0,2 s sans retard (`POSE`), sinon l'image saute.
 - **`VISAGES`** (exporté par `match-vue.ts`) : `rangs` et `n` (un à trois corps visés), `vu` (celui à l'écran, -1 sinon), `dans` (secondes avant le prochain visage, 0 pendant, Infinity sinon). Un but ou la fin ne prévient que 1,1 s et 1 s avant ; l'entrée, 3,2 s.
 - `viserSujet(..., false)` à chaque image du match : sinon la règle de Paris (T398) efface en trame qui est à moins de 2,6 m de l'objectif.
 - **Ralenti** : 190 pas gardés dans des tableaux réservés à l'entrée, rejoués dans un faux match par les mêmes corps. Pas de ralenti si le but vient avant que le tampon ait de quoi montrer.

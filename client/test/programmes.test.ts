@@ -65,6 +65,7 @@ async function toutConstruire(): Promise<void> {
     monterCorps(M.SLOT_SPEC); scene.add(coudre(people, M.SLOT_SPEC, ALLURES.slice(0, 2)).maille); }
   // le ballon du match, monté à l'entrée au Parc
   scene.add((await import('../src/match/ballon')).monterBallon().groupe);
+  { const N = await import('../src/match/tetes-nuances'); for (const S of [N.PEAU, N.OEIL, N.BRINS]) scene.add(new THREE.Mesh(new THREE.BoxGeometry(), (await import('../src/match/tetes')).matiere(S, {}))); }
   scene.add((await import('../src/jeu/match-marques')).monterMarques().groupe);
   // les policiers de la Butte, faits au premier départ à skis
   (await import('../src/jeu/police-habits')).preparerHabits();

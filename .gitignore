@@ -16,3 +16,5 @@ tools/tex/out/
 .env.*
 *.pem
 *.key
+# têtes détaillées des joueurs (T1451) : rangées par tools/humans/joueur/jeu/ranger.py, commises une seule fois, quand les 22 sont validées
+client/public/match/tete-*.txt

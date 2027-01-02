@@ -13366,3 +13366,13 @@ Outils dans `tools/humans/joueur/` (mode d'emploi et format : `LISEZMOI.md`). Ri
 - **Retouches (2 janvier)**, closes pour toutes les têtes : cheveux longs qui contournent l'oreille (`contourne`, rangs 10, 15 et 20), crâne ras sans liseré (`uRas` à 0,9, rangs 3 et 13), col commun sur `a` (`base_du_cou`). Mesuré : au contour du crâne du rang 13, de profil, la clarté passe de 16 à 31 sur 255 pour 21 à 25 plus au centre (elle est donc un peu plus claire qu'au centre) ; rang 3, de 8 à 21 pour 19 à 22. `a` au-dessus du col, images floutées sur 7 px : écart au plus 2,7 de trois quarts et 2,4 de profil, comme entre deux prises identiques (2,9 et 3,1) ; de face 3,6 au plus hors du col, sauf 8,9 au bord même du col, où l'ombre change. Fichiers de 13 et 18 recalculés à l'octet près.
 - **Suite décidée par le propriétaire** : le niveau de détail est validé, mais il veut des têtes ressemblantes ; formes et coupes de chaque rang seront refaites dans une autre tâche.
 - **Non vérifié** : temps d'image avec ces brins, mémoire, temps de naissance et rendu sur iPhone, mouvements du visage et de la tête (toutes les vues sont au repos), plusieurs têtes à la fois.
+## T1451 : une tête détaillée dans les plans de visage du match (2 janv. 2027)
+
+Règles : `docs/domaines/jeu/match-tetes.md`. Mesures faites ici, rendu logiciel, 844 × 390, ombres de T1403 des deux côtés ; A = `b2b0383f2`, B = cette branche ; charge de la machine 1,2 à 2,7.
+
+- **Jeu ordinaire, tête chargée** : 65,0 → 65,6 ms, −1,1 % (6 paires, de −8,9 à +11,4). **Paris** : départ −1,6 % (14 paires ; +3,6 % à 6), oblique −0,6 % (6 paires).
+- **Plan de visage** (tête ordinaire → détaillée) : entrée 78 → 272 ms, but 75 → 231, fin 66 → 261 ; les paires vont de +196 à +369 %. Brins : environ 130 ms sur 265, peau et maillot 70, ombre 20.
+- **Image entière** : entrée 39 appels et 303 456 triangles (30 et 77 495 avec la tête ordinaire), but 37 et 308 922, fin 39 et 294 805.
+- **Programmes vivants ensemble** (`match-tetes.test.ts`, ombres comprises) : Paris 132, entrée et match 123, retour 132, pointe 132. Dans le navigateur, garde-fou coupé : match 154 → 144. La définition de `elague.test.ts` et `programmes.test.ts` reste à 127.
+- **Reçu** : commun 1,25 Mo, forme 1,24, peau 8,26, soit 10,75 Mo de texte. Mémoire d'une tête : environ 11,6 Mo (calcul).
+- **Essai instable** (`match-partie`, « but de 3 ») : une vraie secousse. À la coupe, le corps quitte sa pose d'avant (la tête fait 13 cm en une image de 1/120 s) et la caméra suivait en retard ; l'écart dépendait de ce qui avait été joué avant. La caméra suit maintenant sans retard pendant 0,2 s : saut 0,077 → 0,041, limite resserrée de 0,08 à 0,05.
