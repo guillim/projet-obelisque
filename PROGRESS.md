@@ -13414,6 +13414,19 @@ Carte refaite le jour même (la première, 350 boîtes et quelque 80 écrans iso
 - Départs de l'attaque remis face à l'ouverture de la grille (deux étaient le nez contre le mur), ceux de la défense tournés vers l'est ; test : 8 m de vue devant chaque départ.
 - `test/carte.test.ts` : l'essai du doigt qui tremble tolère désormais deux glissements sans retour (un disque de plus à la Concorde).
 - Vu (Chromium logiciel, 844×390, pas d'iPhone) : avant, achats, combat, pose, mort, suivi, carte de fin, sortie, deux entrées de suite. Vite : 5 795,14 ko (2 846,27 gzip) contre 5 521,25 (2 741,08). Temps d’image (logiciel) : cour avec 8 bots 83 ms contre 150 ms au carré de départ, 28 appels, 117 000 triangles. Suite vitest complète non lancée (GitHub).
+
+### T1435, relecture (2 janv. 2027)
+
+Présence « ici » (`jeu/presence.ts`), plafond de trafic propre (100 / 200 Mo sur 24 h, état compressé : 5,1 ko/s de texte, 1,0 sur le fil par téléphone en salle pleine), salle en faute fermée seule, achats au relâchement, décor libéré si les acteurs échouent, chargement de plus de 15 s gardé avec « Quitter », « Joueur n » en ligne. La vie à 1 000 000 000 de la capture 29 venait du script de mesure, rien dans le jeu. Sonde logicielle (géométries / textures / programmes) : Paris 288 / 197 / 132, Assaut 336 / 206 / 162, Paris après chacune des deux sorties 288 / 197 / 132.
+
+### T1435, essais rouges de la PR 571 (2 janv. 2027)
+
+- `zones/` ne porte que des paquets de lieu : le décor de l'Assaut passe à `client/public/assaut/decor-v<n>.txt` (lieux, t706, t480 balayaient le dossier).
+- B388 : les matériaux de l'Assaut n'étaient pas construits par l'essai ; il monte désormais soldats et décor, leurs nuanceurs sont comptés.
+- `jeu/assaut/mode.ts` lisait `PR_MAX` à la lecture du module (t761, noel-foule) : le garde de finesse est fait à la première image.
+- `welcome` : `as` avant `gp`, le « serveur d'avant » de gp-page retire `, gp: GP_PROTO }`.
+- `cabines.ts` : la couleur de la porte portait le nom de l'interrupteur que t1090 interdit (`OR_DOME`).
+
 ## T1461 : l'Assaut, une image plus photographique (2 janv. 2027)
 
 - Demande : rapprocher l'image de celle d'un jeu de tir militaire moderne. Défauts de départ : tout jaune-orangé et saturé, joints noirs, bois orange, ombre plate, ciel uni.
@@ -13491,18 +13504,6 @@ Demande du propriétaire : « Personne n'y joue ».
 ### Suite : défauts relevés à la relecture (seconde PR)
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
-
-### T1435, relecture (2 janv. 2027)
-
-Présence « ici » (`jeu/presence.ts`), plafond de trafic propre (100 / 200 Mo sur 24 h, état compressé : 5,1 ko/s de texte, 1,0 sur le fil par téléphone en salle pleine), salle en faute fermée seule, achats au relâchement, décor libéré si les acteurs échouent, chargement de plus de 15 s gardé avec « Quitter », « Joueur n » en ligne. La vie à 1 000 000 000 de la capture 29 venait du script de mesure, rien dans le jeu. Sonde logicielle (géométries / textures / programmes) : Paris 288 / 197 / 132, Assaut 336 / 206 / 162, Paris après chacune des deux sorties 288 / 197 / 132.
-
-### T1435, essais rouges de la PR 571 (2 janv. 2027)
-
-- `zones/` ne porte que des paquets de lieu : le décor de l'Assaut passe à `client/public/assaut/decor-v<n>.txt` (lieux, t706, t480 balayaient le dossier).
-- B388 : les matériaux de l'Assaut n'étaient pas construits par l'essai ; il monte désormais soldats et décor, leurs nuanceurs sont comptés.
-- `jeu/assaut/mode.ts` lisait `PR_MAX` à la lecture du module (t761, noel-foule) : le garde de finesse est fait à la première image.
-- `welcome` : `as` avant `gp`, le « serveur d'avant » de gp-page retire `, gp: GP_PROTO }`.
-- `cabines.ts` : la couleur de la porte portait le nom de l'interrupteur que t1090 interdit (`OR_DOME`).
 
 ## T1454 : l'intérieur du Quik des Champs-Élysées (2 janv. 2027)
 
