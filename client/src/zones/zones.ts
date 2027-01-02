@@ -40,6 +40,7 @@ import { platanePres, SOMMETS_PLATANE } from './mobilier-modeles';
 import { cuire } from '../cuit';
 import { enRelief, type Relief } from '../cuit-relief';
 import { photographier } from '../cuit-matiere';
+import { refleter } from '../cuit-reflets';
 import { VITRE_LEVEE, VITRE_REFLET, vitreSansPalais } from '../decor/vitrages';
 
 /** Un paquet nomme ses matériaux ; ce sont ceux de la place, retrouvés par leur nom sur un maillage simple déjà dans la scène
@@ -330,6 +331,8 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   const cuit = yield* cuire(a.cat.nom, p);
   // T1468 : matière photographiée, derrière `?matiere`
   const photo = yield* photographier(a.cat.nom, p);
+  // T1469 : la rue d'en face dans les vitres et les flaques, derrière `?reflets`
+  const reflets = yield* refleter(a.cat.nom, p);
   // T1470 : façades en relief de près, derrière `?relief` ; après la lumière cuite, dont elles reprennent les coordonnées
   a.relief = yield* enRelief(a.cat.nom, p);
   for (const t of p.tex) {
@@ -345,6 +348,7 @@ function* chantier(a: Active): Generator<true | void, void, void> {
   }
   cuit?.(mats, a.textures, h.renderer);
   photo?.(mats, a, h.renderer, materiau(h.scene, 'vcFlatP'));
+  reflets?.(mats, a.textures, h.renderer);
   // T1170 : avant les maillages, qui prennent les lisses coupées
   yield* relever(p);
   yield* grainesDeVie(p.mailles, p.mats);
