@@ -13601,3 +13601,15 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Essais** : `assaut-trafic` (9 049 envois comparés au JSON, revanche, arrivée en cours, départ et retour, trames tronquées et abîmées, budget sous 1 ko/s, compte d'octets), `assaut-serveur` (compression coupée, page d'avant dans la salle), `assaut-enligne`. Vérifiés en échec : vitesses de la trame entière non reprises ; en-têtes non comptés ; éblouissement mal lu ; borne de taille retirée ; borne des armes retirée.
 - **Pas vérifié** : serveur de Render, latence réelle, navigateur, iPhone, vitest entier.
 - **Vu en passant** : B1822 ; B1823, corrigé ici.
+## T1393 : l'intérieur de la chaîne « KFD » (2 janv. 2027)
+
+- **Fait** : `metier_kfd.py` et `garnir_kfd.py` sur `chaine_rapide.py`, sans toucher à la base : une ferme, clins crème, planches bleu canard, moutarde, tôle ondulée, osier, poulet doré en vitrine chaude. Paquets `mcdonard`, `quik`, `kinq` identiques à l'octet.
+- **Aucun restaurant posé** : `pres_auto.py` trouve 3 devantures simples dans `havre` (aucune possible) et 2 dans `montmartre` ; `crousti` et `mon20-rapide2` n'y sont pas, leur façade est refaite par numéro (`saint_lazare_117.py`, `montmartre_boulevard_020.py`). Aucun lieu, aucune photo de loin ne change. Pas d'autre KFD dans un lieu bâti ; un restaurant relevé vers (2607, 1535), `commerces.md`, n'a pas de lieu.
+- **Mesuré au banc** : 4,8 m, 3 174 triangles ; 10,6 m, 4 900 sur 6 000 ; textures 3,41 Mio sur 4 avec un dehors neutre ; métier 181 264 octets.
+- **B1853** : poser `crousti` à la main, selon T1397. `havre` v32 pèse 2 055 364 octets, il en reste 41 788 : la photo de loin est le risque.
+- **B1854** : poser `mon20-rapide2` à la main. `montmartre` v12 pèse 1 754 920 octets, il en reste 342 232 : le plus simple des deux.
+- **Banc photo** (B1782) : il marche si la copie est construite (`vite build`) au lieu d'être servie en développement ; fait ici hors dépôt, `banc-metier.mjs` n'est pas corrigé.
+- **Taches bleu-gris sur les planches** : reflets peints dans la glace (`E.voiles`, les fenêtres d'en face), pas la pièce. Même pose, même heure : sans reflet de glace, plus une tache ; le Burger Kinq a les mêmes, aux mêmes endroits. Le banc les double : sa devanture neutre pose deux glaces l'une sur l'autre (`E.cadre` en pose déjà une, puis `E.glace`). Rien changé.
+- **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
+- **Essai « T995 : l'outil refuse une boutique… »** : rouge au premier passage, et déjà sur la base (T1457 avait tout posé rue Tronchet, `poser` n'y écrivait plus rien) ; réparé par la PR 580, il passe ici après la fusion de `main`.
+- **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
