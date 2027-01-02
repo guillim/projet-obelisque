@@ -264,7 +264,9 @@ def joues(nom):
             tete, bout = bouts(m, I); q = au_mur(A['position'][:, :3][np.concatenate([tete, *(i for k, i in bout if k != 'pres/' + cle)])], r)
             q = q[(q[..., 0] > -1).any(1) & (q[..., 0] < r[3] + 1).any(1) & (np.abs(q[..., 1]) < 0.3).any(1)]; pierre.append(q)
             if re.search('-boutiques-(ombre|soleil|relief)|-mobilier', n): simple.append(q)
-        if (g := hauteurs_ouvertes(np.concatenate(pierre), np.concatenate(simple), r[3])): vues[cle]['joues'] = g; print('%s : %d joue(s) de bout jusqu\'à la pierre d\'à côté' % (cle, len(g)))
+        g = hauteurs_ouvertes(np.concatenate(pierre), np.concatenate(simple), r[3])
+        for x in g: x[3] = min(x[3], -0.001) if x[1] >= vues[cle]['zh'] else x[3]      # T1457 : au-dessus du bandeau la HD reste derrière le nu de la façade (`t1028`) ; `mtgreville` en sortait de 3 mm
+        if g: vues[cle]['joues'] = g; print('%s : %d joue(s) de bout jusqu\'à la pierre d\'à côté' % (cle, len(g)))
     noter(nom, vues)
 def oubliees(mailles, R, siens):
     """{maille: [clés]} : le décor de la devanture simple qui resterait debout dans une pièce, faute d'être dans `entiers`. `mailles` : [(nom, sommets, triangles gardés, [[clé, triangles]])]."""

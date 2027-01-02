@@ -1635,8 +1635,8 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | Lieu | Possibles | Voisins |
 |---|---|---|
 | `vignon` | 93 / 132 | `haussmann`, `havre`, `madeleine`, `royale`, `tronchet` |
-| `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
-| `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
+| `malesherbes` | 52 / 67 | posée (T1304, 36 façades ; T1457, 37) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
+| `pepiniere` | 49 / 72 | posée (T1300 ; T1457, 29) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b, 37 façades) ; huit retirées (B1630), que `--poser` sans clé **remettrait** : elles ne portent pas `ecartee` |
 | `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1453 : 40, 33 et 37 façades), rien de plus à poser ; l'une l'autre, de proche en proche |
 | `batignolles` | 23 / 42 | posée (23 façades), neuf laissées de côté par les essais (`ecartee`), rien de plus à poser (T1451) : `clichy`, `villiers` |
@@ -1644,13 +1644,13 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
 | `georgev` | 24 / 43 | posée (T1307, 19 façades) : `elysees`, `etoile` |
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
-| `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
+| `tronchet` | 24 / 76 | posée (T1457, 24 par l'outil, 18 à la main) ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
 | `fayette` | 21 / 28 | posée (T1453 : 17 façades), rien de plus à poser : `opera`, `peletier` |
 | `peletier` | 17 / 22 | posée (T1453 : 17 façades), rien de plus à poser : `fayette`, `opera` (paquet changé : `fayette`) |
-| `mathurins` | 17 / 34 | 16 posées |
+| `mathurins` | 17 / 34 | 16 posées ; la dix-septième, `mtencrier`, est hors d'atteinte (T1457) |
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
-| `madeleine` | 14 / 40 | posée (T1313, 12 façades) : `malesherbes`, `royale` |
+| `madeleine` | 14 / 40 | posée (T1313, 12 façades ; T1457, 14) : `malesherbes`, `royale` |
 | `haussmann` | 11 / 24 | `augustin`, `havre`, `mathurins`, `opera`, `tronchet` |
 | `royale` | 10 / 13 | posée (T1330, 9 façades), au nord de la rue Saint-Honoré seulement (B1774) : `madeleine`, `malesherbes` |
 | `capucines`, `montmartre` | 1 / 1, 1 / 2 | l'une l'autre |
@@ -1707,16 +1707,25 @@ Accord du propriétaire pour cette passe : livrer les boutiques restantes « qui
 - **Deux boutiques déjà posées ont bougé** : `frisquet` et `dentelure` (`peletier`) passent en v2. Une vitrine lointaine de `fayette` ne mord plus sur leur salle depuis sa recoupe : l'outil rend à une cloison ses 17 cm et un cadre la suit ; même métier, mêmes objets, 2 triangles de moins. Tout nouveau bâti de `peletier` l'aurait fait.
 - **Temps perdu** : une boutique que la sonde refuse repeint l'atlas de son métier à chaque essai (`recette`, `M.palette()`) ; `cagette` a coûté environ 13 min à elle seule avant d'être laissée de côté.
 
+**Posées par T1457** (2 janv. 2027), 14 de plus :
+
+| Lieu | Ajoutées | Posées en tout | Octets (limite 2 097 152) | Photos de loin, texels/m | Laissées |
+|---|---|---|---|---|---|
+| `tronchet` v39 | 10 : `clairiere`, `bolivelle`, `tisanes`, `chaudron`, `sacocherie`, `orchange`, `tictac`, `filacier`, `helice`, `clarence` | 24 + 18 à la main | 1 904 972 | 42,0, inchangé ; aucune pour les posées par l'outil (B1681) | `erenie`, `epice` (bain), `vapeur` (écran) |
+| `madeleine` v14 | 2 : `prunelier`, `kaspienne` | 14 | 2 047 848 | 14,9 puis 15,7 | `corvisart` (une carte traverse la salle), `truffier` (17,2 m, trop large) |
+| `pepiniere` v22 | 1 : `pkaou` | 29 | 1 666 696 | 9,4 puis 10,3 | `pposte` (trop légère) |
+| `malesherbes` v19 | 1 : `mkoali` | 37 + 1 à la main | 1 847 720 | 8,4 puis 8,3 | `mcopie`, `maircimes` (trop légères) |
+| `mathurins` v12 | 0 | 16 | pas rebâti | aucune (B1681) | `mtencrier` (hors d'atteinte), six cantines asiatiques |
+| `royale` v33 | 0 | 9 | 1 629 380 | 14,4, inchangé | recoupée seulement, comme `vignon` v22 (1 670 160 ; 34,9 puis 36,0) |
+
+- **Hors d'atteinte (`mtencrier`, B1847)** : l'outil la pose et tous les essais passent, mais la pièce ne se montre jamais. La boutique est au-delà du bout de l'`aire` où l'on marche ; au plus près on en est à plus de 10 m, et trois vitrines HD plus proches prennent toujours les trois places. Vu sur photo seulement. Avant de croire une pose au bout d'une rue, la photographier de face : si l'ancienne vitrine est là, mesurer la place réelle du joueur (`__game.walker`), que `setWalker` ramène dans l'aire.
+- **Agences et guichets trop légers (B1848)**, triangles obtenus puis voulus par `t995` : `pposte` 3 051 au mieux pour 3 960, `mcopie` 1 927 pour 1 980, `maircimes` 4 503 pour 4 620.
+- **Joue de bout au-dessus du bandeau** : `pres_auto.py` la garde maintenant derrière le nu de la façade. Un nouveau bâti de `mathurins` faisait sortir `mtgreville` de 3 mm, et `t1028` le refusait.
+
 **Ce qui reste, lieux pas encore repassés** (tri du 2 janv., avant `PROCHES`) :
 
 | Lieu | Façades | Posées (outil + main) | Possibles non posées | Sans garniture | Écartées | Autres refus | Nouvelles avec `PROCHES` |
 |---|---|---|---|---|---|---|---|
-| `tronchet` | 76 | 14 + 18 | 10 | 3 | 0 | 31 | 1 |
-| `mathurins` | 34 | 16 | 1 | 8 | 0 | 9 | 2 |
-| `madeleine` | 40 | 12 | 0 | 7 | 2 | 19 | 4 |
-| `royale` | 13 | 9 | 0 | 1 | 1 | 2 | 0 |
-| `pepiniere` | 72 | 28 | 0 | 6 | 21 | 17 | 2 |
-| `malesherbes` | 67 | 36 + 1 | 0 | 6 | 18 | 6 | 3 |
 | `elysees` | 43 | 16 | 0 | 3 | 15 | 9 | 0 |
 | `georgev` | 43 | 19 + 1 | 0 | 2 | 6 | 15 | 2 |
 | `rondpoint` | 20 | 5 | 0 | 1 | 14 | 0 | 0 |
@@ -1790,3 +1799,5 @@ Défauts vus sur les photos : marchandises lisses, un peu jouet ; ardoise « PAI
 - B1743 : `rondpoint`: light slits at the ends of two unnamed green fronts (left of `candide`, right of `sakura`) and a light strip on the façade near `candide`; already there in v19
 - B1744 : `rondpoint`: hedges hide the lower half of `candide`, `corolle` and `sakura` from the road; already there in v19
 - B1686 : (T1300) `t995` counts as standing the walls ranged under `<rue>` or `<rue>-<porte>/voisin`, which the game removes: 8 shops of `pepiniere` set aside for that. Owner, 31 Dec: not now; the refused shops keep their painted window, the test does not change, and one PR for the problem shops of all streets comes later
+- B1847 : (T1457) `pres_auto.py` accepts a shop that the player can never get near enough to see in HD (`mtencrier`, `mathurins`, beyond the end of the `aire`): the sort should measure the nearest walkable point
+- B1848 : (T1457) `agence` interiors (genres `agence`, `guichets`) too light for `t995`: `pposte`, `mcopie`, `maircimes`, plus the 7 of T1453; a little more furniture would give them back

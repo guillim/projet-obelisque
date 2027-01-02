@@ -13422,6 +13422,17 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
 - **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
 
+## T1457 : première passe des intérieurs, du boulevard de la Madeleine à Malesherbes (2 janv. 2027)
+
+- **Résultat** : 14 boutiques de plus ont une vraie pièce : `tronchet` 10, `madeleine` 2, `pepiniere` 1, `malesherbes` 1. Rien à poser dans `royale` et `mathurins`. Tableau, refus et netteté des photos : `docs/lieux/devantures-hd.md`, « Posées par T1457 ».
+- **Poids** (limite 2 097 152 octets) : `tronchet` v39 1 904 972 ; `madeleine` v14 2 047 848 (49 304 libres) ; `pepiniere` v22 1 666 696 ; `malesherbes` v19 1 847 720. Voisins recoupés à la demande de l'outil : `royale` v33 1 629 380, `vignon` v22 1 670 160.
+- **Posées puis retirées, quatre** : `pposte`, `mcopie`, `maircimes` (trop peu meublées pour `t995`) ; `mtencrier`, que tous les essais acceptaient mais dont la photo montrait encore l'ancienne vitrine : elle est hors de la zone où l'on marche et sa pièce ne s'afficherait jamais (B1847). `mathurins` est revenu à son paquet d'avant (v12).
+- **Laissée de côté par l'outil** : `corvisart` (`madeleine`), une carte traverse la salle.
+- **Paquets déjà posés qui ont changé**, rebâtis par l'outil : `christelle` (`tronchet`) v5 ; `diaurel`, `faucheval`, `eclusette`, `castelmont` (`madeleine`) v2.
+- **Code** : `pres_auto.py`, `joues` : au-dessus du bandeau, la joue de bout reste derrière le nu de la façade.
+- **Vérifié** : types, `docs.mjs` ; `t743`, `t995`, `t1028`, `b1108`, `t553`, `t502` en entier (2 299 essais, 4 min 57 s) ; `t758` sans ses essais de poids : 97 passés, **un en échec par délai** (`amsterdam`, « une HD, une autre, puis la première », 271 s puis 262 s seul, pour 240 permises). Une copie jetable au délai plus long le passe en 238 s : le résultat est juste, la machine trop lente ; à relire sur GitHub.
+- **Pas vérifié** : essais de poids de `t758` (laissés à GitHub), vitest entier, `check --lieu`, `lieu.mjs`, fluidité et iPhone.
+
 ## T1453 : les commerces sans garniture prennent l'intérieur le plus proche (2 janv. 2027)
 
 - **Résultat** : 26 boutiques de plus ont une vraie pièce : `maubeuge1` 6, `maubeuge2` 9, `maubeuge3` 6, `fayette` 2, `peletier` 3. Table `PROCHES` de `garnitures.py`, par commerce ; approximations voulues, accord du propriétaire pour cette passe. Détail et reste à faire : `docs/lieux/devantures-hd.md`, « Métiers proches ».
