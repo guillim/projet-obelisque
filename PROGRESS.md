@@ -13637,3 +13637,17 @@ Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Attacher, mettr
 - **B1868, rang 0, reste** : trait de peau de la raie un peu large et trop net ; une bande nue au-dessus et derrière l'oreille, où la photo a des cheveux jusqu'au pavillon ; pointes sombres et raides au bord de la nuque ; le chignon n'est vu sur aucune photo, sa forme est supposée.
 - **B1869, rang 6, reste** : vagues trop peu marquées et pointes trop droites ; les mèches ne couvrent pas assez les coins du front, donc le bandeau se voit plus que sur la photo ; pas de mèches isolées sur le front (essayées, lues comme des griffures, retirées) ; derrière la raie, cuir sombre visible ; coins à angle sur quelques brins de la silhouette ; 11 brins longs par cm² seulement.
 - **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone. La ressemblance du visage n'était pas le sujet.
+
+## T1496 : trois têtes bouclées d'après photos, rangs 1, 8 et 2 (2 janvier 2027)
+
+Hors du jeu : rien n'est rangé pour `client/`. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt. Méthode et pièges : `tools/humans/joueur/LISEZMOI.md`, « Coiffer des boucles » et « Le nez et les lèvres ».
+
+- **Visages** : relevé complet des trois (`visages.json`) ; teint, regard, sourcils et barbe refaits (`joueurs.py`) ; cinq passages au rang 2, quatre au rang 1, trois au rang 8.
+- **Trous noirs au nez** : sur un nez étroit, l'intérieur des narines sortait de l'aile, de 3,9 mm au rang 2. `nez.py` (`cloison`) le rentre pendant `ecrit` : 0,3 mm au plus après, invisible sur les captures. Les têtes déjà écrites ne changent pas.
+- **Boucles** (`coiffures.json`) : rang 1, mèches plus basses sur le front, côtés nets au-dessus du dégradé, cuir noir (B1864) ; rang 8, plus de poils raides, anneaux plus serrés, dessus plus haut (B1865) ; rang 2, boucles neuves, tempes dégarnies.
+- **Mesures, vue principale** : rangs 1 et 8 à 3,5 % près sur les largeurs, le nez et la hauteur du visage, sauf le bas du menton du rang 1 (+7,9 %) et la fente des yeux (10 % plus étroite). Rang 2 : même tenue sur les largeurs, mais menton 7 % trop haut et lèvre basse plus mince que la photo, où la bouche est ouverte et la nôtre fermée.
+- **`classe.py`, place du bon portrait parmi 11** (face au stade / pose du portrait) : rang 1, 2e / 5e ; rang 2, 1er / 2e ; rang 8, 2 / 2. Indice faible : la photo témoin du rang 2 ne sort elle-même que 8e.
+- **Poids gzip** : 578,4 Ko (rang 1), 573,3 (rang 2), 548,7 (rang 8) ; 12 appels et 5 programmes dans la page d'essai, comme avant.
+- **B1898, rangs 1 et 2, reste** : boucles du rang 1 un peu trop hautes sur le crâne ; au rang 2, quelques boucles isolées au sommet, front un peu trop carré, yeux un peu trop fermés, oreilles un peu moins décollées que sur la photo.
+- **B1899, rang 8, reste** : patte trop sombre et à bord net devant l'oreille, dégradé moins progressif que sur la photo ; anneaux encore plus ouverts.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.

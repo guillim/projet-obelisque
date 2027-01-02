@@ -84,7 +84,7 @@ Pièges :
 - Ne convient pas aux boucles (section suivante) ni aux cheveux crépus (garder `crepu`). Cheveux attachés ou bandeau : « Attacher, mettre un bandeau ».
 - Des pointes vraiment ondulées ne tiennent pas dans le budget : un tour de plus demanderait environ le double de segments (estimé, pas essayé).
 
-### Coiffer des boucles (T1467 ; rangs 1 et 8)
+### Coiffer des boucles (T1467, T1496 ; rangs 1, 2 et 8)
 
 La clé `boucles` dans l'entrée du rang remplace `meches`, `pli`, `mou`, `duvet`. Une boucle est un paquet de 5 à 10 brins qui partagent le rayon, les tours et la phase de leur chef (`meche` et `frise` de la page et du jeu, inchangés). Le guide n'apporte que la place : il file vers le bout, s'y attarde, et l'anneau se forme là. Format livré, `pousse` et shaders inchangés ; une sorte `duvet` (ses guides, sa densité, sa couleur) remplace `cheveux2`, donc autant d'appels de dessin.
 
@@ -112,6 +112,14 @@ Pièges :
 - Trop de boucles blondes se confondent : il faut voir le sombre entre elles (`semis` plus large, `ras` plus long, `racine` basse) ; `ras` au-delà d'environ 2 cm sort en brins droits sur la silhouette.
 - Étoiles de brins sur la peau : `boucle` petite mais non nulle dans le dégradé. `boucles` ignore la ligne `nuque` : mettre 0 sur les guides qui la touchent.
 - `budget` compte mal les taches et retire un peu trop de brins : de 132 000 à 145 000 triangles livrés pour 160 000 permis.
+
+Appris sur trois têtes (T1496) :
+
+- Trou de cuir au milieu des boucles : deux guides voisins dont les `avance` diffèrent trop ; les rapprocher (front 2,4, dessus 2,0).
+- Boucles isolées au-dessus de l'oreille : remonter les guides des côtés et en ajouter un rang sans boucle (`boucle` 0, `long` 1,2) sur la ligne `nuque`.
+- Poils raides qui dépassent : `ras` à 1,2 sur le dessus, pas 2,1.
+- Barbe trop dense : elle mange les 160 000 triangles et éclaircit les boucles ; `pas=1` sur les brins de barbe et de sourcils d'abord, la densité ensuite.
+- Cuir brun entre des boucles noires : `cuir` près de 1 l'assombrit, `fond` 1,5 le fond dans les cheveux.
 
 ### Attacher, mettre un bandeau (T1469 ; rangs 0 et 6)
 
@@ -159,7 +167,7 @@ Marche à suivre pour un nouveau rang :
 
 Pièges de ces trois têtes : une vue à 60 cm déforme le visage (grand nez, yeux écarquillés), le jeu ne descend jamais sous 1,45 m ; un changement de `REGARD` sans `f` ne se voit pas ; les trop nombreux poils courts (`cheveux2`, `barbe`) mangent le plafond de 160 000 triangles et `budget` éclaircit alors les longs (`brins.cheveux.par` du `-poils.json` livré : rester au-dessus de 20) ; sans points qui reviennent derrière l'oreille, `lisiere` laisse les pattes descendre à la mâchoire .
 
-### Le nez et les lèvres (T1468 ; rangs 3, 16, 18 et 21)
+### Le nez et les lèvres (T1468, T1496 ; rangs 1, 2, 3, 8, 16, 18 et 21)
 
 `ajuste` pose les repères et des bosses de 8 mm : il place le nez mais ne le dessine pas. `nez.py` prend la suite, dans `ecrit` : chaque trait relevé sur la photo tire les sommets de la maille qui lui répondent, et le reste suit par la surface la plus lisse qui passe par ces ancres. Elles vont dans `visages.json` (clé `nez`, environ 250 sommets par tête) ; `forme.py` refait le même déplacement. Un rang sans cette clé garde sa forme au bit près.
 
@@ -174,9 +182,11 @@ Relever, sur un gros plan de `vues.py grille` (le côté gauche de l'image d'abo
 5. `haut`, `fente`, `bas_levre` : d'un coin à l'autre, 9 à 13 points, avec les deux sommets de l'arc et leur creux.
 6. À la racine, clé `nez` : `saillie` 2,45 à 2,8 cm, `creux` et `plan` 0,08 à 0,13, `lippe` 0,02 à 0,05, `jour` si les lèvres sont entrouvertes.
 
+`mesures.py` (étape `m`) plante si une vue secondaire n'a pas `sous_nez` et `aile_bord`, et `tete.sh` s'arrête là : la lancer à part, sur un sujet réduit à la vue principale.
+
 Puis `tete.sh <rang> etfcpkvw` (`ajuste` n'est pas à refaire) et `m`, qui dit si la lèvre haute sort de la porte.
 
-Pièges : le nez se relève sur **une seule** vue, la plus nette ; deux vues dont les poses ne s'accordent pas déchirent la maille. Les lèvres peuvent venir d'une autre (rang 3 : lèvres de face, nez de trois quarts). Un contour de narine trop haut fait percer l'intérieur du nez au-dessus de l'aile : trou noir de trois quarts, abaisser le haut du contour. Un relevé d'`ailes` pris sur une photo de côté plie l'aile. Vider les `retouches` du nez écrites avant cette étape. Une `humeur` de sourcils copiée de la photo fait froncer la tête au stade : la réduire (rang 18).
+Pièges : le nez se relève sur **une seule** vue, la plus nette ; deux vues dont les poses ne s'accordent pas déchirent la maille. Les lèvres peuvent venir d'une autre (rang 3 : lèvres de face, nez de trois quarts). Un contour de narine trop haut fait percer l'intérieur du nez au-dessus de l'aile : trou noir de trois quarts, abaisser le haut du contour. Sur un nez étroit cela ne suffisait pas : depuis T1496, `cloison` rentre tout seul ce qui sort de l'aile (rang 2 : 3,9 mm avant, 0,3 mm après). Un relevé d'`ailes` pris sur une photo de côté plie l'aile. Vider les `retouches` du nez écrites avant cette étape. Une `humeur` de sourcils copiée de la photo fait froncer la tête au stade : la réduire (rang 18).
 
 ## Un visage d'après photos (T1452)
 
