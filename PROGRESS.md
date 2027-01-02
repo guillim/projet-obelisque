@@ -13503,6 +13503,16 @@ Présence « ici » (`jeu/presence.ts`), plafond de trafic propre (100 / 200 Mo 
 - Écartés en regardant : explosion jaune citron, halo coupé net au sol, poussière claire invisible sur la pierre pâle, tenues orange sous la nouvelle courbe.
 - Essais ajoutés : triangles de l'arme en main et au sol, chute continue, arme baissée en sprint et revenue en 0,3 s, une seule courbe et trous devant les pochoirs (échoue si le rang de dessin revient à 0).
 - Limites : pas de flou sur l'arrière de l'arme en visée (il faudrait une passe plein écran) ; en milieu de chute, quelques images restent proches d'une pose assise, près du sol. Non lancés : vitest entier, `npm run check`, `regression`, iPhone. `origin/main` non fusionnée.
+## T1454 : l'intérieur du Quik des Champs-Élysées (2 janv. 2027)
+
+- **Fait** : `vif` (`georgev` v21, 15,4 m) a le dedans de la chaîne `quik`, sans rien en ôter : quatre bornes en face de la porte, comptoir de 5,7 m sous quatre menus, trois tables à gauche, une à droite avec la tablette de vitrine. Recette à la main dans `tools/lieux/georgev/pres.py` ; `au_soleil` et `bandeau` y servent aussi à `macadamsg`, dont le paquet, refait par la nouvelle recette, est identique à l’octet.
+- **Chiffres** : 5 517 triangles sur 6 000 ; 3 appels ; 57 452 octets, métier (191 248) à part ; textures 3,51 Mio sur 4. Lieu : 1 698 076 octets sur 2 097 152, 50 499 triangles, textures 21,657 Mio.
+- **Corrigé sur photo** : le bout de mur après la porte et la retombée étaient en planches beiges, ils sont carrelés ; le bandeau tirait au violet de près ; lettres ramenées au ton de la simple.
+- **Sol corrigé (`t743`, 0,02627 pour 0,02)** : le carreau du métier, à 0,40 de rugosité, passait pour une laque et prenait le soleil sous le plafond. Réglé dans la recette de `vif` seulement : métier et Clichy inchangés. Essayé puis écarté : 0,50 dans le métier, qui assombrit aussi le sol de Clichy (jusqu'à 8 fois dans le rouge).
+- **Défauts** : la photo de loin est un peu plus froide que la pièce ; pas de filet rouge au bas de la retombée au-dessus de la porte ; un montant coupe « RETRAIT » vu de face ; sol gris clair ici, crème à Clichy : les accorder changerait une boutique déjà livrée, à décider.
+- **B1840** : la photo du Quik prend des octets aux 19 boutiques automatiques de `georgev` : leurs photos de loin passent de 19,5 à 13,7 texels/m. Le lieu a 399 076 octets libres sous son plafond, mais les accorder (`octets_en_plus`) est une décision du propriétaire.
+- **B1841** : la vue lointaine de `georgev` dans `elysees` n'est toujours pas recoupée (l'outil le propose, comme en T1396, B1789).
+- **Pas vérifié** : iPhone, temps d'image, poids de `t758` (sautés à la demande du propriétaire), série complète de vitest (GitHub).
 ## T1452 : première passe des intérieurs, `maubeuge1` à `3`, `fayette`, `peletier` (2 janv. 2027)
 
 - **Résultat** : rien à poser, aucun lieu rebâti, aucun paquet changé. Le tri de l'outil trouve 118 façades possibles sur 198, et ce sont les 118 déjà posées (34, 24, 31, 15, 14). Les cinq relevés ressortent identiques.

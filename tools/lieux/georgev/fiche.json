@@ -2,7 +2,7 @@
   "//": "Brouillon de lieu.py --nouveau : `aire`, `voile`, `coiffes`, `ecran` sont réécrits à chaque construction, sauf ceux que nomme `style.main`.",
   "rang": 22,
   "paquet": {
-    "version": 20,
+    "version": 21,
     "constructeur": "brouillon",
     "releve": {
       "bbox": [
@@ -1080,6 +1080,20 @@
         "nx": 0.002337,
         "ny": -0.999997,
         "demi": 9.35,
+        "haut": 4.7
+      },
+      {
+        "cle": "vif",
+        "metier": "quik",
+        "perce": true,
+        "garde": true,
+        "clair": [2.9, 2.6, 2.1],
+        "version": 1,
+        "x": -1724.6,
+        "y": 32.5406,
+        "nx": 0.004948,
+        "ny": -0.999988,
+        "demi": 7.7,
         "haut": 4.7
       },
       {
