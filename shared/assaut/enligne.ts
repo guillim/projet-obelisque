@@ -4,12 +4,14 @@
 //
 // Client → serveur, { t:'as', a, … } :
 //   combien                  combien sont en ligne ?
-//   entre   { p, niv }       je prends une place (p : ASSAUT_PROTO)          sort   je m'en vais
+//   entre   { p, niv, b? }   je prends une place (p : ASSAUT_PROTO ; b : l'état en trame binaire)   sort   je m'en vais
 //   c       { g, p, r, f, h?, o? }  mon entrée, 15 fois par seconde : époque, position (cm), visée (mrad), posture, coups, demandes
 // Serveur → client, { t:'as', e, … } :
 //   combien { n, max }       non { why: 'complet' | 'version' }              sorti (muet trop longtemps)
 //   bienvenue { s, … }       ma place s et l'état entier (aussi à chaque nouvelle partie)
 //   s       { n, m, p, c?, f?, g?, u?, a?, v?, moi }  état du pas n : ce qui n'a pas changé n'est pas redit ; v : événements
+//           (en JSON, ou en trame binaire qui redonne les mêmes valeurs : assaut/trame.ts)
+import { ARMES_SOL_MAX } from './armes';
 import type { ArmeId, ArmePortee, ArticleId, EtatPartie, Evenement, Niveau, Soldat } from './types';
 
 /** Annoncé dans `welcome` (champ `as`) : sans lui (serveur d'avant), la page ne propose que la partie seule. */
@@ -101,7 +103,7 @@ const EVENEMENTS: readonly [Evenement['type'], string][] = [
   ['finManche', 'vainqueur:equipe camp:camp raison:raison'], ['miTemps', ''], ['finPartie', 'vainqueur:equipe'],
   ['pas', 'soldat:i x:m y:m z:m matiere:matiere'], ['atterrissage', 'soldat:i x:m y:m z:m vitesse:m'],
 ];
-const CHAMPS = EVENEMENTS.map(([type, c]) => [type, c.split(' ').filter(Boolean).map(x => x.split(':') as [string, string])] as const);
+export const CHAMPS = EVENEMENTS.map(([type, c]) => [type, c.split(' ').filter(Boolean).map(x => x.split(':') as [string, string])] as const);
 
 export function ecrireEvenement(e: Evenement): unknown[] {
   const r = CHAMPS.findIndex(c => c[0] === e.type), o = e as unknown as Record<string, unknown>, out: unknown[] = [r];
@@ -200,7 +202,7 @@ export function lireEtat(msg: Record<string, unknown>, etat: EtatPartie): boolea
     for (const [num, x, y, z, rayon, restant] of u) etat.fumees.push({ num, x: x / 100, y: y / 100, z: z / 100, rayon: rayon / 100, restant });
   }
   if (msg.a !== undefined) {
-    const a = lignes(msg.a, 64, 5);
+    const a = lignes(msg.a, ARMES_SOL_MAX, 5);
     if (!a) return false;
     etat.armesSol.length = 0;
     for (const [num, arme, x, y, z] of a) { const lue = armeLue(arme); if (lue) etat.armesSol.push({ num, arme: lue, x: x / 100, y: y / 100, z: z / 100 }); }

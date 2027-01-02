@@ -1,6 +1,6 @@
 // L'Assaut des Invalides (T1432) : ce qu'un soldat fait de ses objets (achat, prise en main, tir, rechargement, lancer,
 // ramassage) et les blessures.
-import { ARMES, ECLAIR, EXPLOSIVE, FUMEE, GRENADES, SECONDAIRES, SORTIE_ARME, ZONE_DEGATS, ARGENT, prixArticle } from './armes';
+import { ARMES_SOL_MAX, ARMES, ECLAIR, EXPLOSIVE, FUMEE, GRENADES, SECONDAIRES, SORTIE_ARME, ZONE_DEGATS, ARGENT, prixArticle } from './armes';
 import { ACHAT, dansRect } from './carte';
 import { chevauche, creerImpact, rayon, support } from './collision';
 import { lancer, voler } from './grenades';
@@ -65,6 +65,8 @@ export function poser(jeu: Jeu, s: Soldat, arme: ArmePortee) {
   if (chevauche(jeu.monde, x, y, s.z + 0.5, 0.5, 0.15)) { x = s.x; y = s.y; }
   const i = support(jeu.monde, s.x, s.y, s.z), z = i < 0 ? 0 : jeu.monde.boites[i].z1;
   jeu.etat.armesSol.push({ num: jeu.num++, arme, x, y, z });
+  // la charge n'est pas dans cette liste (`etat.charge`) : elle ne disparaît jamais
+  if (jeu.etat.armesSol.length > ARMES_SOL_MAX) jeu.etat.armesSol.shift();
   jeu.evenements.push({ type: 'abandon', soldat: s.id, objet: arme.id, x, y, z });
 }
 
