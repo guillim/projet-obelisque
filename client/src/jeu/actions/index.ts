@@ -25,3 +25,4 @@ import './arc';
 import './pigeon';
 import './esquiver';
 import './levriers';
+import './debut';

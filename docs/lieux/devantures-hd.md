@@ -157,7 +157,7 @@ Précisions du contrat, posées par le moteur :
 
 **Refaire** : `python3 tools/lieux/lieu.py havre --pres` (paquets proches, puis coupe du paquet du lieu ; même fichier à chaque fois). `--annexes` et la construction entière refont la coupe à leur suite.
 
-**Une autre boutique** : une recette dans `tools/lieux/<nom>/pres.py` ; une ligne de `paquet.pres` (`cle`, `version`, `x`, `y`, `nx`, `ny`, `demi`, `haut` : plafond de la pièce ; `devant`, facultatif, 1,3 m par défaut : jusqu'où la devanture simple s'efface côté rue, 1,6 au Café Madeleine pour son store et sa terrasse, 2,9 au Village Madeleine et au Week-end ; `drapeau`, facultatif : hauteur jusqu'où elle s'efface en avant du mur, T971 ; `perce` et `clair`, facultatifs, T1396 : voir « Posé à la main ») ; les maillages qui cèdent dans `paquet.pres_coupe` : `entiers` (triangle par triangle), `tailles` (murs coupés aux côtés et au plafond), `fonds` (toile cachée derrière ces murs, sur toute sa hauteur). Le lieu change de version.
+**Une autre boutique** : une recette dans `tools/lieux/<nom>/pres.py` ; une ligne de `paquet.pres` (`cle`, `version`, `x`, `y`, `nx`, `ny`, `demi`, `haut` : plafond de la pièce ; `devant`, facultatif, 1,3 m par défaut : jusqu'où la devanture simple s'efface côté rue, 1,6 au Café Madeleine pour son store et sa terrasse, 2,9 au Village Madeleine et au Week-end ; `drapeau`, facultatif : hauteur jusqu'où elle s'efface en avant du mur, T971 ; `perce`, `clair` et `garde`, facultatifs, T1396 : voir « Posé à la main ») ; les maillages qui cèdent dans `paquet.pres_coupe` : `entiers` (triangle par triangle), `tailles` (murs coupés aux côtés et au plafond), `fonds` (toile cachée derrière ces murs, sur toute sa hauteur). Le lieu change de version.
 
 **Les bouts et la teinte (B1108)**, à vérifier à chaque adresse :
 - **Le retour de chaque bout entre de 3 cm dans la pierre voisine**, du sol au haut du bandeau. La pierre n'est pas partout au même fond : à zéro rue du Havre, rue Vignon et boulevard Malesherbes, à 6 ou 7 cm derrière la façade rue d'Amsterdam (`PIERRE`), où des retours arrêtés à 3 cm laissaient voir le ciel. Le bout des moulures se ferme aussi (`A.face`). Essai : `b1108-retours.test.mjs` lit toutes les adresses de `pres`, une nouvelle y entre seule ; il ne voit ni les moulures ni un jour de moins de 5 cm de haut.
@@ -969,12 +969,13 @@ Défauts qui restent : les travées sont des images, un peu floues à 3 m et pla
 **Posé à la main : `macadamsg` (T1396).** Au-delà de 14 m la pose automatique refuse, et son essai (`t995`) demande 330 triangles par mètre : 6 171 pour 18,7 m, plus que la borne. Une recette dans `tools/lieux/<lieu>/pres.py` : dehors aux cotes du relevé (`devantures.json`), dedans par `disposer_large`. Ce qu'il a fallu :
 - **`"perce": true`** sur la ligne de la boutique : le mur de l'immeuble et celui d'un voisin passaient dans la salle ; ils sont ouverts comme pour une `auto` (il faut son relevé).
 - **Façade au soleil rasant** : le gain d'ombre de l'atelier donnait une pierre orange. Le gain du dehors est réglé sur la devanture simple, à la même pose ; la salle, ses pièces et le bandeau tournent le dos au soleil, comme la carte d'enseigne de la simple. **`"clair": [r, v, b]`** : ce que le soleil ajoute aux faces du dehors, pour que la porte photographiée ait leur teinte.
+- **`"garde": true`** : le relief du dehors garde ses teintes d'origine, au lieu de prendre celles de la HD. Il le faut quand un lieu voisin dessine aussi cette devanture (`etoile`, sa copie de loin) : sinon 11 triangles communs changent de teinte d'un seul côté (T1341, `t1270`). C'est alors à la HD de suivre la simple.
 - **Enseigne écrite deux fois** : la photo prenait les deux noms d'un bloc dans la carte d'un seul (quatre noms serrés). `une_seule` (`simple_pres.py`) n'en photographie qu'une ; toutes la montrent.
 - **Joues de baie au-delà de 17,7 m** : le bout de la salle passait derrière l'œil et rayait la photo de noir et blanc ; ces faces sont écartées.
 - **Reflet de la glace** : `E.voiles(ciel=, fenetre=)` plus sourds, sinon la retombée de bois sort grise et les fenêtres d'en face font des taches carrées.
 - **Les photos des voisines** : la sienne prenait leurs octets (11,2 texels/m tombés à 10,1). `serre` les rend, sans perte.
 
-**Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue. À `macadamsg` : le montant de la porte coupe « COMMANDEZ ICI » vu de face ; la porte de la photo est plus bleue que la vraie.
+**Défauts** : un montant de la vitrine coupe un titre de menu selon l'angle ; deux menus seulement à 9 m ; les lampes passent devant le burger peint ; la photo de loin est floue. À `macadamsg` : le montant de la porte coupe « COMMANDEZ ICI » vu de face ; la porte de la photo est un peu plus bleue que la vraie.
 
 #### « Quik » (T1391)
 
@@ -1039,7 +1040,7 @@ Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py
 - **Ce qui cède avec le mobilier se redessine** : les deux tables de la terrasse partent avec la maille `mobilier2` ; les chaises restent.
 - **Une plaque prise à ras lit son cadre** : l'image HD dépasse de 1,3 cm celle de la simple, sinon le vert de la borne sortait gris.
 - **Pour `ita27-rapide`**, même lieu, même marche à suivre : `pres` et `simple.json` existent, `HD` ne sert toujours à rien (`boutiques_capucines.py` n'appelle pas `inscrire`) ; plus grands rectangles libres de la feuille, 411 × 69 et 172 × 127 texels.
-- **Défauts** : dans la simple, les joues des stores restent olive vues de côté (vertes en HD) et les mots de la carte ne se lisent pas ; le coffre du store gauche dépasse un peu, sombre, à son bout.
+- **Défauts** : dans la simple, les joues des stores restent olive vues de côté (vertes en HD, et coupées en biais) et les mots de la carte ne se lisent pas ; le coffre du store gauche dépasse un peu, sombre, à son bout.
 
 **Défauts** : vus de bout, contre le mur, la menuiserie prend un reflet gris ; la simple garde un jour de quelques pixels contre Beykoz, comme avant ; un montant coupe un menu selon l'angle.
 

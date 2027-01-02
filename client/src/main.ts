@@ -3,6 +3,8 @@
 // test/jeu-domaines.test.ts), si bien que monde s'évalue en premier et que les objets Three.js naissent dans le même ordre.
 // B219 : hasard fixe sur les pages de test, avant tout module qui tire au sort
 import './graine';
+// T1440 : lit le stockage avant que la partie n'y écrive
+import './jeu/debut-memoire';
 import './jeu/crochets';
 // T63 : window.__game.remise() pour le banc chaud (test/chaud.mjs)
 import './jeu/remise';

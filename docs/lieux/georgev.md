@@ -21,7 +21,7 @@ Même saleté et même dosage que `haussmann` (`haussmann.md`, section T1270), p
 
 ## T1396 (1er janv. 2027), v20 : le McDonard's des Champs-Élysées
 - `macadamsg`, x -1816, sud, 18,7 m : seule devanture du lieu faite à la main (`tools/lieux/georgev/pres.py`). Les 19 autres viennent de l'outil.
-- Mesuré : 1 699 700 octets sur 2 097 152, 50 595 triangles, textures 21,657 Mio. `serre` est actif ; `facade` cède des rangées aux photos (`cede`).
+- Mesuré : 1 699 488 octets sur 2 097 152, 50 595 triangles, textures 21,657 Mio. `serre` est actif ; `facade` cède des rangées aux photos (`cede`).
 - Pas de vue lointaine refaite dans `elysees` (B1789).
 
 ## Limites
