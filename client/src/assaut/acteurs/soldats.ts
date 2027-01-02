@@ -87,7 +87,7 @@ void main() { vec3 l = uLueur.xyz - vMonde; float q = dot( l, l ), e = uLueur.w 
         // téléportation (début de manche) : les appuis repartent de zéro
         v.setFromMatrixPosition(p.racine); const tx = v.x - s.x, ty = v.z + s.y; if (tx * tx + ty * ty > 4) p.neuf = true;
         p.calculer(dt, s, ch.duree > 0 && (ch.desamorceur === i || ch.etat === 'portee' && ch.porteur === i)); p.ecrire(data, i * L * 4);
-        if ((image + i) % 6 === 0 || image < 2) { o.x = s.x; o.y = s.y; o.z = s.z + (s.vivant ? 1.2 : 0.35); jour[i] = rayon(monde, o, SOLEIL, 70, undefined, false) < 0 ? 1 : 0; if (image < 2) jourVu[i] = jour[i]; }
+        if ((image + i) % 6 === 0 || image < 2) { o.x = s.x; o.y = s.y; o.z = s.z + (s.vivant ? 1.2 : 0.35); const grille = groupe.userData.soleil as ((x: number, y: number, z: number) => number) | undefined; jour[i] = grille ? grille(o.x, o.y, o.z) : rayon(monde, o, SOLEIL, 70, undefined, false) < 0 ? 1 : 0; if (image < 2) jourVu[i] = jour[i]; }
         jourVu[i] += (jour[i] - jourVu[i]) * (1 - Math.exp(-dt * 9)); coup[i] *= Math.exp(-dt * 14);
         const dx = s.x - cx, dy = s.z + 1 - cy, dz = -s.y - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) * zoom; if (eloigne(loin[i] === 1, d)) { if (!loin[i]) fins--; loin[i] = 1; } else if (loin[i] && fins < DETAILLES) { loin[i] = 0; fins++; }
         boule.center.set(s.x, s.z + 0.95, -s.y); boule.radius = s.vivant ? 1.35 : 2.2; const cache = i === moi && s.vivant; vus[i] = d / zoom < 45 ? 1 : 0;

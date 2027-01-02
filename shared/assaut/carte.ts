@@ -179,7 +179,8 @@ const NORD = 1.5707963267948966;
 export const DEPARTS: Record<Camp, readonly Depart[]> = {
   // T1435 : face à l'ouverture de la grille (|x| < 3), jamais le nez contre le mur
   attaque: [-49, -51].flatMap(y => [-1.8, 0, 1.8].map(x => ({ x, y, yaw: NORD }))),
-  defense: [71, 73.2].flatMap(y => [6, 8, 10].map(x => ({ x, y, yaw: 0 }))),
+  // chacun son cap, là où la vue porte loin : 5 m de vide au moins dans tout le champ, le long d'un mur nulle part
+  defense: ([[6, 76, 0.35], [9, 78, 3.49], [10, 75, 3.14], [7, 78, -0.7], [8, 75, 0.35], [6, 73, 2.79]] as const).map(([x, y, yaw]) => ({ x, y, yaw })),
 };
 export const SITES: Record<NomSite, Rect> = { A: r(10, 19, 20, 30), B: r(-27, 52, -17, 61) };
 /** Où la charge se pose si l'on ne choisit pas (bots) : pieds à z = 0. */

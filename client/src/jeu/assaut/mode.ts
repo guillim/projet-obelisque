@@ -77,6 +77,8 @@ async function preparer(n: number): Promise<void> {
   decor.installer(scene);
   const acteurs = await creerActeurs(renderer);
   if (n !== numero) { decor.liberer(); acteurs.liberer(); return; }
+  // la grille de soleil du décor dit qui est à l'ombre, mieux qu'un rayon contre les boîtes
+  acteurs.groupe.userData.soleil = decor.groupe.userData.soleil;
   camera.add(acteurs.enMain); scene.add(decor.groupe, acteurs.groupe, camera);
   const reglages = chargerReglages(), source = partieLocale(reglages.niveau, Date.now() | 0);
   const racine = document.createElement('div'); racine.id = 'assaut'; racine.innerHTML = HUD; document.body.append(racine);
