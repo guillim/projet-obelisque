@@ -2461,3 +2461,4 @@ Fusionnées (PR 408 pour les Grands Boulevards) ; ce qui reste est dans les lign
 | T1383, T1388, T1389 | Arc : grimper sur les sculptures, caméra au départ sous une arche, bout des Champs | done | | PR 554 fusionnée le 1er janvier ; relue, mémoire reprise par T1430 |
 | T1430 | Arc : mémoire du dessin, essai instable | done | builder-gameplay | PR 559 ; relue, marge de l'essai reprise par T1431 |
 | T1440 | Premiers pas d'un joueur neuf, puis guide Grand Prix | done | builder-gameplay | PR 564 et sa suite (relecture). Reste : iPhone, traductions, temps d'image |
+| T1490 | Courses de lévriers : la règle des paris, d'elle-même au premier pari et par le « ? » | review | | 2 janvier ; `docs/domaines/jeu/levriers.md`. Reste : iPhone, traductions |

@@ -13703,3 +13703,10 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Essais passés ici**, avant la fusion de `main` : `t776-metiers` 45, `t1028` 2, `b1108` 942, `t553` 27, `t502-commerces` 9, `t1372b` 29, `t743` 488, `t995` 942, `t758` 97 (ses trois essais de poids écartés) ; `garnitures-metiers` 58 sur 59. Après la fusion : les 9 essais des chaînes, types, `docs.mjs`.
 - **Essai « T995 : l'outil refuse une boutique… »** : rouge au premier passage, et déjà sur la base (T1457 avait tout posé rue Tronchet, `poser` n'y écrivait plus rien) ; réparé par la PR 580, il passe ici après la fusion de `main`.
 - **Pas vérifié** : temps d'image (non mesuré, demande du propriétaire), iPhone, vitest entier, aspect dans les deux vraies façades.
+
+## T1490 : la règle des paris aux courses de lévriers (2 janvier)
+
+- **Demande (propriétaire)** : « Pour les paris il faudrait une explication de comment ça marche, à priori c'est trop pour les initiés ».
+- **Fait** : une page « COMMENT PARIER » par-dessus l'écran des paris, cinq lignes (gagnant, placé, tiercé, la cote, les croquettes), en dix langues. L'exemple de cote prend le favori de la course à venir et son vrai chiffre. Elle s'ouvre seule à qui n'a pas encore de bourse enregistrée, jusqu'à « J'AI COMPRIS » ; sinon par le « ? » à côté des onglets. Le compte à rebours reste visible.
+- **Mesuré** : rien ne déborde ni ne se chevauche, dix langues sur quatre écrans (844 × 390 à 568 × 270) ; ouverture, fermeture, retour par le « ? » dans `test/levriers.mjs`.
+- **Non vérifié** : iPhone ; traductions non relues par des locuteurs.
