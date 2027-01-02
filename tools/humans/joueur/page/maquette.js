@@ -31,7 +31,7 @@ const ajoute = (ou, g, m, ordre = 0) => { const o = new T.Mesh(g, m); o.frustumC
 const cOmb = new T.WebGLRenderTarget(2048, 2048, {colorBuffer: false}); cOmb.depthTexture = new T.DepthTexture(2048, 2048, T.UnsignedIntType); cOmb.depthTexture.compareFunction = T.LessEqualCompare; cOmb.depthTexture.minFilter = cOmb.depthTexture.magFilter = T.LinearFilter;
 const soleilCam = new T.OrthographicCamera(-26, 26, 26, -26, 1, 120);
 const ruban = n => { const p = [], i = []; for (let k = 0; k <= n; k++) { p.push(k / n, -1, k / n, 1); if (k < n) i.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2); } return [new Float32Array(p), i]; };
-let tete = null, regard = null, etat = {tete: 'a', vue: 'face', d: 60, ombre: false}, decor;
+let tete = null, regard = null, etat = {tete: 'a', vue: 'face', d: 60, ombre: false}, decor, soleil;
 async function monte(nom) {
  if (nom.length > 1) { scene.clear(); ombres.clear(); ajoute(scene, new T.BoxGeometry(2, 2, 2), decor, -5); regard = [new T.Matrix3(), new T.Matrix3()]; const [n, C] = await reglages(nom), l = await monteLeger(n, C, {scene, ombres, ajoute, mat, val, geo, diffusion, OMBRE, regard}); tete = {globes: l.globes.map(g => new T.Vector4(...g)), c: l.globes, C, octets: l.octets}; etat.tete = nom; return; }
  const C = TETES[nom], [d, c0, n0, c1, n1, iris, blanc] = await Promise.all([lire(nom + '-tete'), image(nom + '-c0.jpg', 1), image(nom + '-n0.png'), image(nom + '-c1.jpg', 1), image(nom + '-n1.png'), image(`iris-${nom}.jpg`, 1), image('blanc.jpg', 1)]);
@@ -61,12 +61,12 @@ function rend(e = {}) {
  communs.uSolC.value.set(1, .93, .82).multiplyScalar(etat.ombre ? 0 : 2.55); communs.uExpo.value = (etat.ombre ? 2.15 : 1.05) * (etat.expo || 1); communs.uGrain.value = Math.random() * 90; const t = tete.C.tissu; communs.uRenvoi.value.set(...t).multiplyScalar(etat.ombre ? .12 : .8);
  // le regard suit l'objectif tant qu'il reste devant, sinon il file droit
  tete.globes.forEach((g, i) => { const v = V3().copy(cam.position).sub(g); let y = Math.atan2(v.x, v.z), p = Math.atan2(v.y, Math.hypot(v.x, v.z)); if (Math.abs(a) > 25) { y = Math.sign(a) * .10; p = -.02; } const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(-p, y, 0, 'YXZ')); regard[i].setFromMatrix4(m); });
- const s = communs.uSol.value, o = V3(0, -6, 0); soleilCam.position.copy(o).addScaledVector(s, 60); soleilCam.lookAt(o); soleilCam.updateMatrixWorld(); communs.uOmbM.value.multiplyMatrices(soleilCam.projectionMatrix, soleilCam.matrixWorldInverse);
+ const s = communs.uSol.value, o = V3(0, -6, 0); s.set(...(etat.soleil || soleil)).normalize(); soleilCam.position.copy(o).addScaledVector(s, 60); soleilCam.lookAt(o); soleilCam.updateMatrixWorld(); communs.uOmbM.value.multiplyMatrices(soleilCam.projectionMatrix, soleilCam.matrixWorldInverse);
  r.info.reset(); communs.uOmb.value = null; r.setRenderTarget(cOmb); r.clear(); r.render(ombres, soleilCam); r.setRenderTarget(null); communs.uOmb.value = cOmb.depthTexture; r.clear(); r.render(scene, cam);
  return {appels: r.info.render.calls, triangles: r.info.render.triangles, programmes: r.info.programs.length, textures: r.info.memory.textures};
 }
 (async () => {
- const c = await (await fetch('d/ciel.json')).json(), b = await (await fetch('d/reflets.bin')).arrayBuffer(); communs.uSol.value.set(...c.soleil); communs.uHar.value = c.harmoniques.map(h => V3(...h));
+ const c = await (await fetch('d/ciel.json')).json(), b = await (await fetch('d/reflets.bin')).arrayBuffer(); soleil = c.soleil; communs.uHar.value = c.harmoniques.map(h => V3(...h));
  const t = new T.DataTexture(new Uint16Array(b), 128, 384, T.RGBAFormat, T.HalfFloatType); t.wrapS = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; communs.uRef.value = t; const f = await image('fond.jpg'); f.generateMipmaps = false; f.minFilter = T.LinearFilter; decor = mat(FOND, val({uFond: f}), {side: T.DoubleSide, depthWrite: false});
  await monte(nu.get('tete') || 'a'); window.maquette = {rend, monte, r, scene};
  if (nu.has('nu')) { document.body.className = 'nu'; rend(); window.pret = true; return; }

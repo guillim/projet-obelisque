@@ -1,0 +1,151 @@
+"""Un visage d'après photos (T1452) : repères de plusieurs vues → formes ICT-FaceKit (MIT) et petites bosses → visages.json, que lit forme.py.
+Les photos servent à mesurer : aucun de leurs pixels, aucune de leurs couleurs n'entre dans une tête. Elles restent hors du dépôt, comme les repères relevés.
+À lancer dans le dossier de travail (formes.npz et topo.npz de forme.py) ; PHOTOS = dossier des photos ; RESSEMBLE_OUTIL = Python qui a le détecteur.
+  etalon          où le détecteur pose chaque repère sur la maille (une fois pour toutes) → etalon.npz
+  ajuste <rang>   sujet-<rang>.json → fit-<rang>.npz, argile-<rang>.jpg et l'écart des repères, en % de la distance des coins des yeux
+  ecrit <rang>    poids, bosses, expression de repos et retouches → visages.json ; puis forme.py
+  trace <rang>    contours dessinés sur photo → azimut et hauteur sur la tête → visages.json ; puis cuit.py, coupes.py, calque.py
+sujet-<rang>.json (pixels de la photo) :
+  vues : {nom: {img, dist (cm, départ), menton (y), oD / oG (oreille : haut, bas, bord), cheveux (épaisseur aux tempes, au sommet, sur fond uni), barbe (poids du contour de mâchoire), close (1 : lèvres jointes, 2 : bouche au repos), poids}}
+  neutre : vue dont l'expression des paupières et des sourcils reste ; humeur : ces réglages corrigés à l'œil ; retouches : voir forme.retouche
+  cheveux, barbe, sourcils : [{vue, pts, flou (cm), dens, long (cm), bas (azimut, hauteur : ce que la photo ne montre pas)}]"""
+import os,sys,json,subprocess,numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree
+from outils import _z,normales,nm,porte
+from forme import bosses,L68
+ICI=os.path.dirname(os.path.abspath(__file__));SORTIE=ICI+'/visages.json';PHOTOS=os.environ.get('PHOTOS','photos')
+z=np.load('formes.npz');t=np.load('topo.npz');F,M=t['F'],t['M'];TV=F[np.isin(M,range(8))];B=z['base'].astype(float);I100=np.stack([z['identity%03d'%k] for k in range(100)]).astype(float)
+# --- caméra : pose p = (rotation 3, tx, ty, log distance), f en pixels, y de l'image vers le bas
+def rot(r):
+    a=np.linalg.norm(r)+1e-12;k=r/a;K=np.array([[0,-k[2],k[1]],[k[2],0,-k[0]],[-k[1],k[0],0]]);return np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K
+def proj(X,p,f,c):
+    q=(X-[0,0,4.])@rot(p[:3]).T;d=np.exp(p[5])-q[...,2];return np.stack([c[0]+f*(q[...,0]+p[3])/d,c[1]-f*(q[...,1]+p[4])/d,-d],-1)
+def couleur(P):
+    """argile peinte (sourcils, lèvres, iris), pour que le détecteur s'y retrouve"""
+    C=np.tile([.72,.5,.4],(len(P),1)).astype(float);pres=lambda q,r:np.exp(-((P[:,None]-q[None])**2).sum(-1).min(1)/r**2)[:,None]
+    ligne=lambda I:np.stack([P[L68[a]]*(1-s)+P[L68[b]]*s for a,b in zip(I[:-1],I[1:]) for s in np.linspace(0,1,6)])
+    for I in(range(17,22),range(22,27)): C=C*(1-.85*np.clip(1.6*pres(ligne(list(I)),.33),0,1))
+    l=np.clip(1.5*pres(ligne([*range(48,60),48]),.35)+1.5*pres(ligne([*range(60,68),60]),.3),0,1);C=C*(1-l)+np.array([.5,.2,.18])*l
+    for s in((4,5),(6,7)): u=np.unique(F[np.isin(M,s)]);q=P[u];a=q.mean(0);C[u]=np.where(((q[:,2]>a[2])&(np.hypot(*(q-a)[:,:2].T)<.62))[:,None],[.06,.035,.02],[.75,.72,.68])
+    return C
+def argile(P,p,f,c,S):
+    I,w=_z(proj(P,p,f,c),TV.astype(np.int64),S);n=nm(porte(I,w,TV,normales(P,TV)@rot(p[:3]).T));d=np.clip(n@nm(np.array([.45,.5,.74])),0,1)*.7+np.clip(n@nm(np.array([-.8,.3,.5])),0,1)*.25+.12
+    return (np.clip(np.where(I[...,None]>=0,porte(I,w,TV,couleur(P))*d[...,None],.3),0,1)**(1/2.2)*255).astype(np.uint8),I,w
+def detecte(dos): subprocess.run([*os.environ['RESSEMBLE_OUTIL'].split(),ICI+'/reperes.py',dos],check=True,stderr=subprocess.DEVNULL)
+lis=lambda f:json.load(open(f))
+# --- étalon : chaque repère du détecteur, en place sur la maille
+def etalon():
+    r=np.random.default_rng(3);os.makedirs('etalon',exist_ok=True);V=[];T=TV
+    for i in range(30):
+        P=B+np.tensordot(np.zeros(100) if i<6 else np.clip(r.normal(size=100),-1.5,1.5)*.8,I100,1);p=np.array([r.uniform(-.2,.2),[-.6,-.35,0,.2,.4,.65][i%6]+r.uniform(-.08,.08),r.uniform(-.1,.1),0,2.,np.log(r.uniform(120,300))]);im,I,w=argile(P,p,np.exp(p[5])*26,(350,350),700);Image.fromarray(im).save(f'etalon/{i:02d}.png');V.append((I,w,normales(P,T)@rot(p[:3]).T))
+    detecte('etalon');H=[[] for _ in range(478)]
+    for i,(I,w,n) in enumerate(V):
+        if not os.path.exists(f'etalon/{i:02d}.json'): continue
+        for k,(x,y) in enumerate(lis(f'etalon/{i:02d}.json')['p']):
+            a,b=int(round(x)),int(round(y))
+            if 0<=a<700 and 0<=b<700 and I[b,a]>=0: q=T[I[b,a]];H[k].append([*(w[b,a]@B[q]),(w[b,a]@n[q])[2]])
+    idx=np.zeros((478,3),int);wt=np.zeros((478,3));sd=np.zeros(478);arbre=cKDTree(B[T].mean(1))
+    for k,h in enumerate(H):
+        h=np.array(h);g=h[h[:,3]>min(.55,np.quantile(h[:,3],.6)),:3];m=np.median(g,0);sd[k]=np.sqrt(((g-m)**2).sum(1)).mean();mieux=9e9
+        for q in arbre.query(m,12)[1]:
+            a,b,c=B[T[q]];A=np.stack([b-a,c-a],1);u=np.clip(np.linalg.lstsq(A,m-a,rcond=None)[0],0,1);u=u/max(u.sum(),1);e=((a+A@u-m)**2).sum()
+            if e<mieux: mieux=e;idx[k]=T[q];wt[k]=[1-u.sum(),*u]
+    np.savez('etalon.npz',idx=idx,wt=wt,sd=sd);print('dispersion des repères (cm), médiane et 90e',np.quantile(sd,[.5,.9]).round(2))
+# --- base de formes : identités, bosses, expressions
+def centres():
+    """bosses : une tous les 6 mm autour du nez et de la bouche, tous les 11 mm ailleurs"""
+    q=(B[idx]*wt[...,None]).sum(1)[sd<.6];q=q[q[:,0]>=-.05];q[:,0]=np.abs(q[:,0]);fin=(q[:,0]<2.3)&(q[:,1]<3.)&(q[:,1]>-1.9);o=[]
+    for r,pas in((q[fin],.62),(q[~fin],1.15)):
+        c=[r[0]]
+        while (d:=np.min([np.linalg.norm(r-a,axis=1) for a in c],0)).max()>=pas: c.append(r[d.argmax()])
+        o+=[[*a.round(3).tolist(),round(pas*1.25,3)] for a in c]
+    return o
+GENRES='eyeBlink eyeSquint eyeWide browDown browInnerUp browOuterUp mouthSmile mouthPress mouthDimple mouthPucker mouthUpperUp mouthLowerDown jawOpen mouthShrugUpper mouthShrugLower cheekSquint noseSneer mouthRollLower mouthRollUpper jawLeft jawRight mouthLeft mouthRight mouthStretch mouthFunnel cheekRaiser'.split()
+# repères du contour de la mâchoire (peu sûrs sous une barbe) et des sourcils (dessinés ensuite en contour)
+MACHOIRE=[172,136,150,149,176,148,152,377,400,378,379,365,397,175,171,199,208,428,396,369,395,394,364,367,138,135,169,170,140,32,262,194,418,201,421,200,211,431,204,424,210,430,214,434,202,422,212,432,58,288,132,361,215,435,192,416,177,401,213,433,147,376];SOURCILS=[70,63,105,66,107,55,65,52,53,46,300,293,334,296,336,285,295,282,283,276]
+def prepare():
+    global idx,wt,sd,EXP,CEN,BAS,BK,B0,nI
+    e=np.load('etalon.npz');idx,wt,sd=e['idx'],e['wt'],e['sd'];EXP=[k for k in z.files if k.split('_')[0] in GENRES];CEN=centres();RB=bosses(CEN,B);nI=100+len(RB);BAS=np.concatenate([I100,RB,np.stack([z[k] for k in EXP]).astype(float)]);BK=(BAS[:,idx]*wt[None,...,None]).sum(2);B0=(B[idx]*wt[...,None]).sum(1)
+u=np.unique(TV);OREILLE={k:u[(B[u,0]*s>7.45)&(B[u,1]>-3.2)&(B[u,1]<4.6)&(np.abs(B[u,2]+.05)<2.95)] for k,s in(('oG',1),('oD',-1))};CRANE=u[B[u,1]>5.5];MENTON=u[(np.abs(B[u,0])<2.2)&(B[u,1]<-5)&(B[u,1]>-8.2)&(B[u,2]>6.5)]
+def photo(V): return Image.open(PHOTOS+'/'+V['img']).convert('RGB')
+def crane(V):
+    """droites qui touchent le haut du crâne, sur un fond uni"""
+    im=np.array(photo(V)).astype(int);m=(np.abs(im-150).max(2)>6)&(im.max(2)>4);m[int(min(V[k]['haut'][1] for k in('oD','oG') if k in V))-3:]=0;y,x=np.nonzero(m);A=np.radians([8,25,45,65,90,115,135,155,172]);return [(np.array([np.cos(a),-np.sin(a)]),np.sort(x*np.cos(a)-y*np.sin(a))[-12],np.sin(a)) for a in A]
+def charge(S):
+    os.makedirs('vues',exist_ok=True);o=[]
+    for n,V in S['vues'].items():
+        if not os.path.exists(f'vues/{n}.json'): Image.open(PHOTOS+'/'+V['img']).save(f'vues/{n}.png');detecte('vues')
+        R=lis(f'vues/{n}.json');V=dict(V,nom=n,q=np.array(R['p'])[:,:2],e=R['e'],c=(R['taille'][1]/2,R['taille'][0]/2));V.update(io=np.hypot(*(V['q'][33]-V['q'][263])),cib=V['q'].copy(),sup=crane(V) if 'cheveux' in V else []);o.append(V)
+    return o
+# --- ajustement : toutes les vues ensemble, moindres carrés ; chacune garde sa pose, son champ et son expression
+def lignes(V,x,tout):
+    """écarts (cm sur la tête) et dérivées : repères, menton, oreilles, crâne"""
+    p,f=V['p'],V['f'];ce=np.r_[x,V['w']];Dm=np.exp(p[5]);R=rot(p[:3])
+    def bloc(Bk,X,cible,poids,d=None):
+        uv=proj(X,p,f,V['c'])[:,:2];q=(X-[0,0,4.])@R.T;D=Dm-q[:,2];g=np.zeros((len(X),2,3));g[:,0,0]=f/D;g[:,1,1]=-f/D;g[:,0,2]=f*(q[:,0]+p[3])/D**2;g[:,1,2]=-f*(q[:,1]+p[4])/D**2
+        Jl=np.einsum('nij,knj->nik',g@R,Bk);Jp=np.stack([(proj(X,p+1e-4*(np.arange(6)==j),f*np.exp(1e-4) if j==5 else f,V['c'])[:,:2]-uv)/1e-4 for j in range(6)],-1);J=np.concatenate([Jl[...,:nI],Jp,(uv-V['c'])[...,None],Jl[...,nI:]],-1);r=cible-uv
+        if d is not None: r=(r*d).sum(1)[:,None];J=np.einsum('ni,nik->nk',d,J)[:,None]
+        k=(poids*Dm/f)[:,None];return (r*k).ravel(),(J*k[...,None]).reshape(-1,J.shape[-1])
+    X=B0+np.tensordot(ce,BK,1);w=1/np.hypot(.12,np.minimum(sd,2))*np.clip(V['n']*1.6+.35,.03,1)*V.get('poids',1)*.35;w[468:]*=.5;w[SOURCILS]*=.12;w[MACHOIRE]*=V.get('barbe',1)
+    e=np.hypot(*(V['cib']-proj(X,p,f,V['c'])[:,:2]).T)/f*Dm;L=[bloc(BK,X,V['cib'],w*np.minimum(1,.5/np.maximum(e,1e-6))**.5)];uv=proj(tout,p,f,V['c'])[:,:2];g=lambda I,c,w,d:L.append(bloc(BAS[:,I],tout[I],np.array(c,float),np.full(len(I),w),np.array(d,float)))
+    if 'menton' in V: g([MENTON[uv[MENTON][:,1].argmax()]],[[0,V['menton']]],4.,[[0,1]])
+    for k,s in(('oD',-1),('oG',1)):
+        if k not in V: continue
+        O=OREILLE[k];q=uv[O];I=[(O[(q[:,0]*s).argmax()],[V[k]['bord'],0],[1,0])]+[(O[i],V[k][a],[0,1]) for a,i in(('haut',q[:,1].argmin()),('bas',q[:,1].argmax())) if a in V[k]];g(*[list(a) for a in zip(*I)][:2],4.*V.get('poids',1),[a[2] for a in I])
+    if V['sup']:
+        I=[];c=[]
+        for d,v,h in V['sup']: q=uv[CRANE]@d;i=CRANE[q.argmax()];I.append(i);c.append(uv[i]+d*(v-(V['cheveux'][0]*(1-h)+V['cheveux'][1]*h)*f/Dm-q.max()))
+        g(I,c,3.,[a[0] for a in V['sup']])
+    return [np.concatenate(a) for a in zip(*L)]
+def ajuste(VV,tours,lam=.3,x=None):
+    nE=len(EXP);nV=7+nE;N=nI+len(VV)*nV;x=np.zeros(nI) if x is None else x
+    for V in VV:
+        if 'p' in V: continue
+        nom=lambda k:'browInnerUp' if k[:11]=='browInnerUp' else k.replace('_L','Left').replace('_R','Right');q=V['q'];V['f']=V['io']/8.9*V['dist'];a=np.clip((q[1,0]-(q[234,0]+q[454,0])/2)/V['io']*1.6,-.9,.9);V['p']=np.array([0,a,0,(q[1,0]-V['c'][0])/V['f']*V['dist']-7*np.sin(a),-(q[1,1]-V['c'][1])/V['f']*V['dist'],np.log(V['dist'])])
+        V['sE']=np.array([.02 if k.split('_')[0] in('jawOpen','mouthLowerDown','mouthUpperUp') and V.get('close') else .04 if k[:5] in('mouth','jawOp') and V.get('close')==2 else .2 for k in EXP]);V['w']=np.array([V['e'].get(nom(k),0)*.5 for k in EXP])*(V['sE']>=.2);V['pri']=V['w'].copy()
+    for it in range(tours):
+        A=np.diag(np.r_[np.full(nI,lam),np.zeros(N-nI)])+np.eye(N)*1e-3;b=np.r_[-lam*x,np.zeros(N-nI)]
+        for k,V in enumerate(VV):
+            tout=B+np.tensordot(np.r_[x,V['w']],BAS,1);V['n']=((normales(tout,TV)@rot(V['p'][:3]).T)[idx]*wt[...,None]).sum(1)[:,2];r,J=lignes(V,x,tout);o=nI+k*nV;c=np.r_[np.arange(nI),np.arange(o,o+nV)];A[np.ix_(c,c)]+=J.T@J;b[c]+=J.T@r
+            j=np.arange(o+7,o+nV);A[j,j]+=lam/V['sE']**2;b[j]-=lam*(V['w']-V['pri'])/V['sE']**2;A[o+5,o+5]+=1/.35**2;b[o+5]-=(V['p'][5]-np.log(V['dist']))/.35**2
+        d=np.linalg.solve(A,b);pas=1. if it>3 else .6;x=x+pas*d[:nI];m=.5 if it<9 else 2
+        for k,V in enumerate(VV): o=nI+k*nV;V['p']=V['p']+pas*np.clip(d[o:o+6],-m,m);V['f']*=np.exp(pas*np.clip(d[o+5]+d[o+6],-.5,.5));V['w']=np.clip(V['w']+pas*d[o+7:o+nV],-.35,1.)
+    return x
+def cadre(V): a,b=V['q'].min(0),V['q'].max(0);return (a+b)/2-[0,.05*(b-a)[1]],620/((b-a)[0]*1.9)
+def relit(VV,x,dos):
+    """repasse le détecteur sur l'argile rendue dans la pose de chaque photo ; écart médian et 90e, sourcils à part"""
+    os.makedirs(dos,exist_ok=True);o=[]
+    for V in VV: c,k=cadre(V);V['argile']=argile(B+np.tensordot(np.r_[x,V['w']],BAS,1),V['p'],V['f']*k,tuple((np.array(V['c'])-c)*k+310),620)[0];Image.fromarray(V['argile']).save(f"{dos}/{V['nom']}.png")
+    detecte(dos)
+    for V in VV: c,k=cadre(V);V['ren']=(np.array(lis(f"{dos}/{V['nom']}.json")['p'])-310)/k+c;e=np.delete(np.hypot(*(V['q']-V['ren']).T),SOURCILS)/V['io']*100;o.append((V['nom'],*np.quantile(e,[.5,.9]).round(2).tolist()))
+    return o
+def visage(rang,S):
+    VV=charge(S);x=ajuste(VV,8);print('écart',relit(VV,x,'tour'))
+    for i in range(4):
+        # le détecteur a ses propres biais : sa lecture de l'argile les donne, la cible en est corrigée
+        for V in VV: b=V['ren']-proj(B0+np.tensordot(np.r_[x,V['w']],BK,1),V['p'],V['f'],V['c'])[:,:2];V['biais']=b if i==0 else .5*(V['biais']+b);V['cib']=V['q']-V['biais']
+        x=ajuste(VV,8,x=x);print('écart',relit(VV,x,'tour'))
+    P=Image.new('RGB',(1860,620*len(VV)))
+    for j,V in enumerate(VV): c,k=cadre(V);r=310/k;a=photo(V).crop(tuple(int(v) for v in(*(c-r),*(c+r)))).resize((620,620));b=Image.fromarray(V['argile']);[P.paste(i,(620*n,620*j)) for n,i in enumerate((a,b,Image.blend(a,b,.5)))]
+    P.save(f'argile-{rang}.jpg',quality=90);np.savez(f'fit-{rang}.npz',x=x,**{V['nom']+'_'+k:V[k] for V in VV for k in('p','f','w','cib')})
+def ecrit(rang,S,O):
+    d=np.load(f'fit-{rang}.npz');h={k:float(v) for k,v in zip(EXP,d[S['neutre']+'_w']) if k[:3] in('eye','bro')};h.update(S.get('humeur',{}));O['centres']=CEN
+    O[rang]=dict(O.get(rang,{}),poids=d['x'][:100].round(3).tolist(),bosses=d['x'][100:].round(3).tolist(),humeur={k:round(v,3) for k,v in h.items() if abs(v)>.02},retouches=S.get('retouches',[]))
+def trace(rang,S,O):
+    """chaque point du contour : le point de peau vu à cet endroit de la photo, puis son azimut et sa hauteur sur la tête livrée"""
+    from visages import CENTRE
+    d=np.load(f'fit-{rang}.npz');P0=np.load(f'j{int(rang):02d}-forme.npz')['brut'];VV={V['nom']:V for V in charge(S)};vues={}
+    for quoi in('cheveux','barbe','sourcils'):
+        O[rang].pop(quoi,None)
+        for Z in S.get(quoi,[]):
+            v=Z['vue']
+            if v not in vues: I,w=_z(proj(B+np.tensordot(np.r_[d['x'],d[v+'_w']],BAS,1),d[v+'_p'],d[v+'_f'],VV[v]['c'])*[2,2,1],TV.astype(np.int64),int(max(VV[v]['c'])*4));y,x=np.nonzero(I>=0);vues[v]=I,w,np.c_[x,y]
+            I,w,px=vues[v];o=[]
+            for a in Z['pts']: x,y=px[((px-np.array(a)*2)**2).sum(1).argmin()];q=w[y,x]@P0[TV[I[y,x]]]-CENTRE;o.append([round(float(np.degrees(v)),1) for v in(np.arctan2(q[0],q[2]),np.arctan2(q[1],np.hypot(q[0],q[2])))])
+            O[rang].setdefault(quoi,[]).append({'pts':o+Z.get('bas',[]),**{a:Z[a] for a in('flou','dens','long') if a in Z}})
+if __name__=='__main__':
+    if sys.argv[1]=='etalon': etalon();sys.exit()
+    rang=sys.argv[2];S=lis(f'sujet-{rang}.json');prepare()
+    if sys.argv[1]=='ajuste': visage(rang,S)
+    else: O=lis(SORTIE) if os.path.exists(SORTIE) else {};dict(ecrit=ecrit,trace=trace)[sys.argv[1]](rang,S,O);json.dump(O,open(SORTIE,'w'),separators=(',',':'))
