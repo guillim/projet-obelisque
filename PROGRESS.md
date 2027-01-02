@@ -13736,3 +13736,10 @@ Triangles de poils : total de la page d'essai moins 101 598, part fixe retrouvé
 - **Reste, B1902** : rang 15, vagues des longueurs, boucles fines sur la silhouette du dessus, pointes isolées, peau moins hâlée que sur la photo.
 - **Reste, B1903** : rang 7, mèche écartée au-dessus de l'oreille gauche et vagues trop droites ; rang 20, nez à affiner et mèches plus bouclées.
 - **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, iPhone.
+
+## T1501 — couches et paquets du match, avant la PR (B1908, B1909, B1858)
+
+- **Couches** (`jeu-domaines.test.ts`) : les deux échecs venaient de quatre modules sans couche, aucun import ne remontait. `match-camera` et `match-visages` en couche 0 (ils ne lisent que `shared/`), `match-lecon` et `match-marques` avec les domaines (ils lisent `monde`). Aucun code du jeu changé.
+- **Publication** : `match/parc-v1.txt` toujours ; les têtes (`match/tete-*-v2.txt`) seulement s'il y en a, et alors toutes : la table doit couvrir les 22 rangs et chaque fichier qu'elle cite être là. Aucune tête : permis, le jeu joue les têtes ordinaires.
+- **Limite** : une fois les têtes commises, les perdre toutes passerait encore ; les rendre obligatoires à ce moment-là.
+- **Vérifié** : `publication-tetes.test.mjs` rouge 5 sur 6 avec l'ancien script ; `node deploy/publication.mjs` sur une construction sans têtes : 566 fichiers. Jamais essayé avec les vraies têtes, ni au navigateur, ni sur iPhone.
