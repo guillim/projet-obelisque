@@ -72,7 +72,9 @@ function cadre(l: Lot, ch: Chemin, prof: [number, number][], dep: ((v: V) => V) 
   const P = (c: Chemin[number], [w, d]: [number, number]): V => [c[0] + c[2] * w, c[1] + c[3] * w, d];
   for (let j = 1; j < ch.length; j++) for (let i = 1; i < prof.length; i++) {
     const a = ch[j - 1], b = ch[j], p = prof[i - 1], q = prof[i], ns = (a[2] + b[2]) / 2, nz = (a[3] + b[3]) / 2, dw = q[0] - p[0], dd = q[1] - p[1], f = [P(a, p), P(b, p), P(b, q), P(a, q)], v: V = [-dd * ns, -dd * nz, dw];
-    if (typeof dep === 'number') quad(l, f, [P0(a, p, dep), P0(b, p, dep), P0(b, q, dep), P0(a, q, dep)], v, im); else poly(l, f, v, dep, im);
+    // le champ du dedans et son arête lisent la pierre 4 cm plus loin : au bord de l'ouverture, l'image porte déjà son noir
+    const m = im ?? (Math.min(p[0], q[0]) < 0.02 ? (x: V) => DE_FACE([x[0] + ns * 0.04, x[1] + nz * 0.04, x[2]]) : DE_FACE);
+    if (typeof dep === 'number') quad(l, f, [P0(a, p, dep), P0(b, p, dep), P0(b, q, dep), P0(a, q, dep)], v, m); else poly(l, f, v, dep, m);
   }
 }
 /** Trois côtés d'une ouverture (jambages et linteau), ou quatre. */
@@ -279,15 +281,17 @@ function murHaut(l: Lot, a: number, b: number, c: number): void {
   const pan = (s0: number, s1: number, z0: number, z1: number) => poly(l, [[s0, z0, 0], [s1, z0, 0], [s1, z1, 0], [s0, z1, 0]], [0, 0, 1], plan0);
   let z = BANDEAU; for (const f of [NOBLE, ETAGE]) { pan(a, b, z, f.z0); pan(a, c - f.l, f.z0, f.z1); pan(c + f.l, b, f.z0, f.z1); z = f.z1; } pan(a, b, z, HAUT);
 }
-/** Le rez-de-chaussée et l'entresol : les panneaux du paquet, ouvertures comprises, recoupés à chaque arête de joint. */
-function murBas(l: Lot, plan: Som[][], c: number, entresol: boolean): void {
+/** Le rez-de-chaussée et l'entresol : les panneaux du paquet, ouvertures comprises, recoupés à chaque arête de joint. `ombre` : côté sans
+ *  soleil, le joint garde le trait sombre peint et presque la normale du mur ; sinon le ciel le teinte en bleu et le sol en ocre. */
+function murBas(l: Lot, plan: Som[][], c: number, entresol: boolean, ombre: boolean): void {
   const R = REFEND, zs = [0, ...refends().flatMap(j => [j - R.chanfrein, j, j + R.trait, j + R.trait + R.chanfrein]), BANDEAU], f = ENTRESOL;
   if (entresol) zs.push(f.z0, f.z1); zs.sort((a, b) => a - b);
   const ss = [S0, S0 + 0.05, S1 - 0.05, S1]; if (entresol) ss.push(c - f.l, c + f.l); ss.sort((a, b) => a - b);
   for (const p of plan) for (let j = 1; j < zs.length; j++) { const q = bande(p, 1, zs[j - 1], zs[j]); if (!q.length) continue;
     for (let k = 1; k < ss.length; k++) { const r = bande(q, 0, ss[k - 1], ss[k]); if (!r.length) continue;
       if (entresol && zs[j] <= f.z1 + 1e-6 && zs[j - 1] >= f.z0 - 1e-6 && ss[k] <= c + f.l + 1e-6 && ss[k - 1] >= c - f.l - 1e-6) continue;
-      const P = r.map((v): V => [v[0], v[1], creux(v[0], v[1])]), zm = (zs[j - 1] + zs[j]) / 2, joint = creux((S0 + S1) / 2, zm) < 0; for (let i = 2; i < P.length; i++) { const t = [P[0], P[i - 1], P[i]]; quad(l, t, t.map(plan0), [0, 0, 1], joint ? sansTrait : DE_FACE, DE_FACE); } } }
+      const P = r.map((v): V => [v[0], v[1], creux(v[0], v[1])]), zm = (zs[j - 1] + zs[j]) / 2, joint = creux((S0 + S1) / 2, zm) < 0; for (let i = 2; i < P.length; i++) { const t = [P[0], P[i - 1], P[i]]; quad(l, t, t.map(plan0), [0, 0, 1], joint && !ombre ? sansTrait : DE_FACE, DE_FACE);
+        if (joint && ombre) for (let o = l.nor.length - 9; o < l.nor.length; o += 3) { const z = l.nor[o + 1] * 0.12, e = Math.hypot(l.nor[o], z, l.nor[o + 2]); l.nor[o] /= e; l.nor[o + 1] = z / e; l.nor[o + 2] /= e; } } } }
 }
 /** Les pleins du mur à une hauteur : [début, fin] le long de la rue, dans une travée. */
 export function pleins(plan: Som[][], z: number): [number, number][] {
@@ -303,7 +307,7 @@ export function* batir(c: Cote, ancien: Ancien, fin: Finesse): Generator<void, F
   for (let i = 0; i < TRAVEES; i++) {
     const n = PREMIERE + i, a = debut(n), b = a + PAS, m = a + PAS / 2, impair = n % 2 === 1, arcade = ancien.arcade[i], seuls: [boolean, boolean] = [i === 0, i === TRAVEES - 1], g = n * 7 + (c.sens > 0 ? 0 : 100);
     mur.bornes.push(mur.idx.length); taille.bornes.push(taille.idx.length);
-    murBas(mur, ancien.plan[i], m, impair); murHaut(mur, a, b, m);
+    murBas(mur, ancien.plan[i], m, impair, c.sens > 0); murHaut(mur, a, b, m);
     // soubassement, avec ses retours à chaque ouverture
     for (const [s0, s1] of pleins(ancien.plan[i], 0.33)) moulure(mur, [[0.045, 0], [0.045, 0.6], [0.035, 0.63], [0, 0.65]], s0, s1, [s0 > a + 0.01 || seuls[0], s1 < b - 0.01 || seuls[1]]);
     fenetre(mur, m, NOBLE, fin, g, 'non'); const clos = alea(g + 3); fenetre(mur, m, ETAGE, fin, g + 50, clos < 0.2 ? 'close' : 'pliee');
@@ -318,7 +322,7 @@ export function* batir(c: Cote, ancien: Ancien, fin: Finesse): Generator<void, F
       cadre(mur, [[m - 1.3, 0, -1, 0], ...ch.slice(1, -1), [m + 1.3, 0, 1, 0]], [[-0.004, -RETRAIT], [-0.004, 0.01]], v => hors(v, 0.02), v => DE_FACE(hors(v, 0.03 + 0.5 * Math.max(0, -v[2]))));
       // dés au pied de l'archivolte, agrafe à la clé
       for (const k of [-1, 1]) boite(mur, k < 0 ? m - 1.6 : m + 1.3, k < 0 ? m - 1.3 : m + 1.6, 0, 0.665, 0, 0.19, derriere);
-      console_(mur, m, 0.42, 0.28, [[0, 6.56], [0.2, 6.56], [0.21, 6.5], [0.17, 6.48], ...volute(L ? 5 : 14, 0.3, 0.19, 6.46, 5.74), [0, 5.74]]);
+      console_(mur, m, 0.42, 0.28, [[0, 6.56], [0.2, 6.56], [0.21, 6.5], [0.17, 6.48], ...volute(L ? 5 : 14, 0.3, 0.19, 6.46, 5.8), [0, 5.8]], v => image(v[0], Math.max(v[1], 5.92)));
       // l'arcade sans boutique : sa porte cochère et son imposte
       if (n === 14 || n === 20 && c.nom === 'e') porte(mur, m, fin); if (n === 14 || c.nom === 'e' && (n === 12 || n === 20)) imposte(mur, m, fin);
     }

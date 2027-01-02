@@ -51,9 +51,9 @@ describe('relief proche de la rue Royale (T1470)', () => {
   it('au départ, aucune pièce du mur ne dépasse la pierre du paquet, et le mur plat est recouvert', () => {
     for (const c of COTES) { const { ancien, plein } = facades.get(c.nom)!;
       {
-        const l = plein.mur, D = l.pos.map((v, i) => v + l.dep[i]); let max = -9, face = 0;
-        for (let i = 2; i < D.length; i += 3) max = Math.max(max, D[i]);
-        expect(max).toBeLessThan(0.121);
+        const l = plein.mur, D = l.pos.map((v, i) => v + l.dep[i]); let face = 0;
+        // à plat sur le mur ou derrière (1 cm pour le tableau des arcades, caché par l'archivolte), sinon dans l'épaisseur même des encadrements du paquet (9 et 12 cm)
+        for (let i = 2; i < D.length; i += 3) if (D[i] > 0.0101 && Math.abs(D[i] - 0.09) > 5e-4 && Math.abs(D[i] - 0.12) > 5e-4) throw new Error(`${c.nom} ${l.pos[i - 2].toFixed(3)} ${l.pos[i - 1].toFixed(3)} : départ à ${D[i]}`);
         for (let t = 0; t < l.idx.length; t += 3) { const [a, b, d] = [0, 1, 2].map(k => 3 * l.idx[t + k]); if (Math.max(Math.abs(D[a + 2]), Math.abs(D[b + 2]), Math.abs(D[d + 2])) < 1e-4) face += ((D[b] - D[a]) * (D[d + 1] - D[a + 1]) - (D[d] - D[a]) * (D[b + 1] - D[a + 1])) / 2; }
         const plan = ancien.plan.flat().reduce((s, p) => { let q = 0; for (let i = 2; i < p.length; i++) q += Math.abs((p[i - 1][0] - p[0][0]) * (p[i][1] - p[0][1]) - (p[i][0] - p[0][0]) * (p[i - 1][1] - p[0][1])) / 2; return s + q; }, 0);
         expect(Math.abs(face) / plan).toBeGreaterThan(0.97);
