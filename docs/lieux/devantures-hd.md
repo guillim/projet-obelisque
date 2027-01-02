@@ -1614,7 +1614,7 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `malesherbes` | 52 / 67 | posée (T1304, 36 façades) : `augustin`, `pepiniere`, `royale` (paquet changé : `augustin`) |
 | `pepiniere` | 49 / 72 | posée (T1300) : `augustin`, `haussmann`, `havre`, `malesherbes`, `tronchet` (paquets changés : `augustin`, `havre`) |
 | `amsterdam` | 45 / 61 | posée (T1230b) |
-| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1301, 34 façades ; T1308, 24 ; T1306, 31) ; l'une l'autre, de proche en proche |
+| `maubeuge1`, `maubeuge2`, `maubeuge3` | 39 / 53, 29 / 48, 33 / 47 | posées (T1301, 34 façades ; T1308, 24 ; T1306, 31), rien de plus à poser (T1452) ; l'une l'autre, de proche en proche |
 | `batignolles` | 32 / 42 | posée (23 façades) : `clichy`, `villiers` |
 | `villiers` | 26 / 31 | posée (T1305, 24 façades) : `batignolles`, `monceau` |
 | `elysees` | 30 / 43 | posée (T1303, 16 façades) : `georgev`, `rondpoint` |
@@ -1622,8 +1622,8 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `rondpoint` | 19 / 20 | posée (T1312, 5 façades) : `champs`, `elysees` |
 | `tronchet` | 24 / 76 | 14 posées ; `havre`, `vignon` |
 | `garnier` | 23 / 23 | `capucines`, `fayette`, `opera` |
-| `fayette` | 21 / 28 | posée (T1314, 15 façades) : `opera`, `peletier` |
-| `peletier` | 17 / 22 | posée (T1331, 14 façades) : `fayette`, `opera` (paquet changé : `fayette`) |
+| `fayette` | 21 / 28 | posée (T1314, 15 façades), rien de plus à poser (T1452) : `opera`, `peletier` |
+| `peletier` | 17 / 22 | posée (T1331, 14 façades), rien de plus à poser (T1452) : `fayette`, `opera` (paquet changé : `fayette`) |
 | `mathurins` | 17 / 34 | 16 posées |
 | `monceau` | 15 / 19 | posée (T1309, 14 façades) : `villiers` |
 | `madeleine` | 14 / 40 | posée (T1313, 12 façades) : `malesherbes`, `royale` |
@@ -1634,6 +1634,20 @@ Façades possibles au tri / façades relevées. Les essais en écartent ensuite 
 | `clichy` | 31 / 53 | deux posées (`cy-burger`, T1391 ; `cylibrairie`, T1450) ; relevée depuis que l'outil reconnaît les commerces que `clichy.py` ajoute à sa fiche ; les 29 autres restent à poser |
 | `esplanade`, `notredame` | aucune façade relevée | |
 | `augustin` | non compté | son bâti ordinaire tombait (`atlas_serre.serrer`, « lit les rangs », B1685) ; réglé par T1312, à compter de nouveau |
+
+**Rues finies, tri repassé le 2 janv. (T1452)** : aux trois `maubeuge`, à `fayette` et à `peletier`, les 118 façades possibles sont exactement les 118 posées, et le relevé ressort identique. Les 80 autres, par raison :
+
+| Lieu | Sans garniture | Déjà écartées par un essai ou la sonde | Local vide | Coin de rue | Plus de 14 m |
+|---|---|---|---|---|---|
+| `maubeuge1` (19) | 14 | 5 | 0 | 0 | 0 |
+| `maubeuge2` (24) | 15 | 5 | 2 | 2 | 0 |
+| `maubeuge3` (16) | 13 | 2 | 1 | 0 | 0 |
+| `fayette` (13) | 4 | 6 | 0 | 0 | 3 |
+| `peletier` (8) | 3 | 3 | 1 | 1 | 0 |
+
+- **Sans garniture (49)** : agence 12, emploi 11, épicerie 7, beignets 4, laverie 4, primeur 3, fleurs 3, et une chacune pour voyages, animaux, billard, motos, écran.
+- **Les 7 épiceries ont pourtant un métier** : `garnir_epicerie.py` ne les prend que par leur clé (`BOUTIQUES`), et la leur n'y est pas. Le commerce `primeur` (3) n'est réclamé par aucun fichier, alors que ce métier a un genre `primeur` (commerce `bio`). Le commerce `agence` non plus : `garnir_agence.py` prend les banques, et la poste par sa clé.
+- **Écartées (21)** : clarté 11 (`t743`), garniture 5, étoile de soleil 3, autre essai 2.
 
 Garnitures qui manquent le plus, toutes rues : cantine asiatique 22, épicerie 13, agence 12, emploi 11, voyages 8, laverie 6, primeur et écran 5.
 

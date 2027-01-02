@@ -13392,3 +13392,11 @@ Demande du propriétaire : « Personne n'y joue ».
 ### Suite : défauts relevés à la relecture (seconde PR)
 
 Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'ancien tracé, signale (-150 à -102 ; -6) sur la voie retour et un passage en biais à (-27 ; 57) sur la place ; le tracé prend le côté montant par la porte et traverse les voies de la place en travers (750 m, pilote simulé 55 s dans la circulation à trois moments de sa boucle, aucun contact). L'état du lieu se lit seul (`etatZone`), sans tableau. La ligne des « ? » est dite même carte jamais ouverte, avant l'offre (textes : « Sur la carte, ... ») ; l'attente de 120 s est retirée. `#boucle` coupe l'accueil. Textes « côté gauche / côté droit », « Überspringen ». Entrer dans un monde, quel qu'il soit, finit le guide ; sans chevron, la ligne ne parle plus de flèches. La boîte descend sous la plaque du looping (`:has`, non vu à l'écran). Non vu : iPhone, rendu de ces changements, traductions non relues.
+
+## T1452 : première passe des intérieurs, `maubeuge1` à `3`, `fayette`, `peletier` (2 janv. 2027)
+
+- **Résultat** : rien à poser, aucun lieu rebâti, aucun paquet changé. Le tri de l'outil trouve 118 façades possibles sur 198, et ce sont les 118 déjà posées (34, 24, 31, 15, 14). Les cinq relevés ressortent identiques.
+- **Les 80 autres** : 49 sans garniture, 21 déjà écartées, 4 locaux vides, 3 coins de rue, 3 de plus de 14 m. Détail par lieu et par commerce : `docs/lieux/devantures-hd.md`, « Rues à poser ».
+- **Poids, inchangé** (limite 2 097 152 octets) : `maubeuge1` v18 1 928 324 ; `maubeuge2` v17 1 588 592 ; `maubeuge3` v18 1 789 372 ; `fayette` v24 1 627 876 ; `peletier` v19 1 672 156.
+- **Durées** : carte 6 à 10 s par lieu (`maubeuge2` : deux échecs du réseau, réussie au troisième essai) ; relevé et tri 26, 26, 29, 38 et 23 s.
+- **Pas vérifié** : aucune image prise, faute de lieu changé ; essais des boutiques non lancés ; iPhone.
