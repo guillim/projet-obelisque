@@ -1019,7 +1019,7 @@ Une façade de `commun/numeros/` n'est ni dans le relevé, ni dans `pres_auto.py
    - `haut` au-dessus de la balustrade, `devant` au-delà du store, `drapeau` au-dessus de l'enseigne en potence : ce qui reste dehors se voit en double ;
    - `plaques: true` si le fichier pose plusieurs images au même plan (un M, puis un mot) : sans lui, « enseigne retournée » ; une image répétée ne compte qu'une fois (`une_seule`, T1396) ;
    - `flancs: true` si la voisine a un caisson ou un flanc sur le joint : sans lui, son côté disparaît (le nom latéral de Beykoz). Même règle que `style.flancs`, pour une seule adresse ;
-   - `peint: true` (T1398) si la salle de la simple est une image collée derrière la glace, sans pièce : sans lui, aucune baie n'est trouvée ;
+   - `peint: true` (T1398) si la salle de la simple est une image collée derrière la glace, sans pièce : sans lui, aucune baie n'est trouvée. L'outil avance aussi de 2,2 cm la photo et le corps noir qui court derrière elle (`AVANCE`, `simple_pres.py`) : à 12 cm derrière la glace, `t758` prenait ce corps pour une carte oubliée ;
    - `perce: true` si un mur d'immeuble, rangé avec le décor, traverse la pièce : sans lui, un mur gris derrière la glace (T1396 ; T1398 : une façade sans relevé l'a aussi, sur sa largeur).
 4. **Déclarer `HD = ('<clé>',)`** dans le fichier de numéro, sinon rebâtir le lieu s'arrête (« a une devanture HD »).
 5. **Recette** : `M.disposer(L, porte)` avec la porte de la simple, puis `FM.salle`. Teintes et dessins importés du fichier de numéro (`N119.CADRE`, `N119.mot`), jamais recopiés. Montants, porte et poignées aux mêmes `s` que la simple (`porte(prises=...)`) : ils restent dans la simple, un écart saute à l'échange.

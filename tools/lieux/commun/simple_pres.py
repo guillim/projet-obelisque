@@ -310,6 +310,9 @@ def libres_d_annexes(nom, fiche, doc, feuilles):
         if prises: raise SystemExit('%s : l\'annexe %s lit %s, qui ne peut ni céder ni se rogner' % (nom, f, ', '.join(prises)))
 
 
+AVANCE = 0.022                                                                     # T1398, `peint` : de quoi la salle peinte et le corps de la façade avancent vers la glace, moins de 10 cm derrière elle
+
+
 def baies_de(R, idx, verre, peint=False):
     """Les baies d'une devanture : fonds verticaux de la feuille `boutiques`, fondus quand ils se touchent ; à une porte, le plan passe juste derrière son verre.
     `peint` (T1398, d'une ligne de la fiche) : une façade de `numeros/` n'a pas de pièce, sa salle est une image collée derrière la glace ; la baie est le fond qui tient dans sa glace."""
@@ -338,7 +341,7 @@ def peindre(nom, fiche, chemin, livre, neuf, bati):
     cedes = [regle['cede']] if isinstance(regle.get('cede'), str) else regle.get('cede', [])
     for c, qui, regle_ in fiches.prises(nom, cedes): raise SystemExit('%s : la feuille %s ne peut pas céder, %s la prend dans ce paquet (`%s` de sa fiche)' % (nom, c, qui, regle_))
     hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut', 'clair', 'garde') if k in p} for p in l]      # les réglages de la photo aussi : sans eux, changer `clair` ne la refaisait pas (T1396)
-    marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE, *([TRACE_CIEL] if regle.get('ciel') else [])) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}, *([TRACE_AUTO, hd_autos(nom, la), [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in la]] if la else [])]).encode() + b).hexdigest()[:12]
+    marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE, *([TRACE_CIEL] if regle.get('ciel') else [])) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}, *([TRACE_AUTO, hd_autos(nom, la), [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in la]] if la else []), *([['peint', AVANCE]] if any(p.get('peint') for p in l) else [])]).encode() + b).hexdigest()[:12]
     d2, b2 = AN.lire(livre)
     if d2.get('simple') == marque and os.path.exists(etat(nom)): AN.ecrire(d2, b2, {}, neuf, serre=AN.serree(regle)); print('%s : devantures simples à jour (%s)' % (nom, marque)); return False
     if not l and not la:                                                            # aucune faite à la main, ni `autos` : rien à photographier, la feuille ne bouge pas
@@ -372,6 +375,7 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
     for p in l:
         vers, depuis = repere(p); cle = 'pres/' + p['cle']; bout = lambda n: next((x for x in bouts[n] if x[0] == cle), [cle, np.zeros((0, 3), int)]); R = {n: vers(M[n][0]['position']) for n in M if n in regle['entiers'] or n in feuilles}; cartes = max(noms_cartes, key=lambda n: len(bout(n)[1]))      # d'un trottoir à l'autre, les cartes changent de maille : à l'ombre ou au soleil (T901)
         siennes = baies_de(R[cartes], bout(cartes)[1], [(q[:, 0].min(), q[:, 0].max(), q[:, 1].max()) for n in noms_verre for q in R[n][bout(n)[1]]], p.get('peint'))
+        if p.get('peint'): siennes = [(*x[:4], round(x[4] + AVANCE, 3)) for x in siennes]
         src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); vue = lambda k, *a, cle=cle, src=src, **o: tenues[cle, k] if (cle, k) in tenues else tenues.setdefault((cle, k), photo(src, *a, **o)); pas = DENSITE * FIN; toile = cartes if src[5] is None else max((m['nom'] for m in mailles_de(doc, FEUILLE)), key=lambda n: coul_de(n)[0]); coul, gain = coul_de(toile), coul_de(toile) / coul_de(cartes) * p.get('clair', 1); face = np.array((p['nx'], 0, -p['ny'])) * (1 if src[5] is None else -1)
         ciel = p['cle'] in regle.get('ciel', ()); bords = regle.get('bords') == 'glace' and {o: vue(('glace', o), 2 * p['demi'], p['haut'], DEHORS, pas, BORD, gain, oeil=o) for o in (OEIL, PRES)}; plans = {x[4]: vue(x[4], 2 * p['demi'], p['haut'], -x[4], pas, PORTE if x[4] > -0.4 and not p.get('peint') else DEHORS, gain, ciel=ciel) for x in siennes}; vues[p['cle']] = dict(toile=toile, coul=coul, dehors=coul_de(cartes), face=face, plans=plans, pas=pas, p=p, vue=vue, bords=bords, plafonds=[], unis=[]); baies += [(p['cle'], x) for x in siennes]
         cotes = joues_de(R, {n: bout(n)[1] for n in regle['entiers'] if n not in feuilles and n not in noms_verre}, siennes); joues += [(p['cle'], x) for x in cotes]
@@ -388,6 +392,8 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
             if n not in noms_verre:
                 for s, _, a, d, z0, z1 in cotes: dans |= joue_en(q, s, z0, z1) & ((q[..., 1].max(1) < a + 0.02) if n in feuilles else fond(q))
             if dans.any(): x[1] = x[1][~dans]; neuves.add(n)
+        if p.get('peint'):                                                         # le corps noir de la façade, d'un bout à l'autre derrière la salle peinte, avance avec la photo : il ferme ses bords de biais
+            q = R[cartes][bout(cartes)[1]]; lo, hi = q.min(1), q.max(1); v = np.unique(bout(cartes)[1][(lo[:, 1] > -0.2) & (hi[:, 1] < -0.1) & (hi[:, 0] - lo[:, 0] > 2 * p['demi'] - 0.1)]); R[cartes][v, 1] += AVANCE; M[cartes][0]['position'][v] = depuis(R[cartes][v]).astype(np.float32); neuves.add(cartes)
         for n in regle['entiers']:                                                 # la teinte de la HD sur le sol et le plafond des baies
             if 'color' in M[n][0]: x = bout(n); x[1] = teinter(M[n][0], R[n], x[1], siennes, vues[p['cle']], face); neuves.add(n)
     autos = [preparer_auto(nom, p, doc, M, bouts, [*regle['entiers'], *decor], noms_verre, coul_de, neuves, tenues) for p in la]
