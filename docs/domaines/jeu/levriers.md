@@ -23,12 +23,14 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 - **The run is read as a curve** (`lire`, a B-spline), not point to point: at 20 points a second a straight reading jerks. The camera rolls with the pack and only catches up its offsets; both advance on the race clock, never on the frame.
 - The game strips Three.js's own skeleton code from its shaders (`elague.ts`): a `SkinnedMesh` shows nothing. The dogs carry theirs (`squelette`), one row of a texture per dog.
 - The decor hangs on the place `esplanade` through `completerZone`; it lives and leaves with it. Its solids are `solidesLevriers()`: no rail crosses the track.
+- **The stands (T1374; owner, 1 Jan: "un truc bien bien énervé")**: `TRIBUNES` in `shared/`, a big one from the boxes along the back straight, two small ones before and after the finish; always on a straight, since each has one box as solid. About 640 people (crowd bodies, farthest level; 48-triangle figures when the eye is more than `LOIN` = 32 m from the stand, without which the alley view cost 12 % more), each with two poses blended on the graphics card: calm, arms up. Four numbers a frame drive everybody (`U`: time, excitement, wave, its strength). Excitement follows the clock: low at the bets, a wave that goes round from one stand to the next, standing at the boxes, mad when the pack passes and at the finish.
+- **Around the crowd**: thirty flags in the crowd's mesh, invented banners about the dogs, a giant unfolded banner as betting closes (TV shot `tribune`), coloured smoke and flame jets (one mesh of sprites), a drum that quickens, a horn. No real club, slogan or supporter group.
 - Names, dogs and the counter clerk are invented; the owner picked the last twenty-two and keeps Couscous Boulette and Belle-Maman. A new name: no brand, no real person, funny, readable by a child.
 
 ## Files
 
 - `levriers.ts` in `shared/` (track, stable, odds, draw, written run, clock, solids)
-- `client/src/decor/levrier.ts` (the ten dogs in one mesh and one draw call: sculpture, bones, gaits, coats, numbered vests, the sausage lure), `client/src/decor/levriers.ts` (track, rails, arch, kennel, counter, board, boxes)
+- `client/src/decor/levrier.ts` (the ten dogs in one mesh and one draw call: sculpture, bones, gaits, coats, numbered vests, the sausage lure), `client/src/decor/tribune.ts` (stands, crowd, banners, smoke and flames), `client/src/decor/levriers.ts` (track, rails, arch, kennel, counter, board, boxes)
 - **Betting screen**: the ten dogs take the whole height of the panel, stakes in a column beside them. Stacked below the grid, they covered dogs 5 and 10 on a screen under about 330 px high (`node test/levriers.mjs` taps every corner at four phone sizes).
 - `client/src/jeu/levriers.ts` (the race at each frame), `jeu/levriers-bourse.ts` (purse), `jeu/levriers-vue.ts` (screens, commentary, cameras), `jeu/actions/levriers.ts`, `audio-levriers.ts` in `client/src/`
 
@@ -36,16 +38,18 @@ One race every 100 s, the same for everybody (`HORAIRE`, from the wall clock): p
 
 - `client/test/levriers.test.ts`: odds against 60,000 draws, order kept, suspense, incidents, no dog out of the track or through another, no jump over the 100 s, solids off the track, purse.
 - `client/test/levriers-carte.test.ts`: the card of the real counter (won, lost, record, no bet), its closing, the record per race.
+  The stands: on a straight, people inside their stand.
 - `client/test/levriers-chien.test.ts`: skin on its surface, planted feet within 2 cm, no bone that jumps, no jerk in the run read at 60 images a second.
 - `client/test/levriers.mjs` (step `levriers`): the real buttons, two bets paid, the next race, control given back, budgets. `COURSE=<number>` picks a race, an argument `47,53,60.5` the seconds photographed (`qa/levriers/`).
 
 ## Cost
 
-Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −24 % at the counter (it hides the lawn), +1.7 % on the lawn, −3.6 % in the alley; 4 to 11 draw calls and about 39,000 triangles more, dogs included. In a race: 48 draw calls, 171,000 triangles at most (the dogs: one call, 49,000 triangles, 18,000 when the eye is more than `PRES` = 28 m from every dog, `deLoin`).
+Against the esplanade without the track (`ab-zones.mjs esplanade`, 6 pairs, software renderer): frame time −24 % at the counter (it hides the lawn), +1.7 % on the lawn, −3.6 % in the alley; 4 to 11 draw calls and about 39,000 triangles more, dogs included. In a race: 62 draw calls, 279,000 triangles at most with the stands (100,000 for the crowd); the stands alone cost +2.4 % of frame time at the counter, +4.1 % on the lawn, +0.5 % in the alley (the dogs: one call, 49,000 triangles, 18,000 when the eye is more than `PRES` = 28 m from every dog, `deLoin`).
 
 ## Known limits
 
 - A purse saved before T1372 holds its best single bet as record, possibly below a race where several bets won: the first « Record personnel » may be generous once.
 - The card covers 63 to 68 % of the screen at 844 × 390, 77 to 83 % at 568 wide: most of the winner's shot. Narrow screens (≤ 640 px) wrap the dogs' names in the list; low ones (≤ 290 px) shrink the card. Seen in Chrome (software rendering) at 844 × 390, 568 × 320 and 270, Arabic included; in portrait the game's « turn your phone » panel covers it. Not seen on a real iPhone.
 - Other players' bets are not shown. Dogs can brush each other for a few frames (about 5 a race).
+- The crowd casts no shadow. The stands are walls: nobody climbs them.
 - Not tried on an iPhone.

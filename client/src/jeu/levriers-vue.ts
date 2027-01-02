@@ -43,7 +43,7 @@ style.textContent = `body.levriers .pedal,body.levriers #joy,body.levriers #joyh
 #lev .lv-z{position:absolute;left:calc(12px + var(--sl,0px));top:50%;transform:translateY(-50%);width:min(320px,46vw);max-height:88vh;overflow:hidden;padding:12px 16px;border-radius:16px;background:rgba(12,28,20,.93);display:none;box-sizing:border-box}#lev[data-e=fini] .lv-z{display:block}#lev[data-e=fini] .lv-z:empty{display:none}#lev.lv-carte .lv-f{display:none}@media (max-width:640px){body.levriers .cr-liste li{height:auto;min-height:1.8em}body.levriers .cr-liste span{white-space:normal;line-height:1.15}}@media (max-height:290px){body.levriers .cr{--f:10px;padding-top:1.4em}body.levriers .cr-corps{gap:.25em}}
 #lev .lv-z h3{margin:0 0 6px;color:#ffcf4a;font-size:16px}#lev .lv-z p{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}#lev .lv-z p span{flex:1}#lev .lv-z p strong{color:#ffcf4a}#lev .lv-z .lv-n em{display:none}
 #lev .lv-z .lv-q{text-align:center;opacity:.85;font-size:12.5px;font-weight:600;margin-top:6px}#lev .lv-z hr{border:0;border-top:1px solid #35503f;margin:7px 0}
-@media (max-width:740px){#lev .lv-p{width:min(72vw,580px);grid-template-columns:minmax(0,1fr) 108px}#lev .lv-c button{gap:5px;padding:0 5px 0 3px}#lev .lv-c span:not(.lv-n){font-size:12px;line-height:1.05}#lev .lv-h{font-size:11.5px}#lev .lv-s{font-size:13px}}@media (max-height:330px){#lev .lv-p{gap:4px 6px;padding:5px 6px}#lev .lv-g button{height:32px}#lev .lv-c{gap:4px}#lev .lv-d{gap:4px}#lev .lv-m button{height:34px}#lev .lv-m .lv-v{height:42px}}@media (max-height:300px){#lev .lv-c span small{display:none}}`;
+@media (max-width:740px){#lev .lv-p{width:min(72vw,580px);grid-template-columns:minmax(0,1fr) 108px}#lev .lv-c button{gap:5px;padding:0 5px 0 3px}#lev .lv-c span:not(.lv-n){font-size:12px;line-height:1.05}#lev .lv-h{font-size:11.5px}#lev .lv-s{font-size:13px}}@media (max-height:330px){#lev .lv-p{gap:4px 6px;padding:5px 6px}#lev .lv-g button{height:32px}#lev .lv-c{gap:4px}#lev .lv-d{gap:4px}#lev .lv-m button{height:34px}#lev .lv-m .lv-v{height:42px}}@media (max-height:300px){#lev .lv-c span small{display:none}#lev .lv-c span:not(.lv-n){font-size:11px;line-height:1}}`;
 document.head.append(style);
 
 const racine = document.createElement('div'); racine.id = 'lev';
@@ -162,7 +162,7 @@ function commenter(): void {
 }
 
 // ------------------------------------------------------------------ réalisation
-type Plan = '' | 'sortie' | 'rentree' | 'defile' | 'boites' | 'cote' | 'haut' | 'devant' | 'incident' | 'ligne' | 'vainqueur' | 'chien' | 'heros';
+type Plan = '' | 'sortie' | 'rentree' | 'defile' | 'boites' | 'cote' | 'haut' | 'devant' | 'incident' | 'ligne' | 'vainqueur' | 'chien' | 'heros' | 'tribune';
 let plan: Plan = '', depuis = 0;
 const A = { x: 0, y: 0, h: 0 }, oeil = new THREE.Vector3(), vise = new THREE.Vector3(), oeilV = new THREE.Vector3(), viseV = new THREE.Vector3(), droite = new THREE.Vector3();
 const lieu = (s: number, lat: number, h: number, o: THREE.Vector3): THREE.Vector3 => { surPiste(s, lat, A); return o.set(A.x, SOL + h, -A.y); };
@@ -172,6 +172,7 @@ const LIGNE = instantCycle(T_LIGNE);
 /** Le plan voulu à cet instant ; il ne change pas plus d'une fois toutes les deux secondes, sauf à la ligne. */
 function choisirPlan(): Plan {
   const cy = piste.cy, tt = piste.t, k = piste.course!;
+  if (cy >= HORAIRE.ferme && cy < HORAIRE.ferme + 3.6) return 'tribune';   // le tifo se déploie
   if (cy >= HORAIRE.depart - 8 && cy < HORAIRE.depart) return 'boites';
   if (cy < HORAIRE.depart) { const c = choix.length ? choix[choix.length - 1] : Math.floor(cy / 5) % N_CHIENS, e = piste.etats[c]; return e.allure === 'boite' ? 'boites' : e.allure === 'pas' && e.s - BOITES + DEFILE > 5.5 ? 'defile' : 'sortie'; }
   // la caméra ne suit personne dans la tente : elle regarde la meute y rentrer
@@ -198,7 +199,8 @@ function filmer(dt: number): void {
   else if (plan === 'defile') { const c = choix.length ? choix[choix.length - 1] : Math.floor(piste.cy / 5) % N_CHIENS, e = E[c]; lieu(e.s + 1.9, e.lat - 3.1, 1.15, oeil); lieu(e.s + 0.15, e.lat, 0.62, vise); f = 48; decal = 0.64; vite = 5; }
   else if (plan === 'boites') { const a = Math.min(1, u / 9); lieu(BOITES + 8.5 - 2.6 * a, -2.2 + 0.7 * a, 1.5 - 0.35 * a, oeil); lieu(BOITES, 3.4, 0.55, vise); f = 50 - 6 * a; if (ecran === 'paris') { decal = 0.5; f = 58; } if (piste.t > 0) { vise.lerp(lieu(groupe, 2.6, 0.6, viseV), 0.5); vite = 30; } }
   else if (plan === 'cote') { const pres = piste.t > 21 ? 1 : 0; lieu(groupe + 2.4 + 1.5 * pres, -5.6 + 0.6 * pres, 2.1 - 0.5 * pres, oeil); lieu(groupe - 0.6, 2, 0.5, vise); f = 36 - 2 * pres; }
-  else if (plan === 'heros') { const e = E[Math.max(0, k.heros)]; lieu(e.s + 3.4, e.lat > 3.6 ? 0.2 : 6.6, 1.7, oeil); lieu(e.s + 0.9, e.lat, 0.5, vise); f = 46; vite = 12; }
+  else if (plan === 'tribune') { const a = Math.min(1, u / 4); lieu(115 - 12 * a, -3.2 - 4 * a, 2.2 + 0.9 * a, oeil); lieu(108 - a, 11, 3.5, vise); f = 58; }
+  else if (plan === 'heros') { const e = E[Math.max(0, k.heros)]; lieu(e.s + 3.2, e.lat - 6.6, 1.5, oeil); lieu(e.s + 0.9, e.lat, 0.85, vise); f = 44; vite = 12; }
   else if (plan === 'haut') { lieu(groupe - 10.5, 1.5, 4.6, oeil); lieu(groupe - 1.6, 2.4, 0, vise); f = 42; }
   else if (plan === 'devant') { lieu(tete + 6, 2.6, 0.95, oeil); lieu(groupe - 1, 2.3, 0.4, vise); f = 34; }
   else if (plan === 'incident') { let x = k.incidents[0]; for (const y of k.incidents) if (y.quoi !== 'trebuche' && piste.t > y.t0 - 0.2 && piste.t < y.t0 + 2.7) x = y; const e = E[x.chien]; const r = Math.abs(((e.s - BOITES + TOUR * 3.5) % TOUR) - TOUR / 2) < 7; if (r) lieu(e.s + 6.5, 2.2, 1.1, oeil); else lieu(e.s + 3, Math.min(e.lat, 4) - 4.2, 1.35, oeil); lieu(e.s, e.lat, 0.5, vise); f = 44; vite = 6; }
