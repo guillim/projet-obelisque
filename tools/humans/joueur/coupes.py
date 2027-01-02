@@ -14,6 +14,12 @@ def reperes(F,nom):
 def pavillon(p,F):
     """le pavillon validé de la tête b, lu au même endroit de sa maille : il suit l'oreille quelle que soit la largeur du crâne"""
     b=np.load('b-forme.npz');q=p.reshape(-1,3);d,i=cKDTree(F['P']).query(q,k=6,workers=2);w=1/(d+.02);w/=w.sum(1,keepdims=True);return pe.pavillon(q+((b['P']-F['P'])[i]*w[...,None]).sum(1),b).reshape(p.shape[:-1])
+def ovale(F):
+    """contour de chaque pavillon vu de profil (x positif, x négatif) : centres et demi-axes (y, z)"""
+    b=np.load('b-forme.npz');q=F['P'][pe.oreille(b['P'],b)>.5];lo,hi=(np.array([np.percentile(q[q[:,0]*s>0][:,1:],k,axis=0) for s in(1,-1)]) for k in(2,98));return (lo+hi)/2,(hi-lo)/2+.03
+def hors_ovale(p,ov):
+    """distance (cm) au contour de l'oreille vu de profil, négative dedans, et sens qui s'en éloigne (y, z)"""
+    c,l=(a[(p[...,0]<0).astype(int)] for a in ov);q=(p[...,1:]-c)/l;r=np.linalg.norm(q,axis=-1)+1e-6;d=np.linalg.norm(p[...,1:]-c,axis=-1)*(1-1/r);return np.where(np.abs(p[...,0])>4.5,d,9.),nm(q/l+1e-9)
 def degrade(p,nom,C): return np.clip(pe.fondu(p,nom)*1.-C['deg']/6.6,0,1)
 def implant(p,nom,C,yg):
     """densité des cheveux, de 0 à 1 : ligne du front irrégulière, tempes, patte devant l'oreille, nuque ; bords étalés sur un centimètre"""
@@ -22,6 +28,9 @@ def implant(p,nom,C,yg):
     zt=np.interp(y,[bas,haut-1.,haut,max(haut+.3,5.4+d),6.4+d,7.2+d,8.2+d,9.2+d,10.2+d,12.+d],[av+1.2,av+1.7,av+2.0,av+2.6,av+3.7,av+4.25,av+4.3,av+4.6,av+5.6,av+8.])-C['golfe']*.5*sm(6.,8.5,y-d)+b*.55
     c=sm(.42,-.55,z-zt)*np.maximum(sm(4.6,5.4,ax+.10*np.maximum(y,0)),sm(0,-2,z));c=c*(1-sm(av-.9,av-.4,z)*sm(mi+1.3,mi-1.1,y+b*1.4))
     nuque=np.interp(z,[-8.,-6.,-4.2,-3.,-2.2,av-.9,av],[-5.6,-5.3,-3.6,bas+.4,bas+1.3,bas+1.5,bas+.3]);return np.maximum(f,c)*sm(-.75,.95,y-nuque+b*1.3)
+def patte(p,nom,C,ov):
+    """ce que la barbe ajoute devant l'oreille pour prolonger la patte"""
+    x,y,z=np.moveaxis(p,-1,0);bas,haut,av=pe.OREILLE[nom];b=bruit(p*1.6,int(nom[1:])+40)*.35;e=hors_ovale(p,ov)[0];return (.8 if C['barbe'][0]=='courte' else .45)*sm(.10,.45,e)*sm(av+.08,av+.5,z)*sm(av+1.9,av+.9,z+b)*sm(haut,haut-1.5,y+b)*sm(bas-2.2,bas-.6,y+b)*(np.abs(x)>4.5)
 def longueur(p,n,nom,C):
     fo=degrade(p,nom,C);ge=C['genre'];D,c=C['dessus'],C['cotes'];av=sm(2.,7.5,p[...,2])
     if ge=='ras': return c+(D-c)*fo
@@ -31,7 +40,7 @@ def longueur(p,n,nom,C):
         # devant l'oreille une patte courte : les côtés passent au-dessus du pavillon
         bas,haut,a=pe.OREILLE[nom];t=sm(a-1.2,a-.3,p[...,2])*sm(haut+2.2,haut+.2,p[...,1]);return (c+(D-c)*sm(.15,.75,fo))*(1-t)+.42*t
     h=sm(.50,.98,fo)*sm(.22,.76,n[...,1]);return (c+.42*D*fo**1.4)*(1-h)+h*D*(.80+.28*av)*(1+.18*bruit(p*.8,64))
-def sens(C,nom,yg):
+def sens(C,nom,yg,ov=None):
     """sens du peigne en un point x du cuir, de normale nq"""
     bas,haut,av=pe.OREILLE[nom];s=C['sens'];g=int(nom[1:])
     def f(x,nq):
@@ -47,7 +56,11 @@ def sens(C,nom,yg):
         if C['genre']=='long':
             # les côtés filent vers l'arrière par-dessus l'oreille, puis tombent sur la nuque
             r=sm(-1.5,1.,Z);co=np.c_[X*0,-.55-.5*(1-r),-.95*r*(1. if s in('arriere','cote') else .62)];c=sm(.62,.10,nq[:,1]);t=sm(av-1.2,av-.3,Z)*sm(haut+2.2,haut+.2,Y);co=co*(1-t)[:,None]+np.array([0,-1.,-.12])*t[:,None];c=np.maximum(c,t)
-        c=c[:,None];return nm(nm(d+1e-6)*(1-c)+co*c)
+        c=c[:,None];d=nm(nm(d+1e-6)*(1-c)+co*c)
+        if ov:
+            # un obstacle que le peigne contourne : ce qui entrerait dans l'oreille glisse le long de son bord, vers l'arrière au-dessus d'elle
+            e,w=hors_ovale(x,ov);pres=sm(1.3,.3,e);v=d[:,1:];v=v-w*(np.minimum((v*w).sum(1),0)*pres)[:,None]+np.c_[w[:,1],-w[:,0]]*(.9*pres*sm(-.1,.5,w[:,0])*(1-t))[:,None]+w*(.12*pres)[:,None];d=nm(np.c_[d[:,0],v])
+        return d
     return f
 def couche(p,n,dir_,L,haut,arbre,P,N,nb=10,leve=.5,mou=.34):
     """poil guide couché : pousse de la racine puis suit le peigne à une hauteur donnée au-dessus du crâne, sans jamais y entrer ; rend trois points de courbe depuis la racine"""
@@ -57,6 +70,11 @@ def couche(p,n,dir_,L,haut,arbre,P,N,nb=10,leve=.5,mou=.34):
     X=np.stack(tr,1)
     for i in range(1,nb+1): _,j=arbre.query(X[:,i]);h=((X[:,i]-P[j])*N[j]).sum(1);X[:,i]+=N[j]*np.maximum(.06-h,0)[:,None]
     t=np.linspace(0,1,nb+1);B=np.stack([(1-t)**3,3*(1-t)**2*t,3*(1-t)*t*t,t**3],1);Y=X-B[None,:,:1]*X[:,:1]-B[None,:,3:]*X[:,-1:];c=np.einsum('kt,ntj->nkj',np.linalg.pinv(B[:,1:3]),Y);return np.stack([c[:,0]-p,c[:,1]-p,X[:,-1]-p],1)
+def coupe_oreille(G,p,ov,d):
+    """raccourcit tout guide qui entrerait encore dans l'oreille ; ceux dont la racine y est déjà ne servent qu'à leurs voisins : courts, dans le sens du peigne et tournés vers le dehors"""
+    t=np.linspace(0,1,41)[None,:,None];c=p[:,None]+3*(1-t)**2*t*G[:,:1]+3*(1-t)*t*t*G[:,1:2]+t**3*G[:,2:];e=hors_ovale(c,ov)[0];dans=e[:,0]<.15;e=e<np.where(p[:,2]<ov[0][0,1],.30,.15)[:,None];k=np.where(e.any(1),e.argmax(1),40);u=np.maximum(k/40,.06)[:,None]
+    a,b,z=G[:,0],G[:,1],G[:,2];ab,az=a*(1-u)+b*u,b*(1-u)+z*u;q=a*u;r=q*(1-u)+ab*u;s=r*(1-u)+(ab*(1-u)+az*u)*u;G=np.stack([q,r,s],1)
+    court=nm(d+np.c_[np.sign(p[:,0])*.15,hors_ovale(p,ov)[1]*.9])[:,None]*np.array([.12,.24,.34])[None,:,None];return np.where(dans[:,None,None],court,G)
 def carte_barbe(nom,C,F):
     """densité de la barbe (carte de 1024) selon sa forme"""
     if not C['barbe']: return np.zeros((1024,1024),np.float32)
@@ -92,6 +110,7 @@ def sortes(C):
         o['cheveux']=dict(pas=2,large=1.35,par=118,epais=(.0029,.0041),lg=(.6,1.12),jit=.13,lift=.42*v,frise=(0,0),meche=(26,.25,.70),min=1.15);o['cheveux2']=dict(pas=1,large=1.9,par=175,epais=(.0029,.0041),lg=(.6,1.12),jit=.12,lift=.10,frise=(0,0),meche=(22,.05,.35),court=.85)
     if ge=='long':
         o['cheveux']=dict(pas=5,large=1.6,par=52,epais=(.0030,.0042),lg=(.72,1.1),jit=.05,lift=.10*v,frise=(.05,.12),meche=(30,.35,.85))
+        if C.get('contourne'): o['cheveux']['min']=.75;o['cheveux2']=dict(pas=1,large=1.9,par=150,epais=(.0029,.0041),lg=(.6,1.12),jit=.16,lift=.03,frise=(0,0),meche=(0,0,0),max=.75)
     if C['barbe']:
         c=C['barbe'][0]=='courte';o['barbe']=dict(pas=2 if c else 1,large=1.7 if c else 2.,par=80 if c else 115,epais=(.0036,.0056) if cr else (.0027,.0043),lg=(.6,1.2) if c else (.45,1.2),jit=.26 if c else .2,lift=0,frise=(.016,3.2) if cr and c else (0,0),meche=(0,0,0))
     o['sourcils']=dict(pas=3,large=1.15,par=480,epais=(.0024,.0033),lg=(.65,1.2),jit=.12,lift=0,frise=(0,0),meche=(0,0,0));return o
@@ -113,17 +132,22 @@ def guides(U,I,cle,g,dens):
     i=np.flatnonzero(ok);e=np.abs(g[i]).max()/127;U.met(cle+'I',np.diff(i,prepend=0),'u2');U.met(cle+'P',g[i].reshape(-1,9),'i1',float(e))
 def main(nom,plein,out,vue=None):
     os.makedirs(out,exist_ok=True);C=COIFFES[int(nom[1:])];r=np.random.default_rng(int(nom[1:])+300);F,j,d,p,n,tg,uv,libre,cuit,I,visage,org=tetes(nom,plein);yg=reperes(F,nom);P,N=F['P'],F['N'];arbre=cKDTree(P);pav=lambda q:1-pavillon(q,F)
-    L=longueur(p,n,nom,C);ge=C['genre'];se=sens(C,nom,yg)
+    L=longueur(p,n,nom,C);ge=C['genre'];ov=ovale(F) if C.get('contourne') else None;se=sens(C,nom,yg,ov)
     if ge in('ras','crepu'):
         bas=nm(np.c_[p[:,0]*.1,np.full(len(p),-.6),np.full(len(p),.5)]);k=.25 if ge=='crepu' else .55;G=nm(n+bas*k)[:,None]*(L*(.62 if ge=='crepu' else .85))[:,None,None]*np.array([.34,.7,1.])[None,:,None]
     else:
-        plat=sm(.30,1.4,L);haut={'boucle':.30+.22*L,'court':.05+(.16*L*(1-plat)+plat*(.30+.16*L)),'long':.25+.45*sm(.3,.9,n[:,1])}[ge]*C['volume'];leve={'boucle':.72,'court':.34+.30*plat*(1.25 if C['sens']=='haut' else 1),'long':.42}[ge]*np.ones(len(p));G=couche(p,n,se,L,haut,arbre,P,N,leve=leve)
+        plat=sm(.30,1.4,L);haut={'boucle':.30+.22*L,'court':.05+(.16*L*(1-plat)+plat*(.30+.16*L)),'long':.25+.45*sm(.3,.9,n[:,1])}[ge]*C['volume'];leve={'boucle':.72,'court':.34+.30*plat*(1.25 if C['sens']=='haut' else 1),'long':.42}[ge]*np.ones(len(p));nu=hors_ovale(P,ov)[0]>.1 if ov else np.ones(len(P),bool)
+        if ov:
+            # autour de l'oreille les cheveux sont plus courts et collent au crâne : aucune mèche ne flotte derrière elle
+            pres=sm(1.9,.3,hors_ovale(p,ov)[0]);L=L*(1-.5*pres*sm(1.,2.,L));haut=haut*(1-.85*pres)
+        G=couche(p,n,se,L,haut,cKDTree(P[nu]),P[nu],N[nu],leve=leve)
+        if ov: G=coupe_oreille(G,p,ov,se(p,n))
     # cartes de densité et places
     U=Paquet();S=1024;carte={};vis=visage//3
     def texels(m): w=raster(uv,I[:vis] if m==0 else I[vis:],S);T_=I[:vis] if m==0 else I[vis:];v=w[0]>=0;return comble(porte(*w,T_,p),v),comble(porte(*w,T_,n),v)
     for m in(0,1):
-        q,_=texels(m);h=implant(q,nom,C,yg)*pav(q);carte[f'cheveuxD{m}']=reduit8(h,2 if m==0 else 4)
-        if m==0: co=pe.cou(q,nom);carte['barbeD0']=reduit8(carte_barbe(nom,C,F)*co*(1-.4*sm(-3,1,q[...,1])),2);carte['sourcilsD0']=reduit8(np.clip(carte_sourcil(C),0,1)**1.3,2)
+        q,_=texels(m);h=implant(q,nom,C,yg)*pav(q);h=h*sm(.05,.35,hors_ovale(q,ov)[0]) if ov else h;carte[f'cheveuxD{m}']=reduit8(h,2 if m==0 else 4)
+        if m==0: co=pe.cou(q,nom);ba=carte_barbe(nom,C,F)*co*(1-.4*sm(-3,1,q[...,1]));carte['barbeD0']=reduit8(np.maximum(ba,patte(q,nom,C,ov)) if ov else ba,2);carte['sourcilsD0']=reduit8(np.clip(carte_sourcil(C),0,1)**1.3,2)
     dos=np.zeros(len(p),bool);dos[I[vis:]]=True
     so=sortes(C);dh=np.where(dos,place(carte['cheveuxD1'],uv),place(carte['cheveuxD0'],uv));guides(U,I,'cheveux',G,dh);U.met('cheveuxD0',carte['cheveuxD0']/255.,'u1',1/255);U.met('cheveuxD1',carte['cheveuxD1']/255.,'u1',1/255)
     tang=lambda d:nm(d-n*(d*n).sum(-1,keepdims=True)+1e-9);k=len(p)

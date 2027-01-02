@@ -27,7 +27,7 @@ FORMES={
  21:F(1095,2.9,2.0,11.9,11.9,14.6,1.48,5.45,.3)}
 # Coiffures inventées, à partir de la seule table d'allures. dessus, cotes : longueurs en cm ; deg : hauteur du dégradé (cm, plus haut = côtés plus courts) ;
 # front : hauteur de la ligne du front ; pointe : avancée au milieu ; golfe : recul aux tempes ; volume : hauteur des cheveux au-dessus du crâne.
-# barbe : (genre, forme, longueur en cm) ; sourcil : (épaisseur, arc, écart au nez), 1, 0, 0 : ceux de la tête b.
+# contourne : les cheveux longs passent autour de l'oreille, jamais devant, et la patte rejoint la barbe ; barbe : (genre, forme, longueur en cm) ; sourcil : (épaisseur, arc, écart au nez), 1, 0, 0 : ceux de la tête b.
 def C(genre,sens,dessus,cotes,deg=0.,front=0.,pointe=0.,golfe=0.,volume=1.,barbe=None,sourcil=(1.,0.,0.),**k): return dict(genre=genre,sens=sens,dessus=dessus,cotes=cotes,deg=deg,front=front,pointe=pointe,golfe=golfe,volume=volume,barbe=barbe,sourcil=sourcil,**k)
 COIFFES={
  0:C('court','droite',2.9,.55,.2,.2,.0,.35,1.,('naissante','pleine',.11),(.95,.1,.1)),
@@ -40,15 +40,15 @@ COIFFES={
  7:C('court','avant',3.0,.9,-.5,-.35,.0,.0,1.15,None,(.9,.0,.2)),
  8:C('boucle','libre',3.6,.45,.3,-.1,.0,.0,1.25,None,(.95,.0,.1)),
  9:C('crepu','libre',.62,.10,.9,.25,.0,.25,1.,('naissante','legere',.14),(1.,-.1,.15)),
- 10:C('long','arriere',8.5,4.2,-1.,.15,.25,.45,1.,('courte','pleine',.38),(1.08,-.15,-.15)),
+ 10:C('long','arriere',8.5,4.2,-1.,.15,.25,.45,1.,('courte','pleine',.38),(1.08,-.15,-.15),contourne=1),
  11:C('court','raie',3.6,.7,.0,.1,.0,.35,.9,('courte','pleine',.26),(1.,.1,.0)),
  13:C('ras','libre',.13,.07,.6,.45,.0,.4,1.,('courte','pleine',.24),(1.,.0,.05)),
- 15:C('long','milieu',9.5,5.,-1.5,.0,.0,.1,1.,('naissante','pleine',.12),(1.,-.05,.0)),
+ 15:C('long','milieu',9.5,5.,-1.5,.0,.0,.1,1.,('naissante','pleine',.12),(1.,-.05,.0),contourne=1),
  16:C('court','gauche',2.3,.45,.3,.15,.0,.25,.9,('naissante','pleine',.10),(.92,-.1,.15)),
  17:C('court','avant',1.5,.32,.8,.4,.0,.6,.8,('courte','bouc',.26),(1.05,.05,-.05)),
  18:C('long','cote',7.5,3.2,-.3,.1,.0,.2,.85,None,(.9,.05,.2)),
  19:C('crepu','libre',1.9,.12,1.5,.05,.0,.0,1.,('naissante','bouc',.14),(1.,.1,.1)),
- 20:C('long','raie',8.,3.6,-.7,.2,.0,.4,1.,('naissante','legere',.11),(1.,-.1,.05)),
+ 20:C('long','raie',8.,3.6,-.7,.2,.0,.4,1.,('naissante','legere',.11),(1.,-.1,.05),contourne=1),
  21:C('court','haut',1.9,.4,.4,.05,.0,.15,1.05,('naissante','bouc',.11),(1.02,.15,.0))}
 # Peau : clarté de la table d'allures, puis nuance (rouge, bleu), âge, rousseurs, grains de beauté, sang aux joues, cernes, force du relief (pores et rides), brillance, œil (carte, intensité)
 def S(clarte,nuance,age,rousseurs,grains,sang,cernes,force,huile,oeil): return dict(clarte=clarte,nuance=nuance,age=age,rousseurs=rousseurs,grains=grains,sang=sang,cernes=cernes,force=force,huile=huile,oeil=oeil)
