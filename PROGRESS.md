@@ -13729,3 +13729,40 @@ Calculé sur les relevés, non essayé au-delà de la deuxième ligne. Rue Royal
 - **Piège** : les huit d'`amsterdam` ne portent pas `ecartee` ; `--poser` sans clé les remettrait.
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
+
+## T1470 : relief proche des façades de la rue Royale, derrière `?relief` (essai, 2 janv. 2027)
+
+Demande du propriétaire : pousser 40 m de la rue Royale au maximum derrière un drapeau, pour savoir jusqu'où notre rendu peut monter. Ici le relief seul (matière et reflets : autres tâches). Éteint par défaut ; `?relief` à mettre avant le `#`, `?relief=leger` pour la version légère. Décisions et règles : `docs/domaines/lumiere/cuit.md`, « Near relief ».
+
+- **Tronçon** : onze travées entières des deux côtés, y 243,8 à 286,0 (42,2 m), au lieu de 245 à 285 : couper une travée en deux aurait laissé une demi-fenêtre plate.
+- **Ce qui est bâti** : embrasures et croisées, chambranles, corniches sur consoles, balcons à volutes, appuis, persiennes du second, bandeau et grande corniche à denticules, refends creusés, soubassement, archivoltes à agrafe, portes cochères moulurées et impostes, descentes d'eau.
+- **Apparition** : chaque sommet connaît sa place d'aujourd'hui et sa place finale ; il passe de l'une à l'autre entre 30 et 22 m. La travée remplace le mur plat à 31 m et le rend à 33, où les deux dessinent la même chose. Mesuré à 32 m, même page, même instant : 0,7 % des pixels changent de plus de 8/255, dont une part de passants et de voitures.
+- **Ombre propre** : relevé de hauteurs à 4 cm, calculé à l'ouverture, une texture de deux octets par case. Le soleil et l'ambiance ne changent pas.
+
+**Chiffres.** Rendu logiciel, 844 × 390 à densité 2, image figée ; A = drapeau éteint, B = plein, C = léger. Voitures et passants varient un peu d'une prise à l'autre. « Visibles » = triangles ayant au moins un pixel, par un tracé d'identifiants ; « façade » = murs, pierre taillée et relief des deux côtés de la rue entière ; « murs » = la même chose sans la pierre du paquet.
+
+| Mesuré, A / B / C | milieu | 3 m de face, est | 3 m à 45°, est | trottoir |
+|---|---|---|---|---|
+| Appels | 92 / 96 / 100 | 53 / 55 / 55 | 79 / 86 / 87 | 105 / 110 / 110 |
+| Triangles envoyés, image | 132 662 / 166 516 / 156 876 | 54 234 / 82 349 / 63 545 | 91 119 / 117 335 / 102 571 | 168 336 / 203 893 / 174 983 |
+| Façade, envoyés | 9 668 / 46 994 / 22 138 | 10 102 / 38 227 / 19 415 | 9 668 / 33 505 / 17 425 | 9 668 / 52 079 / 24 051 |
+| Façade, visibles | 2 648 / 9 750 / 6 524 | 63 / 1 658 / 1 069 | 1 310 / 5 013 / 3 085 | 2 345 / 5 153 / 4 132 |
+| Murs, visibles | 1 235 / 8 392 / 5 164 | 35 / 1 634 / 1 046 | 536 / 4 290 / 2 350 | 922 / 3 815 / 2 781 |
+
+- **L'objectif de 10 à 30 fois plus de triangles visibles n'est tenu que de près, de face** (26 fois) ; ailleurs 2,2 à 3,8 fois sur la façade entière, 4 à 8 fois sur les murs : ces vues montrent surtout des façades hors du tronçon ou à plus de 30 m.
+- **Temps d'image, B/A (mesuré, 6 paires, finesse 1)** : milieu +15,4 %, trottoir +17,4 %, façade +14,8 %. **C/A** : +6,0 %, +7,6 %, +10,8 %. Le rendu logiciel paie les sommets plus cher qu'une carte graphique : seul le rapport compte, il ne dit rien d'un téléphone.
+- **Programmes (mesuré)** : 151 → 153. Textures : une de plus (2,3 Mo avec ses réductions, calculé).
+- **Page (mesuré)** : 5 553 490 → 5 578 174 octets (+24 684), payés même drapeau éteint.
+- **Mémoire de géométrie (calculé sur les tampons de la scène)** : +9,75 Mo (B), +3,71 Mo (C). 105 758 triangles et 221 500 sommets bâtis ; 36 358 et 82 700 en léger.
+- **Ouverture (mesuré sous Node, pas dans la page)** : 1,7 à 1,9 s de calcul pour les deux côtés, surtout l'ombre ; en tranches, la plus longue de 20 à 45 ms selon la charge de la machine.
+- **Une version deux fois plus légère** : `?relief=leger` a le tiers des triangles et garde l'essentiel à la caméra du jeu ; on y perd les denticules, les volutes et la rondeur des moulures à 3 m.
+
+**Pour la cuisson (`tools/cuit/cuire.py`).** `detacher` puis `batir` (`cuit-relief-facade.ts`) n'importent rien du rendu et donnent toujours la même chose : un petit script Node les joue sur le paquet et écrit, par côté et par tas (`mur`, `taille`), `pos` en [le long de la rue, hauteur, hors du mur], `nor`, `idx` et les bornes par travée ; `geometrie` (`cuit-relief.ts`) montre le passage au repère du jeu. Une case cuite par travée remplacerait l'ombre à 4 cm : mêmes coordonnées (`vRelief`), même texture, rouge = ciel. D'ici là, le mur en relief lit la lumière cuite du mur plat au même endroit (`fenDe`).
+
+**Pièges rencontrés.** Un refend en vraie normale, côté ombre, vire à l'ocre et au bleu (ambiance du sol et du ciel) : normale presque à plat et trait peint gardé. Au bord exact d'une ouverture, l'image porte déjà son noir : lire 4 cm plus loin. Les encadrements du paquet n'ont pas de champ extérieur (on voit au travers de biais) ; le relief part de là et le ferme en sortant. Une ligne de points sombres dans le tableau des arcades existe déjà sans le drapeau.
+
+**Raté à l'œil.** À la caméra du jeu, au milieu de la rue, le gain reste modéré : les joints, les portes et les arcades se lisent, les fenêtres hautes sont hors du cadre ou trop loin. Le mur entre les fenêtres reste lisse : c'est la matière qui manque. Côté ombre, le relief se lit peu. Les vieilles enseignes et les stores, plats, jurent plus qu'avant. Côté soleil, le tableau qui tourne le dos au soleil est d'un bleu marine trop noir.
+
+**Avec `?cuit`** (regardé à 45°, deux côtés) : les deux s'ajoutent, 154 programmes ; côté ombre, le tableau des arcades devient trop sombre, les deux ombres se multipliant là.
+
+**Pas vérifié.** Vrai iPhone, mémoire et chaleur ; temps d'image à densité 2 ; devantures `pres` ouvertes avec le relief ; Noël, neige, photo ; `?matiere` et `?reflets` ensemble (les matériaux du relief sont dérivés en dernier, dans `vetir` : un crochet posé après lui ne les atteint pas) ; vitest entier, `regression`, `npm run check`.
