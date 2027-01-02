@@ -3,7 +3,7 @@ from garnir_asiatique import etaler
 from garnitures import SOL, rampes, salle
 
 COMMERCES = {'salonthe': 'salon', 'the': 'marchand'}
-SAUF = {'civette': 'cave à cigares'}
+SAUF = {'civette': 'cave à cigares', 'wa-glace': 'glacier'}
 
 # façade et dessus du comptoir, murs nus, lambris, sol, lampe
 MARCHAND = (('acajou', 'sombre', 'c-petrole', ('sombre', 1.0), 'chene', 'lampe-laiton'), ('peint', 'c-marbre', 'c-creme', ('vert', 1.0), 'carreau', 'opaline'), ('chene', 'sombre', 'c-sauge', ('sombre', 1.0), 'sombre', 'lampe-laiton'), ('acajou', 'c-marbre', 'c-creme', ('sombre', 1.0), 'carreau', 'franges'))

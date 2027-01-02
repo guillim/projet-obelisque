@@ -1,6 +1,6 @@
 {
  "paquet": {
-  "version": 1,
+  "version": 2,
   "constructeur": "ternes",
   "releve": {
    "bbox": [
@@ -1446,5 +1446,5 @@
    }
   }
  },
- "sha256": "a39c9a3a091bd517b1dcfaddf58450a512a07e06e2530e584a57d8782123707f"
+ "sha256": "abbca186c985c67b4c538e4e827932cace0f1a0e072f86fe90bf3d5c4611c9cc"
 }

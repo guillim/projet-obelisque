@@ -13430,3 +13430,12 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** (machine partagée) : pose 33, 30, 45, 50 et 31 s ; bâti 445, 285, 322, 1 161 et 357 s (dont environ 13 min pour la seule `cagette`) ; retraits 120, 178 et 90 s ; photos 2 à 4 min par lieu.
 - **À savoir** : `frisquet` et `dentelure` (`peletier`), déjà posées, passent en v2 (une cloison recule de 17 cm).
 - **Pas vérifié** : `t743`, `t995`, `b1108`, `t758`, `lieu.mjs`, fluidité et iPhone ; seules les bornes de `t995` (triangles, poids, copies) ont été recomptées par un script à part.
+
+## T1455 : deuxième passe des intérieurs, `wagram`, `monceau`, `villiers` (2 janv. 2027)
+
+- **Résultat** : 24 boutiques de plus ont une vraie pièce : `wagram` 19, `monceau` 1, `villiers` 4. Le restaurant `wadonard` et son voisin `waburger` gardent leur intérieur, à l'octet près. Tableau et raisons : `docs/lieux/devantures-hd.md`, « Métiers proches ».
+- **Rendues à leur vitrine peinte** : 12 à `wagram` (4 pour le retour du mur, 3 pour du mobilier de rue peint devant la pièce, 2 pour une étoile de soleil, 2 pour la clarté, `wapharmacie` trop étroite), 1 à `monceau` (`mocasa`). Trois autres ne sont pas posées, leur métier serait faux : `wadarti`, `waglace`, `wathai`.
+- **Poids** (limite 2 097 152 octets) : `wagram` v4 1 356 308 (1 364 260 avant) ; `monceau` v6 1 737 040 (1 735 604) ; `villiers` v6 1 801 752 (1 800 524). Voisins recoupés : `etoile` v21 2 008 276, `ternes` v2 1 655 528. `batignolles` n'a pas changé.
+- **Photos de loin** : `wagram` 9,6 → 12,9 texels/m (`serre`, sans perte ; 7,3 sans lui) ; `monceau` 17,9 → 18,5 ; `villiers` 12,9 → 13,6.
+- **Essais passés ici**, après reconstruction : `t995` en entier, `t1028` en entier ; `t743`, `b1108` et `t758` (sans ses trois essais de poids) sur les lieux changés.
+- **Pas vérifié** : les trois essais de poids de `t758`, la suite complète, `lieu.mjs`, la fluidité et l'iPhone.
