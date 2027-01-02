@@ -33,8 +33,11 @@ def mot(l, h, px, fond, haut, e, c, pente=0.0):
     return p.fini()
 
 
+LETTRE_M = ((0.13, 0.12), (0.17, 0.59), (0.36, 0.3), (0.55, 0.59), (0.59, 0.12))
+
+
 def lettre_m(p):                                                                    # un M droit, à nous : deux jambages et un V, au trait fin à bouts ronds
-    Q = ((0.13, 0.12), (0.17, 0.59), (0.36, 0.3), (0.55, 0.59), (0.59, 0.12))
+    Q = LETTRE_M
     p.d.line([p.P(*q) for q in Q], fill=CREME, width=round(0.072 * p.k), joint='curve')
     for q in Q: x, y = p.P(*q); r = 0.036 * p.k; p.d.ellipse([x - r, y - r, x + r, y + r], fill=CREME)
 
@@ -89,4 +92,5 @@ def facade(F, s0, s1, H):
 
 LIGNES = {'mcdonard': dict(place=[[-78, 131], 9], metier='grill', rang='T')}
 FACADES = {'mcdonard': facade}
+HD = ('mcdonard',)                                                                  # T1397 : sa HD (`havre/pres.py`) suit cette façade, cote pour cote : changer l'une, c'est changer l'autre
 LOIN = {'mcdonard': ()}

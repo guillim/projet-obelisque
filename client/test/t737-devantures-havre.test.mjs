@@ -1,4 +1,4 @@
-// T737 (docs/lieux/devantures-hd.md) : les trois devantures proches du havre et leur coupe, telles qu'elles sont publiées.
+// T737 (docs/lieux/devantures-hd.md) : les devantures proches du havre et leur coupe, telles qu'elles sont publiées.
 import fs from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { nomPaquet, paquetMetier, paquetPres, ZONES } from '@shared/zones';
@@ -12,13 +12,16 @@ const local = (m, i, p) => [0, 1, 2].map(k => { const v = 3 * m.idx[i + k], P = 
 /** Où commencent et finissent les bouts d'un maillage, par clé. */
 const bouts = m => { let o = m.idx.length - 3 * (m.coupes ?? []).reduce((n, c) => n + c[1], 0); return (m.coupes ?? []).map(([cle, n]) => ({ cle, de: o, a: o += 3 * n })); };
 
-describe('T737 : devantures proches du havre', () => {
-  let lieu, metier; const pres = {};
-  beforeAll(async () => { lieu = await lire(cat); for (const p of cat.pres) pres[p.cle] = await lire(paquetPres(cat.nom, p)); metier = await lire(paquetMetier('boulangerie')); });
+/** Jusqu'où chacune avance et monte (m) : les trois premières, puis le 119 (T1397), son grand store, sa balustrade et son M en potence. */
+const BOITE = { helmia: [1.3, 4, 3.9], marceau: [1.3, 4, 3.9], paulino: [1.3, 4, 3.9], mcdonard: [1.6, 4.3, 4.3] };
 
-  it('Théma, Edenne et Paulo, dans les bornes du moteur', () => {
-    expect(cat.pres.map(p => p.cle)).toEqual(['helmia', 'marceau', 'paulino']);
-    for (const q of Object.values(pres)) expect(refusPres(q, q.metier && metier)).toBe('');
+describe('T737 : devantures proches du havre', () => {
+  let lieu; const pres = {}, metiers = {};
+  beforeAll(async () => { lieu = await lire(cat); for (const p of cat.pres) { pres[p.cle] = await lire(paquetPres(cat.nom, p)); if (p.metier) metiers[p.metier] ??= await lire(paquetMetier(p.metier)); } });
+
+  it('Théma, Edenne, Paulo et le McDonard\'s du 119, dans les bornes du moteur', () => {
+    expect(cat.pres.map(p => p.cle)).toEqual(['helmia', 'marceau', 'paulino', 'mcdonard']);
+    for (const p of cat.pres) expect(refusPres(pres[p.cle], metiers[p.metier]), p.cle).toBe('');
   });
 
   it('le mur se dessine de la rue vers le fond', () => {
@@ -30,7 +33,7 @@ describe('T737 : devantures proches du havre', () => {
 
   it('deux maillages, trois quand le dedans est au métier (T741), sur les programmes de la place, et une vitre d\'une seule face tournée vers la rue', () => {
     for (const p of cat.pres) {
-      const q = pres[p.cle], murs = q.mailles.slice(0, -1), voile = q.mailles.at(-1), mat = m => [...q.mats, ...metier.mats].find(x => x.nom === m.mat);
+      const q = pres[p.cle], murs = q.mailles.slice(0, -1), voile = q.mailles.at(-1), mat = m => [...q.mats, ...metiers[p.metier]?.mats ?? []].find(x => x.nom === m.mat);
       expect([murs.length, ...murs.map(m => mat(m).base), mat(voile).base, mat(voile).recto]).toEqual([...(p.metier ? [2, 't38-vitres'] : [1]), 't38-vitres', 'nappe-eau', 1]);
       for (let i = 0; i < voile.idx.length; i += 3) {
         const [a, b, c] = local(voile, i, p), n = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), sol = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -39,9 +42,9 @@ describe('T737 : devantures proches du havre', () => {
     }
   });
 
-  it('chacune tient entre ses voisines : 3,2 m de pièce, 1,3 m de banne', () => {
+  it('chacune tient entre ses voisines : 3,2 m de pièce, 1,3 m de banne (1,6 au 119)', () => {
     for (const p of cat.pres) for (const m of pres[p.cle].mailles) for (let i = 0; i < m.idx.length; i += 3) for (const [u, d, h] of local(m, i, p)) {
-      expect(Math.abs(u)).toBeLessThan(p.demi + 0.16); expect(d).toBeGreaterThan(-3.2); expect(d).toBeLessThan(1.3); expect(h).toBeLessThan(4);
+      expect(Math.abs(u)).toBeLessThan(p.demi + 0.16); expect(d).toBeGreaterThan(-3.2); expect(d).toBeLessThan(BOITE[p.cle][0]); expect(h).toBeLessThan(BOITE[p.cle][1]);
     }
   });
 
@@ -54,8 +57,8 @@ describe('T737 : devantures proches du havre', () => {
         for (let i = 0; i < m.idx.length; i += 3) {
           const t = local(m, i, p), dedans = b && i >= b.de && i < b.a;
           // ce qui part tient dans la largeur de la boutique : jamais la voisine ni l'étage (la toile cachée derrière les murs, elle, part sur toute sa hauteur)
-          if (dedans) for (const [u, d, h] of t) { expect(Math.abs(u)).toBeLessThan(p.demi + 0.13); expect(d).toBeGreaterThan(-3.1); expect(h).toBeLessThan(m.nom === 'havre-sol' ? 6.6 : 3.9); }
-          else if (/boutiques/.test(m.nom) && t.every(([u, d, h]) => Math.abs(u) < p.demi && d > -2.5 && d < 1.3 && h < 3.4)) reste++;
+          if (dedans) for (const [u, d, h] of t) { expect(Math.abs(u)).toBeLessThan(p.demi + 0.13); expect(d).toBeGreaterThan(-3.1); expect(h).toBeLessThan(m.nom === 'havre-sol' ? 6.6 : BOITE[p.cle][2]); }
+          else if (/boutiques/.test(m.nom) && t.every(([u, d, h]) => Math.abs(u) < p.demi && d > -2.5 && d < BOITE[p.cle][0] && h < 3.4)) reste++;
         }
         expect(reste, `${m.nom} dans ${p.cle}`).toBe(0);
       }

@@ -20,9 +20,10 @@ def hd(lieu): return {q['cle'] for q in fiches.fiches()[lieu]['paquet'].get('pre
 def inscrire(NU, connues, pres=()):
     """Met dans `BOUTIQUES`, le temps d'une construction, la pièce de chaque boutique dessinée ; elle n'a plus ni enseigne, ni store, ni drapeau de série."""
     lignes = {q.get('clef', cle): (cle, f, q) for cle, (f, q) in NU.lignes.items() if isinstance(q, dict)}; qui = {cle: f for f, m in NU.fichiers for cle in m.FACADES}
+    suivies = {cle for _, m in NU.fichiers for cle in getattr(m, 'HD', ())}        # T1397 : `HD = ('cle',)` dit que la HD a été dessinée d'après cette façade ; elle reste, et sa vitrine prend la photo
     for cle, f in qui.items():
         de, _, q = lignes.get(cle, (cle, f, {}))
-        if {cle, de} & set(pres): numeros.stop('%s : %s a une devanture HD, sa devanture simple en est la photo (docs/lieux/devantures-hd.md) : c’est la HD qu’on change' % (f, de))
+        if cle not in suivies and {cle, de} & set(pres): numeros.stop('%s : %s a une devanture HD, sa devanture simple en est la photo (docs/lieux/devantures-hd.md) : c’est la HD qu’on change' % (f, de))
         if not (de in connues and de in BO.BOUTIQUES) and not ('metier' in q and 'rang' in q and ('place' in q or 'arcades' in q)): numeros.stop('%s : %s n’est pas une boutique du lieu ; une boutique ajoutée donne dans LIGNES `place` ou `arcades`, `metier` et `rang`' % (f, de))
         b = {**(BO.BOUTIQUES[de] if de in connues and de in BO.BOUTIQUES else BO.B(None, 'T', (128, 128, 128))), **{k: v for k, v in q.items() if k in ('metier', 'rang', 'rang0', 'fond', 'pieces', 'terrasse')}}
         # un autre métier reprend le décor du sien, pas celui du disparu

@@ -111,7 +111,7 @@ def photo(hd, L, haut, plan, pas, devant=DEHORS, gain=None, oeil=OEIL, joue=None
     if joue: s, c, a, milieu = joue; E = np.array((a - BIAIS, (milieu - s) * c + BIAIS, HAUT_OEIL)); T = np.stack([a - D, (T[..., 0] - s) * c, T[..., 2]], -1)
     colle = (D.min(1) >= -DEHORS) & (D.max(1) < -0.01) & (np.ptp(D, 1) < 0.02) & (np.ptp(T, 1)[:, ::2] > 0.18).all(1) & (np.ptp(T, 1)[:, ::2] < 1.3).all(1) & (not joue)      # une affiche contre la glace
     w = 1 / (E[1] - T[..., 1]); t = (E[1] + plan) * w; X = (E[0] + (T[..., 0] - E[0]) * t) * pas - 0.5; Y = (E[2] + (T[..., 2] - E[2]) * t) * pas - 0.5
-    for i in np.nonzero(((D.min(1) < -devant) | colle) & (D.max(1) < bord) & (X.max(1) > 0) & (X.min(1) < W) & (Y.max(1) > 0) & (Y.min(1) < H))[0]:
+    for i in np.nonzero(((D.min(1) < -devant) | colle) & (D.max(1) < bord) & (X.max(1) > 0) & (X.min(1) < W) & (Y.max(1) > 0) & (Y.min(1) < H) & (T[..., 1].max(1) < E[1]))[0]:      # T1396 : au-delà de 17,7 m de façade, le bout de la salle passe derrière l'œil d'une joue
         x, y = X[i], Y[i]; x0, x1, y0, y1 = max(0, math.ceil(x.min())), min(W - 1, math.floor(x.max())), max(0, math.ceil(y.min())), min(H - 1, math.floor(y.max())); a = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])
         if x1 < x0 or y1 < y0 or abs(a) < 1e-9: continue
         gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); b1 = ((gx - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (gy - y[0])) / a; b2 = ((x[1] - x[0]) * (gy - y[0]) - (gx - x[0]) * (y[1] - y[0])) / a; b0 = 1 - b1 - b2
@@ -161,16 +161,17 @@ def grand(F, petit=PETIT):
     return mieux
 
 
-def ranger(baies, libres, densite, tuiles_max):
-    """Découpe les baies en morceaux qui tiennent dans les rectangles libres : [(baie, x0, y0, x1, y1 dans la baie en texels, X, Y)], ou None."""
+def ranger(baies, libres, densite, tuiles_max, petit=PETIT):
+    """Découpe les baies en morceaux qui tiennent dans les rectangles libres : [(baie, x0, y0, x1, y1 dans la baie en texels, X, Y)], ou None.
+    `petit` (T1397, `pres_coupe.petit`) : le plus petit côté d'un morceau ; plus court, il remplit mieux une feuille presque pleine, sans changer un texel des photos."""
     libres = [list(r) for r in libres]; reste = [(i, 0, 0, max(1, round((b[1] - b[0]) * densite)), max(1, round((b[3] - b[2]) * densite))) for i, b in enumerate(baies)]; pose = []
     while reste:
         reste.sort(key=lambda r: (-(r[4] - r[2]), -(r[3] - r[1]), r)); i, x0, y0, x1, y1 = reste.pop(0); l, h = x1 - x0, y1 - y0; mieux = None
         for r in libres:
             w, k = min(l, r[2] - r[0] - 2), min(h, r[3] - r[1] - 2)
-            if (w < PETIT and w < l) or (k < PETIT and k < h) or w < 1 or k < 1: continue
-            if 0 < l - w < PETIT: w -= PETIT
-            if 0 < h - k < PETIT: k -= PETIT
+            if (w < petit and w < l) or (k < petit and k < h) or w < 1 or k < 1: continue
+            if 0 < l - w < petit: w -= petit
+            if 0 < h - k < petit: k -= petit
             if w < 1 or k < 1: continue
             note = (k == h, w * k / (l * h), -((r[2] - r[0]) * (r[3] - r[1])))
             if mieux is None or note > mieux[0]: mieux = (note, r, w, k)
@@ -181,7 +182,7 @@ def ranger(baies, libres, densite, tuiles_max):
         a, b = (r[2] - r[0] - w - 2) * k, (r[3] - r[1] - k - 2) * w                  # le reste du trou, coupé dans le sens qui garde le plus grand bout
         if a > b: libres += [[r[0] + w + 2, r[1], r[2], r[3]], [r[0], r[1] + k + 2, r[0] + w + 2, r[3]]]
         else: libres += [[r[0], r[1] + k + 2, r[2], r[3]], [r[0] + w + 2, r[1], r[2], r[1] + k + 2]]
-        libres = [q for q in libres if q[2] - q[0] > PETIT and q[3] - q[1] > PETIT]
+        libres = [q for q in libres if q[2] - q[0] > petit and q[3] - q[1] > petit]
     return pose
 
 
@@ -335,7 +336,7 @@ def peindre(nom, fiche, chemin, livre, neuf, bati):
     regle, l, la = fiche['paquet']['pres_coupe'], *partage(fiche)
     cedes = [regle['cede']] if isinstance(regle.get('cede'), str) else regle.get('cede', [])
     for c, qui, regle_ in fiches.prises(nom, cedes): raise SystemExit('%s : la feuille %s ne peut pas céder, %s la prend dans ce paquet (`%s` de sa fiche)' % (nom, c, qui, regle_))
-    hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in l]
+    hd = {p['cle']: {f: sha(f) for f in fichiers_hd(nom, p)} for p in l}; doc, b = AN.lire(chemin); places = [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut', 'clair', 'garde') if k in p} for p in l]      # les réglages de la photo aussi : sans eux, changer `clair` ne la refaisait pas (T1396)
     marque = hashlib.sha256(json.dumps([(TRACE, TRACE_GLACE, *([TRACE_CIEL] if regle.get('ciel') else [])) if regle.get('bords') == 'glace' else TRACE, hd, regle, places, {k: v for k, v in doc.items() if k != 'version'}, *([TRACE_AUTO, hd_autos(nom, la), [{k: p[k] for k in ('cle', 'x', 'y', 'nx', 'ny', 'demi', 'haut')} for p in la]] if la else [])]).encode() + b).hexdigest()[:12]
     d2, b2 = AN.lire(livre)
     if d2.get('simple') == marque and os.path.exists(etat(nom)): AN.ecrire(d2, b2, {}, neuf, serre=AN.serree(regle)); print('%s : devantures simples à jour (%s)' % (nom, marque)); return False
@@ -358,6 +359,7 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
     if regle.get('serre'): accorde = min(accorde, fiche['catalogue'].get('octetsMax', 2097152) - avant['octets'])      # T1312 : la référence, non serrée comme partout, peut passer le plafond du lieu ; le lieu livré, jamais
     noms_cartes, noms_verre = ([m['nom'] for m in doc['mailles'] if m['nom'] in regle['entiers'] and next((q for q in doc['mats'] if q['nom'] == m['mat']), {}).get('tex', {}).get('map') == t] for t in (FEUILLE, 'vitrine'))
     decor = decor_des_autos(fiche, doc) if la else []
+    petit = regle.get('petit', PETIT)
     for m in doc['mailles']:
         if m['nom'] in regle['entiers'] or m['nom'] in decor or m in mailles_de(doc, FEUILLE) or any(m in mailles_de(doc, c) for c in cedes):
             A, idx = tableaux(b, m); M[m['nom']] = [A, idx]; c = m.get('coupes', []); o = len(idx) - sum(n for _, n in c); bouts[m['nom']] = [['', idx[:o]]]
@@ -369,14 +371,14 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
     for p in l:
         vers, depuis = repere(p); cle = 'pres/' + p['cle']; bout = lambda n: next((x for x in bouts[n] if x[0] == cle), [cle, np.zeros((0, 3), int)]); R = {n: vers(M[n][0]['position']) for n in M if n in regle['entiers'] or n in feuilles}; cartes = max(noms_cartes, key=lambda n: len(bout(n)[1]))      # d'un trottoir à l'autre, les cartes changent de maille : à l'ombre ou au soleil (T901)
         siennes = baies_de(R[cartes], bout(cartes)[1], [(q[:, 0].min(), q[:, 0].max(), q[:, 1].max()) for n in noms_verre for q in R[n][bout(n)[1]]])
-        src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); vue = lambda k, *a, cle=cle, src=src, **o: tenues[cle, k] if (cle, k) in tenues else tenues.setdefault((cle, k), photo(src, *a, **o)); pas = DENSITE * FIN; toile = cartes if src[5] is None else max((m['nom'] for m in mailles_de(doc, FEUILLE)), key=lambda n: coul_de(n)[0]); coul, gain = coul_de(toile), coul_de(toile) / coul_de(cartes); face = np.array((p['nx'], 0, -p['ny'])) * (1 if src[5] is None else -1)
+        src = tenues.get(cle) or tenues.setdefault(cle, lire_hd(nom, p)); vue = lambda k, *a, cle=cle, src=src, **o: tenues[cle, k] if (cle, k) in tenues else tenues.setdefault((cle, k), photo(src, *a, **o)); pas = DENSITE * FIN; toile = cartes if src[5] is None else max((m['nom'] for m in mailles_de(doc, FEUILLE)), key=lambda n: coul_de(n)[0]); coul, gain = coul_de(toile), coul_de(toile) / coul_de(cartes) * p.get('clair', 1); face = np.array((p['nx'], 0, -p['ny'])) * (1 if src[5] is None else -1)
         ciel = p['cle'] in regle.get('ciel', ()); bords = regle.get('bords') == 'glace' and {o: vue(('glace', o), 2 * p['demi'], p['haut'], DEHORS, pas, BORD, gain, oeil=o) for o in (OEIL, PRES)}; plans = {x[4]: vue(x[4], 2 * p['demi'], p['haut'], -x[4], pas, PORTE if x[4] > -0.4 else DEHORS, gain, ciel=ciel) for x in siennes}; vues[p['cle']] = dict(toile=toile, coul=coul, dehors=coul_de(cartes), face=face, plans=plans, pas=pas, p=p, vue=vue, bords=bords, plafonds=[], unis=[]); baies += [(p['cle'], x) for x in siennes]
         cotes = joues_de(R, {n: bout(n)[1] for n in regle['entiers'] if n not in feuilles and n not in noms_verre}, siennes); joues += [(p['cle'], x) for x in cotes]
         for x in cotes: s, c, a, d, z0, z1 = x; im = plans[tuple(x)] = vue(tuple(x), a - d, p['haut'], 0, pas, PORTE if d > -0.4 else DEHORS, gain, joue=(s, c, a, p['demi']), ciel=ciel)
         if densite == DENSITE: print('%s : %d baies, %d joues, %.1f m² de glace' % (p['cle'], len(siennes), len(cotes), sum((x[1] - x[0]) * (x[3] - x[2]) for x in siennes)))
         for im in plans.values():
             vide = np.isnan(im[..., 0]); im[vide] = np.nanmean(im.reshape(-1, 3), 0) if vide.any() and not vide.all() else 0
-        dehors(p, src, M, R, bout, regle, neuves, tenues.setdefault((cle, 'dehors'), {}))
+        if not p.get('garde'): dehors(p, src, M, R, bout, regle, neuves, tenues.setdefault((cle, 'dehors'), {}))      # T1396, `garde` : un voisin dessine aussi ce dehors, avec ses teintes d'origine ; c'est à la HD de les suivre
         if bords: deplier(p, src, M, R, bout, cartes, siennes, vues[p['cle']], neuves)
         enseignes += enseigne(p, M[cartes][0], R[cartes], bout(cartes)[1], t, vues[p['cle']].setdefault('cotes', []) if bords else None)      # un nom qui touche le bord de sa carte teindrait le bandeau de sa dernière lettre (Centrale d'Optique), et deux texels de WebP le teignaient de deux tons (Cosy, T934)
         for n in R:                                                                # ce que la photo remplace
@@ -402,18 +404,18 @@ def poser_photos(nom, fiche, chemin, neuf, bati, densite, cedes, hd, marque, ten
             trous.append(r[1:]); F[r[2]:r[4], r[1]:r[3]] = False
         return plus, libre, trous
     plus, libre, trous = tenues.get('rangé') or tenues.setdefault('rangé', agrandie(plus))
-    otees = avant['tri'] - sum(m['tri'] if m['nom'] not in bouts else len(tete[m['nom']]) for m in doc['mailles']); surfaces = [(c, x, None) for c, x in baies] + [(c, (0.0, x[2] - x[3], x[4], x[5], x[3]), tuple(x)) for c, x in joues]; boites = [(x[0], x[1] * SERRE if j else x[1], *x[2:]) for _, x, j in surfaces]; bas, haut = 8.0, float(densite); pose = ranger(boites, trous, haut, otees // 2); d = haut
+    otees = avant['tri'] - sum(m['tri'] if m['nom'] not in bouts else len(tete[m['nom']]) for m in doc['mailles']); surfaces = [(c, x, None) for c, x in baies] + [(c, (0.0, x[2] - x[3], x[4], x[5], x[3]), tuple(x)) for c, x in joues]; boites = [(x[0], x[1] * SERRE if j else x[1], *x[2:]) for _, x, j in surfaces]; bas, haut = 8.0, float(densite); pose = ranger(boites, trous, haut, otees // 2, petit); d = haut
     if regle.get('rogne') and densite == DENSITE:                                 # la place rognée ailleurs : juste ce qu'il en faut aux photos, et une rangée de carrés pour les teintes d'`unir` ; le reste est rendu
-        while pose is None and reserve >= 32: reserve -= 16; plus, libre, trous = agrandie(plus + 16); pose = ranger(boites, trous, haut, otees // 2)
+        while pose is None and reserve >= 32: reserve -= 16; plus, libre, trous = agrandie(plus + 16); pose = ranger(boites, trous, haut, otees // 2, petit)
         if pose is not None and reserve >= 24: plus, libre, trous = agrandie(plus + 24)
         tenues['rangé'] = plus, libre, trous
     if pose is None:
-        for _ in range(12): d = (bas + haut) / 2; q = ranger(boites, trous, d, otees // 2); bas, haut, pose = (d, haut, q) if q is not None else (bas, d, pose)
+        for _ in range(12): d = (bas + haut) / 2; q = ranger(boites, trous, d, otees // 2, petit); bas, haut, pose = (d, haut, q) if q is not None else (bas, d, pose)
         d = bas
     # la densité gardée est arrondie : si l'arrondi ôte un texel à une surface, son morceau en déborderait (T900, 37,04 noté 37,0) ; un texel de plus ne déborde pas, et on n'y touche pas (T901) ; avec `bords`, il laisse un jour d'un texel en haut d'une joue : on descend aussi (T931)
     tailles_ = lambda q: [(round((x[1] - x[0]) * q), round((x[3] - x[2]) * q)) for x in boites]
     deborde = lambda q: any(y < x or y > x and regle.get('bords') == 'glace' for u, v in zip(tailles_(q), tailles_(round(q, 1))) for x, y in zip(u, v))
-    while pose and deborde(d): d = round(d - 0.05, 1); pose = ranger(boites, trous, d, otees // 2)
+    while pose and deborde(d): d = round(d - 0.05, 1); pose = ranger(boites, trous, d, otees // 2, petit)
     if pose is None: raise SystemExit('%s : la feuille `%s` n\'a pas la place des photos' % (nom, FEUILLE))
     feuille = np.concatenate([feuille, np.zeros((plus, W, 3), np.uint8)]); feuille[libre] = feuille[~libre].mean(0).astype(np.uint8); t['h'] = H + plus
     for m in mailles_de(doc, FEUILLE): M[m['nom']][0]['uv'][:, 1] *= H / (H + plus); neuves.add(m['nom'])
@@ -598,14 +600,43 @@ def tourner(A, v, p):
     f = np.array((p['nx'], 0, -p['ny'])); v = v[abs(A['normal'][v] @ f) > 0.8]; A['normal'][v] = f
 
 
+def plaques(q, f, d, uv=None):
+    """T1397 (`plaques` d'une ligne de la fiche) : une façade de `numeros/` pose plusieurs images au même plan (un M, puis un mot) ; prises ensemble, elles n'en feraient qu'une. Un groupe par suite de faces qui se touchent.
+    Avec `uv`, deux groupes qui lisent les mêmes texels (un nom répété, T1396) n'en font qu'un : `une_seule` choisit ensuite celui qu'on photographie."""
+    ici = np.nonzero(f & (abs(q[:, 0, 1] - d) < 0.02))[0]; L = []; fin = -1e9
+    for i in sorted(ici, key=lambda i: q[i, :, 0].min()):
+        if q[i, :, 0].min() >= fin + 0.02: L.append(np.zeros(len(q), bool))
+        L[-1][i] = True; fin = max(fin, q[i, :, 0].max())
+    if uv is None: return L
+    lu = lambda g: np.concatenate([uv[g].min((0, 1)), uv[g].max((0, 1))]); S = []
+    for g in L:
+        m = next((m for x, m in S if abs(x - lu(g)).max() <= 0.5), None)
+        if m is None: S.append((lu(g), g))
+        else: m |= g
+    return [m for _, m in S]
+
+
+def une_seule(f, q, uv):
+    """T1396 : une enseigne posée deux fois ou plus sur la même devanture lit chaque fois les mêmes texels ; c'est la première qu'on photographie, et toutes la montrent. Prises d'un bloc, la photo des deux noms
+    entrait dans la carte d'un seul : quatre noms serrés. Une seule carte, ou des cartes différentes : `f` tel quel."""
+    groupes = []
+    for i in sorted(np.flatnonzero(f), key=lambda i: q[i, :, 0].min()):
+        if groupes and q[i, :, 0].min() < groupes[-1][1] + 0.02: groupes[-1][0].append(i); groupes[-1][1] = max(groupes[-1][1], q[i, :, 0].max())
+        else: groupes.append([[i], q[i, :, 0].max()])
+    lus = [np.concatenate([uv[g].min((0, 1)), uv[g].max((0, 1))]) for g, _ in groupes]
+    if len(lus) < 2 or any(abs(x - lus[0]).max() > 0.5 for x in lus): return f
+    seule = np.zeros(len(f), bool); seule[groupes[0][0]] = True; return seule
+
+
 def enseigne(p, A, R, idx, t, marge=None):
     """La carte de l'enseigne : [{cle, texels [x0, y0, x1, y1], place [s0, s1, z0, z1, d]}], ses texels entiers seulement. `marge` (lieux à `bords`) reçoit les sommets de chaque côté du nom, qu'`unir` teint."""
     q, uv = R[idx], A['uv'][idx] * (t['l'], t['h']); f = (np.ptp(q[..., 1], 1) < 0.02) & (q[..., 1].min(1) > -0.05) & (np.ptp(uv[..., 0], 1) > PETIT) & (np.ptp(uv[..., 1], 1) > 6); sortie = []
-    for d in sorted(set(q[f][:, 0, 1].round(2).tolist())):
-        P, U = (v[f & (abs(q[:, 0, 1] - d) < 0.02)].reshape(-1, k) for v, k in ((q, 3), (uv, 2))); a, b, c, e = P[:, 0].min(), P[:, 0].max(), P[:, 2].min(), P[:, 2].max(); u0, u1 = (U[abs(P[:, 0] - x) < 0.01][:, 0].mean() for x in (a, b)); v0, v1 = (U[abs(P[:, 2] - x) < 0.01][:, 1].mean() for x in (c, e))
+    toutes = f
+    for d, f in [(d, m) for d in sorted(set(q[f][:, 0, 1].round(2).tolist())) for m in (plaques(q, f, d, uv) if p.get('plaques') else [f])]:
+        P, U = (v[une_seule(f & (abs(q[:, 0, 1] - d) < 0.02), q, uv)].reshape(-1, k) for v, k in ((q, 3), (uv, 2))); a, b, c, e = P[:, 0].min(), P[:, 0].max(), P[:, 2].min(), P[:, 2].max(); u0, u1 = (U[abs(P[:, 0] - x) < 0.01][:, 0].mean() for x in (a, b)); v0, v1 = (U[abs(P[:, 2] - x) < 0.01][:, 1].mean() for x in (c, e))
         if u1 <= u0 or v1 <= v0: raise SystemExit('%s : enseigne retournée dans la feuille' % p['cle'])
         tourner(A, np.unique(idx[f & (abs(q[:, 0, 1] - d) < 0.02)]), p); x0, y0, x1, y1 = (int(v) for v in (np.floor(u0), np.floor(v0), np.ceil(u1), np.ceil(v1))); s, z = (lambda u: a + (u - u0) * (b - a) / (u1 - u0)), (lambda v: c + (v - v0) * (e - c) / (v1 - v0))
-        dedans = np.unique(idx[f & (abs(q[:, 0, 1] - d) < 0.02)]); bord = (abs(q[..., 1] - d) < 0.03).all(1) & (q[..., 2] > c - 0.02).all(1) & (q[..., 2] < e + 0.02).all(1) & ~f      # le reste du bandeau, uni, de part et d'autre du nom : la toile de la HD au ras du nom
+        dedans = np.unique(idx[f & (abs(q[:, 0, 1] - d) < 0.02)]); bord = (abs(q[..., 1] - d) < 0.03).all(1) & (q[..., 2] > c - 0.02).all(1) & (q[..., 2] < e + 0.02).all(1) & ~toutes      # le reste du bandeau, uni, de part et d'autre du nom : la toile de la HD au ras du nom
         for cote, x in ((q[..., 0].max(1) < a + 0.02, x0 + 2.5), (q[..., 0].min(1) > b - 0.02, x1 - 2.5)): v = np.setdiff1d(idx[bord & cote], dedans); A['uv'][v, 0] = x / t['l']; A['uv'][v, 1] = (min(v0, v1) + 2.5 if marge is not None else (v0 + v1) / 2) / t['h']; tourner(A, v, p); marge is None or marge.append(([x0, y0, x1, y1], A, v))
         sortie.append({'cle': p['cle'], 'texels': [x0, y0, x1, y1], 'place': [round(float(v), 4) for v in (s(x0), s(x1), z(y0), z(y1), d)]})
     return sortie

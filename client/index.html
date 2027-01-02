@@ -799,6 +799,22 @@ body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size
 /* T64e : ligne discrète de la mosaïque */
 #murmure{position:fixed;left:50%;bottom:calc(122px + var(--sb));transform:translateX(-50%);max-width:min(78vw,520px);text-align:center;font-size:13px;font-style:italic;letter-spacing:.02em;color:rgba(255,255,255,.9);text-shadow:0 1px 3px rgba(0,0,0,.75);opacity:0;transition:opacity .8s;pointer-events:none;z-index:4}
 #murmure.on{opacity:1}
+/* T1440 : premiers pas d'un joueur neuf (jeu/debut.ts). La ligne ne prend aucun doigt, seule la croix « Passer » en prend ; le bouton concerné
+   est cerclé d'or, sans animation. */
+#debut{position:fixed;left:50%;top:calc(56px + var(--st));transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:4px;width:max-content;max-width:min(66vw,470px);box-sizing:border-box;padding:2px 4px 2px 14px;border-radius:18px;background:var(--verre);border:1px solid var(--fil);color:#fff;font-size:13px;font-weight:700;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+#debut.on{display:flex;animation:carte .18s}
+#debut.secrets{top:auto;bottom:calc(44px + var(--sb));background:var(--ink)}
+/* la plaque du looping (jeu/looping.ts) prend le haut : la ligne passe dessous */
+body:has(#boucle.on) #debut:not(.secrets){top:calc(100px + var(--st))}
+#debut span{padding:5px 0}
+#debutOui{display:none;flex:none;min-height:40px;padding:0 14px;border:0;border-radius:14px;background:var(--gold);color:#221603;font:inherit;text-shadow:none;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+#debut.offre #debutOui{display:block}
+#debutCap{flex:none;width:20px;text-align:center;color:#ffa62b;font-style:normal;font-size:18px;line-height:1}
+#debut.offre #debutPasser{min-height:40px;color:#fff}
+#debutPasser{flex:none;display:flex;align-items:center;gap:3px;min-height:36px;padding:0 8px;border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:11px;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+#debutPasser svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+#enter.guide::before,#plan.guide::before{border:3px solid var(--gold);box-shadow:0 0 0 5px rgba(233,181,72,.4)}
+#joyhint.guide{border:3px solid var(--gold);box-shadow:0 0 0 5px rgba(233,181,72,.35)}
 </style>
 <div id="lookzone"></div>
 <div id="joyzone"></div>
@@ -824,6 +840,7 @@ body.trott .pedal:not(#enter){display:none!important}body.trott #enter{font-size
 <div id="gp"><div id="gpHaut"><span id="gpTour"></span><span id="gpPlace"></span><span id="gpTemps"></span></div><span id="gpAspi" role="status" hidden></span><div id="gpRampe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="gpRecord" aria-live="polite"></div><canvas id="gpCarte" aria-hidden="true"></canvas><div id="gpFeux"></div><div id="gpNote"></div><button id="gpQuitter" data-t="quitter">QUITTER</button></div>
 <div id="passage" aria-hidden="true"><b></b><span></span><svg viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#ffd58a" opacity=".55" d="M150 104a50 50 0 0 1 100 0z"/><path fill="#3b2b45" d="M0 66h116v4h-116zM2 70h112v4h-112zM6 74h4v22h-4zM17 74h4v22h-4zM28 74h4v22h-4zM39 74h4v22h-4zM50 74h4v22h-4zM61 74h4v22h-4zM72 74h4v22h-4zM83 74h4v22h-4zM94 74h4v22h-4zM105 74h4v22h-4zM0 96h116v14h-116zM284 66h116v4h-116zM286 70h112v4h-112zM290 74h4v22h-4zM301 74h4v22h-4zM312 74h4v22h-4zM323 74h4v22h-4zM334 74h4v22h-4zM345 74h4v22h-4zM356 74h4v22h-4zM367 74h4v22h-4zM378 74h4v22h-4zM389 74h4v22h-4zM284 96h116v14h-116z"/><path fill="none" stroke="#f4e7cc" stroke-width="1.4" stroke-linecap="round" opacity=".8" d="M146 76V66M138 77q-8-4-11 8M154 77q8-4 11 8M132 87q-7 1-8 10M160 87q7 1 8 10M254 76V66M246 77q-8-4-11 8M262 77q8-4 11 8M240 87q-7 1-8 10M268 87q7 1 8 10"/><path fill="#2a2233" d="M124 98h44l-4 6h-36zM143 80h6v18h-6zM132 86h28q-4 6-14 6t-14-6zM138 76h16q-3 5-8 5t-8-5zM232 98h44l-4 6h-36zM251 80h6v18h-6zM240 86h28q-4 6-14 6t-14-6zM246 76h16q-3 5-8 5t-8-5zM192 34h16l3 62h-22zM185 96h30v6h-30zM180 102h40v8h-40zM0 104h400v6h-400z"/><path fill="#e9b548" d="M192 34l8-13 8 13z"/></svg></div>
 <div id="murmure" aria-live="polite"></div>
+<div id="debut" aria-live="polite"><span></span><button id="debutOui"></button><button id="debutPasser" data-i="croix"><b data-t="passer">Passer</b></button></div>
 
 <style>
 /* Relevés de test (cadence, réseau, tableau des tours) : cachés, visibles avec ?debug dans l'adresse (T54) */

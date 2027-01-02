@@ -3,10 +3,15 @@ Mêmes cotes que `boutiques.py` (partage des glaces, bandeau, banne), pour que l
 import math, random
 
 import numpy as np
+from PIL import Image
 
 import etalages_pres as E
+import facade_main as FM
 import metier_boulangerie as BO
+import metier_mcdonard as MD
 from devanture_pres import Atelier, Peinture
+from devantures_outils import Panneau
+from numeros import saint_lazare_119 as N119
 from etalages_pres import SOL, feuille, fond_etageres, mot, teinte
 
 PROF, HAUT = 3.0, 2.95                                                              # la pièce derrière la glace
@@ -179,4 +184,47 @@ def helmia(a, b):
     return A
 
 
-RECETTES = {'helmia': (helmia, 3.3), 'marceau': (marceau, HAUT), 'paulino': (paulino, HAUT)}                    # la recette et le plafond de sa pièce
+# ---------------------------------------------------------------- McDonard's, restauration rapide (119, rue Saint-Lazare)
+PORTE_119 = (4.32, 6.6)
+POTEAUX_119 = [(9.0 - 0.2) * k / 3 for k in range(4)]                               # les bords gauches des poteaux de la balustrade
+def balustrade(A, z0, z1, h, d=0.14):
+    """La balustrade de bois de la maison, au-dessus du bandeau : huit balustres tournés par travée devant le noir, quatre poteaux, une main courante moulurée qui avance de 30 cm, fermée aux deux bouts."""
+    A.part = 'balustrade'; L = A.L; H = z1 - z0; A.pan(0, L, z0, z1, 0.03, 'c-vide', 3.0); A.moulure(0, L, [(0.1, z0 - 0.045), (0.2, z0 - 0.03), (0.22, z0 - 0.015), (0.22, z0 + 0.02), (0.03, z0 + 0.02)], 'balustre')
+    R = [(0.033, 0.02), (0.06, 0.17), (0.052, 0.235), (0.027, 0.31), (0.034, H - 0.07)]
+    for a, b in zip(POTEAUX_119, POTEAUX_119[1:]):
+        a += 0.2; w = (b - a) / 8; [A.tour(a + w * (i + 0.5), d, z0, R, 'balustre', 6, demi=True) for i in range(8)]
+    for x in POTEAUX_119: A.bloc(x, x + 0.2, 0.03, 0.215, z0 + 0.02, z1 - 0.05, 'balustre', 'fgd'); E.panneau(A, x + 0.02, x + 0.18, z0 + 0.06, z1 - 0.08, 0.218, 'balustre', 0.012, 0.03)
+    P = [(0.03, z1 - 0.07), (0.19, z1 - 0.07), (0.2, z1 - 0.02), (0.27, z1), (0.3, z1 + 0.02), (0.3, z1 + h - 0.025), (0.28, z1 + h), (-0.03, z1 + h + 0.012)]; A.moulure(0, L, P, 'balustre', fin=3.0)
+    for x, g in ((0, -1), (L, 1)):
+        A.joue(x, -0.03, 0.03, z0 - 0.045, z1 + h + 0.012, 'balustre', g); A.face([(x, 0.03, z0 - 0.045), (x, 0.1, z0 - 0.045), (x, 0.22, z0 - 0.015), (x, 0.22, z0 + 0.02)], 'balustre', (g, 0, 0), u=[0, 0.07, 0.2, 0.2]); A.face([(x, 0.03, z0 - 0.045), (x, 0.22, z0 + 0.02), (x, 0.03, z0 + 0.02)], 'balustre', (g, 0, 0), u=[0, 0.2, 0])
+        A.face([(x, 0.03, z1 - 0.07), (x, 0.19, z1 - 0.07), (x, 0.2, z1 - 0.02), (x, 0.03, z1 + h + 0.01)], 'balustre', (g, 0, 0), u=[0, 0.16, 0.17, 0]); A.face([(x, 0.2, z1 - 0.02), (x, 0.3, z1 + 0.02), (x, 0.3, z1 + h - 0.025), (x, 0.03, z1 + h + 0.01)], 'balustre', (g, 0, 0), u=[0.17, 0.27, 0.27, 0])
+def mcdonard(a, b):
+    """T1397 : le dehors suit `numeros/saint_lazare_119.py`, cote pour cote, dans ses teintes et avec ses dessins ; le dedans est celui de la chaîne (T1390), rangé pour sa porte. Façade à l'ombre."""
+    L = math.dist(a, b); R = MD.disposer(L, PORTE_119); C = N119
+    A = Atelier('mcdonard', a, b, {'bois': (C.CADRE, 'peint', 0.16, 0.42, 0.0, 0), 'use': ((34, 36, 35), 'peint', 0.35, 0.7, 0.0, 1), 'balustre': (C.BOIS, 'bois', 0.3, 0.7, 0.0, 2), 'metal': ((206, 206, 200), 'brosse', 0.1, 0.4, 0.5, 3), 'seuil': ((150, 144, 136), 'pierre', 0.16, 0.9, 0.0, 8)},
+        {'c-bandeau': C.FOND, 'c-lambrequin': C.LAMBREQUIN, 'c-joue': C.OLIVE_JOUE, 'c-dessous': (30, 36, 24), 'c-barre': (112, 122, 88), 'c-vide': C.VIDE, 'c-creme': C.CREME, 'c-tranche': (150, 138, 104), 'c-fer': (30, 31, 31)}, R['lampes'], MD.AMBIANCE, MD.CHAUD, metier=MD.palette(), taille=(704, 304), y0=0, libres=((0, 192, 704, 304), (512, 0, 704, 192)))
+    image = lambda p: A.image(Image.fromarray(np.asarray(p[0])[..., :3])); pas = 146; M_ = Panneau(C.C_M, C.C_M, 128, C.FOND); C.lettre_m(M_)
+    A.tuile('mot', image(C.mot(C.LN, 0.4, pas, C.FOND, 0.3, 0.17, C.BLANC))); A.tuile('store-mot', image(C.mot(C.LV, C.HV, pas, C.LAMBREQUIN, 0.23, 0.17, C.CREME, 0.18))); A.tuile('m', image(M_.fini()))
+    t = np.linspace(0, 1, 96)[:, None, None]; y, x = np.mgrid[0:96, 0:64]; v = np.array(C.OLIVE_HAUT) * (1 - t) + np.array(C.OLIVE_BAS) * t; A.tuile('toile', E.lin(np.clip(v * (1 + 0.05 * ((x + y) % 2) - 0.12 * (x < 1) + 0.05 * np.random.default_rng(7).standard_normal((96, 64)))[..., None], 0, 255)))
+    E.horaires(A); E.voiles(A, fenetre=(176, 172, 164)); FM.salle(A, MD, R); z0, z1, V, Z = 2.78, 3.54, 2.36, 0.42; p0, p1 = PORTE_119
+    # --- la menuiserie vert-noir, aux montants de la simple
+    A.part = 'menuiserie'
+    for a_, b_, n, c in ((0.28, 4.2, 2, 4), (6.72, 8.72, 1, 2)): E.soubassement(A, a_, b_, Z, 'bois', 0.06, c, use='use'); E.cadre(A, a_, b_, Z, V, 'bois', n, 0.08)
+    for x0, x1 in ((0.0, 0.28), (L - 0.28, L)): A.bloc(x0, x1, -0.03, 0.1, SOL, V + 0.01, 'bois', 'gd', 0.9); E.panneau(A, x0, x1, 0.26, V + 0.01, 0.1, 'bois', 0.015, 0.05); A.bloc(x0, x1, 0.1, 0.12, SOL - 0.02, 0.26, 'use', 'fgdh')
+    for x0, x1 in ((4.19, p0), (p1, 6.73)): A.bloc(x0, x1, -0.07, 0.07, SOL - 0.02, V + 0.01, 'bois', 'fgd', 0.9)
+    E.porte(A, p0, p1, V, 'bois', 'metal', d=0.02, imposte=1.92, vantaux=2, prises=(4.76, 6.14))
+    A.pan(p0, p1, SOL, 0.44, 0.0, 'bois')      # derrière le bas des vantaux : le sol clair de la salle y traçait un filet blanc
+    A.pan(-0.1, 0.0, V, 3.56, 0.05, 'c-bandeau')      # le jour entre ce bandeau et le caisson du 117 : on y voyait le ciel
+    A.pan(0, L, V, z0 + 0.01, 0.075, 'bois', 3.0); A.plat(0, L, -0.08, 0.075, V, 'bois', False, 3.0); [A.joue(x, -0.03, 0.1, V + 0.01, z1 - 0.045, 'bois', g) for x, g in ((0, -1), (L, 1))]
+    # --- le bandeau, son M et son nom, la balustrade, le store, la potence
+    A.part = 'bandeau'; [A.pan(0, L, p, q, 0.1, 'c-bandeau', 1.5) for p, q in ((z0, 3.3), (3.3, z1 - 0.04))]; A.plat(0, L, 0.07, 0.1, z0, 'c-bandeau', False, 3.0); FM.mot(A, 'mot', 4.7, z0 + 0.19, C.LN, 0.4, 0.108)
+    FM.trait(A, N119.LETTRE_M, 1.0, z0 + 0.03, 0.1, 0.072, 'c-creme', 'c-tranche', 0.025); balustrade(A, z1, 4.04, 0.09)
+    FM.store(A, 0.0, L, 0.105, z0, 1.5, 2.3, 0.36, 18, ('toile',), 'c-lambrequin', 'c-joue', 'c-dessous', 'c-barre', (0.5, 3.2, 5.9, 8.5)); FM.mot(A, 'store-mot', 0.45, 1.94, C.LV, C.HV - 0.006, 1.524)
+    A.part = 'potence'; s, e, q0, q1, y0, y1 = L - 0.14, 0.05, 0.31, 0.97, 3.6, 4.26
+    for g in (-1, 1): A.face([(s + g * e, q0, y0), (s + g * e, q1, y0), (s + g * e, q1, y1), (s + g * e, q0, y1)], ('m', (0, 0, 1, 1)), (g, 0, 0))
+    A.bloc(s - e, s + e, q0, q1, y0, y1, 'c-bandeau', 'fahb'); [A.bloc(s - 0.02, s + 0.02, 0.2, q0, y, y + 0.04, 'c-fer', 'gdhb') for y in (3.68, 3.94)]
+    A.part = 'papiers'; E.pied(A, 0, L)
+    return FM.a_lombre(A, (0.105, z0, 1.5, 2.3))
+
+
+RECETTES = {'helmia': (helmia, 3.3), 'marceau': (marceau, HAUT), 'paulino': (paulino, HAUT), 'mcdonard': (mcdonard, MD.HAUT)}                    # la recette et le plafond de sa pièce
