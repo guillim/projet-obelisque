@@ -6,10 +6,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const three = path.resolve('node_modules/three'), mod = f => import(pathToFileURL(path.join(three, f)).href);
 globalThis.window ??= globalThis;
-const THREE = await mod('build/three.module.js'), { FBXLoader } = await mod('examples/jsm/loaders/FBXLoader.js');
+export const THREE = await mod('build/three.module.js'), { FBXLoader } = await mod('examples/jsm/loaders/FBXLoader.js');
 const { Vector3: V, Quaternion: Qn, Matrix4 } = THREE, RAD = Math.PI / 180, ICI = new URL('.', import.meta.url);
 
 // Recette. Une ligne par foulée : la part de chaque capture (mêmes instants du pas superposés). ecart : demi-écart des chevilles posées
@@ -24,8 +24,8 @@ const RECETTE = {
 const DECALE = 0.02;   // phase où le pied avant se pose (celle de l'ancienne marche : les seuils des pas sonores et des arrêts en dépendent)
 const FONDU = 0.22;   // part de foulée où une recette passe à la suivante, de part et d'autre du raccord
 
-const OS = 'pelvis,spine_01,spine_02,spine_03,neck_01,head,clavicle_l,upperarm_l,lowerarm_l,hand_l,clavicle_r,upperarm_r,lowerarm_r,hand_r,thigh_l,calf_l,foot_l,ball_l,thigh_r,calf_r,foot_r,ball_r'.split(',');
-const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20], O = Object.fromEntries(OS.map((n, i) => [n, i])), NB = 22;
+export const OS = 'pelvis,spine_01,spine_02,spine_03,neck_01,head,clavicle_l,upperarm_l,lowerarm_l,hand_l,clavicle_r,upperarm_r,lowerarm_r,hand_r,thigh_l,calf_l,foot_l,ball_l,thigh_r,calf_r,foot_r,ball_r'.split(',');
+export const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 18, 19, 20], O = Object.fromEntries(OS.map((n, i) => [n, i])), NB = 22;
 const SRC = { pelvis: 'Pelvis', spine_01: 'Spine', spine_02: 'Spine1', spine_03: 'Spine2', neck_01: 'Neck', head: 'Head' };
 for (const [s, L] of [['l', 'L'], ['r', 'R']]) for (const [a, b] of [['clavicle', 'Clavicle'], ['upperarm', 'UpperArm'], ['lowerarm', 'Forearm'], ['hand', 'Hand'], ['thigh', 'Thigh'], ['calf', 'Calf'], ['foot', 'Foot'], ['ball', 'Toe0']]) SRC[`${a}_${s}`] = `${L}_${b}`;
 const lis = (f, nom) => JSON.parse(fs.readFileSync(new URL(`../../client/src/${f}`, ICI), 'utf8').match(new RegExp(`export const ${nom} = (\\{.*?\\});\\n`, 's'))[1]);
@@ -58,13 +58,25 @@ function squelette(nom, sens) {
   return { R, C, N, hip: R[0].y };
 }
 
-/** Une capture : par image, rotations de nos os (corrigées de leur pose neutre), bassin (écart au mouvement régulier, m) ; phase 0 : pied gauche le plus en avant. */
-function capture(dossier, nom, corps) {
+/** Lit une capture : durée T (s), n intervalles à 30 images/s, par image la place (m, notre repère) et l'orientation des 22 os de la source. */
+export function lireSource(dossier, nom, corps) {
   const b = fs.readFileSync(path.join(dossier, nom + '.fbx')), g = new FBXLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), ''), clip = g.animations[0];
   const os = OS.map(o => g.getObjectByName('Bip01_' + SRC[o])), mix = new THREE.AnimationMixer(g), act = mix.clipAction(clip); act.setLoop(THREE.LoopOnce); act.clampWhenFinished = true; act.play();
   const T = clip.duration, n = Math.round(T * 30), im = [], base = new Qn().setFromRotationMatrix(new Matrix4().makeBasis(new V(0, 0, -1), new V(0, 1, 0), new V(1, 0, 0)));
   for (let k = 0; k <= n; k++) { mix.setTime(Math.min(k / 30, T - 1e-5)); g.updateMatrixWorld(true); im.push({ p: os.map(o => nous(o.getWorldPosition(new V()).multiplyScalar(0.01))), q: os.map(o => base.clone().multiply(o.getWorldQuaternion(new Qn()))) }); }
   const sk = squelette(corps, (o, k) => im[0].p[O[k]].clone().sub(im[0].p[O[o]]).applyQuaternion(im[0].q[O[o]].clone().invert()).normalize());
+  return { T, n, im, sk };
+}
+
+/** Main : on garde ce que le poignet ajoute à l'avant-bras autour de sa position moyenne (sa pose neutre n'est pas la nôtre). */
+export function mainsNeutres(im, sk, n = im.length) {
+  for (const s of ['l', 'r']) { const F = O['lowerarm_' + s], H = O['hand_' + s], rel = im.slice(0, n).map(i => i.q[F].clone().invert().multiply(i.q[H])), m = rel.reduce((a, r) => { const sg = a.dot(r) < 0 ? -1 : 1; return new Qn(a.x + r.x * sg, a.y + r.y * sg, a.z + r.z * sg, a.w + r.w * sg); }, new Qn(0, 0, 0, 0)).normalize();
+    im.forEach(i => { i.q[H] = i.q[F].clone().multiply(i.q[F].clone().invert().multiply(i.q[H]).multiply(m.clone().invert())).multiply(sk.N[F].clone().invert()).multiply(sk.N[H]); }); }
+}
+
+/** Une capture : par image, rotations de nos os (corrigées de leur pose neutre), bassin (écart au mouvement régulier, m) ; phase 0 : pied gauche le plus en avant. */
+function capture(dossier, nom, corps) {
+  const { T, n, im, sk } = lireSource(dossier, nom, corps);
   const av = im[n].p[0].x - im[0].p[0].x, vit = av / T, h0 = im.slice(0, n).reduce((a, i) => a + i.p[0].y, 0) / n;
   const pas = im.slice(0, n).map((i, k) => i.p[O.foot_l].x - i.p[O.foot_r].x);
   // quatre repères du pas : pied gauche devant (0), pieds côte à côte (0,25), pied droit devant (0,5), côte à côte (0,75) ; les captures se superposent ainsi sans décalage
@@ -76,14 +88,12 @@ function capture(dossier, nom, corps) {
     const q = A.q.map((a, b) => a.clone().slerp(B.q[b], u).multiply(sk.N[b].clone().invert()));
     for (const s of ['l', 'r']) for (const o of ['foot_', 'ball_']) q[O[o + s]].multiply(sk.C[O[o + s]].clone().invert());
     const p = A.p[0].clone().lerp(B.p[0], u); return { q, bas: new V(p.x - vit * x / 30 - im[0].p[0].x, p.y - h0, 0) }; };
-  // main : on garde ce que le poignet ajoute à l'avant-bras autour de sa position moyenne (sa pose neutre n'est pas la nôtre)
-  for (const s of ['l', 'r']) { const F = O['lowerarm_' + s], H = O['hand_' + s], rel = im.slice(0, n).map(i => i.q[F].clone().invert().multiply(i.q[H])), m = rel.reduce((a, r) => { const sg = a.dot(r) < 0 ? -1 : 1; return new Qn(a.x + r.x * sg, a.y + r.y * sg, a.z + r.z * sg, a.w + r.w * sg); }, new Qn(0, 0, 0, 0)).normalize();
-    im.forEach(i => { i.q[H] = i.q[F].clone().multiply(i.q[F].clone().invert().multiply(i.q[H]).multiply(m.clone().invert())).multiply(sk.N[F].clone().invert()).multiply(sk.N[H]); }); }
+  mainsNeutres(im, sk, n);
   return { nom, T, vit, lire };
 }
 
 const moyenne = l => { const r = new Qn(0, 0, 0, 0), a = l[0][0]; for (const [q, w] of l) { const s = a.dot(q) < 0 ? -w : w; r.set(r.x + q.x * s, r.y + q.y * s, r.z + q.z * s, r.w + q.w * s); } return r.normalize(); };
-const fk = (q, bas, sk) => { const P = [], Q = q.map((a, b) => a.clone().multiply(sk.C[b])); P[0] = sk.R[0].clone().add(bas); for (let b = 1; b < NB; b++) { const p = PARENT[b]; P[b] = sk.R[b].clone().sub(sk.R[p]).applyQuaternion(Q[p]).add(P[p]); } return { P, Q }; };
+export const fk = (q, bas, sk) => { const P = [], Q = q.map((a, b) => a.clone().multiply(sk.C[b])); P[0] = sk.R[0].clone().add(bas); for (let b = 1; b < NB; b++) { const p = PARENT[b]; P[b] = sk.R[b].clone().sub(sk.R[p]).applyQuaternion(Q[p]).add(P[p]); } return { P, Q }; };
 const lisse = (a, s) => { const n = a.length, r = Math.ceil(s * 3); return a.map((_, i) => { let t = 0, w = 0; for (let k = -r; k <= r; k++) { const g = Math.exp(-0.5 * (k / s) ** 2); t += g * a[((i + k) % n + n) % n]; w += g; } return t / w; }); };
 
 function boucle(dossier, r) {
@@ -131,14 +141,23 @@ function boucle(dossier, r) {
   return { data, n: N, foulees: F, dur: +dur.toFixed(4), speed: +(longueur / duree / sk.hip).toFixed(4) };
 }
 
-const dossier = process.argv[2], sorties = Object.entries(RECETTE).map(([nom, r]) => ({ nom, ...boucle(dossier, r) }));
-// Bloc compact de tools/blob.py : un segment par clip, écart d'une image à la précédente, zigzag, octets faibles puis forts
-const segs = [], clips = []; let taille = 0;
-for (const s of sorties) { segs.push([taille, s.data.length, 16, 70, 1, -1]); clips.push({ name: s.nom, n: s.n, foulees: s.foulees, dur: s.dur, speed: s.speed, off: taille / 2 }); taille += s.data.byteLength; }
-const brut = new Uint8Array(taille);
-segs.forEach(([o, n, , k], q) => { const a = sorties[q].data, m = n / k; for (let c = 0; c < k; c++) { let prec = 0; for (let i = 0; i < m; i++) { const v = a[c + i * k] & 0xffff; let d = (v - prec) & 0xffff; prec = v; if (d >= 0x8000) d -= 0x10000; const zz = ((d << 1) ^ (d >> 31)) & 0xffff, j = o + c * m + i; brut[j] = zz & 255; brut[j + n] = zz >> 8; } } });
-const b64 = zlib.deflateRawSync(Buffer.from(brut), { level: 9 }).toString('base64'), but = new URL('../../client/src/personnages/marche-data.ts', ICI);
-fs.writeFileSync(but, ['// Fichier généré par tools/anim/marche.mjs — ne pas modifier à la main.',
-  '// Marches capturées de Microsoft Rocketbox (licence MIT, © Microsoft ; notice : tools/humans/proches/LICENCE-Rocketbox-MIT.md), portées sur nos 22 os.',
-  `export const MARCHE = ${JSON.stringify({ clips, segs, taille })};`, `export const MARCHE_BIN = '${b64}';`, ''].join('\n'));
-console.log('octets bruts', taille, 'fichier', fs.statSync(but).size);
+/** Bloc compact de tools/blob.py : un segment par clip (70 entiers par image), écart d'une image à la précédente, zigzag, octets faibles puis forts ; `off` : début de chaque clip, en entiers. */
+export function bloc(sorties) {
+  const segs = [], off = []; let taille = 0;
+  for (const s of sorties) { segs.push([taille, s.data.length, 16, 70, 1, -1]); off.push(taille / 2); taille += s.data.byteLength; }
+  const brut = new Uint8Array(taille);
+  segs.forEach(([o, n, , k], q) => { const a = sorties[q].data, m = n / k; for (let c = 0; c < k; c++) { let prec = 0; for (let i = 0; i < m; i++) { const v = a[c + i * k] & 0xffff; let d = (v - prec) & 0xffff; prec = v; if (d >= 0x8000) d -= 0x10000; const zz = ((d << 1) ^ (d >> 31)) & 0xffff, j = o + c * m + i; brut[j] = zz & 255; brut[j + n] = zz >> 8; } } });
+  return { segs, off, taille, b64: zlib.deflateRawSync(Buffer.from(brut), { level: 9 }).toString('base64') };
+}
+
+function ecrire(dossier) {
+  const sorties = Object.entries(RECETTE).map(([nom, r]) => ({ nom, ...boucle(dossier, r) })), { segs, off, taille, b64 } = bloc(sorties);
+  const clips = sorties.map((s, k) => ({ name: s.nom, n: s.n, foulees: s.foulees, dur: s.dur, speed: s.speed, off: off[k] })), but = new URL('../../client/src/personnages/marche-data.ts', ICI);
+  fs.writeFileSync(but, ['// Fichier généré par tools/anim/marche.mjs — ne pas modifier à la main.',
+    '// Marches capturées de Microsoft Rocketbox (licence MIT, © Microsoft ; notice : tools/humans/proches/LICENCE-Rocketbox-MIT.md), portées sur nos 22 os.',
+    `export const MARCHE = ${JSON.stringify({ clips, segs, taille })};`, `export const MARCHE_BIN = '${b64}';`, ''].join('\n'));
+  console.log('octets bruts', taille, 'fichier', fs.statSync(but).size);
+}
+
+// lancé seul ; mouvement.mjs n'en prend que les fonctions
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) ecrire(process.argv[2]);

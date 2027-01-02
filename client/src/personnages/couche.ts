@@ -101,6 +101,8 @@ export interface Ctx {
   ease(k: number): number;
   /** allure (LISSAGE, ALLURE) : vitesse lissée, part du mouvement (0 arrêt, 1 en marche) */
   sp: number; move: number;
+  /** essai `?mouvement` (T1472, mouvement.ts) : genre du clip capturé en cours (0 : aucun, et toujours 0 sans le drapeau), cap dessiné que mène un virage (NaN : cap.ts décide) */
+  mvt: number; capMvt: number;
   /** câlin (LISSAGE) : part du câlin, part « bercé » brute et poids de la boucle bercée */
   calin: number; berceA: number; berce: number;
   /** ballon (LISSAGE) : part « pendu » */

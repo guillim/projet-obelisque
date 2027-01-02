@@ -17,7 +17,7 @@ export const raccord: FabriqueCouche = k => {
   return {
     etat: [prev, ecart, pp, pe, reste, cle, at],
     etapes: [{ ordre: ORDRE.RACCORD, run(c) {
-      const { i, q } = c, o = i * N4, pel = P[B.pelvis], a = q.act !== undefined && q.act >= 0 ? q.act : -1, t = q.actT ?? 0, key = a + 64 * ((q.loop ?? -1) + 1);
+      const { i, q } = c, o = i * N4, pel = P[B.pelvis], a = q.act !== undefined && q.act >= 0 ? q.act : -1, t = q.actT ?? 0, key = a + 64 * ((q.loop ?? -1) + 1) + 4096 * c.mvt;
       if (c.fresh) reste[i] = 0;
       else if (key !== cle[i] || a >= 0 && t < at[i] - 0.05) {
         for (let b = 0; b < NB; b++) {
