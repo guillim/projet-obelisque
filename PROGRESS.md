@@ -13539,6 +13539,8 @@ Demande du propriétaire : « Personne n'y joue ».
 
 - **Réservé aussi** (2 janv. 2027) : T1493, copie d'essai privée pour mesurer la matière photographiée sur un iPhone sans fusion dans `main` ; idées B1896 et B1897.
 
+- **Réservé aussi** (2 janv. 2027) : T1503, suite de l'essai `?mouvement` (plusieurs marches, course, pivot sur place, attente vivante), sur une branche locale ; idées B1912 et B1913.
+
 ## T1472 : départs, arrêts, virages et attente capturés, derrière `?mouvement` (2 janv. 2027)
 
 Essai demandé par le propriétaire, éteint par défaut. Règles, fichiers et limites : `docs/domaines/personnages/marche.md`.
