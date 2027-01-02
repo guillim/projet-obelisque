@@ -1,6 +1,6 @@
-# Têtes de joueurs pour les plans rapprochés (T1402, T1450)
+# Têtes de joueurs pour les plans rapprochés (T1402, T1450, T1452)
 
-Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (dernière section) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
+Hors du jeu : rien ici n'est lu par `client/`. Fabrique les 22 têtes du match (deux dernières sections) à partir de deux têtes inventées (`a`, peau foncée, cheveux crépus en dégradé ; `b`, peau claire, cheveux texturés) et la page Three.js qui les dessine en temps réel.
 Il faut Python avec `numpy`, `scipy`, `numba`, `pillow`, `opencv-python-headless`, `npm ci` dans `client/`, et environ 6 Go de mémoire libre : **une seule tête à la fois**, deux `peau.py` ensemble sont tués.
 
 Ordre, dans un dossier de travail hors du dépôt : `stade.py`, `iris.py` (une fois), puis par tête `forme.py`, `report.py` (peau d'origine ramenée sur notre maille), `cuit.py` (ombre propre, épaisseur, tangentes), `peau.py` (cartes de couleur et de relief), `poils.py` (un ruban par brin), `maillot.py`. `page/` se réunit avec esbuild ; `capture.mjs` prend les images.
@@ -17,7 +17,7 @@ Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier>/page/
 
 ## Les 22 joueurs (T1450)
 
-`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés** : une graine et des mesures choisies ici, aucun visage réel regardé. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés**, sauf les rangs 9 et 10 (section suivante) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
 
 Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
 
@@ -38,3 +38,31 @@ Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <pl
 - L'oreille bouge d'une forme à l'autre : `pavillon` (`coupes.py`) la prend sur les sommets de `b`, jamais par une boîte, sinon un carré nu reparaît au-dessus d'elle.
 - `doublure` (`page/leger.js`) colle la doublure du col au cou de chaque joueur. Le cou de `a`, plus fin, s'évase sous la ligne du col (`base_du_cou`, `leger.py`) : rien ne bouge au-dessus.
 - **Cheveux longs et oreille** : `contourne=1` dans `COIFFES` (`joueurs.py`). Le peigne glisse le long du bord du pavillon (`sens`), un guide qui y entrerait encore est raccourci (`coupe_oreille`), les cheveux proches sont plus courts et collés, la patte est un duvet court (`cheveux2`) que `patte` prolonge dans la barbe. Sans cette option, le calcul d'avant est inchangé.
+
+## Un visage d'après photos (T1452)
+
+Rangs 9 et 10. Les photos servent à l'œil et aux mesures : **aucun pixel, aucune couleur, aucune texture de photo** n'entre dans une tête. Photos, repères relevés et fichiers `sujet-<rang>.json` restent hors du dépôt ; seul `visages.json` y est (poids de formes, bosses, contours en degrés). Ni nom de joueur, ni photo ici. Accord du propriétaire : `docs/personnes-autorisees.md`.
+
+`ressemble.py` (en-tête : format de `sujet-<rang>.json`) ; `PHOTOS` = dossier des photos, `RESSEMBLE_OUTIL` = Python à part qui a le détecteur de repères (`reperes.py`, PyPI ; son modèle reste hors du dépôt).
+
+1. `etalon`, une fois : 30 argiles à pose connue disent où le détecteur pose chaque repère sur la maille.
+2. Écrire `sujet-<rang>.json` : deux ou trois vues, bas du menton et oreilles relevés à la main (le détecteur place mal un menton barbu).
+3. `ajuste <rang>` : toutes les vues ensemble, 100 identités et des bosses de 8 et 14 mm, chaque vue gardant sa pose, son champ et son expression. Le détecteur relit l'argile rendue dans la même pose et la cible est corrigée de son biais, quatre fois. Regarder `argile-<rang>.jpg` avant toute la suite.
+4. `ecrit <rang>`, `forme.py jNN <vue>`, `trace <rang>` (contours des cheveux, de la barbe et des sourcils dessinés sur la photo, rendus en azimut et hauteur), puis `cuit.py`, `coupes.py`, `calque.py` comme pour les autres.
+
+Réglages nés ici, **tous par joueur** et sans effet quand ils manquent :
+
+| Où | Réglage |
+|---|---|
+| `PEAUX`, peau | `uni` (éteint taches et poils peints de la peau partagée ; deux valeurs : visage, tour des yeux), `sombre` (facteur de clarté sous le plancher de `clarte`), `modele` (liste de taches `(x, y, rayon x, rayon y, (r, v, b))` en % de la carte du visage, posées des deux côtés avec un bord irrégulier : reflets, creux, rougeurs), `marge` (place du calque pour éclaircir), `ombre`, `ombre_sourcil` et `fond` (teinte et force de l'ombre sous les poils), `paupieres` (racines des cils), `levres` |
+| `PEAUX`, page | `ecart` (ouvre chaque iris vers la tempe : 0 louche), `blanc` (clarté du blanc de l'œil), `creux` (1 : l'ombre des orbites et sous le nez prend la teinte de la peau) ; écrits dans `joueurs.json`, lus par `page/leger.js` |
+| `COIFFES` | peignes `releve` et `vague` (masse souple, avec `raie`, `mou`), `remous` (mèches de sens et de longueurs inégaux ; au-delà de 0,3 les brins font des zigzags), `net` (bord du front), `nuque` (bord droit et peau nue derrière l'oreille), `cils` (haut, bas), `poil_sourcil` et `barbe_leve` (poils couchés), `peau`, `dense`, `brins.<sorte>` |
+| `sujet-<rang>.json` | points relevés à l'œil, plus forts que le détecteur : `iris`, `narine`, `aile_bas`, `aile_bord`, `sous_nez`, `machoire`, `reperes` ; `retouches` (centre, rayons, fois, glisse ; `miroir` rend une zone symétrique, à mettre en tête de liste) |
+
+Lumière de comparaison : `studio: 1` dans une vue de la maquette (`rend`), face douce, deux contre-jours, fond gris ; `joueurs.json` et les cartes n'en savent rien.
+
+- **Pièges** : les repères des sourcils creusent l'arcade (poids 0,12, les sourcils sont dessinés) ; la bouche d'une photo ne passe jamais dans la tête neutre (expressions de bouche retirées, lèvres refermées par `ferme`), d'où des lèvres à reprendre dans `retouches` ; une photo d'action au téléobjectif demande `dist` 1200, un portrait 350.
+- Comparer à la même distance et au même champ que la photo : `rend({angle, d, fov, soleil})`. De près, la tête paraît loucher et le nez grossir.
+- De face seulement, le profil n'est pas mesuré : il vient du modèle.
+- **Une médiane de repères ne dit pas la ressemblance** : elle tient à 1 % sur une tête qu'on ne reconnaît pas. Regarder dans l'ordre le regard, les sourcils, le nez, la bouche, à la même échelle et yeux alignés, et trois hauteurs : cheveux-sourcils, sourcils-base du nez, base du nez-menton.
+- **Orbites vert sombre** : ni l'occultation cuite ni les cils, mais la lumière renvoyée par la pelouse, seule à entrer sous l'arcade. `creux` la ramène à la teinte de la peau, à clarté égale.
