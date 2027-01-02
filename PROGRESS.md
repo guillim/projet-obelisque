@@ -13588,3 +13588,89 @@ Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Coiffer des bou
 - **Essai au rang 2**, réglages non gardés : boucles plus longues, volume et tempes reculées obtenus sans toucher au code (145 034 triangles). Restent la ligne du front trop haute et trop nette, le volume des côtés, la barbe.
 - **Ne va pas encore** : B1864, rang 1, quelques boucles isolées sur la peau au-dessus de l'oreille (`boucles` ignore la ligne `nuque` ; multiplier la part de boucles par la densité de la coupe dans `coupes.py`, ou `boucle` 0 sur les guides « côté ») ; B1865, rang 8, fins brins sombres et droits sur la silhouette (`ras` du dessus à baisser de 2,1 vers 1,4), boucles plus larges et moins fermées que sur les photos. De très près, les brins restent des traits un peu épais.
 - **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone.
+## T1468 : le nez et la lèvre haute des têtes d'après photos, rangs 16, 21, 3, et le rang 18 (2 janvier 2027)
+
+Branche `t1468-nez`, hors du jeu : rien n'est rangé pour `client/`. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt.
+
+- **Cause** : les repères du détecteur et les bosses de 8 mm placent le nez sans le dessiner. Aucun réglage par joueur n'y pouvait rien.
+- **Outil** : `nez.py`, appelé par `ecrit` et par `forme.py`. Traits relevés à l'œil → environ 250 ancres → surface la plus lisse qui y passe. Mode d'emploi et pièges : LISEZMOI, « Le nez et les lèvres ». Rangs 9 et 10, sans la clé : forme identique (écart 0).
+- **Réglages** : rang 16 peau plus rose, barbe plus rousse, cheveux plus larges et plus foncés ; rang 21 mèches plus épaisses ; rang 3 lèvre basse plus rouge ; rang 18 neuf (`COIFFES`, `PEAUX`, `REGARD`, `coiffures.json`, `visages.json`).
+
+| Rang | Ko gzip | Plus grand déplacement | `classe.py`, pose du portrait : avant → après | face au stade : avant → après |
+|---|---|---|---|---|
+| 16 | 582,9 | 0,62 cm | 1er 0,45 → 1er 0,42 | 1er 0,40 → 1er 0,37 |
+| 21 | 531,7 | 0,92 cm | 1er 0,39 → 1er 0,37 | 1er 0,54 → 1er 0,51 |
+| 3 | 583,4 | 0,63 cm | 2e 0,42 → 2e 0,47 | 10e 0,76 → 12e 0,74 |
+| 18 | 561,7 | 0,43 cm | 1er 0,40 | 2e 0,51, à égalité avec le rang 16 |
+
+Le classement emploie les portraits qui ont servi à l'ajustement : il ne prouve pas la ressemblance, il dit seulement si l'étape l'abîme. Au rang 3 il ne s'améliore pas.
+
+Porte de ±3 % : lèvre haute du rang 16 à -1,0 % (-4,0 % avant), du rang 3 dans la porte (-9,6 % avant), du rang 21 à +7,8 %, lèvre basse du 21 à +13,9 % ; bouche et ailes du nez du 21 à -4,8 % ; ailes du rang 3 à -7,3 % et +4,1 % (les deux photos se contredisent). Le rang 18 n'a pas les relevés `bords` que lit `mesures.py` : non mesuré.
+
+Oreilles de face, rangs 16 et 21 : leurs bords extérieurs tombent sur ceux des photos à 3 pixels près pour 240 environ d'écart. La forme est juste ; l'impression vient des cheveux qui n'en couvrent pas le haut.
+
+Scène d'essai : 5 programmes, comme avant ; aucun shader touché. Cheveux, barbe, sourcils et cils toujours bornés à 160 000 triangles par `budget`.
+
+Temps machine : 2 à 3 minutes par passage complet, plus 67 s d'`ajuste` pour une tête neuve. Deux à quatre passages rendus par tête.
+
+Bilan du backlog :
+- **B1862** (nez des rangs 16 et 21) : soldé.
+- **B1863** (rang 16) : soldé pour la peau et la barbe, **ouvert pour les cheveux** : plus larges, mais la ligne du front reste un peigne dressé.
+- **B1866, B1867** : nez et lèvre haute tenus sur quatre têtes ; l'avancée du bout reste un réglage à l'œil faute de profil exploitable.
+
+Reste, sans numéro :
+- cheveux des rangs 16, 18 et 21 : implantation trop haute et trop régulière, mèches qui montent au lieu de retomber sur le côté. C'est désormais le premier écart avec les photos ;
+- rang 18 : air plus sévère et plus âgé que la photo, moustache trop discrète, blond trop uni ;
+- rang 3 : peau moins foncée et moins contrastée que la photo, de face peu reconnaissable.
+
+Non fait : le test complet (GitHub), aucune étape de rendu de la suite, aucun essai dans le jeu ni sur iPhone.
+
+## T1491 : l'implantation du front, rangs 16, 18 et 21 (2 janvier 2027)
+
+Branche `t1491-implantation`, hors du jeu. Mode d'emploi, départs et pièges : `tools/humans/joueur/LISEZMOI.md`, « L'implantation du front ».
+
+- **Cause** : à la ligne du front il ne poussait que des `cheveux2`, un triangle droit, d'une seule épaisseur et dressé, car les brins longs y tombaient sous leur longueur `min` ; des traits peints debout les doublaient dans le calque ; les pointes gardaient 70 % de leur hauteur.
+- **Outil** : clé `racines` de `coiffures.json` (`coiffure.py`, `coupes.py`, `calque.py`) : duvet couché, densité et teinte du cuir en pente, brin long collé puis levé, pointe recouchée, clarté par mèche. Clé `oreille` : mèches écartées devant le pavillon. Ni page, ni shader, ni format livré touchés.
+
+| Rang | Ko gzip : avant → après | Triangles de poils | Brins longs |
+|---|---|---|---|
+| 16 | 582,9 → 595,7 | 155 801 → 156 246 | 8 605 → 5 313 |
+| 18 | 561,7 → 573,4 | 157 621 → 155 382 | 9 899 → 7 204 |
+| 21 | 531,7 → 532,6 | 156 298 → 157 653 | 9 938 → 8 293 |
+
+Page d'essai : 12, 12 et 11 appels, 5 programmes, comme avant.
+
+- **Contrôle** : rangs 1, 8 et 10 refaits avec le nouveau code : calque, poils et tête (19 fichiers) identiques à l'octet aux têtes livrées par T1465 et T1467.
+- **Reste, B1892** : volume et largeur de la chevelure encore sous les photos aux trois rangs, petite crête au milieu du front au rang 16, blond encore trop uni et pointes hérissées à la tempe droite au rang 18, pointes détachées sur la silhouette.
+- **Reste, B1893** : haut de l'oreille à peine couvert au rang 16 malgré `oreille` ; rang 16 à 4 Ko du plafond ; le départ « court en arrière » n'a été essayé sur aucune tête.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, iPhone.
+## T1469 : cheveux attachés et bandeau, rangs 0 et 6 (2 janvier 2027)
+
+Méthode et réglages dans `tools/humans/joueur/LISEZMOI.md`, « Attacher, mettre un bandeau ». Nouveau `attaches.py` ; clés `raie`, `attache`, `bandeau`, `barbe` de `coiffures.json`. Format livré, page, jeu, `pousse` et shaders inchangés, aucun code par rang.
+
+- **Rang 0** : raie au milieu, cheveux blond foncé plaqués qui filent tous au nœud et s'y arrêtent, petit chignon bas avec élastique sombre et quelques pointes, petits cheveux à la lisière, moustache et bouc fins blond roux. Le chignon est une sorte `cheveux2` livrée en brins explicites, chemin des têtes `a` et `b`.
+- **Rang 6** : masse brune qui retombe de part et d'autre, bandeau uni presque noir, à découvert au front, sous les cheveux sur les côtés, serré au-dessus de la nuque ; ombre sur le front ; moustache et bouc pleins, barbe légère aux joues. Le bandeau est fait de brins larges rangés avec les cils.
+- **Ce qui a le plus changé l'image au rang 6** : le cuir sombre sous les cheveux (`cuir` 0,97 est la part d'ombre, pas une teinte ; le baisser éclaircissait), puis des sourcils et une barbe moins chers, qui mangeaient les brins longs.
+- **Coût** : poils 146 887 triangles (rang 0) et 158 122 (rang 6), contre 154 878 et 154 907 avant ; 582 245 et 597 776 octets en gzip, contre 591 421 et 582 540. Page d'essai : 12 appels et 5 programmes, comme avant.
+- **Contrôles** : rangs 1, 2, 8, 9, 10, 15, 16 et 21 identiques à l'octet, ancien et nouveau code ; dans `joueurs.json`, seuls `j00` et `j06` changent ; deux cuissons des rangs 0 et 6 identiques. Huit tours au rang 6 (plus un rendu pour rien), quatre au rang 0.
+- **B1868, rang 0, reste** : trait de peau de la raie un peu large et trop net ; une bande nue au-dessus et derrière l'oreille, où la photo a des cheveux jusqu'au pavillon ; pointes sombres et raides au bord de la nuque ; le chignon n'est vu sur aucune photo, sa forme est supposée.
+- **B1869, rang 6, reste** : vagues trop peu marquées et pointes trop droites ; les mèches ne couvrent pas assez les coins du front, donc le bandeau se voit plus que sur la photo ; pas de mèches isolées sur le front (essayées, lues comme des griffures, retirées) ; derrière la raie, cuir sombre visible ; coins à angle sur quelques brins de la silhouette ; 11 brins longs par cm² seulement.
+- **Non vérifié** : têtes dans le jeu, en mouvement, temps d'image, mémoire, iPhone. La ressemblance du visage n'était pas le sujet.
+## T1492 : cheveux ras et peaux foncées, rangs 4, 13, 14 et 19, et la peau du rang 3 (2 janvier 2027)
+
+Branche `t1492-courts`, hors du jeu. Photos pour l'œil et les mesures seulement ; `sujet-*.json` hors du dépôt. Recettes : LISEZMOI, « Cheveux ras et peaux foncées ».
+
+| Rang | Ko gzip | Ressemblance, à l'œil, sur le rendu à 1,45 m |
+|---|---|---|
+| 19 | 580,5 | reconnaissable ; pointes dans les cheveux au lieu de boucles |
+| 14 | 593,4 | reconnaissable ; l'ancienne tête `a` n'est plus celle du rang 14 |
+| 13 | 580,1 | reconnaissable |
+| 4 | 581,7 | air de famille seulement : trop jeune, bouche un peu de travers |
+| 3 | 581,8 | forme et cheveux inchangés ; peau plus foncée et plus chaude |
+
+- **Outil** : trois clés facultatives d'une vue ou du sujet dans `ressemble.py` (`relectures`, `tenue`, `penche`), sans effet quand elles manquent.
+- **Inchangés** : dans `joueurs.py` et `visages.json`, seuls les rangs 3, 4, 13, 14 et 19 diffèrent ; `coiffures.json` n'est pas touché. Les autres têtes n'ont pas été recuites.
+- **B1894** : rang 4, menton et bouche à reprendre avec un portrait de face, tête droite, bouche fermée : les trois photos ont le menton levé ou la bouche ouverte.
+- **B1895** : rang 19, et un peu le 14 : vraies boucles serrées sur le dessus à la place des brins ondulés.
+
+Non fait : le test complet (GitHub), aucune étape de rendu de la suite, triangles des poils non comptés à part (bornés par `budget`), aucun essai dans le jeu ni sur iPhone.

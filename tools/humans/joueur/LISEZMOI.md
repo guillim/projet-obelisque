@@ -17,7 +17,7 @@ Pour le jeu (T1451) : `python3 tools/humans/joueur/jeu/ranger.py <dossier>/page/
 
 ## Les 22 joueurs (T1450)
 
-`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, rang 14 = `a`, les vingt autres `j00` à `j21`. **Visages inventés**, sauf les rangs 3, 9, 10, 16 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
+`joueurs.py` : une ligne par rang d'`ALLURES` (`client/src/match/allures.ts`), rang 12 = `b`, les vingt et un autres `j00` à `j21` (le 14 a quitté la tête `a` en T1492). **Visages inventés**, sauf les rangs 3, 4, 9, 10, 13, 14, 16, 18, 19 et 21 (sections suivantes) : une graine et des mesures choisies ici. Le teint, les cheveux, la coupe, la barbe et la couleur des yeux viennent seuls de la table d'allures.
 
 Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <plein> <sortie>` (forme légère, densités et guides ; un quatrième nom de fichier donne la vue d'argile), `calque.py jNN <sortie>`. Une fois : `peau.py m <nu> nu` (teinte moyenne, `m-forme.npz` et `m-peaux.npz` étant des copies de ceux de `b`), `calque.py partage <nu> <sortie>` (teinte `m`, iris `c` et `d`), `calque.py reglages <sortie>` (`joueurs.json`). `&tete=j07` dans la page. Ni `report.py`, ni `peau.py`, ni `poils.py` par joueur : la peau nue est partagée, le calque est tiré directement.
 
@@ -39,7 +39,7 @@ Pour un joueur : `forme.py jNN <vue>`, `cuit.py jNN <plein>`, `coupes.py jNN <pl
 - `doublure` (`page/leger.js`) colle la doublure du col au cou de chaque joueur. Le cou de `a`, plus fin, s'évase sous la ligne du col (`base_du_cou`, `leger.py`) : rien ne bouge au-dessus.
 - **Cheveux longs et oreille** : `contourne=1` dans `COIFFES` (`joueurs.py`). Le peigne glisse le long du bord du pavillon (`sens`), un guide qui y entrerait encore est raccourci (`coupe_oreille`), les cheveux proches sont plus courts et collés, la patte est un duvet court (`cheveux2`) que `patte` prolonge dans la barbe. Sans cette option, le calcul d'avant est inchangé. Un rang coiffé par `coiffures.json` passe ses cheveux derrière l'oreille par ses guides, sans ce glissement.
 
-### Coiffer une tête (T1463, T1465 ; rangs 10, 15, 16 et 21)
+### Coiffer une tête (T1463, T1465, T1468 ; rangs 10, 15, 16, 18 et 21)
 
 `coiffures.json` porte une entrée par rang ; `coiffure.py` la lit, `coupes.py` et `calque.py` s'en servent. Aucun code par rang. Un rang absent garde le peigne calculé de `COIFFES` (rangs 2 et 9, par exemple : poils et calque identiques à l'octet). Le format livré et `pousse` ne changent pas. Pour un rang présent, le peigne, le volume, `net` et la longueur de `COIFFES` ne jouent plus sur les cheveux ; l'ancienne implantation sert encore au tirage de la peau, pour qu'une nouvelle coupe ne déplace ni grain de beauté ni racine de barbe.
 
@@ -81,8 +81,49 @@ Pièges :
 - Pointes qui s'écartent du cou : guide de derrière l'oreille long de 15, `haut` 3,2, dernier point ramené vers l'avant (azimut 82).
 - Des cheveux clairs montrent le cuir entre les mèches : régler `cuir`, un rouge s'y voit tout de suite.
 - Poids : les guides et la densité de la barbe d'un rang coiffé sont livrés plus gros (argument `pas` de `guides`, 14 niveaux), sans différence vue au rendu. Le reste se gagne sur la surface de cuir teinté (`lisiere`, `nuque`).
-- Ne convient pas aux boucles (section suivante), aux cheveux crépus (garder `crepu`), ni aux cheveux attachés ou au bandeau : un guide finit libre sur le crâne.
+- Ne convient pas aux boucles (section suivante) ni aux cheveux crépus (garder `crepu`). Cheveux attachés ou bandeau : « Attacher, mettre un bandeau ».
 - Des pointes vraiment ondulées ne tiennent pas dans le budget : un tour de plus demanderait environ le double de segments (estimé, pas essayé).
+
+### L'implantation du front (T1491 ; rangs 16, 18 et 21)
+
+**Cause du « peigne ».** Près de la ligne, les brins longs n'ont que 16 % de leur longueur, donc passent sous leur `min` : il n'y pousse que des `cheveux2`, un triangle droit chacun, d'une seule épaisseur et d'une seule couleur, dressés jusqu'à 53 degrés, avec des traits peints debout dans le calque et la peau nue entre eux. Les pointes gardaient 70 % de leur hauteur : touffes et cheveux isolés sur la silhouette.
+
+La clé `racines` d'un rang de `coiffures.json` change ce départ. Sans elle, rien ne change, à l'octet près.
+
+| Clé de `racines` | Rôle (défaut) |
+|---|---|
+| `bande` | largeur, en cm, où la densité monte de rien à pleine ; irrégulière d'elle-même (0,7) |
+| `cuir` | fin de la teinte du cuir, en cm ; elle commence 0,3 cm avant la ligne (1,25) |
+| `recul` | distance à la ligne où sortent les premiers brins longs ; devant, le duvet seul (0,45) |
+| `depart`, `volume` | part de la longueur à la ligne, et distance où longueur, hauteur et angle sont entiers (0,55 ; 1,6) |
+| `angle` | angle du départ avec la peau, en degrés, à la ligne puis plus loin (18 ; 50) |
+| `colle` | longueur, en cm, où le brin longe la peau avant de monter (0,5) |
+| `retombe` | part de la hauteur perdue à la pointe ; 1 : elle se recouche (1) |
+| `ras` | longueur du duvet couché, en cm ; un guide peut porter le sien (1,1) |
+| `tons` | écart de clarté d'une mèche à l'autre, de 0 à 0,6 (0) |
+
+`oreille` (à côté de `racines`) : centimètres de pavillon couverts par les mèches, écartées du crâne pour passer devant. Il faut des guides « côté » et « sur l'oreille » longs de 6 au moins.
+
+Avec elle, dans `joueurs.py` : `brins.duvet` **remplace** `brins.cheveux2` (même nombre d'appels), `PEAUX` reçoit `poils.duvet` (un peu plus clair que les cheveux ; plus foncé pour un blond à racines brunes), `cuir` et `fond` 1,1.
+
+Départs à recopier (`racines`, puis les guides du front) :
+
+| | Court en arrière | Mi-long en arrière, avec volume (rang 16) | Mèche qui retombe sur le front (rang 21) | Vagues par-dessus l'oreille |
+|---|---|---|---|---|
+| Essayé | non, déduit des trois autres | oui | oui | `oreille` au rang 16 ; l'`onde` vient du rang 15 |
+| `angle` ; `colle` ; `volume` | 14, 35 ; 0,5 ; 1,2 | 18, 50 ; 0,5 ; 1,8 | 16, 45 ; 0,4 ; 1,6 | 18, 50 ; 0,5 ; 1,8 |
+| `retombe` ; `ras` ; `tons` | 1 ; 0,8 ; 0,3 | 1 ; 1,1 ; 0,45 | 1 ; 1 ; 0,45 | 1 ; 1,1 ; 0,45 |
+| front : points | (0, 38) (-9, 58) (-34, 76) | (0, 38) (-12, 57) (-44, 72) | (0, 37) (20, 42) (52, 20) | comme le mi-long |
+| front : `long` ; `haut` | 4 ; 1 | 9 ; 2,6 | 8 ; 2,7 | 9 ; 2,6 |
+| côté | 2,5 ; 0,5 | 6 ; 1,5 | 4,6 ; 1,8 | (60, 18) (78, 13) (108, -8), 6 ; 1,5, `oreille` 1,2, `onde` 1 |
+
+Un volume balayé d'un côté à l'autre (rang 18) : trois guides du front presque parallèles à la ligne, le plus haut du côté d'où part la mèche.
+
+Pièges :
+- `cuir` trop fort ou trop étroit (0,96 sur 0,6 cm) : un bonnet peint, au bord net. Trop faible dans le rouge : reflets roux entre les mèches ; les trois valeurs doivent rester voisines.
+- `retombe` à 0,5 avec plus de `haut` : des piques sur toute la silhouette. Monter `haut` et `long` ensemble, `retombe` à 1, `hauteur` des `meches` à 0,08.
+- Deux guides du front qui s'écartent ouvrent un épi entre eux ; un guide du milieu plus haut que ses voisins fait une crête.
+- Le duvet coûte des triangles : `budget` les reprend aux brins longs. `dens` 0,5 à l'arrière et à la nuque en rend au front.
 
 ### Coiffer des boucles (T1467 ; rangs 1 et 8)
 
@@ -113,6 +154,28 @@ Pièges :
 - Étoiles de brins sur la peau : `boucle` petite mais non nulle dans le dégradé. `boucles` ignore la ligne `nuque` : mettre 0 sur les guides qui la touchent.
 - `budget` compte mal les taches et retire un peu trop de brins : de 132 000 à 145 000 triangles livrés pour 160 000 permis.
 
+### Attacher, mettre un bandeau (T1469 ; rangs 0 et 6)
+
+`attaches.py`, lu par `coiffure.py`, `coupes.py` et `calque.py` ; trois clés de plus dans l'entrée du rang. Format livré, page, jeu, `pousse` et shaders inchangés, pas un appel de dessin de plus :
+
+- **Chignon et cheveux fous** : sorte `cheveux2` livrée en brins explicites (`cheveux2F`, `W`, `P`, `N`, `G`), chemin qui servait déjà aux têtes `a` et `b` ; elle prend la couleur de `cheveux`.
+- **Élastique et bandeau** : brins larges rangés avec les `cils`, dont la couleur devient presque noire. `poils.cils.gros` passe à 5 et le rayon des vrais cils est divisé d'autant ; `cilsP` est livré en `i2`. Le clignement ne les bouge pas (nul loin des yeux). Ils ont donc forcément la teinte sombre des cils : un bandeau clair demanderait autre chose.
+
+| Clé | Rôle |
+|---|---|
+| `raie` | `x` (cm) : chaque brin n'écoute que les guides de son côté ; `large`, `creux` : trait de peau ; `fin` : jusqu'où il va vers l'arrière (z) |
+| `attache` | `point` [azimut, hauteur] du nœud, `haut` au-dessus du crâne, `rayon` du nœud, `prise` (loin, près, en cm) : où le brin quitte le guide pour filer au nœud, où il s'arrête |
+| `attache.chignon` | `brins`, `tour` et `gros` (rayons du tore), `plat`, `torons`, `pointes` qui dépassent et leur `long` |
+| `attache.folles` | `brins`, `long` : petits cheveux à la lisière |
+| `bandeau` | `ligne` [abs(azimut), hauteur], `haut` [abs(azimut), cm au-dessus du crâne], `large`, `pli`, `epais` ; `tenu` [abs(azimut), 0 à 1] : 1 où il passe par-dessus les cheveux et les écrase, 0 où ils tombent devant lui. L'ombre sur le front vient avec |
+| `barbe` | contours de la barbe, même format que `visages.json`, pour un rang qui n'y a pas encore de visage : le contour de `visages.json` l'emporte dès qu'il existe |
+
+Pièges :
+- `cuir` est la part d'ombre, pas une teinte : 1 = noir, 0 = peau. Des cheveux bruns épais veulent 0,96 à 0,98 avec `fond` 1,9 ; le baisser pour assombrir fait l'inverse.
+- Cheveux épais qui paraissent rares : lire `par` dans `jNN-poils.json`. Une barbe à deux pas et des sourcils trop denses (second nombre de `dense`) mangent le plafond ; il reste 11 brins longs par cm² au rang 6, 20 au rang 0. Au rang 6, c'est le cuir sombre qui fait la masse.
+- Joints de tissu alignés d'un rang à l'autre : le ruban se raye de tirets. Ils sont décalés comme des briques.
+- Mèches isolées dessinées sur le front : essayées au rang 6, elles se lisaient comme des griffures ; retirées.
+
 ## Une tête de bout en bout : `tete.sh` (T1466)
 
 `tete.sh <rang> <étapes>` enchaîne les lettres dans l'ordre donné, pour n'importe quel rang ; il s'arrête à la première erreur et ajoute la durée de chaque étape au fichier `temps`.
@@ -132,10 +195,39 @@ Marche à suivre pour un nouveau rang :
 
 1. `vues.py grille <rang> <sortie> 1000 <vue>:<x>,<y>,<demi>[:<gamma>]` agrandit un coin de photo avec sa grille en pixels : y lire le contour, les paupières, les lèvres, le nez, la ligne des cheveux, les sourcils, et les écrire dans `sujet-<rang>.json`. Relancer : les relevés se dessinent sur la photo.
 2. `tete.sh <rang> aefm`, avant d'écrire la ligne `REGARD` du rang (elle resserre les paupières : 13 à 24 % d'ouverture en moins sur ces trois têtes, à juger à l'œil), corriger les relevés qui sortent de la porte ; deux photos d'un même joueur se contredisent parfois de 5 % (expression, focale) : garder le portrait de face.
-3. Lignes `COIFFES`, `PEAUX`, `REGARD` du rang dans `joueurs.py`, et son entrée dans `coiffures.json` s'il a des cheveux : partir de celles d'un rang de même type (long : 10 ou 16 ; court relevé : 21 ; ras : 3 ou 9).
+3. Lignes `COIFFES`, `PEAUX`, `REGARD` du rang dans `joueurs.py`, et son entrée dans `coiffures.json` s'il a des cheveux : partir de celles d'un rang de même type (long : 10 ou 16 ; court relevé : 21 ; mi-long porté sur le côté : 18 ; ras : 3 ou 9).
 4. `tete.sh <rang> tfcpkvwz`, regarder `paire-<rang>.jpg` puis `planche-<rang>.jpg`, régler, recommencer. Après un changement : sujet `aetfcpkvwz`, `REGARD` ou `retouches` `etfcpkvwz`, coiffure `pkvwz`, teinte `kvwz`.
 
-Pièges de ces trois têtes : une vue à 60 cm déforme le visage (grand nez, yeux écarquillés), le jeu ne descend jamais sous 1,45 m ; un changement de `REGARD` sans `f` ne se voit pas ; les trop nombreux poils courts (`cheveux2`, `barbe`) mangent le plafond de 160 000 triangles et `budget` éclaircit alors les longs (`brins.cheveux.par` du `-poils.json` livré : rester au-dessus de 20) ; sans points qui reviennent derrière l'oreille, `lisiere` laisse les pattes descendre à la mâchoire ; le bout du nez n'est tenu par aucun relevé de face, une seule `retouches` (centre `[0, y, 12.5]`) l'arrondit.
+Pièges de ces trois têtes : une vue à 60 cm déforme le visage (grand nez, yeux écarquillés), le jeu ne descend jamais sous 1,45 m ; un changement de `REGARD` sans `f` ne se voit pas ; les trop nombreux poils courts (`cheveux2`, `barbe`) mangent le plafond de 160 000 triangles et `budget` éclaircit alors les longs (`brins.cheveux.par` du `-poils.json` livré : rester au-dessus de 20) ; sans points qui reviennent derrière l'oreille, `lisiere` laisse les pattes descendre à la mâchoire .
+
+### Le nez et les lèvres (T1468 ; rangs 3, 16, 18 et 21)
+
+`ajuste` pose les repères et des bosses de 8 mm : il place le nez mais ne le dessine pas. `nez.py` prend la suite, dans `ecrit` : chaque trait relevé sur la photo tire les sommets de la maille qui lui répondent, et le reste suit par la surface la plus lisse qui passe par ces ancres. Elles vont dans `visages.json` (clé `nez`, environ 250 sommets par tête) ; `forme.py` refait le même déplacement. Un rang sans cette clé garde sa forme au bit près.
+
+Ce que l'ajustement tient : centre et largeur du bout, bord de chaque narine, bas du bout, pied et largeur des ailes, plans de l'arête, arc et épaisseur de la lèvre haute, ligne entre les lèvres, bord de la lèvre basse. Il ne tient pas l'avancée du bout sur une seule photo de face : elle vient du réglage `saillie`.
+
+Relever, sur un gros plan de `vues.py grille` (le côté gauche de l'image d'abord), dans la clé `nez` d'une vue de `sujet-<rang>.json` ; le format exact est en tête de `nez.py` :
+
+1. `bout` : centre du reflet du bout. `boule` : où le bout se détache des ailes, à cette hauteur.
+2. `narines` : 8 à 11 points autour de chaque ouverture, `null` si elle est cachée. C'est le relevé qui compte le plus.
+3. `bas` (bas du bout), `sous` (où la cloison rejoint la lèvre), `ailes` (point le plus large), `aile_bas` (pied de chaque aile).
+4. `arete` : bords de la bande claire, à deux hauteurs.
+5. `haut`, `fente`, `bas_levre` : d'un coin à l'autre, 9 à 13 points, avec les deux sommets de l'arc et leur creux.
+6. À la racine, clé `nez` : `saillie` 2,45 à 2,8 cm, `creux` et `plan` 0,08 à 0,13, `lippe` 0,02 à 0,05, `jour` si les lèvres sont entrouvertes.
+
+Puis `tete.sh <rang> etfcpkvw` (`ajuste` n'est pas à refaire) et `m`, qui dit si la lèvre haute sort de la porte.
+
+Pièges : le nez se relève sur **une seule** vue, la plus nette ; deux vues dont les poses ne s'accordent pas déchirent la maille. Les lèvres peuvent venir d'une autre (rang 3 : lèvres de face, nez de trois quarts). Un contour de narine trop haut fait percer l'intérieur du nez au-dessus de l'aile : trou noir de trois quarts, abaisser le haut du contour. Un relevé d'`ailes` pris sur une photo de côté plie l'aile. Vider les `retouches` du nez écrites avant cette étape. Une `humeur` de sourcils copiée de la photo fait froncer la tête au stade : la réduire (rang 18).
+
+### Cheveux ras et peaux foncées (T1492 ; rangs 3, 4, 13, 14 et 19)
+
+- **Premier passage d'un rang neuf** : `aef` puis `tfcpkvwz` ; `t` lit la forme déjà écrite. Quand la forme change beaucoup, `eftfcpkvwz` : avec `etfc`, les sourcils et la ligne des cheveux sont projetés sur l'ancienne forme. `m` s'arrête si une vue n'a ni `machoire` ni `sous_nez` : s'en passer.
+- **Coupe** : genre `crepu`, `peau` 0,60 et dégradé 2 à 2,9 : bord net fait de petits poils, fondu sur les tempes et la nuque. Dessus 0,4 cm (ras), 1 à 1,7 (court), 3 (afro court). `frise` de faible rayon et de pas serré (0,15 ; 2,3), sinon des piques.
+- **Ligne des cheveux** : un contour complet, d'une oreille à l'autre ; avec `miroir`, un contour mal fermé couvre le front.
+- **Crâne** : contours `crane` relevés sur la silhouette, et `poils` (épaisseur des cheveux en cm : côté, dessus, barbe), sans quoi la tête sort 6 à 8 % trop large.
+- **Peau foncée** : `clarte` ne descend pas sous 0,30, c'est `sombre` qui fonce (0,38 à 0,70) ; nuance rouge 1,15 à 1,27, bleu 0,66 à 0,80. `huile` multiplie la rugosité : plus bas, plus luisant ; 1,15 pour des reflets larges. Plus foncée, la peau partagée montre ses poils peints en blanc : `uni` vers 0,75 les éteint, mais pèse 25 à 40 Ko (rang 3 : 581,8 Ko sans, 615,0 avec).
+- **Narine percée** : garder une vingtaine de pixels de la photo agrandie entre le contour de la narine et le bord de l'aile, et en abaisser le haut.
+- **Tête levée** : l'inclinaison et la longueur du visage se compensent. `penche` (radians, négatif menton levé) et `tenue` (écart-type du logarithme de la distance, 0,35 par défaut) tiennent la pose d'une vue ; `relectures` (4 par défaut) limite les corrections du détecteur quand une vue diverge. Trop d'inclinaison fait tomber le bout du nez ; trop peu raccourcit le visage.
 
 ## Un visage d'après photos (T1452)
 

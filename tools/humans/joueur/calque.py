@@ -9,12 +9,13 @@ import peau as pe
 from peau import up,fl,semis,traits,trous,tache
 from cartes import ktx,lit,reduit,lin,ouvre
 from joueurs import COIFFES,PEAUX,REGARD,VALIDEES
+from coiffure import COIFFURES
 import regard
 MARGE=1.15
 CHEVEUX=dict(noir=((.0055,.0042,.0038),(.010,.0072,.006)),brun=((.017,.0100,.0062),(.034,.0200,.0120)),fonce=((.0100,.0062,.0042),(.0200,.0122,.0078)),chatain=((.040,.0235,.0128),(.080,.0470,.0260)),blond=((.150,.0900,.0380),(.330,.2100,.0950)))
 # une barbe naissante reste plus sombre que les cheveux clairs
 BARBE=(.022,.0125,.0075)
-TEINTE={0:'chatain',6:'brun',7:'brun',10:'fonce',11:'brun',15:'brun',16:'chatain',18:'blond',20:'chatain',21:'brun'}
+TEINTE={0:'blond',6:'brun',7:'brun',10:'fonce',11:'brun',15:'brun',16:'chatain',18:'blond',20:'chatain',21:'brun'}
 def ton(c):
     """clarté de la table -> couleur médiane, par les deux têtes validées (.48 et .98)"""
     c=max(c,.30);return np.array([.128*(c/.48)**1.348,.066*(c/.48)**1.421,.043*(c/.48)**1.438])
@@ -58,7 +59,9 @@ def calque(nom,out):
             if n<1: return
             x,y=semis(r,int(n),dens*aire,I);ix,iy=x.astype(int),y.astype(int);e=ech[iy,ix];a=sens(x/S*100,y/S*100)+r.normal(0,.35,len(x));traits(poil,x,y,np.cos(a),np.sin(a),(lg*r.uniform(.5,1.3,len(x))*e).astype(np.float32),np.clip(lar*r.uniform(.7,1.25,len(x))*e,.28,4).astype(np.float32),(al*r.uniform(.55,1,len(x))).astype(np.float32))
         def racines(Z,*a): D=Z*(.45+.55*sm(0,.42,fo));rac(D,(aire*D).sum()*(250 if cr else 190)*H.get('racines',1),.045 if cr else .13,.0042,.9,(lambda a,b:r.uniform(0,6.28,len(a))) if cr else (lambda a,b:np.full(len(a),np.pi/2)),*a)
-        if coiffure(nom): racines(Hp,r,np.zeros((S,S),np.float32));racines(H0,np.random.default_rng(k+970+m))
+        if coiffure(nom): racines(Hp,r,np.zeros((S,S),np.float32))
+        # racines couchées : la teinte du cuir et le duvet font la bande, des traits peints debout y dessineraient un peigne
+        if coiffure(nom): racines(H0*(sm(.6,1.,H0)*.5 if coiffure(nom).R else 1),np.random.default_rng(k+970+m))
         else: racines(H0)
         if C['barbe']: rac(B0,(aire*B0).sum()*(190 if C['barbe'][0]=='courte' else 165)*H.get('racines',1),.05,.0043,.9,lambda a,b:np.pi/2+(a-50)*.012)
         if m==0: G*=1-np.clip(fl(so,7*q),0,1)[...,None]*np.array([.58,.56,.52],np.float32)*np.array(H.get('ombre_sourcil',(1.,1.,1.)),np.float32)*(.60 if peau[0]<.16 else .34 if TEINTE.get(k)=='blond' else .60)*ds**.5;rac(so,(aire*so).sum()*130,.20,.0038,.55,lambda a,b:np.where(a<50,np.pi,0)+np.where(a<50,1,-1)*.35)
@@ -71,6 +74,8 @@ def calque(nom,out):
         # modelé propre au joueur : (azimut et hauteur de carte, rayons, teinte) des deux côtés, irrégulier
         if m==0:
             for n,(x,y,a,b,c) in enumerate(H.get('modele',())): G*=np.power(np.array(c,np.float32),np.clip(u(tache(x,y,a,b))*(1+.55*fbm(Pl,.55,3,k*11+20+n)),0,1.4)[...,None])
+        # le bandeau pose son ombre sur le front, plus longue au-dessous de lui
+        if coiffure(nom) and 'bandeau' in coiffure(nom).K: c_,z_=coiffure(nom).sous_bandeau(Pl);e_=-c_-coiffure(nom).K['bandeau']['large']*.5;G*=np.power(np.array([.62,.55,.53],np.float32),(z_*np.where(e_<0,1,np.exp(-np.maximum(e_,0)/.28))*sm(-2.,-1.,e_)*(1-sm(-.1,-.8,e_)*.3)).astype(np.float32)[...,None])
         # oreilles : teinte propre, la peau fine y rougit trop (T1460)
         if 'oreilles' in H: G*=np.power(np.array(H['oreilles'],np.float32),np.clip(pavillon(Pl,F),0,1)[...,None]).astype(np.float32)
         if m==0 and 'regard' in F: G*=regard.teinte(Pl,F,REGARD[k]);ktx(f'{out}/{nom}-blanc.ktx2',regard.blanc(REGARD[k],F['globes'][0][3],REGARD[k].get('carte',256)),True,6)
@@ -89,6 +94,8 @@ def reglages():
         o['j%02d'%k]=dict(nom='j%02d'%k,teinte=base(k),relief='a' if base(k)=='a' else 'b',oeil=H['oeil'][0],iris=H['oeil'][1],pupille=.38 if f else .35,diffus=.75 if f else .9,huile=H['huile'],force=H['force'],**{a:H[a] for a in('ecart','blanc','creux') if a in H},**({'propre':1} if k in REGARD else {}),gain=l(gain(k)[1]*H.get('marge',MARGE)),
             poils=dict(cheveux=dict(**(dict(ras=.9) if C['genre']=='ras' else {}),teinte=l(t),pointe=l(p),brille={'ras':.35,'court':1.,'long':1.}.get(C['genre'],.8),epais=.9 if cr else .5,racine=.45,gros=gros),barbe=dict(teinte=l(t*1.6 if cr else np.minimum(t*1.5,np.array(BARBE)*1.3)),pointe=l(p*1.7 if cr else np.minimum(p*1.3,np.array(BARBE)*2.4)),brille=.75,epais=.65,racine=.7,gros=1.45),sourcils=dict(teinte=l(t*(1. if f or 'dense' in C else 1.6)),pointe=l(p*(1. if f or 'dense' in C else 1.4)),brille=.2 if 'dense' in C else .5,epais=.32,racine=.7,gros=1.15),cils=dict(teinte=l(np.minimum(t,.018)),pointe=l(np.minimum(p,.03)),brille=.45,epais=.2,racine=.8,gros=1)),**maillot)
         if 'duvet' in C.get('brins',{}): o['j%02d'%k]['poils']['duvet']=dict(o['j%02d'%k]['poils']['cheveux'])
+        # élastique ou bandeau : rangé avec les cils, dont il prend la couleur, sombre et sans reflet
+        if {'attache','bandeau'} & set(COIFFURES.get(str(k),{})): from attaches import GROS;o['j%02d'%k]['poils']['cils'].update(gros=GROS,teinte=[.0095,.0088,.0088],pointe=[.0120,.0110,.0110],brille=.15)
         for s,v in H.get('poils',{}).items(): o['j%02d'%k]['poils'][s].update(v)
     return o
 if __name__=='__main__':
