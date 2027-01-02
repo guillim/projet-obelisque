@@ -13603,6 +13603,14 @@ Tous vérifiés avant correction. Contresens : le nouvel essai, joué sur l'anci
 - **Durées** (machine partagée à trois) : `clichy` 420 s du relevé au dernier bâti ; tri d'`amsterdam` 47 s, de `batignolles` 43 s ; `t743`, `t995`, `t1028` et `b1108` ensemble 7 min 19 s. Une boutique refusée après coup coûte un bâti entier : jouer `t743`, `t995`, `t1028` et `t758` avant l'envoi.
 - **Pas vérifié** : essais de poids de `t758` (sautés, laissés à GitHub), vitest entier ; iPhone, temps d'image.
 
+## T1482 : l'intérieur « KFD » au 20 boulevard Montmartre (2 janv. 2027)
+
+- **B1854 fait** : `mon20-rapide2` porte l'intérieur du métier `kfd`, posé à la main (clé `kfd20`, `tools/lieux/montmartre/pres.py`) ; façade du même dessin que la devanture simple (porte à droite, auvent rouge, entresol), nom pastiché, affiches inventées.
+- Mesuré : 4 196 triangles, 53 640 octets (plus 181 264 du métier partagé), 3,99 Mio de textures ; `montmartre` v13 : 1 731 036 octets, photo de loin à 40,9 texels par mètre.
+- `t743` rouge sur GitHub, corrigé : les pièces du métier, posées par le moteur, gardaient la normale de la façade, au soleil rasant ; elles lui tournent le dos (`pieces_de_dos`).
+- La fluidité n'est pas vérifiée. Essais passés ici : `t995-pose-automatique` , `t743` sur `montmartre` et `docs.mjs` ; le reste est laissé à GitHub.
+- `crousti` (`havre`) reste à faire (B1853).
+
 ## T1463 : Assaut en ligne, état en trames binaires (2 janv. 2027)
 
 - **Cause** : le relais de Render retire `permessage-deflate` (T162) ; T1436 avait chiffré l'Assaut compressé (`RAPPORT = 0.25`). En vrai, le JSON part tel quel.
