@@ -11,7 +11,7 @@ function lire(nom) {
   const [ox, oy, cap] = style.repere, a = cap * Math.PI / 180, lieu = (X, Y) => { const dx = X - ox, dy = Y - oy; return [dx * Math.sin(a) - dy * Math.cos(a), dx * Math.cos(a) + dy * Math.sin(a)]; };
   const points = noms => d.mailles.filter(m => noms.test(m.nom)).flatMap(m => { const [de, k, t] = m.att.position, q = o.subarray(de, de + 4 * k), v = m.plans ? remettre(q, 4 * t) : q;
     return Array.from({ length: k / t }, (_, i) => { const p = j => v.readFloatLE(4 * (i * t + j)); return [...lieu(p(0), -p(2)), p(1)]; }); });
-  return { nom, style, catalogue, tout: points(new RegExp(`^${nom}-(?!ciel)`)), pieces: points(new RegExp(`^${nom}-(mobilier|volumes)`)), feuilles: points(new RegExp(`^${nom}-platanes`)), solides: d.sim.solides.map(s => [...lieu(s.x, s.y), s]) };
+  return { nom, style, catalogue, annexes: paquet.annexes, tout: points(new RegExp(`^${nom}-(?!ciel)`)), pieces: points(new RegExp(`^${nom}-(mobilier|volumes)`)), feuilles: points(new RegExp(`^${nom}-platanes`)), solides: d.sim.solides.map(s => [...lieu(s.x, s.y), s]) };
 }
 const dans = (P, x0, x1, y0, y1) => P.filter(p => p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1), haut = (...q) => dans(...q).reduce((m, p) => Math.max(m, p[2]), 0);
 const C = lire('courcelles'), T = lire('ternes'), W = lire('wagram');
@@ -43,6 +43,6 @@ describe('T1297 à T1299 : du parc Monceau à l’Étoile', () => {
   it('la chaîne des portes : monceau, courcelles, ternes, wagram, puis l’Étoile par un lien', () => {
     expect(C.catalogue.parent).toBe('monceau'); expect(T.catalogue.parent).toBe('courcelles'); expect(W.catalogue.parent).toBe('ternes');
     expect(W.catalogue.liens).toEqual([expect.objectContaining({ avec: 'etoile', ny: 1 })]);
-    for (const [a, b] of [['wagram', 'etoile'], ['etoile', 'wagram']]) expect(readFileSync(new URL(`../public/zones/${a}-${b}-v1.txt`, import.meta.url), 'utf8').length).toBeLessThan(560000);
+    for (const [a, b, v] of [['wagram', 'etoile', W.annexes.find(x => x.voisin === 'etoile').version], ['etoile', 'wagram', 1]]) expect(readFileSync(new URL(`../public/zones/${a}-${b}-v${v}.txt`, import.meta.url), 'utf8').length).toBeLessThan(560000);
   });
 });

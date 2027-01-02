@@ -4,6 +4,7 @@
 // ajoutée : en changer le nombre ferait recompiler tous les programmes. Pas d'instances : quatre sommets par particule et un
 // index qui ne porte que les particules en vie (le rendu logiciel des tests paie chaque instance, même éteinte).
 import * as THREE from 'three';
+import { PENTE_GLSL, PENTE_U } from './decor/pente';
 import { groundAt, groundSmooth, KERB_H } from '@shared/world';
 import { VENT_XZ } from './effects';
 import { SH } from './soleil';
@@ -155,10 +156,10 @@ export function buildExplosions(scene: THREE.Scene): Explosions {
   const uT = { value: 0 };
   const mat = new THREE.ShaderMaterial({
     // uSun, uSky, uGround : les lumières de la scène, relues à chaque image (jour, nuit du passage, monde de Noël)
-    uniforms: { uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, uSoleil: { value: SOLEIL }, vol: { value: vol }, bruit: { value: bru }, uSun: LUM.uSun, uSky: LUM.uSky, uGround: LUM.uGround },
+    uniforms: { ...PENTE_U, uT, uVent: { value: new THREE.Vector2(VENT_XZ[0], VENT_XZ[1]) }, uSoleil: { value: SOLEIL }, vol: { value: vol }, bruit: { value: bru }, uSun: LUM.uSun, uSky: LUM.uSky, uGround: LUM.uGround },
     // couleur prémultipliée : feu, étincelles et lueur s'ajoutent à l'image, la fumée la couvre, dans le même appel de dessin
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `uniform float toneMappingExposure; uniform float uT; uniform vec2 uVent; uniform vec3 uSoleil;
+    vertexShader: `${PENTE_GLSL}uniform float toneMappingExposure; uniform float uT; uniform vec2 uVent; uniform vec3 uSoleil;
 attribute vec2 coin; attribute vec3 aPos; attribute vec3 aVel; attribute vec4 aVie; attribute vec3 aGenre;
 // âge (0 à 1), genre, force, graine ; soleil et haut dans le repère du carré ; hauteur au-dessus du sol, recul
 varying vec2 vUv; varying vec4 vEtat; varying vec3 vSol; varying vec2 vHaut; varying vec2 vFond;
@@ -179,14 +180,14 @@ void main() {
 		// l'écran (rien ne flotte au bord d'un trottoir) et passe devant le dallage et la bordure, plus hauts que la chaussée
 		vec3 g = aPos + vec3( coin.x, 0.0, coin.y ) * aVie.z;
 		g += ( cameraPosition - g ) * min( 0.5, ( aGenre.z - aPos.y ) / max( 0.1, cameraPosition.y - aPos.y ) );
-		gl_Position = projectionMatrix * viewMatrix * vec4( g, 1.0 ); return;
+		gl_Position = projectionMatrix * ( viewMatrix * vec4( g, 1.0 ) + vec4( PENTE_VUE( aPos.xz ), 0.0 ) ); return;
 	}
 	if ( aGenre.x > 1.5 ) {
 		// étincelle (force 1 : retombe ; négative : braise qui monte avec le vent) : trait dans le sens de sa course
 		vec3 v = aVel - vec3( 0.0, 9.8 * t * aGenre.y, 0.0 ), c = aPos + aVel * t - vec3( 0.0, 4.9 * t * t * aGenre.y, 0.0 );
 		if ( aGenre.y < 0.0 ) c.xz += uVent * t + 0.25 * vec2( sin( t * 5.0 + aVie.w * 40.0 ), cos( t * 4.0 + aVie.w * 60.0 ) );
 		c.y = max( c.y, aGenre.z + 0.05 );
-		vec4 mv = viewMatrix * vec4( c, 1.0 ); vec2 d = ( viewMatrix * vec4( v, 0.0 ) ).xy; float vit = length( d ); d = normalize( d + vec2( 1e-4 ) );
+		vec4 mv = viewMatrix * vec4( c, 1.0 ); mv.xyz += PENTE_VUE( c.xz ); vec2 d = ( viewMatrix * vec4( v, 0.0 ) ).xy; float vit = length( d ); d = normalize( d + vec2( 1e-4 ) );
 		// jamais plus fine qu'un pixel : pas de pointillés
 		float l = max( aVie.z, - mv.z * 0.0028 );
 		mv.xy += d * coin.y * ( l + ( aGenre.y < 0.0 ? 0.0 : min( 1.1, vit * 0.045 ) ) ) + vec2( - d.y, d.x ) * coin.x * l;
@@ -195,7 +196,7 @@ void main() {
 	if ( aGenre.x < - 0.5 ) {
 		// langue de feu : dressée, ancrée par le bas
 		vec4 mv = viewMatrix * vec4( aPos + aVel * t + vec3( 0.0, ( coin.y + 0.42 ) * aVie.z * 1.5, 0.0 ), 1.0 );
-		mv.x += coin.x * aVie.z; vFond.y = - mv.z; gl_Position = projectionMatrix * mv; return;
+		mv.xyz += PENTE_VUE( aPos.xz ); mv.x += coin.x * aVie.z; vFond.y = - mv.z; gl_Position = projectionMatrix * mv; return;
 	}
 	// l'élan s'amortit, puis le vent emporte et la chaleur fait monter
 	float k = ( 1.0 - exp( - t * 3.6 ) ) / 3.6, tv = ( t - k ) * ( 1.0 + ${COUCHE.toFixed(2)} * t );
@@ -203,7 +204,7 @@ void main() {
 	float taille = aVie.z * ( aGenre.x < 0.5 ? 0.5 + 0.9 * pow( age, 0.3 ) : aGenre.x > 1.35 ? ${VOILE.ouvre[0].toFixed(2)} + ${VOILE.ouvre[1].toFixed(2)} * sqrt( age ) : 0.5 + 1.5 * sqrt( age ) ), an = aVie.w * 6.283 + ( aVie.w - 0.5 ) * 1.2 * t, co = cos( an ), si = sin( an );
 	vec2 q = mat2( co, si, - si, co ) * coin * taille; if ( aGenre.x > 1.35 ) q.y *= ${VOILE.plat.toFixed(2)}; mat2 inv = mat2( co, - si, si, co );
 	vec3 s = ( viewMatrix * vec4( uSoleil, 0.0 ) ).xyz; vSol = vec3( inv * s.xy, s.z ); vHaut = inv * vec2( 0.0, 1.0 );
-	vec4 mv = viewMatrix * vec4( c, 1.0 );
+	vec4 mv = viewMatrix * vec4( c, 1.0 ); mv.xyz += PENTE_VUE( c.xz );
 	// contre la caméra, le fragment shader la rend transparente : autant ne rien dessiner
 	if ( - mv.z < ${PRES.toFixed(1)} ) return;
 	mv.xy += q;

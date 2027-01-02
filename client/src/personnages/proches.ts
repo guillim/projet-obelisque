@@ -2,7 +2,7 @@
 // ligne sur nos 22 os, pour que tous les clips et couches de pose les animent sans changement. Ici : lecture de la géométrie
 // livrée (tools/humans/proches/geo.mjs) et matériau : couleur photo, carte de normales au niveau proche, rugosité, peau moins
 // rouge et moins brillante, haut et bas du vêtement teintés par personne, clignement, liseré de ciel, ombre cuite de la place reçue.
-import '../elague';
+import { alleger } from '../elague';
 import { CENTRE_TETE, COIFFES, MECHES, MECHES_GLSL, TEINTE_CHEVEUX, carteMeches } from './meches';
 import * as THREE from 'three';
 import { B, NB } from './squelette';
@@ -244,6 +244,7 @@ export function matProche(k: CartesProche, bones: THREE.DataTexture, pres: boole
 	#endif`);
     // T313 : la main se referme au niveau proche du corps seulement (les mèches n'ont pas de main)
     if (pres && !coupe) poingNuanceur(sh, mod?.poing ?? POING_NUL);
+    alleger(sh);
     if (!sh.fragmentShader.includes('gPeau = texelRoughness.b') || !sh.fragmentShader.includes('uCielBord.rgb') || !sh.fragmentShader.includes('material.specularColor *= 1.0 - 0.55') || !sh.vertexShader.includes('vChev = aChev;') || !sh.fragmentShader.includes('lumT, uChev )') || !sh.fragmentShader.includes('smoothstep( 8.5, 12.5') || !sh.vertexShader.includes('vRepos = repB;') || !sh.vertexShader.includes('transformed += posB - position;') || !sh.fragmentShader.includes('* hautM,') || !sh.fragmentShader.includes('diffuseColor.rgb *= volume;') || !sh.fragmentShader.includes('dot( gPente, pxR )') || !sh.fragmentShader.includes('( gMeche.x - 0.5 )') || !sh.fragmentShader.includes('refletMeche( directLight') || !sh.vertexShader.includes('uCoiffe.xy, 0.0')) throw new Error('proches : nuanceur');
   });
   mat.customProgramCacheKey = () => 'proche';

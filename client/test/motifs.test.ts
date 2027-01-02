@@ -1,6 +1,7 @@
 // T158 : motifs des hauts. Un motif ne déplace pas la teinte moyenne du haut (celle que lisent les silhouettes lointaines et les
 // règles de sosies) ; la même personne porte le même code dans son corps de foule et dans son corps complet ; les deux nuanceurs
 // partagent le même texte. `T158_MESURE=1` affiche les écarts mesurés.
+import { sansNotes } from '../src/elague';   // T1400 : les commentaires ne partent plus à la carte
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error module Node, absent des types du client
 import { readFileSync } from 'node:fs';
@@ -100,7 +101,7 @@ describe('T158 : la même personne, le même motif dans ses deux corps', () => {
     const p = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     matProche(cartesAttente(), os, true, false, scene).onBeforeCompile(p as never, null as never);
     for (const sh of [f, p]) {
-      expect(sh.vertexShader).toContain(MOTIF_GLSL); expect(sh.fragmentShader).toContain(MOTIF_GLSL);
+      expect(sh.vertexShader).toContain(sansNotes(MOTIF_GLSL).trim()); expect(sh.fragmentShader).toContain(sansNotes(MOTIF_GLSL).trim());
       expect(sh.fragmentShader).toContain('motifTeinte( vBaseM, vMotif.rgb, motifPart( vRepos, vMotif.a, uCorps, pxM, pxM ) )');
       expect(sh.vertexShader).toMatch(/vBaseM = motifCouleurs\( aShirt(\.rgb)?, aMotif, uMoy, deuxM \)/);
       expect(sh.uniforms.uCorps).toBeDefined(); expect(sh.uniforms.uMoy).toBeDefined();
@@ -142,7 +143,7 @@ describe('T158, deuxième passe : attributs du matériau de foule et tenue du jo
   });
   it('la tenue du joueur n’existe que dans le matériau proche, et sa manche longue couvre la peau du bras', async () => {
     const { f, p } = await nuanceurs();
-    expect(p.fragmentShader).toContain(TENUE_GLSL); expect(f.fragmentShader).not.toContain('tenueJoueur'); expect(f.vertexShader).not.toContain('tenueJoueur');
+    expect(p.fragmentShader).toContain(sansNotes(TENUE_GLSL).trim()); expect(f.fragmentShader).not.toContain('tenueJoueur'); expect(f.vertexShader).not.toContain('tenueJoueur');
     expect(p.fragmentShader).toContain('if ( vMotif.a >= 7.0 ) hautM = tenueJoueur( vRepos, vShirt, uCorps, uCoupe, pxM, hautW, pliM, gPeau,');
     expect(p.uniforms.uCoupe.value).toBe(coupeTenue(-1));
     expect(TENUE_GLSL).toMatch(/couvre = manche \* \( 1\.0 - smoothstep\( coupe\.x[^;]*\) \* peau;/); expect(TENUE_GLSL).toContain('poids = max( poids, couvre ); peau *= 1.0 - couvre;');
